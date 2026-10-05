@@ -1,0 +1,71 @@
+// Applied to every :<version>:common node; compiles common/src against vanilla Minecraft of that version.
+def legacy = project.minecraft_version == '1.20.1'
+apply plugin: legacy ? 'fabric-loom' : 'net.neoforged.moddev'
+
+if (legacy) {
+    loom {
+        accessWidenerPath = project.rootProject.file('common/src/main/resources/chaoslumen.accesswidener')
+        runConfigs.configureEach {
+            ideConfigGenerated = false
+        }
+    }
+} else {
+    neoForge {
+        neoFormVersion = project.neoform_version
+        accessTransformers = [rootProject.file('neoforge/src/main/resources/META-INF/accesstransformer.cfg')]
+
+        parchment {
+            minecraftVersion = project.parchment_minecraft_version
+            mappingsVersion = project.parchment_mappings_version
+        }
+
+        addModdingDependenciesTo sourceSets.test
+    }
+}
+
+dependencies {
+    if (legacy) {
+        minecraft "com.mojang:minecraft:${project.minecraft_version}"
+        mappings loom.layered {
+            officialMojangMappings()
+            parchment("org.parchmentmc.data:parchment-${project.parchment_minecraft_version}:${project.parchment_mappings_version}@zip")
+        }
+        modImplementation "net.fabricmc:fabric-loader:${project.fabric_loader_version}"
+        modCompileOnly("dev.elifian.chaoslib:chaoslib-fabric-${project.minecraft_version}:${project.chaoslib_version}") { transitive = false }
+        modLocalRuntime("dev.elifian.chaoslib:chaoslib-fabric-${project.minecraft_version}:${project.chaoslib_version}") { transitive = false }
+        modCompileOnly "maven.modrinth:sodium:${project.sodium_fabric_version}"
+        compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.3.6"))
+    } else {
+        compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.4.1"))
+        compileOnly("dev.elifian.chaoslib:chaoslib-neoforge-${project.minecraft_version}:${project.chaoslib_version}") { transitive = false }
+        // Plain ChaosLib types (texture formats) used by unit-tested runtime code.
+        testImplementation("dev.elifian.chaoslib:chaoslib-neoforge-${project.minecraft_version}:${project.chaoslib_version}") { transitive = false }
+        compileOnly sodiumModJar
+        def distantHorizonsJar = rootProject.findProperty('distant_horizons_jar')
+        if (distantHorizonsJar) {
+            compileOnly files(distantHorizonsJar)
+            testRuntimeOnly files(distantHorizonsJar)
+        } else {
+            compileOnly("maven.modrinth:distanthorizons:3.3.3-1.21.1") { transitive = false }
+            testRuntimeOnly("maven.modrinth:distanthorizons:3.3.3-1.21.1") { transitive = false }
+        }
+    }
+
+    compileOnly "org.spongepowered:mixin:0.8.5"
+    compileOnly "org.ow2.asm:asm-tree:9.7"
+
+    testImplementation platform("org.junit:junit-bom:5.10.2")
+    testImplementation "org.junit.jupiter:junit-jupiter"
+    testImplementation "org.junit.jupiter:junit-jupiter-params"
+}
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+    if (!legacy) {
+        def runtimeDir = layout.buildDirectory.dir('test-runtime')
+        workingDir = runtimeDir.get().asFile
+        doFirst {
+            runtimeDir.get().asFile.mkdirs()
+        }
+    }
+}

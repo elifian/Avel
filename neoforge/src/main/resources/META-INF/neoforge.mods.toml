@@ -1,0 +1,48 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "CC BY-NC-SA 4.0"
+
+[[mods]]
+modId = "chaoslumen"
+version = "${version}"
+displayName = "ChaosLumen"
+description = "Shader pack runtime on the ChaosLib GPU executor: GPU-driven, mod-controllable, Iris-free."
+authors = "Elifian"
+
+[[accessTransformers]]
+file = "META-INF/accesstransformer.cfg"
+
+[[mixins]]
+config = "mixins/chaoslumen.mixins.json"
+
+[[mixins]]
+config = "mixins/chaoslumen.sodium.mixins.json"
+
+[[dependencies.chaoslumen]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.chaoslumen]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.22)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.chaoslumen]]
+modId = "chaoslib"
+type = "required"
+versionRange = "[2.2.0,)"
+ordering = "AFTER"
+side = "CLIENT"
+
+[[dependencies.chaoslumen]]
+modId = "iris"
+type = "incompatible"
+reason = "ChaosLumen replaces Iris: both take over world rendering, keep only one of them."
+versionRange = "[0,)"
+ordering = "NONE"
+side = "CLIENT"

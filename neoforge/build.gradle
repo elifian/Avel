@@ -1,0 +1,150 @@
+// Applied to every :<version>:neoforge node.
+apply plugin: 'net.neoforged.moddev'
+
+def mc = project.minecraft_version
+
+sourceSets {
+    irisRun
+}
+
+neoForge {
+    version = project.neoforge_version
+    accessTransformers = [rootProject.file('neoforge/src/main/resources/META-INF/accesstransformer.cfg')]
+
+    parchment {
+        minecraftVersion = project.parchment_minecraft_version
+        mappingsVersion = project.parchment_mappings_version
+    }
+
+    runs {
+        client {
+            client()
+            gameDirectory = rootProject.file("run/neoforge-${mc}")
+            if (project.hasProperty('renderdoc')) {
+                environment.put('LD_PRELOAD', '/usr/lib/librenderdoc.so')
+                environment.put('RENDERDOC_CAPFILE', rootProject.file('run/renderdoc/chaoslumen').absolutePath)
+            }
+            if (project.hasProperty('quickPlay')) {
+                programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
+            }
+            if (project.hasProperty('lumenProfile')) {
+                systemProperty('chaoslumen.profile', project.property('lumenProfile').toString())
+            }
+        }
+        irisClient {
+            client()
+            loadedMods = []
+            sourceSet = sourceSets.irisRun
+            gameDirectory = rootProject.file("run/neoforge-${mc}-iris")
+            if (project.hasProperty('quickPlay')) {
+                programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
+            }
+        }
+    }
+
+    mods {
+        chaoslumen {
+            sourceSet sourceSets.main
+        }
+    }
+}
+neoForge.addModdingDependenciesTo(sourceSets.irisRun)
+
+
+configurations {
+    compatMods
+    irisMods
+}
+def distantHorizonsDependency = rootProject.findProperty('distant_horizons_jar')
+        ? files(rootProject.property('distant_horizons_jar'))
+        : 'maven.modrinth:distanthorizons:3.3.3-1.21.1'
+
+dependencies {
+    compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.4.1"))
+    compileOnly(chaosLibArtifact) { transitive = false }
+    compileOnly sodiumModJar
+    compileOnly distantHorizonsDependency
+
+    compatMods(chaosLibArtifact) { transitive = false }
+    compatMods "curse.maven:sodium-394468:${project.sodium_file}"
+    compatMods "curse.maven:chloride-931925:${project.chloride_file}"
+    compatMods distantHorizonsDependency
+
+    irisMods(chaosLibArtifact) { transitive = false }
+    irisMods "curse.maven:sodium-394468:${project.sodium_file}"
+    irisMods "curse.maven:chloride-931925:${project.chloride_file}"
+    irisMods "maven.modrinth:iris:${project.iris_neoforge_version}"
+}
+
+tasks.register('installCompatMods', Sync) {
+    from configurations.compatMods
+    from(fileTree(rootProject.file('libs'))) {
+        include '*.jar'
+    }
+    into rootProject.file("run/neoforge-${mc}/mods")
+}
+
+def lumenRun = rootProject.file("run/neoforge-${mc}")
+def irisRun = rootProject.file("run/neoforge-${mc}-iris")
+
+tasks.register('installIrisInstance', Sync) {
+    from configurations.irisMods
+    into new File(irisRun, 'mods')
+}
+
+tasks.register('syncIrisInstance') {
+    dependsOn 'installIrisInstance'
+    doLast {
+        def lumenConfig = new File(lumenRun, 'config/chaoslumen/chaoslumen-client.json5')
+        def pack = lumenConfig.exists() ? (lumenConfig.text =~ /(?m)^\s*pack: "([^"]*)"/).with { it.find() ? it.group(1) : null } : null
+        irisRun.mkdirs()
+        ['saves', 'shaderpacks'].each { shared ->
+            def link = irisRun.toPath().resolve(shared)
+            def target = lumenRun.toPath().resolve(shared)
+            if (java.nio.file.Files.isSymbolicLink(link)) {
+                return
+            }
+            if (java.nio.file.Files.exists(link)) {
+                project.delete(link.toFile())
+            }
+            java.nio.file.Files.createSymbolicLink(link, target)
+        }
+        project.copy {
+            from(lumenRun) {
+                include 'options.txt'
+            }
+            into irisRun
+        }
+        def irisConfig = new File(irisRun, 'config/iris.properties')
+        irisConfig.parentFile.mkdirs()
+        def properties = new Properties()
+        if (irisConfig.exists()) {
+            irisConfig.withInputStream { properties.load(it) }
+        }
+        properties.setProperty('enableShaders', pack ? 'true' : 'false')
+        if (pack) {
+            properties.setProperty('shaderPack', pack.toString())
+        }
+        properties.setProperty('disableUpdateMessage', 'true')
+        irisConfig.withOutputStream { properties.store(it, null) }
+    }
+}
+
+tasks.matching { it.name == 'runIrisClient' }.configureEach {
+    dependsOn 'syncIrisInstance'
+}
+
+tasks.matching { it.name in ['runClient'] }.configureEach {
+    dependsOn 'installCompatMods'
+}
+
+tasks.named('jar', Jar) {
+    destinationDirectory = shippedLibs
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand version: inputs.properties.version
+    }
+}

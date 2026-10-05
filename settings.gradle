@@ -1,0 +1,30 @@
+pluginManagement {
+    repositories {
+        maven { url = 'https://maven.neoforged.net/releases' }
+        maven { url = 'https://maven.fabricmc.net/' }
+        maven { url = 'https://maven.parchmentmc.org' }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+
+    plugins {
+        id 'net.neoforged.moddev' version moddev_version
+        id 'net.neoforged.moddev.legacyforge' version moddev_version
+        id 'fabric-loom' version loom_version
+    }
+}
+
+buildscript {
+    dependencies {
+        classpath files('gradle/plugins/mc-preprocess-0.2.0.jar')
+    }
+}
+
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '0.8.0'
+}
+
+// One project per (Minecraft version, loader): :<version>:common and :<version>:<loader> from versions/*.properties.
+apply plugin: 'dev.elifian.mcpreprocess.settings'
+
+rootProject.name = 'chaoslumen'

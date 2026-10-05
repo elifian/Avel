@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "chaoslumen",
+  "version": "${version}",
+  "name": "ChaosLumen",
+  "description": "Shader pack runtime on the ChaosLib GPU executor: GPU-driven, mod-controllable, Iris-free.",
+  "authors": [
+    "Elifian"
+  ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.elifian.chaoslumen.fabric.ChaosLumenFabricClient"
+    ]
+  },
+  "accessWidener": "chaoslumen.accesswidener",
+  "mixins": [
+    "mixins/chaoslumen.mixins.json",
+    "mixins/chaoslumen.sodium.mixins.json",
+    "mixins/chaoslumen.fabric.sodium.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
+    "fabric-api": "*",
+    "chaoslib": ">=2.2.0"
+  },
+  "breaks": {
+    "iris": "*"
+  }
+}

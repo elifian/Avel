@@ -1,0 +1,103 @@
+// Applied to every :<version>:forge node (MinecraftForge via ModDevGradle Legacy).
+apply plugin: 'net.neoforged.moddev.legacyforge'
+
+def mc = project.minecraft_version
+
+// Mixin configs shipped by the common and forge resources under mixins/.
+def mixinConfigs = [
+        'mixins/chaoslumen.mixins.json',
+        'mixins/chaoslumen.sodium.mixins.json',
+        'mixins/chaoslumen.forge.mixins.json'
+]
+
+legacyForge {
+    version = project.forge_version
+
+    parchment {
+        minecraftVersion = project.parchment_minecraft_version
+        mappingsVersion = project.parchment_mappings_version
+    }
+
+    accessTransformers = [rootProject.file('forge/src/main/resources/META-INF/accesstransformer.cfg')]
+
+    runs {
+        client {
+            client()
+            gameDirectory = rootProject.file("run/forge-${mc}")
+            systemProperty 'forge.logging.console.level', 'debug'
+        }
+    }
+
+    mods {
+        chaoslumen {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+mixin {
+    add sourceSets.main, 'chaoslumen.refmap.json'
+    mixinConfigs.each { config it }
+}
+
+configurations {
+    compatMods
+}
+
+dependencies {
+    compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.3.6"))
+    implementation(jarJar("io.github.llamalad7:mixinextras-forge:0.3.6")) {
+        version {
+            strictly '[0.3.6,0.6)'
+            prefer '0.3.6'
+        }
+    }
+    annotationProcessor "org.spongepowered:mixin:0.8.5:processor"
+    annotationProcessor "org.ow2.asm:asm:9.8"
+    annotationProcessor "org.ow2.asm:asm-analysis:9.8"
+    annotationProcessor "org.ow2.asm:asm-commons:9.8"
+    annotationProcessor "org.ow2.asm:asm-tree:9.8"
+    annotationProcessor "org.ow2.asm:asm-util:9.8"
+    annotationProcessor "com.google.code.gson:gson:2.10"
+    annotationProcessor "com.google.guava:guava:31.1-jre"
+
+    modCompileOnly(chaosLibArtifact) { transitive = false }
+    // On Forge 1.20.1 the Sodium compat surface targets Embeddium.
+    modCompileOnly "curse.maven:embeddium-908741:${project.embeddium_file}"
+
+    compatMods(chaosLibArtifact) { transitive = false }
+    compatMods "curse.maven:embeddium-908741:${project.embeddium_file}"
+}
+
+tasks.register('installCompatMods', Sync) {
+    from configurations.compatMods
+    from(fileTree(rootProject.file('libs'))) {
+        include '*.jar'
+    }
+    into rootProject.file("run/forge-${mc}/mods")
+}
+
+tasks.matching { it.name in ['runClient'] }.configureEach {
+    dependsOn 'installCompatMods'
+}
+
+tasks.named('jar', Jar) {
+    manifest.attributes('MixinConfigs': mixinConfigs.join(','))
+}
+
+tasks.named('reobfJar') {
+    destinationDirectory = shippedLibs
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/mods.toml') {
+        expand version: inputs.properties.version
+    }
+    // Every Forge mixin config resolves its injection targets through the SRG refmap.
+    filesMatching(mixinConfigs) {
+        filter { line -> line.startsWith('  "package"')
+                ? line + System.lineSeparator() + '  "refmap": "chaoslumen.refmap.json",'
+                : line }
+    }
+}
