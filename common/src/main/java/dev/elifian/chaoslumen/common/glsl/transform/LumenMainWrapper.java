@@ -1,0 +1,292 @@
+package dev.elifian.chaoslumen.common.glsl.transform;
+
+import dev.elifian.chaoslumen.common.api.shader.LumenShaderHook;
+import dev.elifian.chaoslumen.common.api.shader.LumenShaderInjection;
+import dev.elifian.chaoslumen.common.glsl.resource.LumenShaderResources;
+import dev.elifian.chaoslumen.common.glsl.transform.LumenGlslDeclarations.Declarator;
+import dev.elifian.chaoslumen.common.glsl.transform.LumenGlslDeclarations.ParsedStatement;
+import dev.elifian.chaoslumen.common.glsl.transform.LumenGlslDeclarations.StatementKind;
+import dev.elifian.chaoslumen.common.pack.properties.LumenAlphaTest;
+import dev.elifian.chaoslumen.common.runtime.LumenDrawFlag;
+import dev.elifian.chaoslumen.common.runtime.uniform.LumenFrameLayout;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+final class LumenMainWrapper {
+    private static final int INITIAL_CAPACITY = 512;
+    private static final String RESOURCE_FOLDER = "transform/";
+    private static final String RESOURCE_EXTENSION = ".glsl";
+    private static final String STATEMENT_INDENT = "    ";
+    private static final String GENERATED_MAIN_START = "void main() {\n";
+    private static final String GENERATED_MAIN_END = "}\n";
+    private static final String UNSET_TEX_COORD = "vec4(0.0, 0.0, 0.0, 1.0)";
+    private static final String ALPHA_FUNCTION_DEFINE_PREFIX = "LUMEN_ALPHA_FUNC_";
+    private static final String SURFACE_VERTEX_DECLARATIONS = "surface_vertex_declarations";
+    private static final String SURFACE_FRAGMENT_DECLARATIONS = "surface_fragment_declarations";
+    private static final String SURFACE_VERTEX_OUTPUTS = "surface_vertex";
+    private static final String SURFACE_READ = "surface_read";
+    private static final String SURFACE_WRITE = "surface_write";
+    private static final String SURFACE_TEXTURE_SAMPLER = "lumen_surfaceTexture";
+    private static final String DYNAMIC_LIGHT_FUNCTIONS = "light/dynamic_lights.glsl";
+    private static final String LIGHTMAP_VERTEX = "light/lightmap_vertex.glsl";
+    private static final float FULL_BRIGHT_LIGHTMAP = (240.0f + 8.0f) / 256.0f;
+    private static final Map<String, String> LIGHTMAP_DEFINES = Map.of(
+            "LUMEN_DRAW_FLAG_UNLIT", Integer.toString(LumenDrawFlag.UNLIT.mask()),
+            "LUMEN_FULL_BRIGHT_LIGHTMAP", Float.toString(FULL_BRIGHT_LIGHTMAP));
+
+    static final String SWAY_TIME_PRELUDE = "float lumen_swayTime;\n#define frameTimeCounter lumen_swayTime\n";
+    private static final String SWAY_VERTEX_DECLARATIONS = "#undef frameTimeCounter\nout vec4 lumen_swayPrevious;\n"
+            + "out vec4 lumen_swayCurrent;\n";
+    private static final String SWAY_FRAGMENT_DECLARATIONS = "in vec4 lumen_swayPrevious;\nin vec4 lumen_swayCurrent;\n"
+            + "out vec2 lumen_swayMotion;\n";
+
+    private final LumenStageContext stage;
+    private final LumenProgramState program;
+    private final LumenFragmentOutputs outputs;
+    private final StringBuilder footer = new StringBuilder(INITIAL_CAPACITY);
+
+    private LumenMainWrapper(LumenStageContext stage) {
+        this.stage = stage;
+        this.program = stage.program();
+        this.outputs = new LumenFragmentOutputs(stage);
+    }
+
+    static String wrapPackMain(LumenStageContext stage) {
+        if (!stage.wrapsMain()) {
+            return "";
+        }
+        LumenMainWrapper wrapper = new LumenMainWrapper(stage);
+        wrapper.declareInjections();
+        if (wrapper.program.writesSwayMotion()) {
+            wrapper.footer.append(stage.isVertex() ? SWAY_VERTEX_DECLARATIONS : SWAY_FRAGMENT_DECLARATIONS);
+        }
+        wrapper.footer.append(GENERATED_MAIN_START);
+        if (stage.isVertex()) {
+            wrapper.appendVertexMain();
+        } else {
+            wrapper.appendFragmentMain();
+        }
+        wrapper.footer.append(GENERATED_MAIN_END);
+        return wrapper.footer.toString();
+    }
+
+    private void declareInjections() {
+        if (appliesSceneLightmap()) {
+            appendShaderFile(DYNAMIC_LIGHT_FUNCTIONS, Map.of());
+        }
+        if (this.program.usesSurface()) {
+            declareSurface();
+        }
+        for (LumenShaderInjection injection : this.program.injections()) {
+            declareVaryings(injection);
+            String declarations = injection.declarationSource();
+            if (declarations.isBlank() || !isDeclaredInThisStage(injection)) {
+                continue;
+            }
+            appendEndingWithNewline(declarations);
+            collectSamplers(declarations);
+        }
+    }
+
+    private void declareSurface() {
+        if (this.stage.isVertex()) {
+            appendResource(SURFACE_VERTEX_DECLARATIONS);
+            return;
+        }
+        appendResource(SURFACE_FRAGMENT_DECLARATIONS);
+        this.program.samplers().add(SURFACE_TEXTURE_SAMPLER);
+    }
+
+    private void declareVaryings(LumenShaderInjection injection) {
+        String direction = this.stage.isVertex() ? "out " : "in ";
+        injection.varyings().forEach((name, type) -> {
+            String interpolation = type.isInteger() ? "flat " : "";
+            this.footer.append(interpolation).append(direction).append(type.glslName()).append(' ').append(name)
+                    .append(";\n");
+        });
+    }
+
+    private boolean isDeclaredInThisStage(LumenShaderInjection injection) {
+        boolean hasVertexHooks = hasHookIn(injection, true);
+        boolean hasFragmentHooks = hasHookIn(injection, false);
+        return this.stage.isVertex() ? hasVertexHooks || !hasFragmentHooks : hasFragmentHooks || !hasVertexHooks;
+    }
+
+    private static boolean hasHookIn(LumenShaderInjection injection, boolean isVertexStage) {
+        for (LumenShaderHook hook : LumenShaderHook.values()) {
+            if (hook.isVertexStage() == isVertexStage && injection.hasHook(hook)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void collectSamplers(String declarations) {
+        for (ParsedStatement parsed : LumenGlslDeclarations.parse(LumenGlslLexer.tokenize(declarations))) {
+            boolean isOpaqueUniform = parsed.kind() == StatementKind.DECLARATION && parsed.hasQualifier("uniform")
+                    && LumenGlslTypes.isOpaque(parsed.type());
+            if (!isOpaqueUniform) {
+                continue;
+            }
+            for (Declarator declarator : parsed.declarators()) {
+                this.program.samplers().add(declarator.name());
+            }
+        }
+    }
+
+    private void appendVertexMain() {
+        LumenLegacyVaryings legacyVaryings = this.program.legacyVaryings();
+        appendResource("vertex_main_initialise");
+        if (appliesSceneLightmap()) {
+            appendShaderFile(LIGHTMAP_VERTEX, LIGHTMAP_DEFINES);
+        }
+        if (this.program.forwardsVertexAlpha()) {
+            appendResource("vertex_main_forward_alpha");
+        }
+        runHooks(LumenShaderHook.VERTEX_BEFORE);
+        if (legacyVaryings.hasFrontColor()) {
+            appendResource("vertex_main_forward_front_color");
+        }
+        if (legacyVaryings.hasFogCoordinate()) {
+            appendResource("vertex_main_reset_fog_coordinate");
+        }
+        for (int index : legacyVaryings.allTexCoords()) {
+            appendStatement(LumenStagePrelude.texCoordName(index) + " = " + UNSET_TEX_COORD);
+        }
+        boolean writesSway = this.program.writesSwayMotion() && this.stage.hasMainDefinition();
+        if (writesSway) {
+            appendStatement("lumen_swayTime = lumen_previousFrameTimeCounter");
+            callPackMain();
+            appendStatement("lumen_swayPrevious = gl_Position");
+            appendStatement("lumen_swayTime = frameTimeCounter");
+        }
+        callPackMain();
+        if (this.program.usesSurface()) {
+            appendResource(SURFACE_VERTEX_OUTPUTS);
+        }
+        runHooks(LumenShaderHook.VERTEX_AFTER);
+        if (writesSway) {
+            appendStatement("lumen_swayCurrent = gl_Position");
+        } else if (this.program.writesSwayMotion()) {
+            appendStatement("lumen_swayPrevious = gl_Position");
+            appendStatement("lumen_swayCurrent = gl_Position");
+        }
+    }
+
+    private void appendFragmentMain() {
+        boolean isSceneProgram = this.program.isGbuffersProgram();
+        if (isSceneProgram) {
+            appendResource("fragment_main_discard_hidden_sky_object",
+                    Map.of("LUMEN_SKY_OBJECT_NONE", Integer.toString(LumenFrameLayout.SKY_OBJECT_NONE)));
+        }
+        if (this.program.replacesAlbedo()) {
+            appendResource("fragment_main_reset_albedo");
+        }
+        runHooks(LumenShaderHook.FRAGMENT_BEFORE);
+        callPackMain();
+        String gcolorOutput = this.outputs.gcolorOutput();
+        if (isSceneProgram && gcolorOutput != null) {
+            appendResource("fragment_main_tint_sun_and_moon", sunAndMoonDefines(gcolorOutput));
+        }
+        if (this.stage.appliesFixedFunctionAlphaTest()) {
+            appendResource("fragment_main_alpha_test", alphaTestDefines());
+        }
+        this.outputs.declaredOutputAliases().forEach(this::appendDefine);
+        if (gcolorOutput != null && !this.program.injections().isEmpty()) {
+            defineGcolorAlias(gcolorOutput);
+        }
+        if (this.program.usesSurface()) {
+            appendSurfaceHooks();
+        }
+        runHooks(LumenShaderHook.FRAGMENT_AFTER);
+        if (this.program.writesSwayMotion()) {
+            appendStatement("lumen_swayMotion = (lumen_swayCurrent.xy / lumen_swayCurrent.w"
+                    + " - lumen_swayPrevious.xy / lumen_swayPrevious.w) * 0.5");
+        }
+    }
+
+    private void appendSurfaceHooks() {
+        appendResource(SURFACE_READ, LumenSurfaceDefines.of(this.program.gbuffer(), this.outputs, this.stage));
+        runHooks(LumenShaderHook.SURFACE);
+        appendResource(SURFACE_WRITE);
+    }
+
+    private void defineGcolorAlias(String gcolorOutput) {
+        if (!gcolorOutput.equals(LumenGlslTransformer.COLOR_ALIAS)) {
+            appendDefine(LumenGlslTransformer.COLOR_ALIAS, gcolorOutput);
+        }
+    }
+
+    private static Map<String, String> sunAndMoonDefines(String gcolorOutput) {
+        Map<String, String> defines = new LinkedHashMap<>();
+        defines.put("LUMEN_GCOLOR_OUTPUT", gcolorOutput);
+        defines.put("LUMEN_SKY_OBJECT_SUN", Integer.toString(LumenFrameLayout.SKY_OBJECT_SUN));
+        defines.put("LUMEN_SKY_OBJECT_MOON", Integer.toString(LumenFrameLayout.SKY_OBJECT_MOON));
+        return defines;
+    }
+
+    private Map<String, String> alphaTestDefines() {
+        Map<String, String> defines = new LinkedHashMap<>();
+        for (LumenAlphaTest.Function function : LumenAlphaTest.Function.values()) {
+            defines.put(ALPHA_FUNCTION_DEFINE_PREFIX + function.name(), Integer.toString(function.ordinal()));
+        }
+        String vertexAlphaReference = this.program.forwardsVertexAlpha() ? "lumen_vertexAlpha" : "alphaTestRef";
+        defines.put("LUMEN_VERTEX_ALPHA_REFERENCE", vertexAlphaReference);
+        return defines;
+    }
+
+    private void runHooks(LumenShaderHook hook) {
+        for (LumenShaderInjection injection : this.program.injections()) {
+            if (!injection.hasHook(hook)) {
+                continue;
+            }
+            String hookSource = injection.hookSource(hook);
+            String missingOutput = hook == LumenShaderHook.FRAGMENT_AFTER
+                    ? this.outputs.firstMissingOutput(hookSource) : null;
+            if (missingOutput != null) {
+                this.stage.warn("FRAGMENT_AFTER injection skipped: the pack writes no " + missingOutput);
+                continue;
+            }
+            this.footer.append(STATEMENT_INDENT).append("{\n");
+            appendEndingWithNewline(hookSource);
+            this.footer.append(STATEMENT_INDENT).append("}\n");
+        }
+    }
+
+    private void callPackMain() {
+        if (this.stage.hasMainDefinition()) {
+            appendStatement(LumenGlslTransformer.PACK_MAIN + "()");
+        }
+    }
+
+    private void appendStatement(String statement) {
+        this.footer.append(STATEMENT_INDENT).append(statement).append(";\n");
+    }
+
+    private void appendDefine(String name, String value) {
+        this.footer.append(LumenShaderResources.defineLine(name, value));
+    }
+
+    private void appendResource(String name) {
+        appendResource(name, Map.of());
+    }
+
+    private void appendResource(String name, Map<String, String> defines) {
+        appendShaderFile(RESOURCE_FOLDER + name + RESOURCE_EXTENSION, defines);
+    }
+
+    private void appendShaderFile(String path, Map<String, String> defines) {
+        this.footer.append(LumenShaderResources.withDefines(LumenShaderResources.load(path), defines));
+    }
+
+    private boolean appliesSceneLightmap() {
+        return this.stage.isVertex() && this.program.isGbuffersProgram();
+    }
+
+    private void appendEndingWithNewline(String text) {
+        this.footer.append(text);
+        if (!text.endsWith("\n")) {
+            this.footer.append('\n');
+        }
+    }
+}
