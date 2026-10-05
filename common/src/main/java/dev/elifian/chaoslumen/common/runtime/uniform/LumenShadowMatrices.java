@@ -1,0 +1,126 @@
+package dev.elifian.chaoslumen.common.runtime.uniform;
+
+import static dev.elifian.chaoslumen.common.runtime.uniform.LumenCelestialUniforms.DEGREES_TO_RADIANS;
+
+import dev.elifian.chaoslumen.common.pack.properties.LumenPackConstants;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
+import org.joml.Vector3dc;
+import org.joml.Vector3f;
+
+final class LumenShadowMatrices {
+    private static final float PERSPECTIVE_NEAR_PLANE = 0.05f;
+    private static final float PERSPECTIVE_FAR_PLANE = 256.0f;
+    private static final float DEFAULT_SHADOW_DISTANCE = 160.0f;
+    private static final float DEFAULT_SHADOW_INTERVAL_SIZE = 2.0f;
+    private static final float LIGHT_CAMERA_DISTANCE = 100.0f;
+    private static final float POLAR_LIGHT_THRESHOLD = 0.999f;
+    private static final float QUARTER_TURN = 0.25f;
+    private static final float THREE_QUARTER_TURN = 0.75f;
+    private static final float FULL_TURN_DEGREES = 360.0f;
+    private static final float LOOK_DOWN_DEGREES = 90.0f;
+
+    private final float sunPathRotationRadians;
+    private final float shadowIntervalSize;
+    private final Matrix4f modelView = new Matrix4f();
+    private final Matrix4f modelViewInverse = new Matrix4f();
+    private final Matrix4f projection = new Matrix4f();
+    private final Matrix4f projectionInverse = new Matrix4f();
+    private final Vector3f lightDirection = new Vector3f();
+    private final Matrix4f renderedModelView = new Matrix4f();
+    private double renderedCameraX;
+    private double renderedCameraY;
+    private double renderedCameraZ;
+    private boolean hasRenderedShadowMap;
+
+    LumenShadowMatrices(LumenPackConstants constants, float sunPathRotationDegrees) {
+        this.sunPathRotationRadians = sunPathRotationDegrees * DEGREES_TO_RADIANS;
+        this.shadowIntervalSize = constants.number("shadowIntervalSize", DEFAULT_SHADOW_INTERVAL_SIZE);
+        setUpProjection(constants);
+        this.projectionInverse.set(this.projection).invert();
+    }
+
+    Matrix4fc modelView() {
+        return this.modelView;
+    }
+
+    Matrix4fc projection() {
+        return this.projection;
+    }
+
+    void write(LumenFrameWriter frame, LumenCelestialUniforms celestial, LumenViewMatrices view,
+            Vector3dc cameraPosition, boolean isShadowFrame) {
+        if (isShadowFrame || !this.hasRenderedShadowMap) {
+            computeModelView(celestial, view, cameraPosition);
+            this.renderedModelView.set(this.modelView);
+            this.renderedCameraX = cameraPosition.x();
+            this.renderedCameraY = cameraPosition.y();
+            this.renderedCameraZ = cameraPosition.z();
+            this.hasRenderedShadowMap = true;
+        } else {
+            this.modelView.set(this.renderedModelView).translate((float) (cameraPosition.x() - this.renderedCameraX),
+                    (float) (cameraPosition.y() - this.renderedCameraY),
+                    (float) (cameraPosition.z() - this.renderedCameraZ));
+        }
+        this.modelViewInverse.set(this.modelView).invert();
+        frame.mat4("shadowModelView", this.modelView);
+        frame.mat4("shadowModelViewInverse", this.modelViewInverse);
+        frame.mat4("shadowProjection", this.projection);
+        frame.mat4("shadowProjectionInverse", this.projectionInverse);
+    }
+
+    private void computeModelView(LumenCelestialUniforms celestial, LumenViewMatrices view,
+            Vector3dc cameraPosition) {
+        this.modelView.translation(0.0f, 0.0f, -LIGHT_CAMERA_DISTANCE);
+        if (celestial.isShadowLightOverridden()) {
+            lookAlongOverriddenLight(celestial, view);
+        } else {
+            rotateTowardsCelestialLight(celestial.shadowAngle());
+        }
+        snapToShadowInterval(cameraPosition);
+    }
+
+    private void setUpProjection(LumenPackConstants constants) {
+        float shadowMapFov = constants.number("shadowMapFov", -1.0f);
+        if (shadowMapFov > 0.0f) {
+            this.projection.setPerspective(shadowMapFov * DEGREES_TO_RADIANS, 1.0f, PERSPECTIVE_NEAR_PLANE,
+                    PERSPECTIVE_FAR_PLANE);
+            return;
+        }
+        float distance = constants.number("shadowDistance", DEFAULT_SHADOW_DISTANCE);
+        float nearPlane = constants.number("shadowNearPlane", PERSPECTIVE_NEAR_PLANE);
+        float farPlane = constants.number("shadowFarPlane", PERSPECTIVE_FAR_PLANE);
+        this.projection.setOrtho(-distance, distance, -distance, distance, nearPlane, farPlane);
+    }
+
+    private void lookAlongOverriddenLight(LumenCelestialUniforms celestial, LumenViewMatrices view) {
+        view.modelViewInverse().transformDirection(celestial.shadowLightPosition(), this.lightDirection).normalize();
+        boolean isLightPolar = Math.abs(this.lightDirection.z) > POLAR_LIGHT_THRESHOLD;
+        float upY = isLightPolar ? 1.0f : 0.0f;
+        float upZ = isLightPolar ? 0.0f : -1.0f;
+        this.modelView.lookAlong(-this.lightDirection.x, -this.lightDirection.y, -this.lightDirection.z,
+                0.0f, upY, upZ);
+    }
+
+    private void rotateTowardsCelestialLight(float shadowAngle) {
+        float shadowSkyAngle = offsetByThreeQuarterTurns(shadowAngle);
+        this.modelView.rotateX(LOOK_DOWN_DEGREES * DEGREES_TO_RADIANS)
+                .rotateZ(shadowSkyAngle * -FULL_TURN_DEGREES * DEGREES_TO_RADIANS)
+                .rotateX(this.sunPathRotationRadians);
+    }
+
+    private static float offsetByThreeQuarterTurns(float angle) {
+        return angle < QUARTER_TURN ? angle + THREE_QUARTER_TURN : angle - QUARTER_TURN;
+    }
+
+    private void snapToShadowInterval(Vector3dc cameraPosition) {
+        float interval = this.shadowIntervalSize;
+        if (interval == 0.0f) {
+            return;
+        }
+        float halfInterval = interval / 2.0f;
+        this.modelView.translate((float) cameraPosition.x() % interval - halfInterval,
+                (float) cameraPosition.y() % interval - halfInterval,
+                (float) cameraPosition.z() % interval - halfInterval);
+    }
+}
