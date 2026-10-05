@@ -1,0 +1,24 @@
+{
+  "elements": {
+    "CLOUDS": {
+      "replaced": { "options": { "CLOUD_QUALITY": "0" } }
+    },
+    "STARS": {
+      "replaced": { "options": { "NIGHT_STAR_AMOUNT": "0", "AURORA_STYLE_DEFINE": "0", "NIGHT_NEBULAE": "-1" } }
+    },
+    "SUN": {
+      "replaced": { "options": { "SUN_MOON_STYLE_DEFINE": "1", "LENSFLARE_MODE": "0" } }
+    },
+    "MOON": {
+      "replaced": { "options": { "SUN_MOON_STYLE_DEFINE": "1", "LENSFLARE_MODE": "0" } }
+    }
+  },
+  "temporalUpscale": { "options": { "TAA_JITTER": "0", "IMAGE_SHARPENING": "0", "program.world0/composite6": "false", "program.world-1/composite6": "false", "program.world1/composite6": "false" } },
+  "gbuffer": {
+    "forwardLit": true,
+    "albedo": { "target": 0, "components": "rgba" },
+    "normal": { "target": 4, "components": "rgb", "space": "world" },
+    "specular": { "target": 6, "components": "r" },
+    "material_id": { "target": 6, "components": "g", "encoding": "unorm8_id" }
+  }
+}
