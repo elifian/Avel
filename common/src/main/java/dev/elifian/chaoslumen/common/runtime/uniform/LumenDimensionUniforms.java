@@ -1,0 +1,56 @@
+package dev.elifian.chaoslumen.common.runtime.uniform;
+
+import dev.elifian.chaoslumen.common.api.control.LumenSceneValue;
+import dev.elifian.chaoslumen.common.runtime.control.LumenSceneControlImpl;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.dimension.DimensionType;
+
+final class LumenDimensionUniforms {
+    private static final int NETHER_ID = -1;
+    private static final int OVERWORLD_ID = 0;
+    private static final int END_ID = 1;
+    private static final int HEIGHT_WITHOUT_LEVEL = 256;
+
+    private final LumenSceneControlImpl scene;
+
+    LumenDimensionUniforms(LumenSceneControlImpl scene) {
+        this.scene = scene;
+    }
+
+    void write(LumenFrameWriter frame, ClientLevel level) {
+        if (level == null) {
+            writeWithoutLevel(frame);
+            return;
+        }
+        DimensionType type = level.dimensionType();
+        frame.integer("bedrockLevel", type.minY());
+        frame.integer("heightLimit", type.height());
+        frame.integer("logicalHeightLimit", type.logicalHeight());
+        frame.flag("hasSkylight", type.hasSkyLight());
+        frame.flag("hasCeiling", type.hasCeiling());
+        frame.integer("dimension", dimensionId(level));
+        writeAmbientLight(frame, type.ambientLight());
+    }
+
+    private void writeWithoutLevel(LumenFrameWriter frame) {
+        frame.integer("bedrockLevel", 0);
+        frame.integer("heightLimit", HEIGHT_WITHOUT_LEVEL);
+        frame.integer("logicalHeightLimit", HEIGHT_WITHOUT_LEVEL);
+        frame.flag("hasSkylight", true);
+        frame.flag("hasCeiling", false);
+        frame.integer("dimension", OVERWORLD_ID);
+        writeAmbientLight(frame, 0.0f);
+    }
+
+    private void writeAmbientLight(LumenFrameWriter frame, float vanillaAmbientLight) {
+        frame.scalar("ambientLight", this.scene.applyFloat(LumenSceneValue.AMBIENT_LIGHT, vanillaAmbientLight));
+    }
+
+    private static int dimensionId(ClientLevel level) {
+        if (Level.NETHER.equals(level.dimension())) {
+            return NETHER_ID;
+        }
+        return Level.END.equals(level.dimension()) ? END_ID : OVERWORLD_ID;
+    }
+}
