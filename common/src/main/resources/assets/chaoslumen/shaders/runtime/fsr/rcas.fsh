@@ -1,0 +1,28 @@
+#version 150
+
+uniform sampler2D lumen_source;
+uniform float lumen_sharpness;
+
+out vec4 lumen_fragColor;
+
+const float LOBE_LIMIT = 0.25 - 1.0 / 16.0;
+
+void main() {
+    ivec2 p = ivec2(gl_FragCoord.xy);
+    ivec2 maxTexel = textureSize(lumen_source, 0) - 1;
+    vec3 b = texelFetch(lumen_source, clamp(p + ivec2(0, -1), ivec2(0), maxTexel), 0).rgb;
+    vec3 d = texelFetch(lumen_source, clamp(p + ivec2(-1, 0), ivec2(0), maxTexel), 0).rgb;
+    vec3 e = texelFetch(lumen_source, p, 0).rgb;
+    vec3 f = texelFetch(lumen_source, clamp(p + ivec2(1, 0), ivec2(0), maxTexel), 0).rgb;
+    vec3 h = texelFetch(lumen_source, clamp(p + ivec2(0, 1), ivec2(0), maxTexel), 0).rgb;
+
+    vec3 minRing = min(min(b, d), min(f, h));
+    vec3 maxRing = max(max(b, d), max(f, h));
+    vec3 hitMin = min(minRing, e) / (4.0 * maxRing + 1.0e-5);
+    vec3 hitMax = (1.0 - max(maxRing, e)) / (4.0 * minRing - 4.0 - 1.0e-5);
+    vec3 lobes = max(-hitMin, hitMax);
+    float lobe = max(-LOBE_LIMIT, min(max(lobes.r, max(lobes.g, lobes.b)), 0.0)) * lumen_sharpness;
+
+    vec3 color = (lobe * (b + d + f + h) + e) / (4.0 * lobe + 1.0);
+    lumen_fragColor = vec4(color, 1.0);
+}
