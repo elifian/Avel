@@ -1,0 +1,280 @@
+package dev.elifian.chaoslumen.common.world.render;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexSorting;
+import dev.elifian.chaoslumen.common.api.shadow.LumenShadowControl;
+import dev.elifian.chaoslumen.common.mixin.render.client.LevelRendererInvoker;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
+//#if MC >= 1.21.1
+import org.joml.Matrix4fStack;
+//#endif
+
+public final class LumenShadowEntities {
+    private static final int CHUNK_SIZE = 16;
+    private static final double BLOCK_ENTITY_CULL_MARGIN = 1.0;
+    private static final PoseStack SHADOW_POSE = new PoseStack();
+    private static final Matrix4f SHADOW_MODEL_VIEW = new Matrix4f();
+    private static final Matrix4f SHADOW_PROJECTION = new Matrix4f();
+
+    private static Matrix4f savedProjection;
+    private static final double CULLING_BOX_MARGIN = 64.0;
+    private static VertexSorting savedSorting;
+
+    private LumenShadowEntities() {
+    }
+
+    public static void renderEntities(Camera camera, Matrix4fc modelView, Matrix4fc projection,
+            PackCasters packCasters, double distance, LumenShadowControl casters) {
+        Minecraft minecraft = Minecraft.getInstance();
+        ClientLevel level = minecraft.level;
+        if (level == null) {
+            return;
+        }
+        ShadowView view = ShadowView.of(camera, modelView, projection, distance);
+        EntityRenderDispatcher dispatcher = minecraft.getEntityRenderDispatcher();
+        dispatcher.prepare(level, camera, minecraft.crosshairPickEntity);
+        MultiBufferSource.BufferSource buffers = beginShadowDraw(minecraft, modelView);
+        MultiBufferSource castingBuffers = castingBuffers(buffers, casters);
+        try {
+            for (Entity entity : level.entitiesForRendering()) {
+                if (entity.isSpectator() || !view.isNear(entity)) {
+                    continue;
+                }
+                boolean isPackCaster = packCasters.includes(entity, minecraft.player);
+                if (casters.castsShadow(entity, isPackCaster) && view.contains(entity, dispatcher)) {
+                    renderEntity(minecraft, level, entity, view.cameraPosition(), castingBuffers);
+                }
+            }
+        } finally {
+            endShadowDraw(buffers);
+        }
+    }
+
+    public static void renderBlockEntities(Camera camera, Matrix4fc modelView, Matrix4fc projection,
+            PackCasters packCasters, double distance, LumenShadowControl casters) {
+        Minecraft minecraft = Minecraft.getInstance();
+        ClientLevel level = minecraft.level;
+        if (level == null) {
+            return;
+        }
+        ShadowView view = ShadowView.of(camera, modelView, projection, distance);
+        BlockEntityRenderDispatcher dispatcher = minecraft.getBlockEntityRenderDispatcher();
+        dispatcher.prepare(level, camera, minecraft.hitResult);
+        int chunkRadius = chunkRadius(minecraft, distance);
+        int centerChunkX = SectionPos.blockToSectionCoord(Mth.floor(view.cameraPosition().x));
+        int centerChunkZ = SectionPos.blockToSectionCoord(Mth.floor(view.cameraPosition().z));
+        float partialTick = blockEntityPartialTick(minecraft);
+        MultiBufferSource.BufferSource buffers = beginShadowDraw(minecraft, modelView);
+        BlockEntityPass pass = new BlockEntityPass(level, view, dispatcher, packCasters, casters, partialTick, buffers,
+                castingBuffers(buffers, casters));
+        try {
+            for (int chunkX = centerChunkX - chunkRadius; chunkX <= centerChunkX + chunkRadius; chunkX++) {
+                for (int chunkZ = centerChunkZ - chunkRadius; chunkZ <= centerChunkZ + chunkRadius; chunkZ++) {
+                    pass.renderChunk(chunkX, chunkZ);
+                }
+            }
+        } finally {
+            endShadowDraw(pass.buffers());
+        }
+    }
+
+    private static MultiBufferSource castingBuffers(MultiBufferSource.BufferSource buffers,
+            LumenShadowControl casters) {
+        return renderType -> casters.castsShadow(renderType) ? buffers.getBuffer(renderType)
+                : LumenDiscardingVertexConsumer.INSTANCE;
+    }
+
+    private static boolean isPlayerOrRidingWithPlayer(Entity entity, Entity player) {
+        return entity == player
+                || player != null && (entity == player.getVehicle() || entity.getVehicle() == player);
+    }
+
+    private static void renderEntity(Minecraft minecraft, ClientLevel level, Entity entity, Vec3 cameraPosition,
+            MultiBufferSource buffers) {
+        if (entity.tickCount == 0) {
+            snapPreviousPositionToCurrent(entity);
+        }
+        LevelRendererInvoker levelRenderer = (LevelRendererInvoker) minecraft.levelRenderer;
+        levelRenderer.chaoslumen$renderEntity(entity, cameraPosition.x, cameraPosition.y, cameraPosition.z,
+                entityPartialTick(minecraft, level, entity), SHADOW_POSE, buffers);
+    }
+
+    private static void snapPreviousPositionToCurrent(Entity entity) {
+        entity.xOld = entity.getX();
+        entity.yOld = entity.getY();
+        entity.zOld = entity.getZ();
+    }
+
+    private static float entityPartialTick(Minecraft minecraft, ClientLevel level, Entity entity) {
+//#if MC >= 1.21.1
+        boolean isEntityTicking = !level.tickRateManager().isEntityFrozen(entity);
+        return minecraft.getTimer().getGameTimeDeltaPartialTick(isEntityTicking);
+//#else
+        //$$ return minecraft.getFrameTime();
+//#endif
+    }
+
+    private static float blockEntityPartialTick(Minecraft minecraft) {
+//#if MC >= 1.21.1
+        return minecraft.getTimer().getGameTimeDeltaPartialTick(false);
+//#else
+        //$$ return minecraft.getFrameTime();
+//#endif
+    }
+
+    private static int chunkRadius(Minecraft minecraft, double distance) {
+        int renderDistance = minecraft.options.getEffectiveRenderDistance();
+        if (distance < renderDistance * (double) CHUNK_SIZE) {
+            return Mth.ceil(distance / CHUNK_SIZE);
+        }
+        return renderDistance;
+    }
+
+    private static MultiBufferSource.BufferSource beginShadowDraw(Minecraft minecraft, Matrix4fc modelView) {
+        SHADOW_POSE.last().pose().set(modelView);
+        SHADOW_POSE.last().normal().set(modelView);
+//#if MC >= 1.21.1
+        Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
+        modelViewStack.pushMatrix();
+        modelViewStack.identity();
+//#else
+        //$$ PoseStack modelViewStack = RenderSystem.getModelViewStack();
+        //$$ modelViewStack.pushPose();
+        //$$ modelViewStack.setIdentity();
+//#endif
+        RenderSystem.applyModelViewMatrix();
+        savedProjection = RenderSystem.getProjectionMatrix();
+        savedSorting = RenderSystem.getVertexSorting();
+        RenderSystem.setProjectionMatrix(SHADOW_PROJECTION, VertexSorting.ORTHOGRAPHIC_Z);
+        return minecraft.renderBuffers().bufferSource();
+    }
+
+    private static void endShadowDraw(MultiBufferSource.BufferSource buffers) {
+        try {
+            buffers.endBatch();
+        } finally {
+            RenderSystem.setProjectionMatrix(savedProjection, savedSorting);
+            savedProjection = null;
+            savedSorting = null;
+//#if MC >= 1.21.1
+            RenderSystem.getModelViewStack().popMatrix();
+//#else
+            //$$ RenderSystem.getModelViewStack().popPose();
+//#endif
+            RenderSystem.applyModelViewMatrix();
+        }
+    }
+
+    private record ShadowView(Frustum frustum, Vec3 cameraPosition, double maxDistance) {
+        static ShadowView of(Camera camera, Matrix4fc modelView, Matrix4fc projection, double maxDistance) {
+            Vec3 cameraPosition = camera.getPosition();
+            Frustum frustum = new Frustum(SHADOW_MODEL_VIEW.set(modelView), SHADOW_PROJECTION.set(projection));
+            frustum.prepare(cameraPosition.x, cameraPosition.y, cameraPosition.z);
+            return new ShadowView(frustum, cameraPosition, maxDistance);
+        }
+
+        boolean isNear(Entity entity) {
+            double reach = this.maxDistance + CULLING_BOX_MARGIN;
+            return Math.abs(entity.getX() - this.cameraPosition.x) <= reach
+                    && Math.abs(entity.getY() - this.cameraPosition.y) <= reach
+                    && Math.abs(entity.getZ() - this.cameraPosition.z) <= reach;
+        }
+
+        boolean contains(Entity entity, EntityRenderDispatcher dispatcher) {
+            return isWithinDistance(entity.getBoundingBoxForCulling()) && dispatcher.shouldRender(entity, this.frustum,
+                    this.cameraPosition.x, this.cameraPosition.y, this.cameraPosition.z);
+        }
+
+        boolean contains(AABB box) {
+            return isWithinDistance(box) && this.frustum.isVisible(box);
+        }
+
+        boolean isWithinDistance(AABB box) {
+            Vec3 center = this.cameraPosition;
+            double reach = this.maxDistance;
+            return box.maxX >= center.x - reach && box.minX <= center.x + reach
+                    && box.maxY >= center.y - reach && box.minY <= center.y + reach
+                    && box.maxZ >= center.z - reach && box.minZ <= center.z + reach;
+        }
+    }
+
+    private record BlockEntityPass(ClientLevel level, ShadowView view, BlockEntityRenderDispatcher dispatcher,
+            PackCasters packCasters, LumenShadowControl casters, float partialTick,
+            MultiBufferSource.BufferSource buffers, MultiBufferSource castingBuffers) {
+        void renderChunk(int chunkX, int chunkZ) {
+            LevelChunk chunk = this.level.getChunkSource().getChunkNow(chunkX, chunkZ);
+            if (chunk == null || chunk.getBlockEntities().isEmpty()) {
+                return;
+            }
+            boolean isChunkVisible = this.view.frustum().isVisible(chunkColumnBox(chunk.getPos()));
+            for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
+                BlockEntityRenderer<BlockEntity> renderer = this.dispatcher.getRenderer(blockEntity);
+                if (renderer != null && isSelected(blockEntity) && isInView(blockEntity, renderer, isChunkVisible)) {
+                    render(blockEntity);
+                }
+            }
+        }
+
+        private AABB chunkColumnBox(ChunkPos chunkPos) {
+            int minX = chunkPos.getMinBlockX();
+            int minZ = chunkPos.getMinBlockZ();
+            return new AABB(minX, this.level.getMinBuildHeight(), minZ, minX + CHUNK_SIZE,
+                    this.level.getMaxBuildHeight(), minZ + CHUNK_SIZE);
+        }
+
+        private boolean isSelected(BlockEntity blockEntity) {
+            boolean isPackCaster = this.packCasters == PackCasters.ALL
+                    || this.packCasters == PackCasters.LIGHTS_OR_PLAYER
+                            && blockEntity.getBlockState().getLightEmission() != 0;
+            return this.casters.castsShadow(blockEntity, isPackCaster);
+        }
+
+        private boolean isInView(BlockEntity blockEntity, BlockEntityRenderer<BlockEntity> renderer,
+                boolean isChunkVisible) {
+            if (renderer.shouldRenderOffScreen(blockEntity)) {
+                return true;
+            }
+            AABB box = new AABB(blockEntity.getBlockPos()).inflate(BLOCK_ENTITY_CULL_MARGIN);
+            return isChunkVisible && this.view.contains(box);
+        }
+
+        private void render(BlockEntity blockEntity) {
+            BlockPos pos = blockEntity.getBlockPos();
+            Vec3 cameraPosition = this.view.cameraPosition();
+            SHADOW_POSE.pushPose();
+            SHADOW_POSE.translate(pos.getX() - cameraPosition.x, pos.getY() - cameraPosition.y,
+                    pos.getZ() - cameraPosition.z);
+            this.dispatcher.render(blockEntity, this.partialTick, SHADOW_POSE, this.castingBuffers);
+            SHADOW_POSE.popPose();
+        }
+    }
+
+    public enum PackCasters {
+        ALL,
+        LIGHTS_OR_PLAYER,
+        NONE;
+
+        boolean includes(Entity entity, Entity player) {
+            return this == ALL || this == LIGHTS_OR_PLAYER && isPlayerOrRidingWithPlayer(entity, player);
+        }
+    }
+}
