@@ -1,0 +1,114 @@
+package dev.elifian.chaoslumen.common.world;
+
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.systems.RenderSystem;
+import java.util.Map;
+import com.mojang.blaze3d.shaders.Uniform;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.ShaderInstance;
+
+public final class LumenShaderHooks {
+    private static ShaderInstance replacedShader;
+    private static VertexFormat boundVertexFormat;
+    private static boolean isForeignProgramBound;
+
+    private LumenShaderHooks() {
+    }
+
+    public static boolean bindPackProgramInstead(ShaderInstance shader) {
+        LumenRuntime runtime = LumenWorld.runtime();
+        releaseReplacedShader(runtime);
+        if (!LumenFrameHooks.isInFrame()) {
+            return false;
+        }
+        if (!runtime.applyVanillaShader(shader)) {
+            return false;
+        }
+        replacedShader = shader;
+        isForeignProgramBound = false;
+        return true;
+    }
+
+    public static String replacedShaderName() {
+        ShaderInstance shader = replacedShader;
+        return shader == null ? null : shader.getName();
+    }
+
+    public static void onShaderCleared(ShaderInstance shader) {
+        if (shader == replacedShader) {
+            releaseReplacedShader(LumenWorld.runtime());
+        }
+    }
+
+    public static boolean interceptUniformUpload(Uniform uniform) {
+        return replacedShader != null && LumenWorld.runtime().interceptVanillaUniform(uniform);
+    }
+
+    public static void onVertexBufferBound(VertexFormat format) {
+        boundVertexFormat = format;
+    }
+
+    public static VertexFormat boundVertexFormat() {
+        return boundVertexFormat;
+    }
+
+    // Mods such as Sable (Veil) bind their own program between ShaderInstance.apply and the draw; those draws are
+    // theirs, so the pack program must not be forced back or fed uniforms.
+    public static void onProgramBound() {
+        if (replacedShader != null) {
+            isForeignProgramBound = true;
+        }
+    }
+
+    public static void beforeDraw() {
+        ShaderInstance shader = replacedShader;
+        if (shader == null || isForeignProgramBound) {
+            return;
+        }
+        LumenRuntime runtime = LumenWorld.runtime();
+        if (!runtime.vanillaShaderMatches(boundVertexFormat)) {
+            bindPackProgramInstead(shader);
+            if (replacedShader == null) {
+                return;
+            }
+        }
+        runtime.uploadInterceptedUniforms();
+    }
+
+    public static void onTargetBound(RenderTarget target) {
+        boolean isMainTarget = target == Minecraft.getInstance().getMainRenderTarget();
+        if (isMainTarget && LumenFrameHooks.isInFrame()) {
+            LumenWorld.runtime().redirectMainTarget();
+        }
+    }
+
+    private static void releaseReplacedShader(LumenRuntime runtime) {
+        if (replacedShader != null) {
+            replacedShader = null;
+            runtime.releaseVanillaShader();
+        }
+    }
+
+    private static final String[] DEFAULT_SAMPLER_NAMES = new String[12];
+
+    static {
+        for (int unit = 0; unit < DEFAULT_SAMPLER_NAMES.length; unit++) {
+            DEFAULT_SAMPLER_NAMES[unit] = "Sampler" + unit;
+        }
+    }
+
+    /** Puts vanilla's default shader textures into {@code samplerMap}; true when anything changed. */
+    public static boolean syncDefaultSamplers(Map<String, Object> samplerMap) {
+        boolean changed = false;
+        for (int unit = 0; unit < DEFAULT_SAMPLER_NAMES.length; unit++) {
+            String name = DEFAULT_SAMPLER_NAMES[unit];
+            int texture = RenderSystem.getShaderTexture(unit);
+            if (!(samplerMap.get(name) instanceof Integer bound && bound == texture)) {
+                samplerMap.put(name, texture);
+                changed = true;
+            }
+        }
+        return changed;
+    }
+}

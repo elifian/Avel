@@ -1,0 +1,125 @@
+package dev.elifian.chaoslumen.common.world;
+
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.shaders.Uniform;
+import dev.elifian.chaoslumen.common.api.shader.LumenProgramFamily;
+import dev.elifian.chaoslumen.common.pack.properties.LumenParticleOrdering;
+import dev.elifian.chaoslumen.common.world.terrain.LumenTerrainProgram;
+import net.minecraft.client.renderer.ShaderInstance;
+import org.joml.Matrix4fc;
+
+public interface LumenRuntime {
+    boolean isActive();
+
+    void enterPhase(LumenWorldPhase phase, LumenFrameInput frameInput);
+
+    boolean applyVanillaShader(ShaderInstance shader);
+
+    void releaseVanillaShader();
+
+    default boolean vanillaShaderMatches(VertexFormat format) {
+        return true;
+    }
+
+    boolean isRenderingShadow();
+
+    default boolean shouldDrawVanillaEntityShadows() {
+        return true;
+    }
+
+    default void beginTerrainSetup() {
+    }
+
+    boolean shouldDrawClouds();
+
+    boolean shouldDrawSkyObject(SkyObject object);
+
+    boolean shouldDrawOverlay(Overlay overlay);
+
+    LumenTerrainProgram terrainProgram(TerrainLayer layer);
+    default LumenTerrainProgram distantTerrainProgram(boolean translucent) {
+        return null;
+    }
+
+    default void beginDistantTerrain(boolean opaque) {
+    }
+
+    default void prepareDistantTerrain(Matrix4fc modelView, Matrix4fc projection, float nearPlane, float farPlane,
+            float renderDistance) {
+    }
+
+    default void setDistantModelOffset(float x, float y, float z) {
+    }
+
+    default void endDistantTerrain(boolean opaque) {
+    }
+
+
+    default boolean interceptVanillaUniform(Uniform uniform) {
+        return false;
+    }
+
+    default void uploadInterceptedUniforms() {
+    }
+
+    default boolean redirectMainTarget() {
+        return false;
+    }
+
+    default boolean shouldDrawWeather() {
+        return true;
+    }
+
+    default boolean hasSeparateAo() {
+        return false;
+    }
+
+    default LumenParticleOrdering particleOrdering() {
+        return null;
+    }
+
+    default float[] skyObjectTint(SkyObject object) {
+        return null;
+    }
+
+    default void setCurrentSkyObject(SkyObject object) {
+    }
+
+    default boolean beginWeatherMaskOverSkyOverride() {
+        return false;
+    }
+
+    default void endWeatherMaskOverSkyOverride() {
+    }
+
+    default void forceDrawFamily(LumenProgramFamily family) {
+    }
+
+    default int copyTranslucentDepth() {
+        return 0;
+    }
+
+    enum SkyObject {
+        SUN,
+        MOON,
+        STARS,
+        SKY_DISC,
+        VOID_DISC,
+        SUNSET,
+        HORIZON
+    }
+
+    enum Overlay {
+        VIGNETTE,
+        UNDERWATER,
+        PORTAL
+    }
+
+    enum TerrainLayer {
+        SOLID,
+        CUTOUT_MIPPED,
+        CUTOUT,
+        TRANSLUCENT,
+        TRIPWIRE
+    }
+}
