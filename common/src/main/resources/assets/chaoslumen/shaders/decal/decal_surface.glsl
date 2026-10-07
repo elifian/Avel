@@ -1,0 +1,1 @@
+chaoslumen_applyDecals(lumen_surface);
