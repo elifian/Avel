@@ -1,0 +1,43 @@
+package dev.elifian.chaoslumen.common.runtime.material;
+
+import dev.elifian.chaoslumen.common.api.material.LumenEmission;
+
+final class LumenDrawIds {
+    static final int NO_ID = 0;
+
+    int entityId = NO_ID;
+    int blockEntityId = NO_ID;
+    int itemId = NO_ID;
+    LumenEmission emission = LumenEmission.NONE;
+    LumenObjectDrawEffects objectEffects = LumenObjectDrawEffects.NONE;
+
+    void clear() {
+        this.entityId = NO_ID;
+        this.blockEntityId = NO_ID;
+        this.itemId = NO_ID;
+        this.emission = LumenEmission.NONE;
+        this.objectEffects = LumenObjectDrawEffects.NONE;
+    }
+
+    void copyFrom(LumenDrawIds other) {
+        this.entityId = other.entityId;
+        this.blockEntityId = other.blockEntityId;
+        this.itemId = other.itemId;
+        this.emission = other.emission;
+        this.objectEffects = other.objectEffects;
+    }
+
+    void restoreItemIdsFrom(LumenDrawIds saved) {
+        this.blockEntityId = saved.blockEntityId;
+        this.itemId = saved.itemId;
+        this.emission = saved.emission;
+    }
+
+    boolean matches(LumenDrawIds other) {
+        return this.entityId == other.entityId
+                && this.blockEntityId == other.blockEntityId
+                && this.itemId == other.itemId
+                && this.emission.equals(other.emission)
+                && this.objectEffects == other.objectEffects;
+    }
+}
