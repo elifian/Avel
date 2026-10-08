@@ -1,0 +1,611 @@
+package dev.elifian.chaoslumen.common.gui.screen;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.elifian.chaoslumen.common.gui.option.LumenOptionSearch;
+import dev.elifian.chaoslumen.common.gui.option.LumenOptionsState;
+import dev.elifian.chaoslumen.common.gui.screen.LumenOptionRows.Row;
+import dev.elifian.chaoslumen.common.gui.screen.LumenOptionRows.SliderRow;
+import dev.elifian.chaoslumen.common.gui.widget.LumenFlatButton;
+import dev.elifian.chaoslumen.common.pack.LumenPack;
+import dev.elifian.chaoslumen.common.runtime.LumenRuntimeManager;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+
+public class LumenOptionsScreen extends LumenStyledScreen {
+    private static final String TITLE_KEY = "chaoslumen.options.title";
+    private static final String NO_PACK_KEY = "chaoslumen.options.no_pack";
+    private static final String SEARCH_HINT_KEY = "chaoslumen.options.search";
+    private static final String NO_RESULTS_KEY = "chaoslumen.options.search.empty";
+    private static final String APPLY_KEY = "chaoslumen.options.apply";
+    private static final String UNDO_KEY = "chaoslumen.options.undo";
+    private static final String RESET_KEY = "chaoslumen.options.reset";
+    private static final Component CLEAR_SEARCH_LABEL = Component.literal("\u00D7");
+
+    private static final int FONT_GLYPH_HEIGHT = 8;
+    private static final int SEARCH_BAR_HEIGHT = 20;
+    private static final int SEARCH_TEXT_TOP = (SEARCH_BAR_HEIGHT - FONT_GLYPH_HEIGHT) / 2;
+    private static final int SEARCH_TEXT_HEIGHT = SEARCH_BAR_HEIGHT - 2 * SEARCH_TEXT_TOP;
+    private static final int SEARCH_MAX_LENGTH = 128;
+    private static final int CLEAR_SEARCH_BUTTON_WIDTH = SEARCH_BAR_HEIGHT;
+    private static final int CONTENT_TOP = SEARCH_BAR_HEIGHT + MARGIN;
+    private static final int PAGE_LIST_MIN_WIDTH = 90;
+    private static final int PAGE_LIST_MAX_WIDTH = 220;
+    private static final int PAGE_LIST_MAX_SHARE_OF_SCREEN_WIDTH = 4;
+    private static final int PAGE_HEADER_TOP = 2;
+    private static final int PAGE_HEADER_HEIGHT = 27;
+    private static final int PACK_NAME_TEXT_TOP = 4;
+    private static final int SCREEN_TITLE_TEXT_TOP = 15;
+    private static final int PAGES_TOP = PAGE_HEADER_TOP + PAGE_HEADER_HEIGHT;
+    private static final int PAGE_TEXT_PADDING = 8;
+    private static final int PAGE_END_PADDING = 14;
+    private static final int PAGE_INDENT_PER_DEPTH = 8;
+    private static final int ROW_TEXT_TOP = 5;
+    private static final int SELECTION_BAR_WIDTH = 3;
+    private static final int NO_RESULTS_TEXT_TOP = ROW_HEIGHT + SECTION_GAP + ROW_TEXT_TOP;
+    private static final int BOTTOM_BUTTON_COUNT = 4;
+    private static final int MARGINS_AROUND_BOTTOM_BUTTONS = BOTTOM_BUTTON_COUNT + 1;
+    private static final int DONE_BUTTON_SLOT = 0;
+    private static final int APPLY_BUTTON_SLOT = 1;
+    private static final int UNDO_BUTTON_SLOT = 2;
+    private static final int RESET_BUTTON_SLOT = 3;
+
+    private final LumenOptionsState state;
+    private final Component packName;
+    private final LumenOptionRowList rowList;
+    private final LumenOptionHighlight revealHighlight = new LumenOptionHighlight();
+    private LumenOptionPageTree pageTree;
+    private LumenOptionPage openPage;
+    private String query = "";
+    private List<String> queryWords = List.of();
+    private int pageListWidth;
+    private ListArea rowArea;
+    private double rowScroll;
+    private double pageListScroll;
+    private SliderRow draggedSlider;
+    private EditBox searchBox;
+    private LumenFlatButton undoButton;
+    private LumenFlatButton applyButton;
+
+    public LumenOptionsScreen(Screen parent) {
+        super(Component.translatable(TITLE_KEY), parent);
+        LumenPack pack = LumenRuntimeManager.get().loadedPack();
+        this.state = pack == null ? null : new LumenOptionsState(pack);
+        this.packName = pack == null ? null : Component.literal(pack.name());
+        this.rowList = pack == null ? null
+                : new LumenOptionRowList(this, this.state, titleHeaderText(this.packName));
+        if (this.hasPack()) {
+            this.loadPageTreeKeepingOpenPage();
+        }
+    }
+
+//#if MC < 1.21.1
+    //$$ @Override
+    //$$ public void tick() {
+        //$$ if (this.searchBox != null) {
+            //$$ this.searchBox.tick();
+        //$$ }
+    //$$ }
+//#endif
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+        if (!this.hasPack()) {
+            this.renderNoPackMessage(graphics);
+            return;
+        }
+        this.renderSearchBar(graphics, mouseX, mouseY, partialTick);
+        this.renderPageList(graphics, mouseX, mouseY);
+        this.renderRowList(graphics, mouseX, mouseY);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        boolean shouldEscapeClearSearch = keyCode == InputConstants.KEY_ESCAPE && this.searchBox != null
+                && this.hasSearchText();
+        if (shouldEscapeClearSearch) {
+            this.searchBox.setValue("");
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (super.mouseClicked(mouseX, mouseY, button)) {
+            return true;
+        }
+        if (!this.hasPack()) {
+            return false;
+        }
+        if (mouseY < SEARCH_BAR_HEIGHT) {
+            return this.clickSearchBar(mouseX, mouseY);
+        }
+        this.stopTypingIntoSearch();
+        if (mouseY < CONTENT_TOP) {
+            return false;
+        }
+        if (mouseX < this.pageListWidth) {
+            return this.clickPageList(mouseY);
+        }
+        return this.clickRowList(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (this.draggedSlider != null) {
+            this.draggedSlider.dragTo(mouseX, this.rowArea.right());
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (this.draggedSlider != null) {
+            this.draggedSlider = null;
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+//#if MC >= 1.21.1
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        return this.scrollListUnderMouse(mouseX, scrollY) || super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+//#else
+    //$$ @Override
+    //$$ public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        //$$ return this.scrollListUnderMouse(mouseX, delta) || super.mouseScrolled(mouseX, mouseY, delta);
+    //$$ }
+//#endif
+
+    @Override
+    public void onClose() {
+        if (this.hasPack() && this.state.hasPendingChanges()) {
+            this.state.apply();
+        }
+        super.onClose();
+    }
+
+    @Override
+    protected void init() {
+        if (this.hasPack() && this.state.refreshLanguage()) {
+            this.loadPageTreeKeepingOpenPage();
+        }
+        this.pageListWidth = this.measurePageListWidth();
+        this.rowArea = new ListArea(this.pageListWidth, CONTENT_TOP, this.width - MARGIN - SCROLLBAR_SPACE,
+                this.listBottom());
+        int buttonWidth = this.bottomButtonWidth();
+        this.addBottomButton(DONE_BUTTON_SLOT, buttonWidth, CommonComponents.GUI_DONE, this::onClose);
+        if (!this.hasPack()) {
+            return;
+        }
+        this.addUnrenderedSearchBox();
+        this.applyButton = this.addBottomButton(APPLY_BUTTON_SLOT, buttonWidth, Component.translatable(APPLY_KEY),
+                this::applyPendingChanges);
+        this.undoButton = this.addBottomButton(UNDO_BUTTON_SLOT, buttonWidth, Component.translatable(UNDO_KEY),
+                this::undoPendingChanges);
+        this.addBottomButton(RESET_BUTTON_SLOT, buttonWidth, Component.translatable(RESET_KEY),
+                this::resetToDefaults);
+        this.rebuildRows();
+        this.updatePendingChangeButtons();
+    }
+
+    void renderRevealHighlight(GuiGraphics graphics, String optionName, int x, int y, int width) {
+        this.revealHighlight.render(graphics, optionName, x, y, width, ROW_HEIGHT);
+    }
+
+    void setOptionValue(String name, String value) {
+        this.state.set(name, value);
+        this.updatePendingChangeButtons();
+    }
+
+    void selectProfile(String profileName) {
+        this.state.selectProfile(profileName);
+        this.rebuildRows();
+        this.updatePendingChangeButtons();
+    }
+
+    void startDragging(SliderRow slider) {
+        this.draggedSlider = slider;
+    }
+
+    void openLinkedPage(String screenKey) {
+        LumenOptionPage page = this.pageTree.findPage(screenKey);
+        if (page != null) {
+            this.openPage(page);
+        }
+    }
+
+    void revealOption(LumenOptionPage page, String optionName) {
+        this.openPage(page);
+        this.revealHighlight.start(optionName);
+        Row row = this.rowList.findOptionRow(optionName);
+        if (row != null) {
+            this.centerRowInView(row);
+        }
+    }
+
+    private boolean hasPack() {
+        return this.state != null;
+    }
+
+    private void loadPageTreeKeepingOpenPage() {
+        String openScreenKey = this.openPage == null ? LumenOptionPageTree.MAIN_SCREEN_KEY : this.openPage.screenKey();
+        this.pageTree = new LumenOptionPageTree(this.state);
+        this.openPage = this.pageTree.findPageOrMainPage(openScreenKey);
+    }
+
+    private int measurePageListWidth() {
+        int screenShareLimit = this.width / PAGE_LIST_MAX_SHARE_OF_SCREEN_WIDTH;
+        int maxWidth = Math.max(PAGE_LIST_MIN_WIDTH, Math.min(screenShareLimit, PAGE_LIST_MAX_WIDTH));
+        return Math.min(Math.max(this.widestPageEntryWidth(), PAGE_LIST_MIN_WIDTH), maxWidth);
+    }
+
+    private int widestPageEntryWidth() {
+        if (this.pageTree == null) {
+            return 0;
+        }
+        int widest = 0;
+        for (LumenOptionPage page : this.pageTree.pages()) {
+            int entryWidth = pageTitleIndent(page) + this.font.width(page.title()) + PAGE_END_PADDING;
+            widest = Math.max(widest, entryWidth);
+        }
+        return widest;
+    }
+
+    private static int pageTitleIndent(LumenOptionPage page) {
+        return PAGE_TEXT_PADDING + page.depth() * PAGE_INDENT_PER_DEPTH;
+    }
+
+    private int bottomButtonWidth() {
+        int availableWidth = this.width - this.pageListWidth - MARGINS_AROUND_BOTTOM_BUTTONS * MARGIN;
+        return Math.min(BUTTON_WIDTH, availableWidth / BOTTOM_BUTTON_COUNT);
+    }
+
+    private LumenFlatButton addBottomButton(int slotFromRight, int buttonWidth, Component label, Runnable action) {
+        int left = this.width - MARGIN - buttonWidth - slotFromRight * (buttonWidth + MARGIN);
+        return this.addRenderableWidget(new LumenFlatButton(left, this.buttonTop(), buttonWidth, BUTTON_HEIGHT, label,
+                action));
+    }
+
+    private void addUnrenderedSearchBox() {
+        Component hint = Component.translatable(SEARCH_HINT_KEY);
+        int searchWidth = this.width - 2 * MARGIN - CLEAR_SEARCH_BUTTON_WIDTH;
+        this.searchBox = new EditBox(this.font, MARGIN, SEARCH_TEXT_TOP, searchWidth, SEARCH_TEXT_HEIGHT, hint);
+        this.searchBox.setBordered(false);
+        this.searchBox.setMaxLength(SEARCH_MAX_LENGTH);
+        this.searchBox.setHint(hint.copy().withStyle(ChatFormatting.GRAY));
+        this.searchBox.setValue(this.query);
+        this.searchBox.setResponder(this::updateSearch);
+        this.addWidget(this.searchBox);
+    }
+
+    private void applyPendingChanges() {
+        this.state.apply();
+        this.updatePendingChangeButtons();
+    }
+
+    private void undoPendingChanges() {
+        this.state.undo();
+        this.rebuildRows();
+        this.updatePendingChangeButtons();
+    }
+
+    private void resetToDefaults() {
+        this.state.reset();
+        this.rebuildRows();
+        this.updatePendingChangeButtons();
+    }
+
+    private void updateSearch(String text) {
+        this.query = text;
+        List<String> words = LumenOptionSearch.splitIntoWords(text);
+        if (words.equals(this.queryWords)) {
+            return;
+        }
+        this.queryWords = words;
+        this.rowScroll = 0.0;
+        this.rebuildRows();
+    }
+
+    private boolean isSearching() {
+        return !this.queryWords.isEmpty();
+    }
+
+    private boolean hasSearchText() {
+        return !this.searchBox.getValue().isEmpty();
+    }
+
+    private void rebuildRows() {
+        this.draggedSlider = null;
+        if (this.isSearching()) {
+            this.rowList.showSearchResults(this.pageTree, this.queryWords);
+        } else {
+            this.rowList.showPage(this.pageTree, this.openPage);
+        }
+        this.rowScroll = Mth.clamp(this.rowScroll, 0.0, this.maxRowScroll());
+    }
+
+    private void updatePendingChangeButtons() {
+        boolean hasPendingChanges = this.state.hasPendingChanges();
+        this.applyButton.active = hasPendingChanges;
+        this.undoButton.active = hasPendingChanges;
+    }
+
+    private void openPage(LumenOptionPage page) {
+        if (page == this.openPage && !this.isSearching()) {
+            return;
+        }
+        this.endSearch();
+        this.openPage = page;
+        this.rowScroll = 0.0;
+        this.rebuildRows();
+        this.scrollPageListToShow(page);
+    }
+
+    private void endSearch() {
+        if (this.query.isEmpty()) {
+            return;
+        }
+        this.query = "";
+        this.queryWords = List.of();
+        this.searchBox.setValue("");
+    }
+
+    private void scrollPageListToShow(LumenOptionPage page) {
+        int pageTop = PAGES_TOP + this.pageTree.pages().indexOf(page) * ROW_HEIGHT;
+        int visibleHeight = this.pageListVisibleHeight();
+        boolean isAboveView = pageTop < this.pageListScroll;
+        boolean isBelowView = pageTop + ROW_HEIGHT > this.pageListScroll + visibleHeight;
+        if (isAboveView || isBelowView) {
+            this.pageListScroll = Mth.clamp(pageTop - visibleHeight / 2.0, 0.0, this.maxPageListScroll());
+        }
+    }
+
+    private void centerRowInView(Row row) {
+        double visibleHeight = this.rowArea.height();
+        double centeredScroll = row.contentTop - (visibleHeight - ROW_HEIGHT) / 2.0;
+        this.rowScroll = Mth.clamp(centeredScroll, 0.0, this.maxRowScroll());
+    }
+
+    private double maxRowScroll() {
+        return Math.max(0, this.rowList.contentHeight() - this.rowArea.height());
+    }
+
+    private int pageListVisibleHeight() {
+        return this.height - CONTENT_TOP;
+    }
+
+    private int pageListContentHeight() {
+        return PAGES_TOP + this.pageTree.pages().size() * ROW_HEIGHT + MARGIN;
+    }
+
+    private double maxPageListScroll() {
+        return Math.max(0, this.pageListContentHeight() - this.pageListVisibleHeight());
+    }
+
+    private void renderNoPackMessage(GuiGraphics graphics) {
+        Component message = Component.translatable(NO_PACK_KEY).withStyle(ChatFormatting.RED);
+        int textTop = this.height / 2 - FONT_GLYPH_HEIGHT / 2;
+        graphics.drawCenteredString(this.font, message, this.width / 2, textTop, TEXT_COLOR);
+    }
+
+    private void renderSearchBar(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        graphics.fill(0, 0, this.width, SEARCH_BAR_HEIGHT, HEADER_COLOR);
+        this.searchBox.render(graphics, mouseX, mouseY, partialTick);
+        if (this.hasSearchText()) {
+            this.renderClearSearchButton(graphics, mouseX, mouseY);
+        }
+    }
+
+    private void renderClearSearchButton(GuiGraphics graphics, int mouseX, int mouseY) {
+        int left = this.clearSearchButtonLeft();
+        if (this.isOverClearSearchButton(mouseX, mouseY)) {
+            graphics.fill(left, 0, this.width, SEARCH_BAR_HEIGHT, HOVER_COLOR);
+        }
+        int centerX = left + CLEAR_SEARCH_BUTTON_WIDTH / 2;
+        graphics.drawCenteredString(this.font, CLEAR_SEARCH_LABEL, centerX, SEARCH_TEXT_TOP, TEXT_COLOR);
+    }
+
+    private int clearSearchButtonLeft() {
+        return this.width - CLEAR_SEARCH_BUTTON_WIDTH;
+    }
+
+    private boolean isOverClearSearchButton(double mouseX, double mouseY) {
+        return mouseX >= this.clearSearchButtonLeft() && mouseY >= 0 && mouseY < SEARCH_BAR_HEIGHT;
+    }
+
+    private void renderPageList(GuiGraphics graphics, int mouseX, int mouseY) {
+        graphics.fillGradient(0, CONTENT_TOP, this.pageListWidth, this.height, ROW_COLOR, HEADER_COLOR);
+        graphics.enableScissor(0, CONTENT_TOP, this.pageListWidth, this.height);
+        int headerTop = CONTENT_TOP + PAGE_HEADER_TOP - (int) this.pageListScroll;
+        this.renderPageListHeader(graphics, headerTop);
+        int entryTop = headerTop + PAGE_HEADER_HEIGHT;
+        for (LumenOptionPage page : this.pageTree.pages()) {
+            if (this.isPageEntryVisible(entryTop)) {
+                this.renderPageEntry(graphics, page, entryTop, mouseX, mouseY);
+            }
+            entryTop += ROW_HEIGHT;
+        }
+        graphics.disableScissor();
+    }
+
+    private void renderPageListHeader(GuiGraphics graphics, int headerTop) {
+        int textWidth = this.pageListWidth - PAGE_TEXT_PADDING - PAGE_END_PADDING;
+        graphics.drawString(this.font, this.fitToWidth(this.packName, textWidth), PAGE_TEXT_PADDING,
+                headerTop + PACK_NAME_TEXT_TOP, THEME_LIGHTER_COLOR);
+        graphics.drawString(this.font, this.fitToWidth(this.title, textWidth), PAGE_TEXT_PADDING,
+                headerTop + SCREEN_TITLE_TEXT_TOP, THEME_LIGHTER_COLOR);
+    }
+
+    private boolean isPageEntryVisible(int entryTop) {
+        return entryTop + ROW_HEIGHT > CONTENT_TOP && entryTop < this.height;
+    }
+
+    private void renderPageEntry(GuiGraphics graphics, LumenOptionPage page, int entryTop, int mouseX, int mouseY) {
+        int right = this.pageListWidth;
+        int entryBottom = entryTop + ROW_HEIGHT;
+        boolean isOpen = page == this.openPage;
+        boolean isHovered = mouseX >= 0 && mouseX < right && mouseY >= Math.max(entryTop, CONTENT_TOP)
+                && mouseY < entryBottom;
+        graphics.fill(0, entryTop, right, entryBottom, pageEntryBackgroundColor(isOpen, isHovered));
+        if (isOpen) {
+            graphics.fill(right - SELECTION_BAR_WIDTH, entryTop, right, entryBottom, THEME_LIGHTER_COLOR);
+        }
+        int indent = pageTitleIndent(page);
+        graphics.drawString(this.font, this.fitToWidth(page.title(), right - indent - PAGE_END_PADDING), indent,
+                entryTop + ROW_TEXT_TOP, pageTitleColor(isOpen, isHovered));
+    }
+
+    private static int pageEntryBackgroundColor(boolean isOpen, boolean isHovered) {
+        if (isHovered) {
+            return HIGHLIGHT_COLOR;
+        }
+        return isOpen ? HEADER_COLOR : ROW_COLOR;
+    }
+
+    private static int pageTitleColor(boolean isOpen, boolean isHovered) {
+        if (isOpen) {
+            return THEME_LIGHTER_COLOR;
+        }
+        return isHovered ? THEME_COLOR : THEME_DARKER_COLOR;
+    }
+
+    private void renderRowList(GuiGraphics graphics, int mouseX, int mouseY) {
+        HoveredRow hoveredRow = this.renderVisibleRows(graphics, mouseX, mouseY);
+        if (this.rowList.hasNoSearchResults()) {
+            this.renderNoResultsMessage(graphics);
+        }
+        renderScrollbar(graphics, this.rowArea.right() + MARGIN, this.rowArea.top(), this.rowArea.bottom(),
+                this.rowScroll, this.rowList.contentHeight());
+        if (hoveredRow != null) {
+            this.renderRowTooltip(graphics, hoveredRow);
+        }
+    }
+
+    private HoveredRow renderVisibleRows(GuiGraphics graphics, int mouseX, int mouseY) {
+        HoveredRow hoveredRow = null;
+        graphics.enableScissor(this.rowArea.left(), this.rowArea.top(), this.rowArea.right(), this.rowArea.bottom());
+        for (Row row : this.rowList.rows()) {
+            int rowTop = this.rowArea.top() + row.contentTop - (int) this.rowScroll;
+            if (!this.rowArea.isRowVisible(rowTop)) {
+                continue;
+            }
+            int rowLeft = this.rowArea.left() + row.leftInset();
+            boolean isHovered = this.isRowHovered(row, rowLeft, rowTop, mouseX, mouseY);
+            if (isHovered) {
+                hoveredRow = new HoveredRow(row, rowTop);
+            }
+            row.render(graphics, rowLeft, rowTop, this.rowArea.right() - rowLeft, isHovered);
+        }
+        graphics.disableScissor();
+        return hoveredRow;
+    }
+
+    private boolean isRowHovered(Row row, int rowLeft, int rowTop, int mouseX, int mouseY) {
+        if (this.draggedSlider != null) {
+            return this.draggedSlider == row;
+        }
+        boolean isWithinRowX = mouseX >= rowLeft && mouseX < this.rowArea.right();
+        boolean isWithinVisibleRowY = mouseY >= Math.max(rowTop, this.rowArea.top())
+                && mouseY < Math.min(rowTop + ROW_HEIGHT, this.rowArea.bottom());
+        return row.isHoverable() && isWithinRowX && isWithinVisibleRowY;
+    }
+
+    private void renderNoResultsMessage(GuiGraphics graphics) {
+        int centerX = this.rowArea.left() + this.rowArea.width() / 2;
+        graphics.drawCenteredString(this.font, Component.translatable(NO_RESULTS_KEY), centerX,
+                this.rowArea.top() + NO_RESULTS_TEXT_TOP, DISABLED_COLOR);
+    }
+
+    private void renderRowTooltip(GuiGraphics graphics, HoveredRow hoveredRow) {
+        Row row = hoveredRow.row();
+        Component description = row.description();
+        Component footer = row.footer();
+        if (description == null && footer == null) {
+            return;
+        }
+        int rowLeft = this.rowArea.left() + row.leftInset();
+        this.renderTooltip(graphics, rowLeft, hoveredRow.top(), this.rowArea.right() - rowLeft, ROW_HEIGHT,
+                this.rowArea.top(), this.rowArea.bottom(), description, footer);
+    }
+
+    private boolean clickSearchBar(double mouseX, double mouseY) {
+        if (this.hasSearchText() && this.isOverClearSearchButton(mouseX, mouseY)) {
+            this.playClickSound();
+            this.searchBox.setValue("");
+            return true;
+        }
+        this.setFocused(this.searchBox);
+        return true;
+    }
+
+    private void stopTypingIntoSearch() {
+        if (this.getFocused() == this.searchBox) {
+            this.setFocused(null);
+        }
+    }
+
+    private boolean clickPageList(double mouseY) {
+        double offsetIntoPages = mouseY - CONTENT_TOP + this.pageListScroll - PAGES_TOP;
+        int pageIndex = (int) (offsetIntoPages / ROW_HEIGHT);
+        List<LumenOptionPage> pages = this.pageTree.pages();
+        if (offsetIntoPages < 0.0 || pageIndex >= pages.size()) {
+            return false;
+        }
+        this.playClickSound();
+        this.openPage(pages.get(pageIndex));
+        return true;
+    }
+
+    private boolean clickRowList(double mouseX, double mouseY, int button) {
+        if (mouseY >= this.rowArea.bottom() || mouseX >= this.rowArea.right()) {
+            return false;
+        }
+        double contentY = mouseY - this.rowArea.top() + this.rowScroll;
+        Row row = this.rowList.findRowAt(contentY);
+        if (row == null) {
+            return false;
+        }
+        boolean isRightOfInset = mouseX >= this.rowArea.left() + row.leftInset();
+        return isRightOfInset && row.click(mouseX, this.rowArea.right(), button);
+    }
+
+    private boolean scrollListUnderMouse(double mouseX, double amount) {
+        if (!this.hasPack()) {
+            return false;
+        }
+        if (mouseX < this.pageListWidth) {
+            this.pageListScroll = Mth.clamp(this.pageListScroll - amount * SCROLL_STEP, 0.0, this.maxPageListScroll());
+        } else {
+            this.rowScroll = Mth.clamp(this.rowScroll - amount * SCROLL_STEP, 0.0, this.maxRowScroll());
+        }
+        return true;
+    }
+
+    private record ListArea(int left, int top, int right, int bottom) {
+        int width() {
+            return this.right - this.left;
+        }
+
+        int height() {
+            return this.bottom - this.top;
+        }
+
+        boolean isRowVisible(int rowTop) {
+            return rowTop + ROW_HEIGHT > this.top && rowTop < this.bottom;
+        }
+    }
+
+    private record HoveredRow(Row row, int top) {
+    }
+}

@@ -1,0 +1,365 @@
+package dev.elifian.chaoslumen.common.gui.option;
+
+import dev.elifian.chaoslumen.common.config.LumenConfig;
+import dev.elifian.chaoslumen.common.gui.screen.LumenModOverridesScreen;
+import dev.elifian.chaoslumen.common.gui.screen.LumenOptionsScreen;
+import dev.elifian.chaoslumen.common.gui.screen.LumenPackScreen;
+import dev.elifian.chaoslumen.common.pack.LumenPack;
+import dev.elifian.chaoslumen.common.runtime.LumenGpuTier;
+import dev.elifian.chaoslumen.common.runtime.LumenRuntimeManager;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+public final class LumenVideoSettings {
+    public static final int RENDER_SCALE_STEPS = 51;
+    public static final int FIRST_RENDER_SCALE_STEP = 1;
+    public static final int MAX_SHADOW_CADENCE = 4;
+    public static final int MAX_SHADOW_DISTANCE_CHUNKS = 32;
+    public static final int UNLIMITED_SHADOW_DISTANCE_STEP = MAX_SHADOW_DISTANCE_CHUNKS + 1;
+    public static final int PROFILER_LOGGING_OFF = LumenConfig.PROFILER_LOGGING_OFF;
+    public static final int MAX_PROFILER_LOG_INTERVAL_SECONDS = 60;
+    public static final int BOOSTED_MONITOR_FRAME_PACING_STEP = 0;
+    public static final int MONITOR_FRAME_PACING_STEP = 1;
+    public static final int FRAME_PACING_TARGET_STEPS = 23;
+    public static final int DEFAULT_SHADOW_CADENCE = LumenConfig.DEFAULT_SHADOW_CADENCE;
+    public static final int DEFAULT_RENDER_SCALE_STEP = renderScaleToStep(LumenConfig.DEFAULT_RENDER_SCALE);
+    public static final int MIN_MENU_FPS = LumenConfig.MIN_MENU_FPS;
+    public static final int MAX_MENU_FPS = LumenConfig.MAX_MENU_FPS;
+    public static final int MIN_BACKGROUND_FPS = LumenConfig.MIN_BACKGROUND_FPS;
+    public static final int MAX_BACKGROUND_FPS = LumenConfig.MAX_BACKGROUND_FPS;
+    public static final int DEFAULT_MENU_FPS = LumenConfig.DEFAULT_MENU_FPS;
+    public static final int DEFAULT_BACKGROUND_FPS = LumenConfig.DEFAULT_BACKGROUND_FPS;
+    public static final int IDLE_FPS_STEP = 5;
+
+    private static final int TIER_DEFAULT_STEP = 0;
+    private static final int CUSTOM_PROFILE_INDEX = 0;
+    private static final float PERCENT = 100.0f;
+    private static final int RENDER_SCALE_PERCENT_BEFORE_FIRST_STEP = 49;
+    private static final int RENDER_SCALE_PERCENT_PER_STEP = 1;
+    private static final float RENDER_SCALE_BEFORE_FIRST_STEP = RENDER_SCALE_PERCENT_BEFORE_FIRST_STEP / PERCENT;
+    private static final float RENDER_SCALE_PER_STEP = RENDER_SCALE_PERCENT_PER_STEP / PERCENT;
+    private static final float TIER_DEFAULT_RENDER_SCALE = 0.0f;
+    private static final int EVERY_FRAME = 1;
+    private static final int FIRST_FIXED_FRAME_PACING_STEP = 2;
+    private static final int FRAME_PACING_TARGET_FPS_PER_STEP = 10;
+    private static final LumenVideoSettings INSTANCE = new LumenVideoSettings();
+
+    private final List<String> loadedPackProfiles = new ArrayList<>();
+    private LumenPack profilePack;
+    private LumenOptionsState profilePackOptions;
+
+    private boolean shadersEnabled;
+    private int renderScaleStep;
+    private int loadedRenderScaleStep;
+    private boolean isRenderScaleAuto;
+    private int shadowCadence;
+    private int shadowDistanceStep;
+    private int profileIndex;
+    private int loadedProfileIndex;
+
+    private LumenVideoSettings() {
+    }
+
+    public static LumenVideoSettings get() {
+        return INSTANCE;
+    }
+
+    public static void openPackPicker(Screen parent, Runnable onReturn) {
+        Minecraft.getInstance().setScreen(new LumenPackScreen(parent, () -> {
+            INSTANCE.loadShadersEnabled();
+            onReturn.run();
+        }));
+    }
+
+    public static void openPackSettings(Screen parent) {
+        Minecraft.getInstance().setScreen(new LumenOptionsScreen(parent));
+    }
+
+    public static void openModOverrides(Screen parent) {
+        Minecraft.getInstance().setScreen(new LumenModOverridesScreen(parent));
+    }
+
+    public boolean loadShadersEnabled() {
+        this.shadersEnabled = LumenRuntimeManager.get().shadersEnabled();
+        return this.shadersEnabled;
+    }
+
+    public void stageShadersEnabled(boolean value) {
+        this.shadersEnabled = value;
+    }
+
+    public int loadRenderScaleStep() {
+        float configured = LumenRuntimeManager.get().renderScaleSetting();
+        this.isRenderScaleAuto = configured <= TIER_DEFAULT_RENDER_SCALE;
+        float scale = this.isRenderScaleAuto ? LumenRuntimeManager.get().gpuTier().defaultRenderScale() : configured;
+        this.renderScaleStep = Math.max(FIRST_RENDER_SCALE_STEP, Math.min(RENDER_SCALE_STEPS, renderScaleToStep(scale)));
+        this.loadedRenderScaleStep = this.renderScaleStep;
+        return this.renderScaleStep;
+    }
+
+    public void stageRenderScaleStep(int value) {
+        this.renderScaleStep = value;
+    }
+
+    public Component renderScaleLabel(int step) {
+        return percentLabel(stepToRenderScalePercent(Math.max(FIRST_RENDER_SCALE_STEP, step)));
+    }
+
+    public int loadShadowCadence() {
+        int configured = LumenRuntimeManager.get().shadowCadenceSetting();
+        this.shadowCadence = Math.max(TIER_DEFAULT_STEP, Math.min(MAX_SHADOW_CADENCE, configured));
+        return this.shadowCadence;
+    }
+
+    public void stageShadowCadence(int value) {
+        this.shadowCadence = value;
+    }
+
+    public Component shadowCadenceLabel(int cadence) {
+        if (cadence <= TIER_DEFAULT_STEP) {
+            int tierCadence = LumenRuntimeManager.get().gpuTier().defaultShadowCadence();
+            return Component.translatable("chaoslumen.video.auto", shadowCadenceFramesLabel(tierCadence));
+        }
+        return shadowCadenceFramesLabel(cadence);
+    }
+
+    public int loadShadowDistanceStep() {
+        int configured = LumenRuntimeManager.get().shadowDistanceSetting();
+        this.shadowDistanceStep = Math.max(TIER_DEFAULT_STEP, Math.min(UNLIMITED_SHADOW_DISTANCE_STEP, configured));
+        return this.shadowDistanceStep;
+    }
+
+    public void stageShadowDistanceStep(int value) {
+        this.shadowDistanceStep = value;
+    }
+
+    public Component shadowDistanceLabel(int step) {
+        if (step <= TIER_DEFAULT_STEP) {
+            int tierChunks = LumenRuntimeManager.get().gpuTier().defaultShadowRenderDistanceChunks();
+            return Component.translatable("chaoslumen.video.auto", shadowDistanceChunksLabel(tierChunks));
+        }
+        return shadowDistanceChunksLabel(step);
+    }
+
+    public boolean loadAdaptiveFramePacingEnabled() {
+        return LumenRuntimeManager.get().adaptiveFramePacingEnabled();
+    }
+
+    public void applyAdaptiveFramePacingEnabled(boolean value) {
+        LumenRuntimeManager.get().setAdaptiveFramePacingEnabled(value);
+    }
+
+    public boolean loadIdleThrottlingEnabled() {
+        return LumenRuntimeManager.get().idleThrottlingEnabled();
+    }
+
+    public void applyIdleThrottlingEnabled(boolean value) {
+        LumenRuntimeManager.get().setIdleThrottlingEnabled(value);
+    }
+
+    public boolean loadShowLoadingProgress() {
+        return LumenRuntimeManager.get().showLoadingProgressEnabled();
+    }
+
+    public void applyShowLoadingProgress(boolean value) {
+        LumenRuntimeManager.get().setShowLoadingProgressEnabled(value);
+    }
+
+    public int loadFramePacingTargetStep() {
+        int targetFps = LumenRuntimeManager.get().framePacingTargetFps();
+        if (targetFps == LumenConfig.BOOSTED_MONITOR_FRAME_PACING_TARGET) {
+            return BOOSTED_MONITOR_FRAME_PACING_STEP;
+        }
+        if (targetFps == LumenConfig.MONITOR_FRAME_PACING_TARGET) {
+            return MONITOR_FRAME_PACING_STEP;
+        }
+        return FIRST_FIXED_FRAME_PACING_STEP
+                + (targetFps - LumenConfig.MIN_FRAME_PACING_TARGET_FPS) / FRAME_PACING_TARGET_FPS_PER_STEP;
+    }
+
+    public void applyFramePacingTargetStep(int step) {
+        LumenRuntimeManager.get().setFramePacingTargetFps(stepToFramePacingTargetFps(step));
+    }
+
+    public Component framePacingTargetLabel(int step) {
+        if (step <= BOOSTED_MONITOR_FRAME_PACING_STEP) {
+            return Component.translatable("chaoslumen.video.frame_pacing_target.monitor_boosted");
+        }
+        if (step == MONITOR_FRAME_PACING_STEP) {
+            return Component.translatable("chaoslumen.video.frame_pacing_target.monitor");
+        }
+        return fpsLabel(stepToFramePacingTargetFps(step));
+    }
+
+    public int loadMenuFps() {
+        return LumenRuntimeManager.get().menuFps();
+    }
+
+    public void applyMenuFps(int framesPerSecond) {
+        LumenRuntimeManager.get().setMenuFps(framesPerSecond);
+    }
+
+    public int loadBackgroundFps() {
+        return LumenRuntimeManager.get().backgroundFps();
+    }
+
+    public void applyBackgroundFps(int framesPerSecond) {
+        LumenRuntimeManager.get().setBackgroundFps(framesPerSecond);
+    }
+
+    public Component fpsLabel(int framesPerSecond) {
+        return Component.translatable("chaoslumen.video.fps", framesPerSecond);
+    }
+
+    public boolean loadProfilerOverlayEnabled() {
+        return LumenRuntimeManager.get().profilerOverlayEnabled();
+    }
+
+    public void applyProfilerOverlayEnabled(boolean value) {
+        LumenRuntimeManager.get().setProfilerOverlayEnabled(value);
+    }
+
+    public boolean loadProfilerSpikeLogEnabled() {
+        return LumenRuntimeManager.get().profilerSpikeLogEnabled();
+    }
+
+    public void applyProfilerSpikeLogEnabled(boolean value) {
+        LumenRuntimeManager.get().setProfilerSpikeLogEnabled(value);
+    }
+
+    public int loadProfilerLogIntervalSeconds() {
+        int configured = LumenRuntimeManager.get().profilerLogIntervalSeconds();
+        return Math.max(PROFILER_LOGGING_OFF, Math.min(MAX_PROFILER_LOG_INTERVAL_SECONDS, configured));
+    }
+
+    public void applyProfilerLogIntervalSeconds(int seconds) {
+        LumenRuntimeManager.get().setProfilerLogIntervalSeconds(seconds);
+    }
+
+    public Component profilerLogIntervalLabel(int seconds) {
+        if (seconds <= PROFILER_LOGGING_OFF) {
+            return Component.translatable("chaoslumen.video.profiler_log_interval.off");
+        }
+        return Component.translatable("chaoslumen.video.profiler_log_interval.seconds", seconds);
+    }
+
+    public int loadProfile() {
+        LumenPack loaded = LumenRuntimeManager.get().loadedPack();
+        if (loaded != this.profilePack) {
+            this.readProfilesOf(loaded);
+        } else if (this.profilePackOptions != null) {
+            this.profilePackOptions.refreshLanguage();
+        }
+        this.profileIndex = this.profilePackOptions == null ? CUSTOM_PROFILE_INDEX
+                : this.loadedPackProfiles.indexOf(this.profilePackOptions.profile()) + 1;
+        this.loadedProfileIndex = this.profileIndex;
+        return this.profileIndex;
+    }
+
+    public void stageProfile(int index) {
+        this.profileIndex = index;
+    }
+
+    public int profileCount() {
+        return this.loadedPackProfiles.size();
+    }
+
+    public boolean isPackLoaded() {
+        return LumenRuntimeManager.get().loadedPack() != null;
+    }
+
+    public Component profileLabel(int index) {
+        if (this.profilePackOptions == null) {
+            return Component.translatable("chaoslumen.video.profile.no_pack");
+        }
+        return this.profilePackOptions.profileName(this.profileAt(index));
+    }
+
+    public void commit() {
+        LumenRuntimeManager manager = LumenRuntimeManager.get();
+        if (this.isStagedProfileApplicable(manager)) {
+            this.applyStagedProfile();
+        }
+        boolean keepsAuto = this.isRenderScaleAuto && this.renderScaleStep == this.loadedRenderScaleStep;
+        float renderScale = keepsAuto ? TIER_DEFAULT_RENDER_SCALE
+                : stepToRenderScalePercent(Math.max(FIRST_RENDER_SCALE_STEP,
+                        Math.min(RENDER_SCALE_STEPS, this.renderScaleStep))) / PERCENT;
+        manager.applyRendererSettings(this.shadersEnabled, manager.configuredPackName(), renderScale,
+                this.shadowCadence, shadowDistanceChunks(this.shadowDistanceStep));
+    }
+
+    private void readProfilesOf(LumenPack pack) {
+        this.profilePack = pack;
+        this.profilePackOptions = pack == null ? null : new LumenOptionsState(pack);
+        this.loadedPackProfiles.clear();
+        if (pack != null) {
+            this.loadedPackProfiles.addAll(pack.properties().profiles().keySet());
+        }
+    }
+
+    private String profileAt(int index) {
+        boolean isNamedProfile = index > CUSTOM_PROFILE_INDEX && index <= this.loadedPackProfiles.size();
+        return isNamedProfile ? this.loadedPackProfiles.get(index - 1) : null;
+    }
+
+    private boolean isStagedProfileApplicable(LumenRuntimeManager manager) {
+        boolean wasProfileChanged = this.profileIndex != this.loadedProfileIndex;
+        boolean isSamePackStillLoaded = this.profilePackOptions != null && this.profilePack == manager.loadedPack();
+        return wasProfileChanged && isSamePackStillLoaded;
+    }
+
+    private void applyStagedProfile() {
+        String profile = this.profileAt(this.profileIndex);
+        if (profile == null) {
+            this.profilePackOptions.clearProfile();
+        } else {
+            this.profilePackOptions.selectProfile(profile);
+        }
+        this.profilePackOptions.apply();
+        this.loadedProfileIndex = this.profileIndex;
+    }
+
+    private static int renderScaleToStep(float renderScale) {
+        return Math.round((renderScale - RENDER_SCALE_BEFORE_FIRST_STEP) / RENDER_SCALE_PER_STEP);
+    }
+
+    private static int stepToRenderScalePercent(int step) {
+        return RENDER_SCALE_PERCENT_BEFORE_FIRST_STEP + step * RENDER_SCALE_PERCENT_PER_STEP;
+    }
+
+    private static int stepToFramePacingTargetFps(int step) {
+        if (step <= BOOSTED_MONITOR_FRAME_PACING_STEP) {
+            return LumenConfig.BOOSTED_MONITOR_FRAME_PACING_TARGET;
+        }
+        if (step == MONITOR_FRAME_PACING_STEP) {
+            return LumenConfig.MONITOR_FRAME_PACING_TARGET;
+        }
+        return LumenConfig.MIN_FRAME_PACING_TARGET_FPS
+                + (step - FIRST_FIXED_FRAME_PACING_STEP) * FRAME_PACING_TARGET_FPS_PER_STEP;
+    }
+
+    private static Component percentLabel(int percent) {
+        return Component.translatable("chaoslumen.video.percent", percent);
+    }
+
+    private static Component shadowCadenceFramesLabel(int frames) {
+        if (frames <= EVERY_FRAME) {
+            return Component.translatable("chaoslumen.video.shadow_cadence.every_frame");
+        }
+        return Component.translatable("chaoslumen.video.shadow_cadence.frames", frames);
+    }
+
+    private static int shadowDistanceChunks(int step) {
+        return step >= UNLIMITED_SHADOW_DISTANCE_STEP ? LumenGpuTier.UNLIMITED : step;
+    }
+
+    private static Component shadowDistanceChunksLabel(int chunks) {
+        if (chunks > MAX_SHADOW_DISTANCE_CHUNKS) {
+            return Component.translatable("chaoslumen.video.shadow_distance.unlimited");
+        }
+        return Component.translatable("chaoslumen.video.shadow_distance.chunks", chunks);
+    }
+}
