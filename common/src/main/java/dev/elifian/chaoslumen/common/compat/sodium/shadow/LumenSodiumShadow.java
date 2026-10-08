@@ -1,0 +1,159 @@
+package dev.elifian.chaoslumen.common.compat.sodium.shadow;
+
+import dev.elifian.chaoslumen.common.mixin.compat.sodium.RenderSectionManagerAccessor;
+import dev.elifian.chaoslumen.common.mixin.compat.sodium.SodiumWorldRendererAccessor;
+//#if MC >= 1.21.1
+import net.caffeinemc.mods.sodium.client.gl.device.CommandList;
+import net.caffeinemc.mods.sodium.client.gl.device.MultiDrawBatch;
+import net.caffeinemc.mods.sodium.client.gl.device.RenderDevice;
+import net.caffeinemc.mods.sodium.client.model.quad.properties.ModelQuadFacing;
+import net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer;
+import net.caffeinemc.mods.sodium.client.render.chunk.ChunkRenderMatrices;
+import net.caffeinemc.mods.sodium.client.render.chunk.ChunkRenderer;
+import net.caffeinemc.mods.sodium.client.render.chunk.RenderSectionManager;
+import net.caffeinemc.mods.sodium.client.render.chunk.region.RenderRegion;
+import net.caffeinemc.mods.sodium.client.render.chunk.terrain.DefaultTerrainRenderPasses;
+import net.caffeinemc.mods.sodium.client.render.chunk.terrain.TerrainRenderPass;
+import net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting.SortBehavior;
+import net.caffeinemc.mods.sodium.client.render.viewport.CameraTransform;
+//#else
+//$$ import me.jellysquid.mods.sodium.client.gl.device.CommandList;
+//$$ import me.jellysquid.mods.sodium.client.gl.device.RenderDevice;
+//$$ import me.jellysquid.mods.sodium.client.render.SodiumWorldRenderer;
+//$$ import me.jellysquid.mods.sodium.client.render.chunk.ChunkRenderMatrices;
+//$$ import me.jellysquid.mods.sodium.client.render.chunk.ChunkRenderer;
+//$$ import me.jellysquid.mods.sodium.client.render.chunk.RenderSectionManager;
+//$$ import me.jellysquid.mods.sodium.client.render.chunk.terrain.DefaultTerrainRenderPasses;
+//$$ import me.jellysquid.mods.sodium.client.render.chunk.terrain.TerrainRenderPass;
+//$$ import me.jellysquid.mods.sodium.client.render.viewport.CameraTransform;
+//#endif
+import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
+
+public final class LumenSodiumShadow {
+//#if MC >= 1.21.1
+    private static final int SHADOW_BATCH_CAPACITY = ModelQuadFacing.COUNT * RenderRegion.REGION_SIZE + 1;
+//#endif
+    private static final TerrainRenderPass[] OPAQUE_PASSES = {
+            DefaultTerrainRenderPasses.SOLID,
+            DefaultTerrainRenderPasses.CUTOUT
+    };
+    private static final TerrainRenderPass[] TRANSLUCENT_PASSES = {
+            DefaultTerrainRenderPasses.TRANSLUCENT
+    };
+    private static final LumenShadowSectionCollector VISIBLE_SECTIONS = new LumenShadowSectionCollector();
+    private static final Matrix4f MODEL_VIEW = new Matrix4f();
+    private static final Matrix4f PROJECTION = new Matrix4f();
+
+    private static RenderSectionManagerAccessor collectedSectionManager;
+    private static ChunkRenderer chunkRenderer;
+    private static ChunkRenderMatrices shadowMatrices;
+    private static CameraTransform camera;
+    private static boolean isDrawingShadow;
+//#if MC >= 1.21.1
+    private static boolean usesIndexedTranslucency;
+    private static MultiDrawBatch shadowCommandBatch;
+//#endif
+
+    private LumenSodiumShadow() {
+    }
+
+    public static boolean beginShadowPass(Matrix4fc modelView, Matrix4fc projection, double cameraX, double cameraY,
+            double cameraZ, double maxDistance) {
+        endShadowPass();
+        RenderSectionManagerAccessor sectionManager = findSectionManager();
+        if (sectionManager == null) {
+            return false;
+        }
+        if (sectionManager != collectedSectionManager) {
+            collectedSectionManager = sectionManager;
+            VISIBLE_SECTIONS.forgetCollection();
+        }
+        VISIBLE_SECTIONS.collectSectionsInShadowFrustum(sectionManager.getRegions().getLoadedRegions(), modelView,
+                projection, cameraX, cameraY, cameraZ, maxDistance);
+        captureDrawState(sectionManager, modelView, projection, cameraX, cameraY, cameraZ);
+        return true;
+    }
+
+    public static void drawOpaqueLayers() {
+        drawPasses(OPAQUE_PASSES);
+    }
+
+    public static void drawTranslucentLayer() {
+        drawPasses(TRANSLUCENT_PASSES);
+    }
+
+    public static void endShadowPass() {
+        chunkRenderer = null;
+        shadowMatrices = null;
+        camera = null;
+    }
+
+    public static void forgetVisibleSections() {
+        VISIBLE_SECTIONS.forgetCollection();
+    }
+
+    public static boolean isDrawingShadow() {
+        return isDrawingShadow;
+    }
+
+    public static boolean shouldCullBlockFaces(boolean isSodiumFaceCullingEnabled) {
+        return isSodiumFaceCullingEnabled && !isDrawingShadow;
+    }
+
+//#if MC >= 1.21.1
+    public static MultiDrawBatch clearedShadowCommandBatch() {
+        if (shadowCommandBatch == null) {
+            shadowCommandBatch = new MultiDrawBatch(SHADOW_BATCH_CAPACITY);
+        }
+        shadowCommandBatch.clear();
+        return shadowCommandBatch;
+    }
+//#endif
+
+    private static RenderSectionManagerAccessor findSectionManager() {
+        SodiumWorldRenderer worldRenderer = SodiumWorldRenderer.instanceNullable();
+        if (worldRenderer == null) {
+            return null;
+        }
+        RenderSectionManager sectionManager = ((SodiumWorldRendererAccessor) worldRenderer).getRenderSectionManager();
+        return (RenderSectionManagerAccessor) sectionManager;
+    }
+
+    private static void captureDrawState(RenderSectionManagerAccessor sectionManager, Matrix4fc modelView,
+            Matrix4fc projection, double cameraX, double cameraY, double cameraZ) {
+        chunkRenderer = sectionManager.getChunkRenderer();
+        shadowMatrices = new ChunkRenderMatrices(PROJECTION.set(projection), MODEL_VIEW.set(modelView));
+        camera = new CameraTransform(cameraX, cameraY, cameraZ);
+//#if MC >= 1.21.1
+        usesIndexedTranslucency = sectionManager.getSortBehavior() != SortBehavior.OFF;
+//#endif
+    }
+
+    private static void drawPasses(TerrainRenderPass[] passes) {
+        if (chunkRenderer == null || !VISIBLE_SECTIONS.hasVisibleSections()) {
+            return;
+        }
+        RenderDevice.enterManagedCode();
+        isDrawingShadow = true;
+        try {
+            CommandList commandList = RenderDevice.INSTANCE.createCommandList();
+            for (TerrainRenderPass pass : passes) {
+                drawPass(commandList, pass);
+            }
+            commandList.flush();
+        } finally {
+            isDrawingShadow = false;
+            RenderDevice.exitManagedCode();
+        }
+    }
+
+    private static void drawPass(CommandList commandList, TerrainRenderPass pass) {
+//#if MC >= 1.21.1
+        chunkRenderer.render(shadowMatrices, commandList, VISIBLE_SECTIONS.visibleRenderLists(), pass, camera,
+                usesIndexedTranslucency);
+//#else
+        //$$ chunkRenderer.render(shadowMatrices, commandList, VISIBLE_SECTIONS.visibleRenderLists(), pass, camera);
+//#endif
+    }
+}

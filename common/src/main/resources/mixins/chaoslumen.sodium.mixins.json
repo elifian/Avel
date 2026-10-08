@@ -1,0 +1,28 @@
+{
+  "required": false,
+  "package": "dev.elifian.chaoslumen.common.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "minVersion": "0.8",
+  "plugin": "dev.elifian.chaoslumen.common.mixin.compat.ChaosLumenCompatMixinPlugin",
+  "client": [
+    "compat.indigo.AbstractBlockRenderContextMixin",
+    "compat.sodium.ChunkBuilderMeshingTaskMixin",
+    "compat.sodium.ChunkMeshBufferBuilderMixin",
+    "compat.sodium.ChunkVertexEncoderVertexMixin",
+    "compat.sodium.DefaultChunkRendererMixin",
+    "compat.sodium.DefaultShaderInterfaceMixin",
+    "compat.sodium.ExternalButtonControlElementMixin",
+    "compat.sodium.RenderRegionDeviceResourcesMixin",
+    "compat.sodium.RenderRegionMixin",
+    "compat.sodium.RenderSectionMixin",
+    "compat.sodium.RenderSectionManagerMixin",
+    "compat.sodium.RenderSectionManagerAccessor",
+    "compat.sodium.ShaderChunkRendererMixin",
+    "compat.sodium.SodiumWorldRendererAccessor",
+    "compat.sodium.SodiumWorldRendererMixin",
+    "compat.sodium.TranslucentGeometryCollectorMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
