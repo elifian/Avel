@@ -1,0 +1,80 @@
+package dev.elifian.chaoslumen.common.gui;
+
+import dev.elifian.chaoslumen.common.gui.screen.LumenPackScreen;
+import dev.elifian.chaoslumen.common.runtime.LumenRuntimeManager;
+import java.util.List;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+
+public final class LumenKeyActions {
+    private LumenKeyActions() {
+    }
+
+    public static void handlePresses(Minecraft minecraft) {
+        if (consumePresses(LumenKeys.OPEN_PACKS)) {
+            minecraft.setScreen(new LumenPackScreen(minecraft.screen));
+        }
+        if (consumePresses(LumenKeys.TOGGLE_PROFILER)) {
+            LumenRuntimeManager manager = LumenRuntimeManager.get();
+            manager.setProfilerOverlayEnabled(!manager.profilerOverlayEnabled());
+        }
+        if (consumePresses(LumenKeys.TOGGLE_SHADERS)) {
+            toggleShaders();
+        }
+        boolean isSwitchHeld = LumenKeys.SWITCH_PACK_MODIFIER.isDown();
+        if (consumePresses(LumenKeys.NEXT_PACK) && isSwitchHeld) {
+            switchPack(1);
+        }
+        if (consumePresses(LumenKeys.PREVIOUS_PACK) && isSwitchHeld) {
+            switchPack(-1);
+        }
+    }
+
+    private static void toggleShaders() {
+        LumenRuntimeManager manager = LumenRuntimeManager.get();
+        if (manager.shadersEnabled()) {
+            manager.selectPack(null);
+            announce(Component.translatable("chaoslumen.key.toggle.off"));
+            return;
+        }
+        String pack = manager.configuredPackName();
+        if (pack == null) {
+            List<String> packs = manager.availablePacks();
+            if (packs.isEmpty()) {
+                announce(Component.translatable("chaoslumen.key.no_packs"));
+                return;
+            }
+            pack = packs.get(0);
+        }
+        manager.selectPack(pack);
+        announce(Component.translatable("chaoslumen.key.toggle.on", pack));
+    }
+
+    private static void switchPack(int direction) {
+        LumenRuntimeManager manager = LumenRuntimeManager.get();
+        List<String> packs = manager.availablePacks();
+        if (packs.isEmpty()) {
+            announce(Component.translatable("chaoslumen.key.no_packs"));
+            return;
+        }
+        int current = packs.indexOf(manager.selectedPackName());
+        int next = current < 0 ? (direction > 0 ? 0 : packs.size() - 1)
+                : Math.floorMod(current + direction, packs.size());
+        String pack = packs.get(next);
+        manager.selectPack(pack);
+        announce(Component.translatable("chaoslumen.key.switched", pack, next + 1, packs.size()));
+    }
+
+    private static void announce(Component message) {
+        Minecraft.getInstance().gui.setOverlayMessage(message, false);
+    }
+
+    private static boolean consumePresses(KeyMapping key) {
+        boolean wasPressed = false;
+        while (key.consumeClick()) {
+            wasPressed = true;
+        }
+        return wasPressed;
+    }
+}
