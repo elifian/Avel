@@ -1,0 +1,28 @@
+{
+  "patches": {
+    "shaders/lib/settings.glsl": [
+      { "find": "#define STARS\n", "replace": "#define MOON_DISC\n#define STARS\n" }
+    ],
+    "shaders/lib/skyfull.glsl": [
+      { "find": "    // ---- Moon (disc with craters) ----\n", "replace": "#ifdef MOON_DISC\n" },
+      { "find": "\n\n#ifdef STARS\n", "replace": "\n#endif\n\n#ifdef STARS\n" },
+      { "find": "#ifdef CLOUDS\n", "replace": "#ifdef CLOUDS\n#ifdef END\n    {\n#else\n    if (dirW.y > 0.0) {\n#endif\n" },
+      { "find": "    col = mix(col, c1.rgb, c1.a);\n", "replace": "    col = mix(col, c1.rgb, c1.a);\n    }\n" }
+    ],
+    "shaders/lib/gbuf.fsh": [
+      { "find": "        float thick = max(dB - dW, 0.0);\n", "replace": "        float thick = dB >= far * 0.999 ? float(WATER_DEPTH) : max(dB - dW, 0.0);\n" }
+    ],
+    "shaders/lib/lighting.fsh": [
+      { "find": "uniform sampler2D colortex3;\n", "replace": "uniform sampler2D colortex3;\nuniform sampler2D colortex4;\n" },
+      { "find": "        col = skyCol + (translucentInFront ? col : vec3(0.0));\n", "replace": "        float waterAlpha = texture2D(colortex4, texcoord).a;\n#ifdef FOG\n        if (translucentInFront && isEyeInWater == 0) {\n            vec4 wp = gbufferProjectionInverse * vec4(texcoord * 2.0 - 1.0, texture2D(depthtex0, texcoord).r * 2.0 - 1.0, 1.0);\n            col = mix(col, fogCol * waterAlpha, smoothstep(far * FOG_START, far * 0.97, length(wp.xyz / wp.w)) * FOG_STRENGTH);\n        }\n#endif\n        col = skyCol * (1.0 - waterAlpha) + (translucentInFront ? col : vec3(0.0));\n" }
+    ]
+  },
+  "elements": {
+    "MOON": {
+      "replaced": { "options": { "MOON_DISC": "false", "GODRAYS": "false" } }
+    },
+    "SUN": {
+      "replaced": { "options": { "SUN_HALO": "false", "LENS_FLARE": "false", "GODRAYS": "false" } }
+    }
+  }
+}

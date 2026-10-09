@@ -37,6 +37,11 @@ final class LumenElementVariantSelector {
         return this.variants == null ? Map.of() : this.variants.plan().overridesBySet().get(set);
     }
 
+    String elementFlag(Map<String, String> baseFlags, String key) {
+        Map<String, String> flags = this.variants == null ? baseFlags : this.variants.elementFlags(this.currentSet);
+        return flags.get(key);
+    }
+
     int currentSet() {
         return this.currentSet;
     }

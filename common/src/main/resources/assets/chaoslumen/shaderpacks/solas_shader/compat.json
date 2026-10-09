@@ -1,0 +1,7 @@
+{
+  "elements": {
+    "CLOUDS": {
+      "replaced": { "options": { "VOLUMETRIC_CLOUDS": "false", "PLANAR_CLOUDS": "false" } }
+    }
+  }
+}

@@ -6,10 +6,12 @@ import dev.elifian.chaoslumen.common.pack.program.LumenComputeChain;
 import dev.elifian.chaoslumen.common.pack.program.LumenDimension;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramId;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramSource;
+import dev.elifian.chaoslumen.common.pack.properties.LumenPackProperties;
 import dev.elifian.chaoslumen.common.pack.properties.LumenProgramDirectives;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,8 +24,16 @@ import java.util.concurrent.Executor;
 import java.util.function.IntFunction;
 
 public final class LumenElementVariantPacks {
+    public static final Set<String> ELEMENT_FLAGS = Set.of("sun", "moon", "stars", "sky", "clouds");
+    private static final String TEXTURE_PREFIX = "texture.";
+    private static final String SCREEN_KEY = "screen";
+    private static final String SCREEN_PREFIX = "screen.";
+    private static final String SLIDERS_KEY = "sliders";
+    private static final String PROFILE_PREFIX = "profile.";
+
     private final LumenElementVariantPlan plan;
     private final Map<LumenProgramSource, LumenProgramSource[]> sourcesBySetByBaseSource;
+    private final List<Map<String, String>> elementFlagsBySet;
     private final int extraProgramVariantCount;
 
     @FunctionalInterface
@@ -32,9 +42,11 @@ public final class LumenElementVariantPacks {
     }
 
     private LumenElementVariantPacks(LumenElementVariantPlan plan,
-            Map<LumenProgramSource, LumenProgramSource[]> sourcesBySetByBaseSource) {
+            Map<LumenProgramSource, LumenProgramSource[]> sourcesBySetByBaseSource,
+            List<Map<String, String>> elementFlagsBySet) {
         this.plan = plan;
         this.sourcesBySetByBaseSource = sourcesBySetByBaseSource;
+        this.elementFlagsBySet = elementFlagsBySet;
         this.extraProgramVariantCount = countExtraProgramVariants(sourcesBySetByBaseSource);
     }
 
@@ -48,7 +60,13 @@ public final class LumenElementVariantPacks {
                 throw new LumenPackException(message, List.of(message));
             }
         }
-        return new LumenElementVariantPacks(plan, alternativeSources(packsBySet));
+        List<Map<String, String>> elementFlagsBySet = new ArrayList<>();
+        for (LumenPack pack : packsBySet) {
+            Map<String, String> elementFlags = new HashMap<>(pack.properties().flags());
+            elementFlags.keySet().retainAll(ELEMENT_FLAGS);
+            elementFlagsBySet.add(Map.copyOf(elementFlags));
+        }
+        return new LumenElementVariantPacks(plan, alternativeSources(packsBySet), List.copyOf(elementFlagsBySet));
     }
 
     public LumenElementVariantPlan plan() {
@@ -57,6 +75,10 @@ public final class LumenElementVariantPacks {
 
     public LumenProgramSource[] sourcesBySet(LumenProgramSource baseSource) {
         return this.sourcesBySetByBaseSource.get(baseSource);
+    }
+
+    public Map<String, String> elementFlags(int set) {
+        return this.elementFlagsBySet.get(set);
     }
 
     public int extraProgramVariantCount() {
@@ -98,8 +120,9 @@ public final class LumenElementVariantPacks {
     }
 
     private static String structuralDifference(LumenPack base, LumenPack variant) {
-        if (!base.properties().equals(variant.properties())) {
-            return "change shaders.properties";
+        String propertiesDifference = propertiesDifference(base.properties(), variant.properties());
+        if (propertiesDifference != null) {
+            return propertiesDifference;
         }
         Map<String, String> basePipelineSettings = base.constants().pipelineSettings();
         Map<String, String> variantPipelineSettings = variant.constants().pipelineSettings();
@@ -128,6 +151,42 @@ public final class LumenElementVariantPacks {
         keys.addAll(variant.keySet());
         keys.removeIf(key -> Objects.equals(base.get(key), variant.get(key)));
         return keys;
+    }
+
+    private static String propertiesDifference(LumenPackProperties base, LumenPackProperties variant) {
+        if (!withoutElementFlags(base.flags()).equals(withoutElementFlags(variant.flags()))
+                || !base.programToggles().equals(variant.programToggles())
+                || !base.customUniforms().equals(variant.customUniforms())
+                || !base.variables().equals(variant.variables())
+                || !base.renderTargets().equals(variant.renderTargets())
+                || !base.dimensions().equals(variant.dimensions())
+                || !renderingKeys(base.raw()).equals(renderingKeys(variant.raw()))) {
+            return "change shaders.properties";
+        }
+        for (Map.Entry<String, String> texture : variant.textures().entrySet()) {
+            if (!texture.getValue().equals(base.textures().get(texture.getKey()))) {
+                return "add custom texture " + texture.getKey();
+            }
+        }
+        return null;
+    }
+
+    private static Map<String, String> withoutElementFlags(Map<String, String> flags) {
+        Map<String, String> kept = new HashMap<>(flags);
+        kept.keySet().removeAll(ELEMENT_FLAGS);
+        return kept;
+    }
+
+    private static Map<String, String> renderingKeys(Map<String, String> raw) {
+        Map<String, String> kept = new HashMap<>();
+        for (Map.Entry<String, String> entry : raw.entrySet()) {
+            String key = entry.getKey();
+            if (!ELEMENT_FLAGS.contains(key) && !key.startsWith(TEXTURE_PREFIX) && !key.equals(SCREEN_KEY)
+                    && !key.startsWith(SCREEN_PREFIX) && !key.equals(SLIDERS_KEY) && !key.startsWith(PROFILE_PREFIX)) {
+                kept.put(key, entry.getValue());
+            }
+        }
+        return kept;
     }
 
     private static String programDifference(Map<LumenProgramId, LumenProgramSource> basePrograms,
@@ -176,8 +235,7 @@ public final class LumenElementVariantPacks {
     }
 
     private static boolean haveSameDirectives(LumenProgramDirectives base, LumenProgramDirectives variant) {
-        return Arrays.equals(base.drawBuffers(), variant.drawBuffers())
-                && Arrays.equals(base.workGroups(), variant.workGroups())
+        return Arrays.equals(base.workGroups(), variant.workGroups())
                 && Arrays.equals(base.workGroupsRender(), variant.workGroupsRender())
                 && Arrays.equals(base.localSize(), variant.localSize())
                 && Arrays.equals(base.mipmappedBuffers(), variant.mipmappedBuffers());

@@ -21,15 +21,11 @@ import java.util.Map;
 import java.util.Set;
 
 public final class LumenPackCompatParser {
-    public static final String DIRECTORY = "chaoslumen_packcompat";
-    public static final String FILE_EXTENSION = ".json";
-
     private static final String VERSIONS_KEY = "versions";
     private static final String SHA256_KEY = "sha256";
     private static final String ELEMENTS_KEY = "elements";
     private static final String OPTIONS_KEY = "options";
     private static final String GBUFFER_KEY = "gbuffer";
-    private static final String TEMPORAL_UPSCALE_KEY = "temporalUpscale";
     private static final String FORWARD_LIT_KEY = "forwardLit";
     private static final String TARGET_KEY = "target";
     private static final String COMPONENTS_KEY = "components";
@@ -37,10 +33,11 @@ public final class LumenPackCompatParser {
     private static final String SPACE_KEY = "space";
     private static final String VIEW_SPACE = "view";
     private static final String WORLD_SPACE = "world";
-    private static final Set<String> TOP_LEVEL_KEYS = Set.of(VERSIONS_KEY, SHA256_KEY, ELEMENTS_KEY, GBUFFER_KEY,
-            TEMPORAL_UPSCALE_KEY);
     private static final Set<String> CHANNEL_KEYS = Set.of(TARGET_KEY, COMPONENTS_KEY, ENCODING_KEY, SPACE_KEY);
     private static final String REPLACED_STATE = "replaced";
+    private static final String PATCHES_KEY = "patches";
+    private static final String FIND_KEY = "find";
+    private static final String REPLACE_KEY = "replace";
     private static final List<LumenElementMode> REPLACED_MODES = List.of(LumenElementMode.VANILLA,
             LumenElementMode.MOD, LumenElementMode.HIDDEN);
 
@@ -49,14 +46,21 @@ public final class LumenPackCompatParser {
 
     public static LumenPackCompatMapping parse(String origin, String packKey, String json) {
         JsonObject root = object(origin, parseJson(json));
-        for (String key : root.keySet()) {
-            if (!TOP_LEVEL_KEYS.contains(key)) {
-                throw new IllegalArgumentException("unknown key '" + key + "', expected one of " + TOP_LEVEL_KEYS);
+        Map<LumenCompatSection<?>, Object> sections = new LinkedHashMap<>();
+        for (Map.Entry<String, JsonElement> entry : root.entrySet()) {
+            String key = entry.getKey();
+            if (key.equals(VERSIONS_KEY) || key.equals(SHA256_KEY)) {
+                continue;
             }
+            LumenCompatSection<?> section = LumenCompatSections.byKey(key);
+            if (section == null) {
+                throw new IllegalArgumentException("unknown key '" + key + "', expected " + VERSIONS_KEY + ", "
+                        + SHA256_KEY + " or one of " + LumenCompatSections.keys());
+            }
+            sections.put(section, section.parser().parse(origin, entry.getValue()));
         }
         return new LumenPackCompatMapping(origin, packKey, lowercaseStrings(root, VERSIONS_KEY),
-                lowercaseStrings(root, SHA256_KEY), elements(root), gbuffer(origin, root),
-                temporalUpscale(root));
+                lowercaseStrings(root, SHA256_KEY), Collections.unmodifiableMap(sections));
     }
 
     private static JsonElement parseJson(String json) {
@@ -82,11 +86,7 @@ public final class LumenPackCompatParser {
         return List.copyOf(strings);
     }
 
-    private static List<LumenPackCompatMapping.ElementMapping> elements(JsonObject root) {
-        JsonElement value = root.get(ELEMENTS_KEY);
-        if (value == null) {
-            return List.of();
-        }
+    static List<LumenPackCompatMapping.ElementMapping> elements(JsonElement value) {
         Map<LumenSkyElement, LumenPackCompatMapping.ElementMapping> elements = new LinkedHashMap<>();
         for (Map.Entry<String, JsonElement> element : object(ELEMENTS_KEY, value).entrySet()) {
             LumenSkyElement skyElement = skyElement(element.getKey());
@@ -99,27 +99,41 @@ public final class LumenPackCompatParser {
         return List.copyOf(elements.values());
     }
 
-    private static Map<String, String> temporalUpscale(JsonObject root) {
-        JsonElement value = root.get(TEMPORAL_UPSCALE_KEY);
-        if (value == null) {
-            return null;
-        }
-        JsonObject section = object(TEMPORAL_UPSCALE_KEY, value);
-        for (String key : section.keySet()) {
-            if (!key.equals(OPTIONS_KEY)) {
-                throw new IllegalArgumentException(TEMPORAL_UPSCALE_KEY + " has unknown key '" + key
-                        + "', expected '" + OPTIONS_KEY + "'");
+    static Map<String, String> optionsSection(String key, JsonElement value) {
+        JsonObject section = object(key, value);
+        for (String sectionKey : section.keySet()) {
+            if (!sectionKey.equals(OPTIONS_KEY)) {
+                throw new IllegalArgumentException(key + " has unknown key '" + sectionKey + "', expected '"
+                        + OPTIONS_KEY + "'");
             }
         }
-        JsonElement options = section.get(OPTIONS_KEY);
-        return options == null ? Map.of() : options(TEMPORAL_UPSCALE_KEY, section);
+        return section.has(OPTIONS_KEY) ? options(key, section) : Map.of();
     }
 
-    private static LumenGbufferLayout gbuffer(String origin, JsonObject root) {
-        JsonElement value = root.get(GBUFFER_KEY);
-        if (value == null) {
-            return null;
+    static Map<String, List<LumenSourcePatch>> patches(JsonElement value) {
+        Map<String, List<LumenSourcePatch>> patchesByFile = new LinkedHashMap<>();
+        for (Map.Entry<String, JsonElement> file : object(PATCHES_KEY, value).entrySet()) {
+            String path = PATCHES_KEY + "." + file.getKey();
+            if (!file.getValue().isJsonArray()) {
+                throw new IllegalArgumentException(path + " must be a JSON array");
+            }
+            List<LumenSourcePatch> patches = new ArrayList<>();
+            for (JsonElement patch : file.getValue().getAsJsonArray()) {
+                JsonObject edit = object(path, patch);
+                JsonElement find = edit.get(FIND_KEY);
+                JsonElement replace = edit.get(REPLACE_KEY);
+                if (find == null || replace == null || edit.size() != 2) {
+                    throw new IllegalArgumentException(path + " entries need exactly '" + FIND_KEY + "' and '"
+                            + REPLACE_KEY + "'");
+                }
+                patches.add(new LumenSourcePatch(string(path, find), string(path, replace)));
+            }
+            patchesByFile.put(file.getKey(), List.copyOf(patches));
         }
+        return Collections.unmodifiableMap(patchesByFile);
+    }
+
+    static LumenGbufferLayout gbuffer(String origin, JsonElement value) {
         boolean isForwardLit = true;
         Map<LumenSurfaceField, LumenGbufferChannel> channels = new EnumMap<>(LumenSurfaceField.class);
         for (Map.Entry<String, JsonElement> entry : object(GBUFFER_KEY, value).entrySet()) {
@@ -191,7 +205,7 @@ public final class LumenPackCompatParser {
         return value.getAsInt();
     }
 
-    private static boolean bool(String path, JsonElement value) {
+    static boolean bool(String path, JsonElement value) {
         if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()) {
             throw new IllegalArgumentException(path + " must be true or false");
         }

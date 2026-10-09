@@ -2,8 +2,7 @@ package dev.elifian.chaoslumen.common.gui.lang;
 
 import dev.elifian.chaoslumen.common.ChaosLumen;
 import dev.elifian.chaoslumen.common.pack.LumenPack;
-import dev.elifian.chaoslumen.common.pack.LumenPackKey;
-import dev.elifian.chaoslumen.common.pack.LumenResourceOverlays;
+import dev.elifian.chaoslumen.common.pack.LumenPackSupport;
 import dev.elifian.chaoslumen.common.runtime.LumenRuntimeManager;
 import java.io.IOException;
 import java.io.Reader;
@@ -14,7 +13,6 @@ import net.minecraft.server.packs.resources.Resource;
 
 public final class LumenPackLang {
     static final String ENGLISH = "en_us";
-    static final String OVERLAY_DIRECTORY = "chaoslumen_packlang";
 
     private static final String PACK_LANG_DIRECTORY = "shaders/lang/";
     private static final String LANG_EXTENSION = ".lang";
@@ -70,8 +68,7 @@ public final class LumenPackLang {
     private static LumenPackLang load(LumenPack pack, String language) {
         Properties english = loadPackTable(ENGLISH);
         Properties clientLanguage = language.equals(ENGLISH) ? english : loadPackTable(language);
-        Properties overlay = pack == null ? new Properties()
-                : loadOverlaysInResourcePackOrder(LumenPackKey.of(pack.name()), language);
+        Properties overlay = pack == null ? new Properties() : loadOverlaysInResourcePackOrder(pack.name(), language);
         return new LumenPackLang(pack, language, clientLanguage, overlay, english);
     }
 
@@ -89,11 +86,11 @@ public final class LumenPackLang {
         return table;
     }
 
-    private static Properties loadOverlaysInResourcePackOrder(String overlayDirectoryName, String language) {
+    private static Properties loadOverlaysInResourcePackOrder(String packFileName, String language) {
         Properties table = new Properties();
-        String directory = OVERLAY_DIRECTORY + "/" + overlayDirectoryName;
-        String path = directory + "/" + language + LANG_EXTENSION;
-        for (Resource overlay : LumenResourceOverlays.inResourcePackOrder(directory, path)) {
+        String relativePath = LumenPackSupport.LANG_DIRECTORY + "/" + language + LANG_EXTENSION;
+        String path = LumenPackSupport.folder(packFileName) + "/" + relativePath;
+        for (Resource overlay : LumenPackSupport.filesInResourcePackOrder(packFileName, relativePath)) {
             loadOverlay(table, overlay, path);
         }
         return table;

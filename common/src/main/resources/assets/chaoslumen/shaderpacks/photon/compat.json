@@ -1,0 +1,13 @@
+{
+  "elements": {
+    "CLOUDS": {
+      "replaced": { "options": { "CLOUDS_CUMULUS": "false", "CLOUDS_ALTOCUMULUS": "false", "CLOUDS_CIRRUS": "false", "CLOUDS_NOCTILUCENT": "false" } }
+    },
+    "SUN": {
+      "replaced": { "options": { "VANILLA_SUN": "true", "VANILLA_MOON": "true", "CREPUSCULAR_RAYS": "false" } }
+    },
+    "MOON": {
+      "replaced": { "options": { "VANILLA_SUN": "true", "VANILLA_MOON": "true", "CREPUSCULAR_RAYS": "false" } }
+    }
+  }
+}

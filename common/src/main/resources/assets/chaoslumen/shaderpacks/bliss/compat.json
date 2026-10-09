@@ -1,0 +1,10 @@
+{
+  "elements": {
+    "SUN": {
+      "replaced": { "options": { "RESOURCEPACK_SKY": "3" } }
+    },
+    "MOON": {
+      "replaced": { "options": { "RESOURCEPACK_SKY": "3" } }
+    }
+  }
+}

@@ -32,11 +32,11 @@ final class LumenPackCompatTest {
 
     @Test
     void replacedCoversThreeModes() {
-        List<LumenPackCompatMapping.ElementMapping> elements = parse("""
+        List<LumenPackCompatMapping.ElementMapping> elements = elements("""
                 {"elements": {"clouds": {
                   "replaced": {"options": {"CLOUD_QUALITY": 0}},
                   "mod": {"options": {"CLOUD_QUALITY": "1"}}
-                }}}""").elements();
+                }}}""");
         Map<LumenElementMode, Map<String, String>> optionsByMode = elements.get(0).optionsByMode();
         assertEquals(LumenSkyElement.CLOUDS, elements.get(0).element());
         assertEquals(Map.of("CLOUD_QUALITY", "0"), optionsByMode.get(LumenElementMode.HIDDEN));
@@ -79,22 +79,22 @@ final class LumenPackCompatTest {
     @Test
     void versionMatchesPatches() {
         LumenPackCompatMapping mapping = parse("{\"versions\": [\"r5.8\"]}");
-        assertNull(mapping.rejectionReason(PACK_FILE, () -> "", PACK_OPTIONS));
-        assertNull(mapping.rejectionReason("ComplementaryReimagined_r5.8.zip", () -> "", PACK_OPTIONS));
+        assertNull(mapping.rejectionReason(PACK_FILE, () -> ""));
+        assertNull(mapping.rejectionReason("ComplementaryReimagined_r5.8.zip", () -> ""));
     }
 
     @Test
     void versionMismatch() {
         LumenPackCompatMapping mapping = parse("{\"versions\": [\"r5.8\"]}");
-        assertEquals("pack version 'r5.80' is not one of [r5.8]", mapping.rejectionReason("ComplementaryReimagined_r5.80.zip", () -> "", PACK_OPTIONS));
-        assertEquals("pack version 'r5.9' is not one of [r5.8]", mapping.rejectionReason("ComplementaryReimagined_r5.9.zip", () -> "", PACK_OPTIONS));
+        assertEquals("pack version 'r5.80' is not one of [r5.8]", mapping.rejectionReason("ComplementaryReimagined_r5.80.zip", () -> ""));
+        assertEquals("pack version 'r5.9' is not one of [r5.8]", mapping.rejectionReason("ComplementaryReimagined_r5.9.zip", () -> ""));
     }
 
     @Test
     void hashMatchesLowercase() {
         LumenPackCompatMapping mapping = parse("{\"sha256\": [\"ABCD\"]}");
-        assertNull(mapping.rejectionReason(PACK_FILE, () -> "abcd", PACK_OPTIONS));
-        assertEquals("the pack file's SHA-256 is not one of [abcd]", mapping.rejectionReason(PACK_FILE, () -> "ef01", PACK_OPTIONS));
+        assertNull(mapping.rejectionReason(PACK_FILE, () -> "abcd"));
+        assertEquals("the pack file's SHA-256 is not one of [abcd]", mapping.rejectionReason(PACK_FILE, () -> "ef01"));
     }
 
     @Test
@@ -111,6 +111,12 @@ final class LumenPackCompatTest {
     void toggleAcceptsBoolean() {
         assertEquals("option BLOOM does not accept '0'", rejection("{\"elements\": {\"SUN\": {\"hidden\": {\"options\": {\"BLOOM\": \"0\"}}}}}"));
         assertNull(rejection("{\"elements\": {\"SUN\": {\"hidden\": {\"options\": {\"BLOOM\": \"false\"}}}}}"));
+    }
+
+    @Test
+    void defaultsUnknownOption() {
+        Map<String, String> defaults = parse("{\"defaults\": {\"options\": {\"SUN_GLARE\": \"0\"}}}").section(LumenCompatSections.DEFAULTS);
+        assertEquals("option SUN_GLARE is not declared by the pack", LumenCompatSections.DEFAULTS.validator().problem(defaults, PACK_OPTIONS));
     }
 
     @Test
@@ -134,7 +140,7 @@ final class LumenPackCompatTest {
 
     @Test
     void sameOverridesShareSet() {
-        LumenElementVariantPlan plan = LumenElementVariantPlan.of(parse(SUN_AND_MOON));
+        LumenElementVariantPlan plan = LumenElementVariantPlan.of(elements(SUN_AND_MOON));
         assertEquals(List.of(Map.of(), Map.of("SUN_MOON_STYLE_DEFINE", "1")), plan.overridesBySet());
         assertEquals(1, plan.variantSet(element -> element == LumenSkyElement.SUN ? LumenElementMode.HIDDEN : LumenElementMode.PACK));
         assertEquals(1, plan.variantSet(element -> element == LumenSkyElement.MOON ? LumenElementMode.MOD : LumenElementMode.PACK));
@@ -143,7 +149,7 @@ final class LumenPackCompatTest {
 
     @Test
     void combinationOverrides() {
-        LumenElementVariantPlan plan = LumenElementVariantPlan.of(parse("""
+        LumenElementVariantPlan plan = LumenElementVariantPlan.of(elements("""
                 {"elements": {
                   "CLOUDS": {"hidden": {"options": {"CLOUD_QUALITY": "0"}}, "mod": {"options": {"CLOUD_QUALITY": "1"}}},
                   "STARS": {"replaced": {"options": {"NIGHT_STAR_AMOUNT": "0"}}}
@@ -155,14 +161,15 @@ final class LumenPackCompatTest {
 
     @Test
     void setCap() {
-        LumenElementVariantPlan plan = LumenElementVariantPlan.of(parse("""
+        LumenElementVariantPlan plan = LumenElementVariantPlan.of(elements("""
                 {"elements": {
                   "SKY": {"hidden": {"options": {"A": "0"}}},
                   "SUN": {"hidden": {"options": {"B": "0"}}},
                   "MOON": {"hidden": {"options": {"C": "0"}}},
+                  "CLOUDS": {"hidden": {"options": {"E": "0"}}},
                   "STARS": {"hidden": {"options": {"D": "0"}}}
                 }}"""));
-        assertEquals(8, plan.setCount());
+        assertEquals(16, plan.setCount());
         assertEquals(List.of(LumenSkyElement.STARS), plan.droppedElements());
         assertEquals(0, plan.variantSet(element -> element == LumenSkyElement.STARS ? LumenElementMode.HIDDEN : LumenElementMode.PACK));
     }
@@ -180,18 +187,18 @@ final class LumenPackCompatTest {
 
     @Test
     void gbufferNormalChannel() {
-        LumenGbufferLayout layout = parse("""
+        LumenGbufferLayout layout = gbuffer("""
                 {"gbuffer": {
                   "forwardLit": false,
                   "normal": {"target": 4, "components": "RG", "encoding": "octahedral", "space": "view"}
-                }}""").gbuffer();
+                }}""");
         assertFalse(layout.isForwardLit());
         assertEquals(new LumenGbufferChannel(LumenSurfaceField.NORMAL, 4, "rg", LumenSurfaceEncoding.OCTAHEDRAL, true), layout.channel(LumenSurfaceField.NORMAL));
     }
 
     @Test
     void gbufferAlbedoDefault() {
-        LumenGbufferLayout layout = parse("{\"gbuffer\": {\"material_id\": {\"target\": 6, \"components\": \"g\", \"encoding\": \"unorm8_id\"}}}").gbuffer();
+        LumenGbufferLayout layout = gbuffer("{\"gbuffer\": {\"material_id\": {\"target\": 6, \"components\": \"g\", \"encoding\": \"unorm8_id\"}}}");
         assertEquals(LumenSurfaceEncoding.UNORM8_ID, layout.channel(LumenSurfaceField.MATERIAL_ID).encoding());
         assertEquals(0, layout.channel(LumenSurfaceField.ALBEDO).colorTarget());
         assertNull(layout.channel(LumenSurfaceField.SPECULAR));
@@ -218,7 +225,15 @@ final class LumenPackCompatTest {
     }
 
     private static String rejection(String json) {
-        return parse(json).rejectionReason(PACK_FILE, () -> "", PACK_OPTIONS);
+        return LumenCompatSections.ELEMENTS.validator().problem(elements(json), PACK_OPTIONS);
+    }
+
+    private static List<LumenPackCompatMapping.ElementMapping> elements(String json) {
+        return parse(json).section(LumenCompatSections.ELEMENTS);
+    }
+
+    private static LumenGbufferLayout gbuffer(String json) {
+        return parse(json).section(LumenCompatSections.GBUFFER);
     }
 
     private static LumenPackCompatMapping parse(String json) {

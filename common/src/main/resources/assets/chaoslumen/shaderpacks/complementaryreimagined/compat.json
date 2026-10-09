@@ -1,10 +1,8 @@
 {
+  "appliesSkyColor": true,
   "elements": {
     "CLOUDS": {
       "replaced": { "options": { "CLOUD_QUALITY": "0" } }
-    },
-    "STARS": {
-      "replaced": { "options": { "NIGHT_STAR_AMOUNT": "0", "AURORA_STYLE_DEFINE": "0", "NIGHT_NEBULAE": "-1" } }
     },
     "SUN": {
       "replaced": { "options": { "SUN_MOON_STYLE_DEFINE": "1", "LENSFLARE_MODE": "0" } }

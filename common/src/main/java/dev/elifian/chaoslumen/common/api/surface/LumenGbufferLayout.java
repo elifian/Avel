@@ -5,13 +5,13 @@ import java.util.EnumMap;
 import java.util.Map;
 
 /**
- * How the active pack lays out its G-buffer, read from the {@code "gbuffer"} section of the pack's
- * {@code chaoslumen_packcompat} file. Every pack maps {@link LumenSurfaceField#ALBEDO} to {@code colortex0 rgba}
+ * How the active pack lays out its G-buffer, read from the "gbuffer" section of the pack's
+ * compat.json in its support folder. Every pack maps LumenSurfaceField.ALBEDO to colortex0 rgba
  * unless the file says otherwise; the other fields are only mapped when the file names them.
  *
  * @param channels     mapped fields
  * @param isForwardLit whether gbuffers programs write lit colour (most Iris packs) rather than raw albedo
- * @param origin       resource the mapping came from, {@code "default"} without one
+ * @param origin       resource the mapping came from, "default" without one
  */
 public record LumenGbufferLayout(Map<LumenSurfaceField, LumenGbufferChannel> channels, boolean isForwardLit,
         String origin) {

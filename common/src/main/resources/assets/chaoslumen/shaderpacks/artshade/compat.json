@@ -1,0 +1,10 @@
+{
+  "elements": {
+    "SUN": {
+      "replaced": { "options": { "SUN_GLOW_POWER": "0.0" } }
+    },
+    "MOON": {
+      "replaced": { "options": { "MOON_GLOW_POWER": "0.0" } }
+    }
+  }
+}

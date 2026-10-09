@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.function.Function;
 
 public final class LumenElementVariantPlan {
-    public static final int MAX_VARIANT_SETS = 8;
+    public static final int MAX_VARIANT_SETS = 16;
     public static final int BASE_SET = 0;
 
     private final ElementChoices[] elements;
@@ -26,10 +26,10 @@ public final class LumenElementVariantPlan {
         this.overridesBySet = List.copyOf(enumerateSets(stridedElements, this.setByCombination).keySet());
     }
 
-    public static LumenElementVariantPlan of(LumenPackCompatMapping mapping) {
+    public static LumenElementVariantPlan of(List<LumenPackCompatMapping.ElementMapping> elements) {
         List<ElementChoices> kept = new ArrayList<>();
         List<LumenSkyElement> dropped = new ArrayList<>();
-        for (LumenPackCompatMapping.ElementMapping element : mapping.elements()) {
+        for (LumenPackCompatMapping.ElementMapping element : elements) {
             kept.add(ElementChoices.of(element));
             int setCount = enumerateSets(withCombinationStrides(kept), new int[combinationCount(kept)]).size();
             if (setCount > MAX_VARIANT_SETS) {

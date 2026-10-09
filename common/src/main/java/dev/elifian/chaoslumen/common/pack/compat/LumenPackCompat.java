@@ -1,11 +1,11 @@
 package dev.elifian.chaoslumen.common.pack.compat;
 
 import dev.elifian.chaoslumen.common.ChaosLumen;
-import dev.elifian.chaoslumen.common.api.surface.LumenGbufferLayout;
+import dev.elifian.chaoslumen.common.api.control.LumenSkyElement;
 import dev.elifian.chaoslumen.common.pack.LumenPack;
 import dev.elifian.chaoslumen.common.pack.LumenPackException;
 import dev.elifian.chaoslumen.common.pack.LumenPackKey;
-import dev.elifian.chaoslumen.common.pack.LumenResourceOverlays;
+import dev.elifian.chaoslumen.common.pack.LumenPackSupport;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -17,8 +17,11 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.function.Supplier;
 import net.minecraft.server.packs.resources.Resource;
@@ -32,9 +35,9 @@ public final class LumenPackCompat {
 
     public static List<LumenPackCompatMapping> readMappings(String packFileName) {
         String packKey = LumenPackKey.of(packFileName);
-        String path = LumenPackCompatParser.DIRECTORY + "/" + packKey + LumenPackCompatParser.FILE_EXTENSION;
+        String path = LumenPackSupport.folder(packFileName) + "/" + LumenPackSupport.COMPAT_FILE;
         List<LumenPackCompatMapping> mappings = new ArrayList<>();
-        for (Resource file : LumenResourceOverlays.inResourcePackOrder(LumenPackCompatParser.DIRECTORY, path)) {
+        for (Resource file : LumenPackSupport.filesInResourcePackOrder(packFileName, LumenPackSupport.COMPAT_FILE)) {
             String origin = file.sourcePackId() + ":" + path;
             try (InputStream input = file.open()) {
                 String json = new String(input.readAllBytes(), StandardCharsets.UTF_8);
@@ -49,12 +52,11 @@ public final class LumenPackCompat {
     public static LumenElementVariantPacks elementVariants(Path packPath, LumenPack base,
             List<LumenPackCompatMapping> mappingsInResourcePackOrder, LumenElementVariantPacks.VariantLoader loader,
             Executor executor) {
-        LumenPackCompatMapping mapping = highestPriorityAcceptedMapping(packPath, base,
-                mappingsInResourcePackOrder);
+        LumenPackCompatMapping mapping = mergedElements(packPath, base, mappingsInResourcePackOrder);
         if (mapping == null) {
             return null;
         }
-        LumenElementVariantPlan plan = LumenElementVariantPlan.of(mapping);
+        LumenElementVariantPlan plan = LumenElementVariantPlan.of(mapping.section(LumenCompatSections.ELEMENTS));
         if (!plan.droppedElements().isEmpty()) {
             ChaosLumen.LOGGER.warn("Shader pack compat mapping {} ignores {}: more than {} variant sets",
                     mapping.origin(), plan.droppedElements(), LumenElementVariantPlan.MAX_VARIANT_SETS);
@@ -65,37 +67,50 @@ public final class LumenPackCompat {
         return loadVariants(mapping, base, plan, loader, executor);
     }
 
-    public static LumenGbufferLayout gbufferLayout(Path packPath, LumenPack base,
+    static LumenPackCompatMapping mergedElements(Path packPath, LumenPack base,
             List<LumenPackCompatMapping> mappingsInResourcePackOrder) {
-        List<LumenPackCompatMapping> describingGbuffer = mappingsInResourcePackOrder.stream()
-                .filter(mapping -> mapping.gbuffer() != null)
-                .toList();
-        LumenPackCompatMapping mapping = highestPriorityAcceptedMapping(packPath, base, describingGbuffer);
-        return mapping == null ? LumenGbufferLayout.defaults() : mapping.gbuffer();
+        Map<LumenSkyElement, LumenPackCompatMapping.ElementMapping> elements = new LinkedHashMap<>();
+        Set<String> origins = new LinkedHashSet<>();
+        for (LumenPackCompatMapping accepted : acceptedMappings(packPath, base, mappingsInResourcePackOrder,
+                LumenCompatSections.ELEMENTS)) {
+            accepted.section(LumenCompatSections.ELEMENTS).forEach(element -> elements.put(element.element(), element));
+            origins.add(accepted.origin());
+        }
+        if (elements.isEmpty()) {
+            return null;
+        }
+        return new LumenPackCompatMapping(String.join(" + ", origins), mappingsInResourcePackOrder.get(0).packKey(),
+                List.of(), List.of(), Map.of(LumenCompatSections.ELEMENTS, List.copyOf(elements.values())));
     }
 
-    public static Map<String, String> temporalUpscaleOptions(Path packPath, LumenPack base,
-            List<LumenPackCompatMapping> mappingsInResourcePackOrder) {
-        List<LumenPackCompatMapping> describingTemporalUpscale = mappingsInResourcePackOrder.stream()
-                .filter(mapping -> mapping.temporalUpscaleOptions() != null)
-                .toList();
-        LumenPackCompatMapping mapping = highestPriorityAcceptedMapping(packPath, base, describingTemporalUpscale);
-        return mapping == null ? null : mapping.temporalUpscaleOptions();
+    public static <T> T section(Path packPath, LumenPack base,
+            List<LumenPackCompatMapping> mappingsInResourcePackOrder, LumenCompatSection<T> section) {
+        List<LumenPackCompatMapping> accepted = acceptedMappings(packPath, base, mappingsInResourcePackOrder, section);
+        return accepted.isEmpty() ? null : accepted.get(accepted.size() - 1).section(section);
     }
 
-    private static LumenPackCompatMapping highestPriorityAcceptedMapping(Path packPath, LumenPack base,
-            List<LumenPackCompatMapping> mappingsInResourcePackOrder) {
+    private static <T> List<LumenPackCompatMapping> acceptedMappings(Path packPath, LumenPack base,
+            List<LumenPackCompatMapping> mappingsInResourcePackOrder, LumenCompatSection<T> section) {
         Supplier<String> packFileSha256 = memoized(() -> sha256(packPath));
         String packFileName = packPath.getFileName().toString();
-        for (int i = mappingsInResourcePackOrder.size() - 1; i >= 0; i--) {
-            LumenPackCompatMapping mapping = mappingsInResourcePackOrder.get(i);
-            String rejectionReason = mapping.rejectionReason(packFileName, packFileSha256, base.options());
-            if (rejectionReason == null) {
-                return mapping;
+        List<LumenPackCompatMapping> accepted = new ArrayList<>();
+        for (LumenPackCompatMapping mapping : mappingsInResourcePackOrder) {
+            T value = mapping.section(section);
+            if (value == null) {
+                continue;
             }
-            ChaosLumen.LOGGER.warn("Ignoring shader pack compat mapping {}: {}", mapping.origin(), rejectionReason);
+            String rejectionReason = mapping.rejectionReason(packFileName, packFileSha256);
+            if (rejectionReason == null) {
+                rejectionReason = section.validator().problem(value, base.options());
+            }
+            if (rejectionReason == null) {
+                accepted.add(mapping);
+            } else {
+                ChaosLumen.LOGGER.warn("Ignoring '{}' of shader pack compat mapping {}: {}", section.key(),
+                        mapping.origin(), rejectionReason);
+            }
         }
-        return null;
+        return accepted;
     }
 
     private static LumenElementVariantPacks loadVariants(LumenPackCompatMapping mapping, LumenPack base,
