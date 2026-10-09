@@ -5,15 +5,21 @@ import dev.elifian.chaoslumen.common.pack.program.LumenProgramKind;
 import dev.elifian.chaoslumen.common.runtime.LumenLoadingStatus.Stage;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Supplier;
 
 final class LumenShaderWarmup {
     static final LumenShaderWarmup DONE = new LumenShaderWarmup(List.of());
     private static final long FRAME_BUDGET_NANOS = 8_000_000L;
     private static final long LOADING_SCREEN_BUDGET_NANOS = 40_000_000L;
 
+    private static final int MAX_IN_FLIGHT = Math.max(1, Runtime.getRuntime().availableProcessors() / 2);
+
     private final List<Compilation> compilations;
+    private final List<LumenProgram.PendingVariant> inFlight = new ArrayList<>();
+    private int startedCompilations;
     private int completedCompilations;
 
     private LumenShaderWarmup(List<Compilation> compilations) {
@@ -34,21 +40,49 @@ final class LumenShaderWarmup {
 
     private void compileWithin(long budgetNanos) {
         long deadline = System.nanoTime() + budgetNanos;
-        while (!isDone()) {
-            Compilation compilation = this.compilations.get(this.completedCompilations);
-            this.completedCompilations++;
-            compilation.work().run();
-            if (System.nanoTime() >= deadline) {
-                return;
-            }
+        finishReady();
+        while (this.inFlight.size() < MAX_IN_FLIGHT && startNext() && System.nanoTime() < deadline) {
+            finishReady();
         }
     }
 
     void compileAll() {
-        while (!isDone()) {
-            Compilation compilation = this.compilations.get(this.completedCompilations);
+        while (startNext()) {
+        }
+        finishStarted();
+    }
+
+    void finishStarted() {
+        for (LumenProgram.PendingVariant pending : this.inFlight) {
+            pending.finish();
             this.completedCompilations++;
-            compilation.work().run();
+        }
+        this.inFlight.clear();
+    }
+
+    private boolean startNext() {
+        if (this.startedCompilations >= this.compilations.size()) {
+            return false;
+        }
+        LumenProgram.PendingVariant pending = this.compilations.get(this.startedCompilations).start().get();
+        this.startedCompilations++;
+        if (pending == null) {
+            this.completedCompilations++;
+        } else {
+            this.inFlight.add(pending);
+        }
+        return true;
+    }
+
+    private void finishReady() {
+        Iterator<LumenProgram.PendingVariant> pending = this.inFlight.iterator();
+        while (pending.hasNext()) {
+            LumenProgram.PendingVariant next = pending.next();
+            if (next.isReady()) {
+                pending.remove();
+                next.finish();
+                this.completedCompilations++;
+            }
         }
     }
 
@@ -96,7 +130,7 @@ final class LumenShaderWarmup {
         void addDraw(LumenProgram program, LumenVertexLayout layout, boolean isAlphaTested) {
             if (program != null
                     && this.collectedVariants.add(new ProgramVariant(program, layout.name(), isAlphaTested))) {
-                List<Runnable> programCompilations = new ArrayList<>();
+                List<Supplier<LumenProgram.PendingVariant>> programCompilations = new ArrayList<>();
                 program.collectDrawCompilations(layout, isAlphaTested, programCompilations);
                 addAll(stageOf(program.kind()), programCompilations);
             }
@@ -104,7 +138,7 @@ final class LumenShaderWarmup {
 
         void addCompute(LumenProgram program) {
             if (this.collectedVariants.add(new ProgramVariant(program, LumenProgram.COMPUTE_LAYOUT_NAME, true))) {
-                List<Runnable> programCompilations = new ArrayList<>();
+                List<Supplier<LumenProgram.PendingVariant>> programCompilations = new ArrayList<>();
                 program.collectComputeCompilations(programCompilations);
                 addAll(Stage.COMPUTE, programCompilations);
             }
@@ -114,14 +148,14 @@ final class LumenShaderWarmup {
             return this.compilations.isEmpty() ? DONE : new LumenShaderWarmup(List.copyOf(this.compilations));
         }
 
-        private void addAll(Stage stage, List<Runnable> programCompilations) {
-            for (Runnable work : programCompilations) {
-                this.compilations.add(new Compilation(stage, work));
+        private void addAll(Stage stage, List<Supplier<LumenProgram.PendingVariant>> programCompilations) {
+            for (Supplier<LumenProgram.PendingVariant> start : programCompilations) {
+                this.compilations.add(new Compilation(stage, start));
             }
         }
     }
 
-    private record Compilation(Stage stage, Runnable work) {
+    private record Compilation(Stage stage, Supplier<LumenProgram.PendingVariant> start) {
     }
 
     private record ProgramVariant(LumenProgram program, String layoutName, boolean isAlphaTested) {

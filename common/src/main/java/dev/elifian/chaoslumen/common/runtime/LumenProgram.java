@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import org.joml.Matrix4fc;
 
 final class LumenProgram {
@@ -92,24 +93,16 @@ final class LumenProgram {
     }
 
     Variant drawVariant(LumenVertexLayout layout, boolean isAlphaTested) {
-        List<Map<String, Variant>> variantsBySet = variantMaps(isAlphaTested);
-        Variant variant = activeVariants(variantsBySet).get(layout.name());
-        if (variant == null) {
-            compileForEverySet(variantsBySet, layout.name(),
-                    setSource -> this.compiler.compileDraw(this, setSource, layout, isAlphaTested));
-            variant = activeVariants(variantsBySet).get(layout.name());
-        }
-        return variant;
+        Map<String, Variant> variants = activeVariants(variantMaps(isAlphaTested));
+        LumenProgramSource setSource = activeSource();
+        return variants.computeIfAbsent(layout.name(),
+                name -> this.compiler.compileDraw(this, setSource, layout, isAlphaTested));
     }
 
     Variant computeVariant() {
-        Variant variant = activeVariants(this.variantsBySet).get(COMPUTE_LAYOUT_NAME);
-        if (variant == null) {
-            compileForEverySet(this.variantsBySet, COMPUTE_LAYOUT_NAME,
-                    setSource -> this.compiler.compileCompute(this, setSource));
-            variant = activeVariants(this.variantsBySet).get(COMPUTE_LAYOUT_NAME);
-        }
-        return variant;
+        LumenProgramSource setSource = activeSource();
+        return activeVariants(this.variantsBySet).computeIfAbsent(COMPUTE_LAYOUT_NAME,
+                name -> this.compiler.compileCompute(this, setSource));
     }
 
     private Variant drawVariant(String layoutName, boolean isAlphaTested) {
@@ -124,14 +117,15 @@ final class LumenProgram {
         return drawVariant(layout, isAlphaTested);
     }
 
-    void collectDrawCompilations(LumenVertexLayout layout, boolean isAlphaTested, List<Runnable> compilations) {
+    void collectDrawCompilations(LumenVertexLayout layout, boolean isAlphaTested,
+            List<Supplier<PendingVariant>> compilations) {
         collectCompilations(variantMaps(isAlphaTested), layout.name(),
-                setSource -> this.compiler.compileDraw(this, setSource, layout, isAlphaTested), compilations);
+                setSource -> this.compiler.beginDraw(this, setSource, layout, isAlphaTested), compilations);
     }
 
-    void collectComputeCompilations(List<Runnable> compilations) {
+    void collectComputeCompilations(List<Supplier<PendingVariant>> compilations) {
         collectCompilations(this.variantsBySet, COMPUTE_LAYOUT_NAME,
-                setSource -> this.compiler.compileCompute(this, setSource), compilations);
+                setSource -> this.compiler.beginCompute(this, setSource), compilations);
     }
 
     String compileLabel(LumenProgramSource compiledSource, String layoutName) {
@@ -156,27 +150,25 @@ final class LumenProgram {
     }
 
     private Map<String, Variant> activeVariants(List<Map<String, Variant>> variantsBySet) {
-        boolean hasElementVariants = this.sourcesBySet.length > 1;
-        return variantsBySet.get(hasElementVariants ? this.variantSelector.currentSet() : ONLY_SET);
+        return variantsBySet.get(activeSet());
     }
 
-    private void compileForEverySet(List<Map<String, Variant>> variantsBySet, String layoutName,
-            Function<LumenProgramSource, Variant> compile) {
-        for (int set = 0; set < this.sourcesBySet.length; set++) {
-            LumenProgramSource setSource = this.sourcesBySet[set];
-            variantsBySet.get(set).computeIfAbsent(layoutName, name -> compile.apply(setSource));
-        }
+    private LumenProgramSource activeSource() {
+        return this.sourcesBySet[activeSet()];
+    }
+
+    private int activeSet() {
+        return this.sourcesBySet.length > 1 ? this.variantSelector.currentSet() : ONLY_SET;
     }
 
     private void collectCompilations(List<Map<String, Variant>> variantsBySet, String layoutName,
-            Function<LumenProgramSource, Variant> compile, List<Runnable> compilations) {
-        Set<Map<String, Variant>> collectedMaps = Collections.newSetFromMap(new IdentityHashMap<>());
-        for (int set = 0; set < this.sourcesBySet.length; set++) {
-            Map<String, Variant> variants = variantsBySet.get(set);
-            if (!variants.containsKey(layoutName) && collectedMaps.add(variants)) {
-                LumenProgramSource setSource = this.sourcesBySet[set];
-                compilations.add(() -> variants.computeIfAbsent(layoutName, name -> compile.apply(setSource)));
-            }
+            Function<LumenProgramSource, LumenProgramCompiler.Pending> begin,
+            List<Supplier<PendingVariant>> compilations) {
+        Map<String, Variant> variants = activeVariants(variantsBySet);
+        if (!variants.containsKey(layoutName)) {
+            LumenProgramSource setSource = activeSource();
+            compilations.add(() -> variants.containsKey(layoutName) ? null
+                    : new PendingVariant(begin.apply(setSource), variants, layoutName));
         }
     }
 
@@ -247,9 +239,33 @@ final class LumenProgram {
     record DrawDirectives(LumenAlphaTest alphaTest, ChaosGpuBlend blend, LumenPassDirectives.Scale viewportScale) {
     }
 
-    record SamplerUniform(String name, int location) {
+    record SamplerUniform(String name, String type, int location) {
         boolean isActive() {
             return this.location >= 0;
+        }
+    }
+
+    static final class PendingVariant {
+        private final LumenProgramCompiler.Pending pending;
+        private final Map<String, Variant> variants;
+        private final String layoutName;
+
+        private PendingVariant(LumenProgramCompiler.Pending pending, Map<String, Variant> variants,
+                String layoutName) {
+            this.pending = pending;
+            this.variants = variants;
+            this.layoutName = layoutName;
+        }
+
+        boolean isReady() {
+            return this.pending.isReady();
+        }
+
+        void finish() {
+            Variant variant = this.pending.finish();
+            if (this.variants.putIfAbsent(this.layoutName, variant) != null) {
+                variant.close();
+            }
         }
     }
 

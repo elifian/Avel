@@ -1,9 +1,9 @@
 package dev.elifian.chaoslumen.common.runtime;
 
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPendingPipeline;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
-import dev.elifian.chaoslumen.common.runtime.shadercache.LumenShaderCache;
-import net.minecraft.client.Minecraft;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuFeature;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipelineDescriptor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuShaderSource;
 import dev.elifian.chaoslumen.common.ChaosLumen;
@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.IntConsumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -44,7 +45,6 @@ final class LumenProgramCompiler {
     private final int maxGlslVersion;
     private final boolean hasComputeShaders;
     private final boolean writesSwayMotion;
-    private final LumenShaderCache shaderCache;
     private final Set<String> reportedUnknownUniforms = new HashSet<>();
     private boolean isComputeSkipReported;
 
@@ -60,12 +60,18 @@ final class LumenProgramCompiler {
         this.depthSampled = depthSampled;
         this.maxGlslVersion = LumenGpuCapabilities.maxGlslVersion(executor);
         this.hasComputeShaders = LumenGpuCapabilities.hasComputeShaders(executor);
-        this.shaderCache = LumenRuntimeManager.get().shaderCacheEnabled()
-                ? LumenShaderCache.open(executor, Minecraft.getInstance().gameDirectory.toPath())
-                : null;
     }
 
     LumenProgram.Variant compileDraw(LumenProgram program, LumenProgramSource source, LumenVertexLayout layout,
+            boolean isAlphaTested) {
+        return beginDraw(program, source, layout, isAlphaTested).finish();
+    }
+
+    LumenProgram.Variant compileCompute(LumenProgram program, LumenProgramSource source) {
+        return beginCompute(program, source).finish();
+    }
+
+    Pending beginDraw(LumenProgram program, LumenProgramSource source, LumenVertexLayout layout,
             boolean isAlphaTested) {
         String layoutLabel = isAlphaTested ? layout.name() : layout.name() + WITHOUT_ALPHA_TEST_LABEL_SUFFIX;
         String label = program.compileLabel(source, layoutLabel);
@@ -73,24 +79,24 @@ final class LumenProgramCompiler {
             int minimumVersion = LumenGlslTransformer.graphicsGlslVersion(this.maxGlslVersion);
             LumenTransformedProgram transformed = transform(program, source, layout, isAlphaTested, minimumVersion,
                     label);
-            return linkDraw(program, source, layout, transformed, label);
+            return beginDrawLink(program, source, layout, transformed, label);
         } catch (RuntimeException exception) {
-            return reportFailure(label, exception);
+            return new Pending(label, reportFailure(label, exception));
         }
     }
 
-    LumenProgram.Variant compileCompute(LumenProgram program, LumenProgramSource source) {
+    Pending beginCompute(LumenProgram program, LumenProgramSource source) {
+        String label = program.compileLabel(source, COMPUTE_LAYOUT_LABEL);
         if (!this.hasComputeShaders) {
             reportComputeSkippedOnce(program);
-            return LumenProgram.Variant.failed();
+            return new Pending(label, LumenProgram.Variant.failed());
         }
-        String label = program.compileLabel(source, COMPUTE_LAYOUT_LABEL);
         try {
             LumenTransformedProgram transformed = transform(program, source, null, COMPUTE_IS_ALPHA_TESTED,
                     MINIMUM_COMPUTE_GLSL_VERSION, label);
-            return linkCompute(program, transformed, label);
+            return beginComputeLink(program, transformed, label);
         } catch (RuntimeException exception) {
-            return reportFailure(label, exception);
+            return new Pending(label, reportFailure(label, exception));
         }
     }
 
@@ -120,54 +126,45 @@ final class LumenProgramCompiler {
         return transformed;
     }
 
-    private LumenProgram.Variant linkDraw(LumenProgram program, LumenProgramSource source, LumenVertexLayout layout,
+    private Pending beginDrawLink(LumenProgram program, LumenProgramSource source, LumenVertexLayout layout,
             LumenTransformedProgram transformed, String label) {
         String vertexSource = transformed.stages().get(LumenShaderStage.VERTEX);
         String fragmentSource = transformed.stages().get(LumenShaderStage.FRAGMENT);
         ChaosGpuPipelineDescriptor descriptor = ChaosGpuPipelineDescriptor.draw(label,
                 ChaosGpuShaderSource.raw(label + " vsh", vertexSource),
                 ChaosGpuShaderSource.raw(label + " fsh", fragmentSource));
-        addGeometryStage(descriptor, transformed, label);
+        addIntermediateStages(descriptor, transformed, label);
         bindVertexAttributes(descriptor, layout);
         int highestOutputLocation = bindFragmentOutputs(descriptor, transformed);
         int[] drawBuffers = drawBuffers(source.directives().drawBuffers(), highestOutputLocation);
         if (transformed.writesSwayMotion()) {
             descriptor.fragmentOutput(SWAY_MOTION_OUTPUT, drawBuffers.length);
         }
-        ChaosGpuPipeline pipeline = this.executor.createPipeline(withCache(descriptor));
-        try {
-            return new LumenProgram.Variant(pipeline, vertexSource, fragmentSource, drawBuffers,
-                    samplerUniforms(program, pipeline, transformed), transformed.usesCustomBlock(),
-                    transformed.writesSwayMotion());
-        } catch (RuntimeException exception) {
-            pipeline.close();
-            throw exception;
-        }
+        return new Pending(label, this.executor.beginPipeline(descriptor),
+                pipeline -> new LumenProgram.Variant(pipeline, vertexSource, fragmentSource, drawBuffers,
+                        samplerUniforms(program, pipeline, transformed), transformed.usesCustomBlock(),
+                        transformed.writesSwayMotion()));
     }
 
-    private LumenProgram.Variant linkCompute(LumenProgram program, LumenTransformedProgram transformed,
-            String label) {
+    private Pending beginComputeLink(LumenProgram program, LumenTransformedProgram transformed, String label) {
         String computeSource = transformed.stages().get(LumenShaderStage.COMPUTE);
-        ChaosGpuPipeline pipeline = this.executor.createPipeline(withCache(ChaosGpuPipelineDescriptor.compute(label,
-                ChaosGpuShaderSource.raw(label + " csh", computeSource))));
-        try {
-            return LumenProgram.Variant.compute(pipeline, samplerUniforms(program, pipeline, transformed),
-                    transformed.usesCustomBlock());
-        } catch (RuntimeException exception) {
-            pipeline.close();
-            throw exception;
-        }
+        ChaosGpuPendingPipeline pipeline = this.executor.beginPipeline(ChaosGpuPipelineDescriptor.compute(label,
+                ChaosGpuShaderSource.raw(label + " csh", computeSource)));
+        return new Pending(label, pipeline, linked -> LumenProgram.Variant.compute(linked,
+                samplerUniforms(program, linked, transformed), transformed.usesCustomBlock()));
     }
 
-    private ChaosGpuPipelineDescriptor withCache(ChaosGpuPipelineDescriptor descriptor) {
-        if (this.shaderCache != null) {
-            descriptor.programCache(this.shaderCache);
-        }
-        return descriptor;
-    }
-
-    private static void addGeometryStage(ChaosGpuPipelineDescriptor descriptor, LumenTransformedProgram transformed,
+    private void addIntermediateStages(ChaosGpuPipelineDescriptor descriptor, LumenTransformedProgram transformed,
             String label) {
+        String controlSource = transformed.stages().get(LumenShaderStage.TESS_CONTROL);
+        String evaluationSource = transformed.stages().get(LumenShaderStage.TESS_EVALUATION);
+        if (evaluationSource != null) {
+            if (!this.executor.supports(ChaosGpuFeature.TESSELLATION)) {
+                throw new IllegalStateException("tessellation stages need OpenGL 4.0");
+            }
+            descriptor.tessellation(controlSource == null ? null : ChaosGpuShaderSource.raw(label + " tcs", controlSource),
+                    ChaosGpuShaderSource.raw(label + " tes", evaluationSource));
+        }
         String geometrySource = transformed.stages().get(LumenShaderStage.GEOMETRY);
         if (geometrySource != null) {
             descriptor.geometry(ChaosGpuShaderSource.raw(label + " gsh", geometrySource));
@@ -235,6 +232,50 @@ final class LumenProgramCompiler {
             if (isReadByProgram && this.reportedUnknownUniforms.add(uniform)) {
                 ChaosLumen.LOGGER.info("Uniform {} (first read by {}) is not provided; it reads as 0, as under Iris",
                         uniform, program.stem());
+            }
+        }
+    }
+
+    final class Pending {
+        private final String label;
+        private final ChaosGpuPendingPipeline pipeline;
+        private final Function<ChaosGpuPipeline, LumenProgram.Variant> variant;
+        private final LumenProgram.Variant failed;
+
+        private Pending(String label, ChaosGpuPendingPipeline pipeline,
+                Function<ChaosGpuPipeline, LumenProgram.Variant> variant) {
+            this.label = label;
+            this.pipeline = pipeline;
+            this.variant = variant;
+            this.failed = null;
+        }
+
+        private Pending(String label, LumenProgram.Variant failed) {
+            this.label = label;
+            this.pipeline = null;
+            this.variant = null;
+            this.failed = failed;
+        }
+
+        boolean isReady() {
+            return this.pipeline == null || this.pipeline.isReady();
+        }
+
+        LumenProgram.Variant finish() {
+            if (this.pipeline == null) {
+                return this.failed;
+            }
+            ChaosGpuPipeline linked;
+            try {
+                linked = this.pipeline.finish();
+            } catch (RuntimeException exception) {
+                return reportFailure(this.label, exception);
+            }
+            try {
+                return this.variant.apply(linked);
+            } catch (RuntimeException exception) {
+                linked.close();
+                return reportFailure(this.label, exception);
             }
         }
     }

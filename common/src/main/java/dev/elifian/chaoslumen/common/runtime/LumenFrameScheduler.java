@@ -234,6 +234,7 @@ final class LumenFrameScheduler {
     private boolean preparePrograms(ResourceLocation dimension, ResourceLocation effects) {
         ResourceLocation referenceDimension = LumenRuntimeManager.get().dimensionReference(dimension);
         if (this.library.selectDimension(dimension, referenceDimension, effects)) {
+            this.shaderWarmup.finishStarted();
             this.shaderWarmup = collectShaderWarmup();
         }
         compileShaderWarmup();
@@ -242,13 +243,17 @@ final class LumenFrameScheduler {
 
     private void compileShaderWarmup() {
         LumenRuntimeManager manager = LumenRuntimeManager.get();
-        if (!manager.showLoadingProgressEnabled()) {
+        if (!manager.setting(LumenConfig.SHOW_LOADING_PROGRESS)) {
             this.shaderWarmup.compileAll();
-        } else if (manager.warmupOnWorldLoadEnabled() && LumenWorldLoading.isLoadingScreenShown()) {
+        } else if (manager.setting(LumenConfig.WARMUP_ON_WORLD_LOAD) && LumenWorldLoading.isLoadingScreenShown()) {
             this.shaderWarmup.compileWithinLoadingScreenBudget();
         } else {
             this.shaderWarmup.compileWithinFrameBudget();
         }
+    }
+
+    void finishShaderWarmup() {
+        this.shaderWarmup.finishStarted();
     }
 
     private LumenShaderWarmup collectShaderWarmup() {

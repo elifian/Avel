@@ -2,11 +2,11 @@ package dev.elifian.chaoslumen.common.runtime;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderTarget;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.chaoslib.common.engine.gpu.gl.ChaosGlInterop;
 import dev.elifian.chaoslumen.common.runtime.texture.LumenTargets;
 import net.minecraft.client.Minecraft;
+import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
 final class LumenMainTargetRedirect {
@@ -23,8 +23,11 @@ final class LumenMainTargetRedirect {
             return false;
         }
         ChaosGpuTexture depth = this.targets.depthTexture(0);
-        ChaosGpuRenderTarget gbuffers = this.targets.framebuffer(this.targets.colorBuffer(0).readTexture(), depth);
-        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, ChaosGlInterop.id(gbuffers));
+        int gbuffers = ChaosGlInterop.id(this.targets.framebuffer(this.targets.colorBuffer(0).readTexture(), depth));
+        if (GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING) != gbuffers
+                || GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING) != gbuffers) {
+            GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, gbuffers);
+        }
         RenderSystem.viewport(0, 0, depth.width(), depth.height());
         return true;
     }
