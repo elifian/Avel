@@ -16,7 +16,7 @@ pluginManagement {
 
 buildscript {
     dependencies {
-        classpath files('gradle/plugins/mc-preprocess-0.2.0.jar')
+        classpath files('gradle/plugins/mc-preprocess-0.3.0.jar')
     }
 }
 
