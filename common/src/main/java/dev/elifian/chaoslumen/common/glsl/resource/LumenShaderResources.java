@@ -25,6 +25,24 @@ public final class LumenShaderResources {
         return loadAsset(location.getNamespace(), location.getPath());
     }
 
+    public static String loadLibrary(String path) {
+        String classpathPath = "assets/" + ChaosLumen.MOD_ID + "/" + path;
+        String cached = CACHE.get(classpathPath);
+        if (cached != null) {
+            return cached;
+        }
+        try (InputStream stream = open(classpathPath)) {
+            if (stream == null) {
+                return null;
+            }
+            String source = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+            CACHE.put(classpathPath, source);
+            return source;
+        } catch (IOException exception) {
+            throw new UncheckedIOException("cannot read shader resource " + classpathPath, exception);
+        }
+    }
+
     public static String withDefines(String source, Map<String, String> defines) {
         if (defines.isEmpty()) {
             return source;

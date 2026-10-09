@@ -15,6 +15,7 @@ final class LumenDeclarationRewriter {
     private static final String MAIN_FUNCTION = "main";
     private static final String PACK_TEXTURE_SAMPLER = "texture";
     private static final String MAIN_TEXTURE_SAMPLER = "gtexture";
+    private static final String ENTITY_COLOR_UNIFORM = "entityColor";
 
     private final LumenStageContext stage;
     private final LumenTokenEdits edits;
@@ -135,15 +136,19 @@ final class LumenDeclarationRewriter {
         for (Declarator declarator : parsed.declarators()) {
             if (declarator.name().equals(PACK_TEXTURE_SAMPLER)) {
                 this.stage.recordTextureSamplerDeclaration();
-                this.program.samplers().add(MAIN_TEXTURE_SAMPLER);
+                this.program.samplerTypes().put(MAIN_TEXTURE_SAMPLER, parsed.type());
             } else {
-                this.program.samplers().add(declarator.name());
+                this.program.samplerTypes().put(declarator.name(), parsed.type());
             }
         }
     }
 
     private boolean remapUniform(String packType, Declarator declarator, List<Declarator> keptDeclarators) {
         String name = declarator.name();
+        if (isForwardedEntityColor(name)) {
+            readForwardedEntityColor(packType, declarator, keptDeclarators);
+            return true;
+        }
         boolean isCustomUniform = this.program.customUniforms().containsKey(name);
         String overriddenFrameMember = isCustomUniform ? null : frameMemberReadInstead(name);
         if (overriddenFrameMember != null) {
@@ -162,7 +167,34 @@ final class LumenDeclarationRewriter {
         return true;
     }
 
+    private boolean isForwardedEntityColor(String name) {
+        return name.equals(ENTITY_COLOR_UNIFORM) && this.program.forwardsEntityColor()
+                && (this.stage.isVertex() || this.stage.isFragment());
+    }
+
+    private void readForwardedEntityColor(String packType, Declarator declarator, List<Declarator> keptDeclarators) {
+        String adapter = LumenGlslTypes.convertUniform("vec4", packType, LumenStagePrelude.ENTITY_COLOR);
+        if (adapter != null) {
+            this.stage.adapters().put(declarator.name(), adapter);
+            return;
+        }
+        keptDeclarators.add(declarator);
+        this.program.unknownUniforms().add(declarator.name());
+    }
+
     private String frameMemberReadInstead(String name) {
+        if (this.program.drawsForeignGeometryWithBaseProgram()) {
+            String drawMember = LumenFrameLayout.foreignGeometryOverridable(name);
+            if (drawMember != null) {
+                return drawMember;
+            }
+        }
+        if (this.program.readsSceneDepth()) {
+            String sceneMember = LumenFrameLayout.sceneDepthOverridable(name);
+            if (sceneMember != null) {
+                return sceneMember;
+            }
+        }
         String skyProgramMember = LumenFrameLayout.skyProgramOverridable(name);
         boolean readsSkySun = skyProgramMember != null && this.program.shadesSkyOrScreen();
         return readsSkySun ? skyProgramMember : LumenFrameLayout.overridable(name);

@@ -2,6 +2,7 @@ package dev.elifian.chaoslumen.common.glsl.transform;
 
 import dev.elifian.chaoslumen.common.api.shader.LumenShaderHook;
 import dev.elifian.chaoslumen.common.api.shader.LumenShaderInjection;
+import dev.elifian.chaoslumen.common.api.surface.LumenGbufferLayout;
 import dev.elifian.chaoslumen.common.glsl.resource.LumenShaderResources;
 import dev.elifian.chaoslumen.common.glsl.transform.LumenGlslDeclarations.Declarator;
 import dev.elifian.chaoslumen.common.glsl.transform.LumenGlslDeclarations.ParsedStatement;
@@ -20,6 +21,7 @@ final class LumenMainWrapper {
     private static final String GENERATED_MAIN_START = "void main() {\n";
     private static final String GENERATED_MAIN_END = "}\n";
     private static final String UNSET_TEX_COORD = "vec4(0.0, 0.0, 0.0, 1.0)";
+    private static final String LINEAR_GCOLOR_DEFINE = "LUMEN_GCOLOR_LINEAR";
     private static final String ALPHA_FUNCTION_DEFINE_PREFIX = "LUMEN_ALPHA_FUNC_";
     private static final String SURFACE_VERTEX_DECLARATIONS = "surface_vertex_declarations";
     private static final String SURFACE_FRAGMENT_DECLARATIONS = "surface_fragment_declarations";
@@ -35,11 +37,9 @@ final class LumenMainWrapper {
             "LUMEN_DRAW_FLAG_UNLIT", Integer.toString(LumenDrawFlag.UNLIT.mask()),
             "LUMEN_FULL_BRIGHT_LIGHTMAP", Float.toString(FULL_BRIGHT_LIGHTMAP));
 
-    static final String SWAY_TIME_PRELUDE = "float lumen_swayTime;\n#define frameTimeCounter lumen_swayTime\n";
-    private static final String SWAY_VERTEX_DECLARATIONS = "#undef frameTimeCounter\nout vec4 lumen_swayPrevious;\n"
-            + "out vec4 lumen_swayCurrent;\n";
-    private static final String SWAY_FRAGMENT_DECLARATIONS = "in vec4 lumen_swayPrevious;\nin vec4 lumen_swayCurrent;\n"
-            + "out vec2 lumen_swayMotion;\n";
+    static final String SWAY_TIME_PRELUDE = RESOURCE_FOLDER + "sway_time" + RESOURCE_EXTENSION;
+    private static final String SWAY_VERTEX_DECLARATIONS = "sway_vertex_declarations";
+    private static final String SWAY_FRAGMENT_DECLARATIONS = "sway_fragment_declarations";
 
     private final LumenStageContext stage;
     private final LumenProgramState program;
@@ -59,7 +59,7 @@ final class LumenMainWrapper {
         LumenMainWrapper wrapper = new LumenMainWrapper(stage);
         wrapper.declareInjections();
         if (wrapper.program.writesSwayMotion()) {
-            wrapper.footer.append(stage.isVertex() ? SWAY_VERTEX_DECLARATIONS : SWAY_FRAGMENT_DECLARATIONS);
+            wrapper.appendResource(stage.isVertex() ? SWAY_VERTEX_DECLARATIONS : SWAY_FRAGMENT_DECLARATIONS);
         }
         wrapper.footer.append(GENERATED_MAIN_START);
         if (stage.isVertex()) {
@@ -144,6 +144,9 @@ final class LumenMainWrapper {
         if (this.program.forwardsVertexAlpha()) {
             appendResource("vertex_main_forward_alpha");
         }
+        if (this.program.forwardsEntityColor()) {
+            appendResource("vertex_main_forward_entity_color");
+        }
         runHooks(LumenShaderHook.VERTEX_BEFORE);
         if (legacyVaryings.hasFrontColor()) {
             appendResource("vertex_main_forward_front_color");
@@ -215,6 +218,9 @@ final class LumenMainWrapper {
     private void defineGcolorAlias(String gcolorOutput) {
         if (!gcolorOutput.equals(LumenGlslTransformer.COLOR_ALIAS)) {
             appendDefine(LumenGlslTransformer.COLOR_ALIAS, gcolorOutput);
+        }
+        if (this.program.gbuffer() == LumenGbufferLayout.lumenStandard()) {
+            appendDefine(LINEAR_GCOLOR_DEFINE, "");
         }
     }
 

@@ -22,6 +22,14 @@ public record LumenGbufferLayout(Map<LumenSurfaceField, LumenGbufferChannel> cha
             "rgba", LumenSurfaceEncoding.RAW, false);
     private static final LumenGbufferLayout DEFAULTS = new LumenGbufferLayout(
             Map.of(LumenSurfaceField.ALBEDO, DEFAULT_ALBEDO), true, DEFAULT_ORIGIN);
+    private static final LumenGbufferLayout LUMEN_STANDARD = new LumenGbufferLayout(Map.of(
+            LumenSurfaceField.NORMAL,
+            new LumenGbufferChannel(LumenSurfaceField.NORMAL, 1, "rgb", LumenSurfaceEncoding.SIGNED_UNORM, false),
+            LumenSurfaceField.LIGHTMAP,
+            new LumenGbufferChannel(LumenSurfaceField.LIGHTMAP, 2, "rg", LumenSurfaceEncoding.RAW, false),
+            LumenSurfaceField.MATERIAL_ID,
+            new LumenGbufferChannel(LumenSurfaceField.MATERIAL_ID, 2, "b", LumenSurfaceEncoding.UNORM8_ID, false)),
+            true, "lumen");
 
     public LumenGbufferLayout {
         EnumMap<LumenSurfaceField, LumenGbufferChannel> copy = new EnumMap<>(LumenSurfaceField.class);
@@ -30,12 +38,21 @@ public record LumenGbufferLayout(Map<LumenSurfaceField, LumenGbufferChannel> cha
         channels = Collections.unmodifiableMap(copy);
     }
 
-    /** Layout of a pack without a G-buffer description: forward-lit, albedo in {@code colortex0}. */
+    /** Layout of a pack without a G-buffer description: forward-lit, albedo in colortex0. */
     public static LumenGbufferLayout defaults() {
         return DEFAULTS;
     }
 
-    /** Where the pack stores {@code field}, or {@code null} when it has no channel for it. */
+    /**
+     * Fixed layout of native packs: forward-lit linear colour in colortex0 rgba, world-space normal in colortex1 rgb
+     * as value * 0.5 + 0.5, lightmap in colortex2 rg and material id in colortex2 b as id / 255. Fragment hooks see
+     * LUMEN_GCOLOR_LINEAR defined for it.
+     */
+    public static LumenGbufferLayout lumenStandard() {
+        return LUMEN_STANDARD;
+    }
+
+    /** Where the pack stores field, or null when it has no channel for it. */
     public LumenGbufferChannel channel(LumenSurfaceField field) {
         return this.channels.get(field);
     }

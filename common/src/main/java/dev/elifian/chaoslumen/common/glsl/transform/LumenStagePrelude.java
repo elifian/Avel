@@ -10,7 +10,11 @@ final class LumenStagePrelude {
     private static final String OUTPUT_QUALIFIER = "out ";
     private static final String INPUT_QUALIFIER = "in ";
     private static final String NO_QUALIFIER = "";
+    private static final String FLAT_QUALIFIER = "flat ";
+    static final String ENTITY_COLOR = "lumen_entityColor";
+    private static final String MAIN_DEPTH_SAMPLER = "lumen_mainDepth0";
     private static final String ALBEDO_MIPMAP_LOOKUPS_GLSL = "transform/fragment_albedo_mipmap_lookups.glsl";
+    private static final String EXTENSION_DIRECTIVE = "#extension ";
 
     private final LumenStageContext stage;
     private final LumenProgramState program;
@@ -56,6 +60,19 @@ final class LumenStagePrelude {
         if (this.program.forwardsVertexAlpha()) {
             declare(OUTPUT_QUALIFIER, "float", "lumen_vertexAlpha");
         }
+        if (this.program.forwardsEntityColor()) {
+            declare(FLAT_QUALIFIER + OUTPUT_QUALIFIER, "vec4", ENTITY_COLOR);
+        }
+    }
+
+    private void appendLayoutPrelude(String layoutPrelude) {
+        for (String line : layoutPrelude.split("\n", -1)) {
+            if (!line.startsWith(EXTENSION_DIRECTIVE)) {
+                this.prelude.append(line).append('\n');
+            } else if (!this.stage.extensions().contains(line)) {
+                this.stage.extensions().add(line);
+            }
+        }
     }
 
     private LumenVertexLayout vertexLayout() {
@@ -79,6 +96,9 @@ final class LumenStagePrelude {
         }
         if (this.stage.appliesFixedFunctionAlphaTest() && this.program.forwardsVertexAlpha()) {
             declare(INPUT_QUALIFIER, "float", "lumen_vertexAlpha");
+        }
+        if (this.program.forwardsEntityColor()) {
+            declare(FLAT_QUALIFIER + INPUT_QUALIFIER, "vec4", ENTITY_COLOR);
         }
         if (this.program.choosesAlbedoMipmapsPerVertex()) {
             this.prelude.append(LumenShaderResources.load(ALBEDO_MIPMAP_LOOKUPS_GLSL));

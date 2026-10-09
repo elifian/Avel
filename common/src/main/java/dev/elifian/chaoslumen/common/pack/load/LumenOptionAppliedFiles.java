@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.pack.load;
 
+import dev.elifian.chaoslumen.common.glsl.resource.LumenShaderResources;
 import dev.elifian.chaoslumen.common.pack.option.LumenOptionScanner;
 import dev.elifian.chaoslumen.common.pack.option.LumenOptionSet.LumenOption;
 import dev.elifian.chaoslumen.common.pack.source.LumenPackSource;
@@ -11,6 +12,8 @@ import java.util.Map;
 import java.util.Set;
 
 final class LumenOptionAppliedFiles {
+    private static final String LIBRARY_DIRECTORY = "shaders/lumen/";
+
     private final LumenPackSource source;
     private final Map<String, LumenOption> options;
     private final Map<String, String> optionValues;
@@ -33,7 +36,8 @@ final class LumenOptionAppliedFiles {
         if (cachedLines != null || this.missingPaths.contains(path)) {
             return cachedLines;
         }
-        String text = this.source.read(path);
+        String text = path.startsWith(LIBRARY_DIRECTORY) ? LumenShaderResources.loadLibrary(path)
+                : this.source.read(path);
         if (text == null) {
             this.missingPaths.add(path);
             return null;

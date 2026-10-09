@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.glsl.transform;
 
+import dev.elifian.chaoslumen.common.glsl.resource.LumenShaderResources;
 import dev.elifian.chaoslumen.common.glsl.transform.LumenGlslLexer.Kind;
 import dev.elifian.chaoslumen.common.glsl.transform.LumenGlslLexer.Token;
 import dev.elifian.chaoslumen.common.runtime.uniform.LumenFrameLayout;
@@ -59,19 +60,8 @@ final class LumenStageAssembler {
     }
 
     private String swayTimePrelude() {
-        return this.stage.isVertex() && this.program.writesSwayMotion() ? LumenMainWrapper.SWAY_TIME_PRELUDE : "";
+        return this.stage.isVertex() && this.program.writesSwayMotion() ? LumenShaderResources.load(LumenMainWrapper.SWAY_TIME_PRELUDE) : "";
     }
-    private String distantHorizonsPrelude() {
-        return switch (this.program.context().kind()) {
-            case DH_TERRAIN, DH_WATER, DH_SHADOW -> {
-                this.program.samplers().add("dhDepthTex");
-                this.program.samplers().add("dhDepthTex1");
-                yield DISTANT_HORIZONS_MATERIALS;
-            }
-            default -> "";
-        };
-    }
-
 
     private String generatedPrelude() {
         return LumenStagePrelude.declareStageVariables(this.stage);
