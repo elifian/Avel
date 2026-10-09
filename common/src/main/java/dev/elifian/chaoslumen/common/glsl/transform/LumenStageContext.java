@@ -68,6 +68,10 @@ final class LumenStageContext {
         return this.stage == LumenShaderStage.FRAGMENT;
     }
 
+    boolean isTessellation() {
+        return this.stage == LumenShaderStage.TESS_CONTROL || this.stage == LumenShaderStage.TESS_EVALUATION;
+    }
+
     boolean isCompute() {
         return this.stage == LumenShaderStage.COMPUTE;
     }

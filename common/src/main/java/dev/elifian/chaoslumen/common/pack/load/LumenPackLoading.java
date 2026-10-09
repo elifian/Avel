@@ -29,7 +29,7 @@ import java.util.TreeMap;
 
 final class LumenPackLoading {
     private static final String SHADERS_FOLDER = "shaders";
-    private static final List<String> SHADER_SOURCE_EXTENSIONS = List.of(".vsh", ".fsh", ".gsh", ".csh", ".glsl");
+    private static final List<String> SHADER_SOURCE_EXTENSIONS = List.of(".vsh", ".tcs", ".tes", ".gsh", ".fsh", ".csh", ".glsl");
     private static final String GL_VERSION_MACRO = "MC_GL_VERSION";
     private static final int MAJOR_VERSION_DIVISOR = 100;
     private static final int MINOR_VERSION_DIVISOR = 10;

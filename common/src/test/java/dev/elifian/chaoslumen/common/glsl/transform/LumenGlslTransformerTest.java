@@ -174,6 +174,62 @@ class LumenGlslTransformerTest {
     }
 
     @Test
+    void tessellationStages() {
+        Map<LumenShaderStage, String> stages = new EnumMap<>(LumenShaderStage.class);
+        stages.put(LumenShaderStage.VERTEX, """
+                #version 330 compatibility
+                out vec2 vtexcoord;
+                void main() {
+                    vtexcoord = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
+                    gl_Position = gl_ModelViewMatrix * gl_Vertex;
+                }
+                """);
+        stages.put(LumenShaderStage.TESS_CONTROL, """
+                #version 400 compatibility
+                layout(vertices = 3) out;
+                in vec2 vtexcoord[];
+                out vec2 ctexcoord[];
+                void main() {
+                    ctexcoord[gl_InvocationID] = vtexcoord[gl_InvocationID];
+                    gl_out[gl_InvocationID].gl_Position = gl_in[gl_InvocationID].gl_Position;
+                    gl_TessLevelOuter[0] = 2.0;
+                    gl_TessLevelInner[0] = 2.0;
+                }
+                """);
+        stages.put(LumenShaderStage.TESS_EVALUATION, """
+                #version 400 compatibility
+                layout(triangles, equal_spacing, ccw) in;
+                in vec2 ctexcoord[];
+                out vec2 texcoord;
+                void main() {
+                    texcoord = gl_TessCoord.x * ctexcoord[0] + gl_TessCoord.y * ctexcoord[1];
+                    vec4 position = gl_TessCoord.x * gl_in[0].gl_Position + gl_TessCoord.y * gl_in[1].gl_Position;
+                    gl_Position = gl_ProjectionMatrix * position;
+                }
+                """);
+        stages.put(LumenShaderStage.FRAGMENT, """
+                #version 330 compatibility
+                uniform sampler2D gtexture;
+                in vec2 texcoord;
+                void main() {
+                    gl_FragData[0] = texture2D(gtexture, texcoord);
+                }
+                """);
+        LumenProgramKind kind = LumenProgramKind.GBUFFERS_TERRAIN;
+        LumenProgramSource program = new LumenProgramSource(LumenDimension.OVERWORLD, LumenProgramId.of(kind), kind.fileName(), stages,
+                new LumenProgramDirectives(new int[] {0}, null, null, null, null));
+        LumenTransformedProgram result = LumenGlslTransformer.transform(program, context(kind, new int[] {0}, LumenVertexLayouts.vanillaBlock(),
+                MODERN_GLSL, Map.of(), Map.of(), List.of()));
+        assertEquals(List.of(), result.errors());
+        assertEquals("#version 330 core", line(result.stages().get(LumenShaderStage.VERTEX), "#version"));
+        assertEquals("#version 400 core", line(result.stages().get(LumenShaderStage.TESS_CONTROL), "#version"));
+        assertEquals("#version 400 core", line(result.stages().get(LumenShaderStage.TESS_EVALUATION), "#version"));
+        assertEquals("#version 330 core", line(result.stages().get(LumenShaderStage.FRAGMENT), "#version"));
+        assertEquals("vtexcoord = (textureMatrix * vec4(lumen_vertex_uv0(), 0.0, 1.0)).xy;", line(result.stages().get(LumenShaderStage.VERTEX), "vtexcoord = "));
+        assertEquals("gl_Position = projectionMatrix * position;", line(result.stages().get(LumenShaderStage.TESS_EVALUATION), "gl_Position = "));
+    }
+
+    @Test
     void hookAfterMain() {
         String fragment = """
                 #version 120

@@ -114,6 +114,9 @@ final class LumenStageAssembler {
             this.stage.warn("pack requests #version " + this.stage.packVersion() + "; used instead of " + requested);
             version = this.stage.packVersion();
         }
+        if (this.stage.isTessellation() && version < TESSELLATION_GLSL_VERSION) {
+            version = TESSELLATION_GLSL_VERSION;
+        }
         if (this.stage.needsVersion430() || this.stage.isCompute()) {
             version = raiseToVersion430(version, requested);
         }

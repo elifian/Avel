@@ -37,15 +37,16 @@ final class LumenProgramState {
             Map<LumenShaderStage, List<Token>> tokensByStage) {
         this.source = source;
         this.context = context;
-        this.hasGeometryStage = tokensByStage.containsKey(LumenShaderStage.GEOMETRY);
+        this.hasIntermediateStage = tokensByStage.containsKey(LumenShaderStage.GEOMETRY)
+                || tokensByStage.containsKey(LumenShaderStage.TESS_EVALUATION);
         this.injections = applicableInjections(context.injections());
         this.replacesAlbedo = this.injections.stream().anyMatch(LumenShaderInjection::replacesAlbedo);
         this.usesSurface = this.injections.stream().anyMatch(injection -> injection.hasHook(LumenShaderHook.SURFACE));
         collectCustomUniforms(context.customUniforms());
         this.legacyVaryings = LumenLegacyVaryings.find(tokensByStage);
-        if (this.hasGeometryStage && this.legacyVaryings.isReadByFragmentStage()) {
-            this.warnings.add("legacy varyings (gl_Color/gl_FogFragCoord/gl_TexCoord) are not forwarded through the "
-                    + "geometry stage");
+        if (this.hasIntermediateStage && this.legacyVaryings.isReadByFragmentStage()) {
+            this.warnings.add("legacy varyings (gl_Color/gl_FogFragCoord/gl_TexCoord) are not forwarded through "
+                    + "geometry or tessellation stages");
         }
     }
 
@@ -122,7 +123,7 @@ final class LumenProgramState {
     }
 
     boolean writesSwayMotion() {
-        return this.context.writesSwayMotion() && !this.hasGeometryStage;
+        return this.context.writesSwayMotion() && !this.hasIntermediateStage;
     }
 
     boolean isGbuffersProgram() {
@@ -145,11 +146,15 @@ final class LumenProgramState {
     }
 
     boolean forwardsVertexAlpha() {
-        return replacesVanillaGeometryShader() && isAlphaTested() && !this.hasGeometryStage && !drawsSodiumTerrain();
+        return replacesVanillaGeometryShader() && isAlphaTested() && !this.hasIntermediateStage && !drawsSodiumTerrain();
+    }
+
+    boolean forwardsEntityColor() {
+        return replacesVanillaGeometryShader() && !this.hasIntermediateStage && !drawsSodiumTerrain();
     }
 
     boolean choosesAlbedoMipmapsPerVertex() {
-        return drawsSodiumTerrain() && !this.hasGeometryStage;
+        return drawsSodiumTerrain() && !this.hasIntermediateStage;
     }
 
     private boolean drawsSodiumTerrain() {
@@ -166,9 +171,9 @@ final class LumenProgramState {
             if (injection.isEmpty()) {
                 continue;
             }
-            if (this.hasGeometryStage && !injection.varyings().isEmpty()) {
+            if (this.hasIntermediateStage && !injection.varyings().isEmpty()) {
                 this.warnings.add("injection with varyings " + injection.varyings().keySet()
-                        + " skipped: the program has a geometry stage");
+                        + " skipped: the program has a geometry or tessellation stage");
                 continue;
             }
             if (injection.hasHook(LumenShaderHook.SURFACE) && !canDecodeSurface()) {
@@ -180,7 +185,7 @@ final class LumenProgramState {
     }
 
     private boolean canDecodeSurface() {
-        return isGbuffersProgram() && !shadesSkyOrScreen() && !this.hasGeometryStage
+        return isGbuffersProgram() && !shadesSkyOrScreen() && !this.hasIntermediateStage
                 && this.context.vertexLayout() != null;
     }
 

@@ -54,6 +54,7 @@ public final class LumenGpuCapabilities {
     public static Set<LumenIrisFeature> irisFeatures(ChaosGpuExecutor executor) {
         Set<LumenIrisFeature> features = EnumSet.copyOf(LumenIrisFeature.independentOfGpu());
         addIf(features, LumenIrisFeature.COMPUTE_SHADERS, hasComputeShaders(executor));
+        addIf(features, LumenIrisFeature.TESSELLATION_SHADERS, executor.supports(ChaosGpuFeature.TESSELLATION));
         addIf(features, LumenIrisFeature.SSBO, hasStorageBuffers(executor));
         addIf(features, LumenIrisFeature.CUSTOM_IMAGES, hasCustomImages(executor));
         addIf(features, LumenIrisFeature.PER_BUFFER_BLENDING,

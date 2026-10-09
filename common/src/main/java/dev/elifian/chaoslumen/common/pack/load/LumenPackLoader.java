@@ -59,16 +59,16 @@ public final class LumenPackLoader {
 
     public static LumenPack load(LumenPackSource source, Map<String, String> optionValues, String profile)
             throws LumenPackException {
-        return load(source, optionValues, profile, Map.of(), LumenIrisFeature.all());
+        return load(source, Map.of(), optionValues, profile, Map.of(), LumenIrisFeature.all());
     }
 
-    public static LumenPack load(LumenPackSource source, Map<String, String> optionValues, String profile,
-            Map<String, String> environmentMacros, Set<LumenIrisFeature> supportedFeatures)
-            throws LumenPackException {
+    public static LumenPack load(LumenPackSource source, Map<String, String> optionDefaults,
+            Map<String, String> optionValues, String profile, Map<String, String> environmentMacros,
+            Set<LumenIrisFeature> supportedFeatures) throws LumenPackException {
         Map<String, String> environment = LumenEnvironmentMacros.standardWithOverrides(environmentMacros,
                 supportedFeatures);
         try {
-            return new LumenPackLoading(source, environment, supportedFeatures).load(optionValues, profile);
+            return new LumenPackLoading(source, environment, supportedFeatures).load(optionDefaults, optionValues, profile);
         } catch (IOException exception) {
             throw new LumenPackException("Cannot read shader pack " + source.name() + ": " + exception, exception);
         }

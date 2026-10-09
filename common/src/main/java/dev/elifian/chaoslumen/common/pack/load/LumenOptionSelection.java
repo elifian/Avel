@@ -17,10 +17,10 @@ record LumenOptionSelection(Map<String, LumenOption> options, String profile, Ma
     private static final String ENABLED_MACRO_VALUE = "1";
 
     static LumenOptionSelection select(Map<String, LumenOption> options, Map<String, Map<String, String>> profiles,
-            String requestedProfile, Map<String, String> userValues) {
+            String requestedProfile, Map<String, String> defaults, Map<String, String> userValues) {
         String profile = requestedProfile != null && profiles.containsKey(requestedProfile) ? requestedProfile : null;
-        LumenOptionSelection selection = new LumenOptionSelection(options, profile, new LinkedHashMap<>(),
-                new LinkedHashSet<>());
+        LumenOptionSelection selection = new LumenOptionSelection(withDefaults(options, defaults), profile,
+                new LinkedHashMap<>(), new LinkedHashSet<>());
         if (profile != null) {
             selection.applyProfile(profiles.get(profile));
         }
@@ -51,6 +51,22 @@ record LumenOptionSelection(Map<String, LumenOption> options, String profile, Ma
 
     LumenOptionSet toOptionSet() {
         return new LumenOptionSet(this.options, Collections.unmodifiableMap(this.values), this.profile);
+    }
+
+    private static Map<String, LumenOption> withDefaults(Map<String, LumenOption> options,
+            Map<String, String> defaults) {
+        if (defaults.isEmpty()) {
+            return options;
+        }
+        Map<String, LumenOption> rebased = new LinkedHashMap<>(options);
+        for (Map.Entry<String, String> entry : defaults.entrySet()) {
+            LumenOption option = options.get(entry.getKey());
+            if (option != null && option.accepts(entry.getValue())) {
+                rebased.put(option.name(), new LumenOption(option.name(), option.kind(), option.type(),
+                        entry.getValue(), option.allowed(), option.sourcePath()));
+            }
+        }
+        return Collections.unmodifiableMap(rebased);
     }
 
     private void applyProfile(Map<String, String> profileEntries) {
