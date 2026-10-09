@@ -1,9 +1,12 @@
 package dev.elifian.chaoslumen.common.runtime.control;
 
+import dev.elifian.chaoslumen.common.ChaosLumen;
 import dev.elifian.chaoslumen.common.api.pack.LumenPackOptions;
 import dev.elifian.chaoslumen.common.pack.LumenPack;
 import dev.elifian.chaoslumen.common.pack.option.LumenOptionSet;
+import dev.elifian.chaoslumen.common.pack.option.LumenOptionStore;
 import dev.elifian.chaoslumen.common.runtime.LumenRuntimeManager;
+import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -138,7 +141,48 @@ public final class LumenPackOptionsImpl implements LumenPackOptions {
         }
         String profile = profile();
         reset();
-        this.manager.storeOptions(nonDefaultValues, profile, changedValues);
+        store(nonDefaultValues, profile, changedValues);
+    }
+
+    public void applyChosen(Map<String, String> values, String profile) {
+        LumenPack current = this.manager.loadedPack();
+        Map<String, String> stored = new LinkedHashMap<>(values);
+        Map<String, String> changed = new LinkedHashMap<>();
+        if (current != null) {
+            for (String option : current.options().options().keySet()) {
+                String old = current.options().value(option);
+                String value = values.getOrDefault(option, current.options().options().get(option).defaultValue());
+                if (Objects.equals(old, value)) {
+                    continue;
+                }
+                if (this.manager.events().optionChanging(option, old, value)) {
+                    changed.put(option, value);
+                } else if (old.equals(current.options().options().get(option).defaultValue())) {
+                    stored.remove(option);
+                } else {
+                    stored.put(option, old);
+                }
+            }
+        }
+        store(stored, profile, changed);
+    }
+
+    private void store(Map<String, String> values, String profile, Map<String, String> changed) {
+        String name = this.manager.selectedPackName();
+        if (name == null) {
+            return;
+        }
+        reset();
+        try {
+            LumenOptionStore.write(this.manager.shaderpacksDirectory(), name, this.manager.withoutForcedOptions(values),
+                    profile);
+        } catch (IOException exception) {
+            ChaosLumen.LOGGER.error("Cannot store options of {}", name, exception);
+        }
+        if (!changed.isEmpty()) {
+            this.manager.events().optionsChanged(Map.copyOf(changed));
+        }
+        this.manager.reload();
     }
 
     public void reset() {

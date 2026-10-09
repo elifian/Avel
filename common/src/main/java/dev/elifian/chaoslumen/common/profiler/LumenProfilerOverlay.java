@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.profiler;
 
+import dev.elifian.chaoslumen.common.config.LumenConfig;
 import dev.elifian.chaoslumen.common.runtime.LumenRuntimeManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;

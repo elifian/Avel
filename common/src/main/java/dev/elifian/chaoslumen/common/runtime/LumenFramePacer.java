@@ -33,17 +33,17 @@ public final class LumenFramePacer {
     public int limitFramerate(Minecraft minecraft, int vanillaLimit) {
         LumenConfig settings = this.config.get();
         this.capFramerate = vanillaLimit;
-        if (settings.idleThrottling && minecraft.getOverlay() == null) {
+        if (settings.get(LumenConfig.IDLE_THROTTLING) && minecraft.getOverlay() == null) {
             throttleWhenIdle(minecraft, settings);
         }
-        if (settings.adaptiveFramePacing && this.isPackActive.getAsBoolean()) {
-            paceToTarget(minecraft.getWindow(), settings.effectiveFramePacingTargetFps());
+        if (settings.get(LumenConfig.ADAPTIVE_FRAME_PACING) && this.isPackActive.getAsBoolean()) {
+            paceToTarget(minecraft.getWindow(), settings.get(LumenConfig.FRAME_PACING_TARGET_FPS));
         }
         return this.capFramerate;
     }
 
     public boolean shouldRenderWorld(Minecraft minecraft) {
-        return !this.config.get().idleThrottling || !isMinimized(minecraft.getWindow());
+        return !this.config.get().get(LumenConfig.IDLE_THROTTLING) || !isMinimized(minecraft.getWindow());
     }
 
     public long pacedFrameNanos() {
@@ -55,9 +55,9 @@ public final class LumenFramePacer {
 
     private void throttleWhenIdle(Minecraft minecraft, LumenConfig settings) {
         if (isInBackground(minecraft)) {
-            lowerCapTo(settings.effectiveBackgroundFps());
+            lowerCapTo(settings.get(LumenConfig.BACKGROUND_FPS));
         } else if (isPausedOrLoading(minecraft)) {
-            lowerCapTo(settings.effectiveMenuFps());
+            lowerCapTo(settings.get(LumenConfig.MENU_FPS));
         }
     }
 

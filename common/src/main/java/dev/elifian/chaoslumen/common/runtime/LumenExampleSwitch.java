@@ -8,6 +8,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 
 public final class LumenExampleSwitch {
     private final LumenRuntimeManager manager;
@@ -31,17 +32,16 @@ public final class LumenExampleSwitch {
     }
 
     public boolean isEnabled(LumenExample example) {
-        return this.manager.config().enabledExamples.contains(example.id());
+        return this.manager.setting(LumenConfig.ENABLED_EXAMPLES).contains(example.id());
     }
 
     public void setEnabled(LumenExample example, boolean enabled) {
-        LumenConfig config = this.manager.config();
-        boolean hasChanged = enabled ? config.enabledExamples.add(example.id())
-                : config.enabledExamples.remove(example.id());
+        Set<String> examples = new TreeSet<>(this.manager.setting(LumenConfig.ENABLED_EXAMPLES));
+        boolean hasChanged = enabled ? examples.add(example.id()) : examples.remove(example.id());
         if (!hasChanged) {
             return;
         }
-        this.manager.saveConfig();
+        this.manager.setSetting(LumenConfig.ENABLED_EXAMPLES, examples);
         applyGate(example);
     }
 

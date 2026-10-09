@@ -138,7 +138,7 @@ public final class LumenOptionsState {
     }
 
     public void apply() {
-        LumenRuntimeManager.get().applyOptions(this.nonDefaultValues(), this.profile);
+        LumenRuntimeManager.get().packOptions().applyChosen(this.nonDefaultValues(), this.profile);
         this.appliedValues.clear();
         this.appliedValues.putAll(this.pendingValues);
         this.appliedProfile = this.profile;

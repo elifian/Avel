@@ -21,7 +21,7 @@ public record LumenOverridePolicy(boolean areModOverridesEnabled, Set<String> bl
 
     public static LumenOverridePolicy readFrom(LumenConfig config) {
         Map<String, Set<LumenOverrideTarget>> blockedTargets = new TreeMap<>();
-        config.blockedTargetKeysByOwner.forEach((owner, targetKeys) -> {
+        config.get(LumenConfig.BLOCKED_TARGET_KEYS_BY_OWNER).forEach((owner, targetKeys) -> {
             Set<LumenOverrideTarget> targets = new TreeSet<>();
             for (String targetKey : targetKeys) {
                 LumenOverrideTarget target = LumenOverrideTarget.parseKey(targetKey);
@@ -31,18 +31,20 @@ public record LumenOverridePolicy(boolean areModOverridesEnabled, Set<String> bl
             }
             blockedTargets.put(owner, targets);
         });
-        return new LumenOverridePolicy(config.modOverridesEnabled, config.blockedOwners, blockedTargets);
+        return new LumenOverridePolicy(config.get(LumenConfig.MOD_OVERRIDES_ENABLED), config.get(LumenConfig.BLOCKED_OWNERS),
+                blockedTargets);
     }
 
     public void writeTo(LumenConfig config) {
-        config.modOverridesEnabled = this.areModOverridesEnabled;
-        config.blockedOwners = new TreeSet<>(this.blockedOwners);
-        config.blockedTargetKeysByOwner = new TreeMap<>();
+        Map<String, Set<String>> blockedTargetKeys = new TreeMap<>();
         this.blockedTargetsByOwner.forEach((owner, targets) -> {
             Set<String> targetKeys = new TreeSet<>();
             targets.forEach(target -> targetKeys.add(target.key()));
-            config.blockedTargetKeysByOwner.put(owner, targetKeys);
+            blockedTargetKeys.put(owner, targetKeys);
         });
+        config.set(LumenConfig.MOD_OVERRIDES_ENABLED, this.areModOverridesEnabled);
+        config.set(LumenConfig.BLOCKED_OWNERS, this.blockedOwners);
+        config.set(LumenConfig.BLOCKED_TARGET_KEYS_BY_OWNER, blockedTargetKeys);
     }
 
     public Set<LumenOverrideTarget> blockedTargetsOf(String owner) {

@@ -83,7 +83,7 @@ public final class LumenVideoSettings {
     }
 
     public boolean loadShadersEnabled() {
-        this.shadersEnabled = LumenRuntimeManager.get().shadersEnabled();
+        this.shadersEnabled = LumenRuntimeManager.get().setting(LumenConfig.SHADERS_ENABLED);
         return this.shadersEnabled;
     }
 
@@ -92,7 +92,7 @@ public final class LumenVideoSettings {
     }
 
     public int loadRenderScaleStep() {
-        float configured = LumenRuntimeManager.get().renderScaleSetting();
+        float configured = LumenRuntimeManager.get().setting(LumenConfig.RENDER_SCALE);
         this.isRenderScaleAuto = configured <= TIER_DEFAULT_RENDER_SCALE;
         float scale = this.isRenderScaleAuto ? LumenRuntimeManager.get().gpuTier().defaultRenderScale() : configured;
         this.renderScaleStep = Math.max(FIRST_RENDER_SCALE_STEP, Math.min(RENDER_SCALE_STEPS, renderScaleToStep(scale)));
@@ -127,7 +127,7 @@ public final class LumenVideoSettings {
     }
 
     public int loadShadowDistanceStep() {
-        int configured = LumenRuntimeManager.get().shadowDistanceSetting();
+        int configured = LumenRuntimeManager.get().setting(LumenConfig.SHADOW_DISTANCE);
         this.shadowDistanceStep = Math.max(TIER_DEFAULT_STEP, Math.min(UNLIMITED_SHADOW_DISTANCE_STEP, configured));
         return this.shadowDistanceStep;
     }
@@ -145,31 +145,31 @@ public final class LumenVideoSettings {
     }
 
     public boolean loadAdaptiveFramePacingEnabled() {
-        return LumenRuntimeManager.get().adaptiveFramePacingEnabled();
+        return LumenRuntimeManager.get().setting(LumenConfig.ADAPTIVE_FRAME_PACING);
     }
 
     public void applyAdaptiveFramePacingEnabled(boolean value) {
-        LumenRuntimeManager.get().setAdaptiveFramePacingEnabled(value);
+        LumenRuntimeManager.get().setSetting(LumenConfig.ADAPTIVE_FRAME_PACING, value);
     }
 
     public boolean loadIdleThrottlingEnabled() {
-        return LumenRuntimeManager.get().idleThrottlingEnabled();
+        return LumenRuntimeManager.get().setting(LumenConfig.IDLE_THROTTLING);
     }
 
     public void applyIdleThrottlingEnabled(boolean value) {
-        LumenRuntimeManager.get().setIdleThrottlingEnabled(value);
+        LumenRuntimeManager.get().setSetting(LumenConfig.IDLE_THROTTLING, value);
     }
 
     public boolean loadShowLoadingProgress() {
-        return LumenRuntimeManager.get().showLoadingProgressEnabled();
+        return LumenRuntimeManager.get().setting(LumenConfig.SHOW_LOADING_PROGRESS);
     }
 
     public void applyShowLoadingProgress(boolean value) {
-        LumenRuntimeManager.get().setShowLoadingProgressEnabled(value);
+        LumenRuntimeManager.get().setSetting(LumenConfig.SHOW_LOADING_PROGRESS, value);
     }
 
     public int loadFramePacingTargetStep() {
-        int targetFps = LumenRuntimeManager.get().framePacingTargetFps();
+        int targetFps = LumenRuntimeManager.get().setting(LumenConfig.FRAME_PACING_TARGET_FPS);
         if (targetFps == LumenConfig.BOOSTED_MONITOR_FRAME_PACING_TARGET) {
             return BOOSTED_MONITOR_FRAME_PACING_STEP;
         }
@@ -181,7 +181,7 @@ public final class LumenVideoSettings {
     }
 
     public void applyFramePacingTargetStep(int step) {
-        LumenRuntimeManager.get().setFramePacingTargetFps(stepToFramePacingTargetFps(step));
+        LumenRuntimeManager.get().setSetting(LumenConfig.FRAME_PACING_TARGET_FPS, stepToFramePacingTargetFps(step));
     }
 
     public Component framePacingTargetLabel(int step) {
