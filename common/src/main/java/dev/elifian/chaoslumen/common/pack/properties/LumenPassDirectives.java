@@ -1,6 +1,5 @@
 package dev.elifian.chaoslumen.common.pack.properties;
 
-import dev.elifian.chaoslumen.common.pack.program.LumenProgramId;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramKind;
 import java.util.Arrays;
 import java.util.List;

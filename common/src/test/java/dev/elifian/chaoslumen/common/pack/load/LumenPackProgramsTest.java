@@ -120,12 +120,48 @@ class LumenPackProgramsTest {
     }
 
     @Test
+    void toggleFollowsBranch() throws Exception {
+        write("shaders.properties", """
+                #ifdef CHAOSLUMEN
+                    program.world0/composite1.enabled = true
+                #else
+                    program.world0/composite1.enabled = false
+                #endif
+                """);
+        draw("composite1");
+        assertNotNull(load().program(LumenDimension.OVERWORLD, LumenProgramId.parse("composite1")));
+    }
+
+    @Test
+    void disabledKeepsConstants() throws Exception {
+        write("shaders.properties", "program.composite5.enabled = false\n");
+        write("world0/composite5.vsh", VERTEX);
+        write("world0/composite5.fsh", "#version 330 core\nconst int colortex4Format = RGBA16F;\nconst bool colortex4Clear = false;\nvoid main() { }\n");
+        write("world0/composite6.vsh", VERTEX);
+        write("world0/composite6.fsh", "#version 330 core\nconst bool colortex4Clear = true;\nvoid main() { }\n");
+        LumenPack pack = load();
+        assertNull(pack.program(LumenDimension.OVERWORLD, LumenProgramId.parse("composite5")));
+        assertEquals("RGBA16F", pack.constants().raw("colortex4Format"));
+        assertEquals("true", pack.constants().raw("colortex4Clear"));
+    }
+
+    @Test
     void computeOrder() throws Exception {
         draw("composite3");
         compute("composite3_b", 3);
         compute("composite3", 1);
         compute("composite3_a", 2);
         assertEquals(List.of(1, 2, 3), localSizes(load(), "composite3"));
+    }
+
+    @Test
+    void computeNeedsDispatch() throws Exception {
+        draw("gbuffers_terrain");
+        compute("shadow_a", 1);
+        compute("gbuffers_terrain_a", 1);
+        LumenPack pack = load();
+        assertNotNull(pack.computeChain(LumenDimension.OVERWORLD, LumenProgramId.of(LumenProgramKind.SHADOW)));
+        assertNull(pack.computeChain(LumenDimension.OVERWORLD, LumenProgramId.of(LumenProgramKind.GBUFFERS_TERRAIN)));
     }
 
     @Test
@@ -181,10 +217,10 @@ class LumenPackProgramsTest {
     @Test
     void programBlendDefaults() throws Exception {
         LumenPassDirectives passes = passes("blend.shadow_cutout = SRC_ALPHA ONE_MINUS_SRC_ALPHA ONE ZERO\n");
-        assertTrue(passes.programBlend(LumenProgramId.of(LumenProgramKind.SHADOW_CUTOUT)).isEnabled());
-        assertEquals(LumenPassDirectives.Blend.OFF, passes.programBlend(LumenProgramId.of(LumenProgramKind.SHADOW_SOLID)));
-        assertEquals(LumenPassDirectives.Blend.SPIDER_EYES, passes.programBlend(LumenProgramId.of(LumenProgramKind.GBUFFERS_SPIDEREYES)));
-        assertNull(passes.programBlend(LumenProgramId.of(LumenProgramKind.GBUFFERS_TERRAIN)));
+        assertTrue(passes.programBlend("shadow_cutout", LumenProgramKind.SHADOW_CUTOUT).isEnabled());
+        assertEquals(LumenPassDirectives.Blend.OFF, passes.programBlend("shadow_solid", LumenProgramKind.SHADOW_SOLID));
+        assertEquals(LumenPassDirectives.Blend.SPIDER_EYES, passes.programBlend("gbuffers_spidereyes", LumenProgramKind.GBUFFERS_SPIDEREYES));
+        assertNull(passes.programBlend("gbuffers_terrain", LumenProgramKind.GBUFFERS_TERRAIN));
     }
 
     @Test

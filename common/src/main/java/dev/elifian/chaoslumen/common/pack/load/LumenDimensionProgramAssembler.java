@@ -11,14 +11,16 @@ import java.util.Map;
 
 final class LumenDimensionProgramAssembler {
     static final Comparator<LumenProgramId> PIPELINE_ORDER = Comparator
-            .comparingInt((LumenProgramId id) -> id.kind().ordinal()).thenComparingInt(LumenProgramId::index);
+            .comparingInt((LumenProgramId id) -> id.kind().ordinal()).thenComparingInt(LumenProgramId::index)
+            .thenComparing(LumenProgramId::addonName, Comparator.nullsFirst(Comparator.naturalOrder()));
 
     private final LumenDrawProgramAssembler drawProgramAssembler;
     private final LumenComputeChainAssembler computeChainAssembler;
 
-    LumenDimensionProgramAssembler(LumenProgramToggles toggles, LumenStageSourceReader stageReader) {
-        this.drawProgramAssembler = new LumenDrawProgramAssembler(toggles, stageReader);
-        this.computeChainAssembler = new LumenComputeChainAssembler(toggles, stageReader);
+    LumenDimensionProgramAssembler(LumenProgramNames names, LumenProgramToggles toggles,
+            LumenStageSourceReader stageReader) {
+        this.drawProgramAssembler = new LumenDrawProgramAssembler(names, toggles, stageReader);
+        this.computeChainAssembler = new LumenComputeChainAssembler(names, toggles, stageReader);
     }
 
     LumenDimensionPrograms assemble(LumenDimensionFolder folder) throws IOException {

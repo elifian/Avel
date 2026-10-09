@@ -55,9 +55,10 @@ final class LumenLogicalLineReader {
     }
 
     private void joinContinuationLines() {
-        while (this.text.endsWith(LINE_CONTINUATION) && hasNextLine()) {
-            String withoutContinuation = this.text.substring(0, this.text.length() - LINE_CONTINUATION.length());
-            this.text = withoutContinuation + this.physicalLines.get(this.nextPhysicalIndex++);
+        String lastPhysicalLine = this.physicalLines.get(this.nextPhysicalIndex - 1);
+        while (lastPhysicalLine.endsWith(LINE_CONTINUATION) && hasNextLine()) {
+            lastPhysicalLine = this.physicalLines.get(this.nextPhysicalIndex++);
+            this.text = this.text.substring(0, this.text.length() - LINE_CONTINUATION.length()) + lastPhysicalLine;
             this.physicalLineCount++;
         }
     }

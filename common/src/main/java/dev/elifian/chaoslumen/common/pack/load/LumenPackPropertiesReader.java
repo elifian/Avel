@@ -6,6 +6,7 @@ import dev.elifian.chaoslumen.common.pack.properties.LumenPropertiesParser;
 import dev.elifian.chaoslumen.common.pack.properties.LumenPropertiesPreprocessor;
 import dev.elifian.chaoslumen.common.pack.source.LumenPackSource;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -47,8 +48,17 @@ final class LumenPackPropertiesReader {
         Map<String, String> dimensionEntries = preprocessedEntries(dimensionPropertiesText, DIMENSION_PROPERTIES,
                 propertyMacros);
         LumenMacroTable toggleExpressions = programToggleExpressions(propertyMacros);
-        return LumenPropertiesParser.buildProperties(this.originalEntries, preprocessedEntries, dimensionEntries,
-                this.profiles, toggleExpressions::evaluate, disabledPrograms);
+        return LumenPropertiesParser.buildProperties(this.originalEntries, toggleConditions(propertyMacros),
+                preprocessedEntries, dimensionEntries, this.profiles, toggleExpressions::evaluate, disabledPrograms);
+    }
+
+    private Map<String, String> toggleConditions(Map<String, String> macros) {
+        if (this.shadersPropertiesText == null) {
+            return Map.of();
+        }
+        String activeBranches = LumenPropertiesPreprocessor.selectBranches(this.shadersPropertiesText, macros,
+                SHADERS_PROPERTIES, new ArrayList<>());
+        return LumenPropertiesParser.readEntries(activeBranches);
     }
 
     private Map<String, String> preprocessedEntries(String text, String fileName, Map<String, String> macros) {

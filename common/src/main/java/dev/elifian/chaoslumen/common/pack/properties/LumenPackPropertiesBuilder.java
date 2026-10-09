@@ -28,7 +28,7 @@ final class LumenPackPropertiesBuilder {
     private static final String DIMENSION_PREFIX = "dimension.";
 
     private final Predicate<String> isProgramEnabled;
-    private Map<String, String> original = Map.of();
+    private Map<String, String> toggleConditions = Map.of();
     private final Map<String, Map<String, String>> profiles;
     private final Map<String, String> flags = new LinkedHashMap<>();
     private final Map<String, String> programToggles = new LinkedHashMap<>();
@@ -49,11 +49,12 @@ final class LumenPackPropertiesBuilder {
         this.raw = new LinkedHashMap<>(preprocessed);
     }
 
-    static LumenPackProperties build(Map<String, String> original, Map<String, String> preprocessed,
-            Map<String, String> dimensionEntries, Map<String, Map<String, String>> profiles,
-            Predicate<String> isProgramEnabled, Set<String> disabledPrograms) {
+    static LumenPackProperties build(Map<String, String> original, Map<String, String> toggleConditions,
+            Map<String, String> preprocessed, Map<String, String> dimensionEntries,
+            Map<String, Map<String, String>> profiles, Predicate<String> isProgramEnabled,
+            Set<String> disabledPrograms) {
         LumenPackPropertiesBuilder builder = new LumenPackPropertiesBuilder(preprocessed, profiles, isProgramEnabled);
-        builder.original = original;
+        builder.toggleConditions = toggleConditions;
         preprocessed.forEach(builder::readPreprocessedEntry);
         builder.disablePrograms(disabledPrograms);
         original.forEach(builder::readLayoutEntry);
@@ -87,7 +88,7 @@ final class LumenPackPropertiesBuilder {
 
     private void readProgramToggle(String key, String expandedCondition) {
         String programPath = key.substring(PROGRAM_PREFIX.length(), key.length() - ENABLED_SUFFIX.length());
-        String condition = this.original.getOrDefault(key, expandedCondition).trim();
+        String condition = this.toggleConditions.getOrDefault(key, expandedCondition).trim();
         this.programToggles.put(programPath, Boolean.toString(this.isProgramEnabled.test(condition)));
     }
 

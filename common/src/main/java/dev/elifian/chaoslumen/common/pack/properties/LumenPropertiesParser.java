@@ -21,10 +21,11 @@ public final class LumenPropertiesParser {
         return LumenProfileFlattener.flattenProfiles(original);
     }
 
-    public static LumenPackProperties buildProperties(Map<String, String> original, Map<String, String> preprocessed,
+    public static LumenPackProperties buildProperties(Map<String, String> original,
+            Map<String, String> toggleConditions, Map<String, String> preprocessed,
             Map<String, String> dimensionEntries, Map<String, Map<String, String>> profiles,
             Predicate<String> isProgramEnabled, Set<String> disabledPrograms) {
-        return LumenPackPropertiesBuilder.build(original, preprocessed, dimensionEntries, profiles, isProgramEnabled,
-                disabledPrograms);
+        return LumenPackPropertiesBuilder.build(original, toggleConditions, preprocessed, dimensionEntries, profiles,
+                isProgramEnabled, disabledPrograms);
     }
 }

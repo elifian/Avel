@@ -21,18 +21,33 @@ public final class LumenPropertiesPreprocessor {
     private final List<String> problems;
     private final LumenConditionalStack conditionals = new LumenConditionalStack();
     private final StringBuilder output;
+    private final boolean expandsMacros;
+    private StringBuilder continuedLine;
 
-    private LumenPropertiesPreprocessor(String fileName, List<String> problems, int expectedOutputLength) {
+    private LumenPropertiesPreprocessor(String fileName, List<String> problems, int expectedOutputLength,
+            boolean expandsMacros) {
         this.table = new LumenMacroTable(problems);
         this.fileName = fileName;
         this.problems = problems;
         this.output = new StringBuilder(expectedOutputLength);
+        this.expandsMacros = expandsMacros;
     }
 
     public static String preprocess(String text, Map<String, String> macros, String fileName, List<String> problems) {
-        LumenPropertiesPreprocessor preprocessor = new LumenPropertiesPreprocessor(fileName, problems, text.length());
+        return run(text, macros, fileName, problems, true);
+    }
+
+    public static String selectBranches(String text, Map<String, String> macros, String fileName,
+            List<String> problems) {
+        return run(text, macros, fileName, problems, false);
+    }
+
+    private static String run(String text, Map<String, String> macros, String fileName, List<String> problems,
+            boolean expandsMacros) {
+        LumenPropertiesPreprocessor preprocessor = new LumenPropertiesPreprocessor(fileName, problems, text.length(),
+                expandsMacros);
         preprocessor.defineMacros(macros);
-        preprocessor.processLines(logicalLines(text));
+        preprocessor.processLines(LumenTextLines.split(text));
         preprocessor.reportUnterminatedConditionals();
         return preprocessor.output.toString();
     }
@@ -52,25 +67,46 @@ public final class LumenPropertiesPreprocessor {
         }
     }
 
-    private void processLines(List<String> lines) {
+    private void processLines(List<String> physicalLines) {
         int lineNumber = 0;
-        for (String line : lines) {
+        for (String physicalLine : physicalLines) {
             lineNumber++;
             this.table.location(this.fileName + ":" + lineNumber);
-            processLine(line);
+            processLine(physicalLine.strip());
+        }
+        if (this.continuedLine != null) {
+            emit(this.continuedLine.toString());
         }
     }
 
     private void processLine(String line) {
-        if (line.isEmpty() || line.startsWith(PROPERTIES_COMMENT_MARKER)) {
-            return;
-        }
         if (line.startsWith(DIRECTIVE_MARKER)) {
             handleDirectiveOrComment(line);
             return;
         }
-        if (isActive()) {
-            this.output.append(expandPropertyLine(line)).append('\n');
+        if (!isActive() || this.continuedLine == null && line.startsWith(PROPERTIES_COMMENT_MARKER)) {
+            return;
+        }
+        if (LogicalLineJoiner.endsWithLineContinuation(line)) {
+            if (this.continuedLine == null) {
+                this.continuedLine = new StringBuilder();
+            }
+            this.continuedLine.append(LogicalLineJoiner.withoutLineContinuation(line));
+            return;
+        }
+        if (this.continuedLine != null) {
+            line = this.continuedLine.append(line).toString();
+            this.continuedLine = null;
+        }
+        emit(line);
+    }
+
+    private void emit(String line) {
+        String logicalLine = line.strip();
+        if (!logicalLine.isEmpty()) {
+            String emitted = this.expandsMacros ? expandPropertyLine(logicalLine)
+                    : codeBeforeComment(logicalLine).stripTrailing();
+            this.output.append(emitted).append('\n');
         }
     }
 

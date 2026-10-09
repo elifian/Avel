@@ -18,7 +18,7 @@ public record LumenPack(String name, LumenPackProperties properties, LumenPackCo
         Map<LumenDimension, Map<LumenProgramId, LumenProgramSource>> programs, LumenOptionSet options,
         LumenMaterials materials, List<LumenDimension> dimensions,
         Map<LumenDimension, Map<LumenProgramId, LumenComputeChain>> computeChains, LumenPassDirectives passes,
-        List<String> diagnostics) {
+        List<String> diagnostics, boolean isNative) {
 
     private static final String ANY_DIMENSION = "*";
     private static final String VANILLA_NAMESPACE = "minecraft:";
@@ -111,8 +111,8 @@ public record LumenPack(String name, LumenPackProperties properties, LumenPackCo
         return !hasNamespace && (VANILLA_NAMESPACE + listedId).equals(dimensionId);
     }
 
-    private static <T> T findWithRootFallback(Map<LumenDimension, Map<LumenProgramId, T>> byDimension,
-            LumenDimension dimension, LumenProgramId id) {
+    private static <K, T> T findWithRootFallback(Map<LumenDimension, Map<K, T>> byDimension,
+            LumenDimension dimension, K id) {
         T found = findIn(byDimension, dimension, id);
         if (found == null && !LumenDimension.ROOT.equals(dimension)) {
             return findIn(byDimension, LumenDimension.ROOT, id);
@@ -120,9 +120,8 @@ public record LumenPack(String name, LumenPackProperties properties, LumenPackCo
         return found;
     }
 
-    private static <T> T findIn(Map<LumenDimension, Map<LumenProgramId, T>> byDimension, LumenDimension dimension,
-            LumenProgramId id) {
-        Map<LumenProgramId, T> byId = byDimension.get(dimension);
+    private static <K, T> T findIn(Map<LumenDimension, Map<K, T>> byDimension, LumenDimension dimension, K id) {
+        Map<K, T> byId = byDimension.get(dimension);
         return byId == null ? null : byId.get(id);
     }
 }

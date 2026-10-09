@@ -341,7 +341,8 @@ public final class LumenRuntimeManager implements LumenApi {
         for (Map<?, ?> chains : current.computeChains().values()) {
             compute |= !chains.isEmpty();
         }
-        return new LumenPackInfo(current.name(), current.options().profile(), sky, shadows, compute, lastProblems());
+        return new LumenPackInfo(current.name(), current.options().profile(), sky, shadows, compute, lastProblems(),
+                current.isNative());
     }
 
     @Override

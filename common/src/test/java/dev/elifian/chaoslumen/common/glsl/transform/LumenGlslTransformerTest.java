@@ -264,7 +264,7 @@ class LumenGlslTransformerTest {
         Map<LumenShaderStage, String> stages = new EnumMap<>(LumenShaderStage.class);
         stages.put(LumenShaderStage.VERTEX, VERTEX);
         stages.put(LumenShaderStage.FRAGMENT, fragment);
-        LumenProgramSource program = new LumenProgramSource(LumenDimension.OVERWORLD, LumenProgramId.of(kind), stages,
+        LumenProgramSource program = new LumenProgramSource(LumenDimension.OVERWORLD, LumenProgramId.of(kind), kind.fileName(), stages,
                 new LumenProgramDirectives(drawBuffers, null, null, null, null));
         return LumenGlslTransformer.transform(program, context(kind, drawBuffers, layout, maxGlsl, customUniforms, constantOverrides, injections));
     }

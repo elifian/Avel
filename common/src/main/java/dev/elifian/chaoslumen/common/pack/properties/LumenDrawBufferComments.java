@@ -1,6 +1,5 @@
 package dev.elifian.chaoslumen.common.pack.properties;
 
-import dev.elifian.chaoslumen.common.pack.load.LumenTextCursor;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -8,53 +7,45 @@ import java.util.List;
 final class LumenDrawBufferComments {
     private static final String COMMENT_START = "/*";
     private static final String COMMENT_END = "*/";
-    private static final String DRAW_BUFFERS_DIRECTIVE = "DRAWBUFFERS";
-    private static final String RENDER_TARGETS_DIRECTIVE = "RENDERTARGETS";
-    private static final char DIRECTIVE_BODY_START = ':';
+    private static final String DRAW_BUFFERS_PREFIX = "DRAWBUFFERS:";
+    private static final String RENDER_TARGETS_PREFIX = "RENDERTARGETS:";
     private static final String NO_DRAW_BUFFERS = "N";
     private static final String RENDER_TARGET_SEPARATOR = ",";
     private static final int DECIMAL_RADIX = 10;
+    private static final int NOT_FOUND = -1;
 
     private LumenDrawBufferComments() {
     }
 
     static int[] lastDeclaredDrawBuffers(String text) {
-        int[] drawBuffers = null;
-        int commentStart = text.indexOf(COMMENT_START);
-        while (commentStart >= 0) {
-            int commentEnd = text.indexOf(COMMENT_END, commentStart + COMMENT_START.length());
-            if (commentEnd < 0) {
-                break;
-            }
-            LumenTextCursor cursor = new LumenTextCursor(text, commentStart + COMMENT_START.length());
-            int[] declaredDrawBuffers = parseDirectiveComment(cursor, commentEnd);
-            if (declaredDrawBuffers != null) {
-                drawBuffers = declaredDrawBuffers;
-            }
-            commentStart = text.indexOf(COMMENT_START, commentEnd + COMMENT_END.length());
+        int drawBuffers = directiveStart(text, DRAW_BUFFERS_PREFIX);
+        int renderTargets = directiveStart(text, RENDER_TARGETS_PREFIX);
+        if (drawBuffers == NOT_FOUND && renderTargets == NOT_FOUND) {
+            return null;
         }
-        return drawBuffers;
+        if (drawBuffers > renderTargets) {
+            String body = directiveBody(text, drawBuffers + DRAW_BUFFERS_PREFIX.length());
+            return body == null ? null : parseDrawBuffers(body);
+        }
+        String body = directiveBody(text, renderTargets + RENDER_TARGETS_PREFIX.length());
+        return body == null ? null : parseRenderTargets(body);
     }
 
-    private static int[] parseDirectiveComment(LumenTextCursor cursor, int commentEnd) {
-        cursor.skipSpaces();
-        boolean isDrawBuffers = cursor.consume(DRAW_BUFFERS_DIRECTIVE);
-        if (!isDrawBuffers && !cursor.consume(RENDER_TARGETS_DIRECTIVE)) {
-            return null;
+    private static int directiveStart(String text, String prefix) {
+        int start = text.lastIndexOf(prefix);
+        if (start == NOT_FOUND) {
+            return NOT_FOUND;
         }
-        String body = readDirectiveBody(cursor, commentEnd);
-        if (body == null) {
-            return null;
+        int end = start;
+        while (end > 0 && Character.isWhitespace(text.charAt(end - 1))) {
+            end--;
         }
-        return isDrawBuffers ? parseDrawBuffers(body) : parseRenderTargets(body);
+        return text.startsWith(COMMENT_START, end - COMMENT_START.length()) ? start : NOT_FOUND;
     }
 
-    private static String readDirectiveBody(LumenTextCursor cursor, int commentEnd) {
-        cursor.skipSpaces();
-        if (cursor.position() >= commentEnd || !cursor.isAt(DIRECTIVE_BODY_START)) {
-            return null;
-        }
-        return cursor.text().substring(cursor.position() + 1, commentEnd).trim();
+    private static String directiveBody(String text, int bodyStart) {
+        int bodyEnd = text.indexOf(COMMENT_END, bodyStart);
+        return bodyEnd == NOT_FOUND ? null : text.substring(bodyStart, bodyEnd).trim();
     }
 
     private static int[] parseDrawBuffers(String body) {

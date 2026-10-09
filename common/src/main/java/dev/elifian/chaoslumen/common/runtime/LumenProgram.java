@@ -44,7 +44,7 @@ final class LumenProgram {
             LumenProgramCompiler compiler, LumenGbufferBinding gbufferBinding,
             LumenElementVariantSelector variantSelector) {
         this.source = source;
-        this.stem = source.id().fileStem();
+        this.stem = source.name();
         this.injections = injections;
         this.directives = directives;
         this.compiler = compiler;

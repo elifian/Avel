@@ -96,7 +96,7 @@ class LumenSurfaceDefinesTest {
         stages.put(LumenShaderStage.VERTEX, VERTEX);
         stages.put(LumenShaderStage.FRAGMENT, fragment);
         LumenProgramSource program = new LumenProgramSource(LumenDimension.OVERWORLD, LumenProgramId.of(LumenProgramKind.GBUFFERS_TERRAIN),
-                stages, new LumenProgramDirectives(drawBuffers, null, null, null, null));
+                "gbuffers_terrain", stages, new LumenProgramDirectives(drawBuffers, null, null, null, null));
         LumenTransformContext context = new LumenTransformContext(LumenProgramKind.GBUFFERS_TERRAIN, LumenVertexLayouts.vanillaBlock(), drawBuffers,
                 Map.of(), List.of(surfaceHook), null, LumenGlslTransformerTest.MODERN_GLSL, Map.of(), gbuffer, true, false);
         return LumenGlslTransformer.transform(program, context).stages().get(LumenShaderStage.FRAGMENT);

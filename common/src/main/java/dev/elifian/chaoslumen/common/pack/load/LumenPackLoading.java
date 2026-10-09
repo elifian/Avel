@@ -111,14 +111,15 @@ final class LumenPackLoading {
         return false;
     }
 
-    private List<LumenDimensionPrograms> assemblePrograms(List<String> shaderPaths, LumenPackProperties properties,
-            LumenOptionSelection selection) throws IOException {
-        LumenIncludeResolver resolver = new LumenIncludeResolver(this.source, selection.options(), selection.values());
+    private List<LumenDimensionPrograms> assemblePrograms(List<String> shaderPaths, LumenProgramNames names,
+            LumenPackProperties properties, LumenIncludeResolver resolver) throws IOException {
         LumenStageSourceReader stageReader = new LumenStageSourceReader(resolver, this.environment, this.problems);
-        LumenDimensionProgramAssembler assembler = new LumenDimensionProgramAssembler(
+        LumenDimensionProgramAssembler assembler = new LumenDimensionProgramAssembler(names,
                 new LumenProgramToggles(properties), stageReader);
         List<LumenDimensionPrograms> programsByDimension = new ArrayList<>();
-        for (LumenDimensionFolder folder : LumenDimensionFolderScanner.scan(shaderPaths)) {
+        for (LumenDimensionFolder folder : LumenDimensionFolderScanner.scan(shaderPaths, names)) {
+            names.reportUnlistedPasses(folder.fileSets().stream().map(LumenProgramFileSet::stem).toList(),
+                    this.problems);
             programsByDimension.add(assembler.assemble(folder));
         }
         return programsByDimension;

@@ -8,6 +8,7 @@ import dev.elifian.chaoslumen.common.pack.properties.LumenDirectiveParser;
 import java.io.IOException;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,23 +30,36 @@ final class LumenDrawProgramAssembler {
             throws IOException {
         Map<LumenProgramId, LumenProgramSource> programs = new TreeMap<>(
                 LumenDimensionProgramAssembler.PIPELINE_ORDER);
+        Map<String, String> disabledProgramConstants = new HashMap<>();
         for (LumenProgramFileSet files : folder.fileSets()) {
-            LumenProgramId id = LumenProgramId.parse(files.stem());
-            if (isEnabledDrawProgram(id, files, folder.dimension())) {
+            LumenProgramId id = this.names.idOf(files.stem());
+            if (!isDrawProgram(id, files)) {
+                continue;
+            }
+            if (this.toggles.isEnabled(folder.dimension(), files.stem())) {
                 programs.put(id, assembleProgram(folder.dimension(), id, files, constants));
+            } else {
+                collectConstants(files, disabledProgramConstants);
             }
         }
+        disabledProgramConstants.forEach(constants::putIfAbsent);
         return new LinkedHashMap<>(programs);
     }
 
-    private boolean isEnabledDrawProgram(LumenProgramId id, LumenProgramFileSet files, LumenDimension dimension) {
+    private void collectConstants(LumenProgramFileSet files, Map<String, String> constants) throws IOException {
+        for (LumenShaderStage stage : DRAW_STAGES) {
+            String path = files.pathOf(stage);
+            if (path != null) {
+                this.stageReader.collectConstants(path, stage, constants);
+            }
+        }
+    }
+
+    private static boolean isDrawProgram(LumenProgramId id, LumenProgramFileSet files) {
         if (id == null || id.kind().group().isComputeOnly()) {
             return false;
         }
-        if (!files.has(LumenShaderStage.VERTEX) || !files.has(LumenShaderStage.FRAGMENT)) {
-            return false;
-        }
-        return this.toggles.isEnabled(dimension, files.stem());
+        return files.has(LumenShaderStage.VERTEX) && files.has(LumenShaderStage.FRAGMENT);
     }
 
     private LumenProgramSource assembleProgram(LumenDimension dimension, LumenProgramId id, LumenProgramFileSet files,
@@ -57,7 +71,7 @@ final class LumenDrawProgramAssembler {
                 stageTexts.put(stage, this.stageReader.readCollectingConstants(path, stage, constants));
             }
         }
-        return new LumenProgramSource(dimension, id, Collections.unmodifiableMap(stageTexts),
+        return new LumenProgramSource(dimension, id, files.stem(), Collections.unmodifiableMap(stageTexts),
                 LumenDirectiveParser.parse(stageTexts));
     }
 }

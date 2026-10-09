@@ -3,6 +3,8 @@ package dev.elifian.chaoslumen.common.pack.load;
 import dev.elifian.chaoslumen.common.pack.program.LumenComputeChain;
 import dev.elifian.chaoslumen.common.pack.program.LumenDimension;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramId;
+import dev.elifian.chaoslumen.common.pack.program.LumenProgramKind;
+import dev.elifian.chaoslumen.common.pack.program.LumenProgramKind.Group;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramSource;
 import dev.elifian.chaoslumen.common.pack.program.LumenShaderStage;
 import dev.elifian.chaoslumen.common.pack.properties.LumenDirectiveParser;
@@ -15,10 +17,13 @@ import java.util.Map;
 import java.util.TreeMap;
 
 final class LumenComputeChainAssembler {
+    private final LumenProgramNames names;
     private final LumenProgramToggles toggles;
     private final LumenStageSourceReader stageReader;
 
-    LumenComputeChainAssembler(LumenProgramToggles toggles, LumenStageSourceReader stageReader) {
+    LumenComputeChainAssembler(LumenProgramNames names, LumenProgramToggles toggles,
+            LumenStageSourceReader stageReader) {
+        this.names = names;
         this.toggles = toggles;
         this.stageReader = stageReader;
     }
@@ -37,7 +42,7 @@ final class LumenComputeChainAssembler {
         Map<LumenProgramId, List<ComputeStageFile>> stageFilesByProgram = new TreeMap<>(
                 LumenDimensionProgramAssembler.PIPELINE_ORDER);
         for (LumenProgramFileSet files : folder.fileSets()) {
-            ComputeStageFile stageFile = ComputeStageFile.of(files);
+            ComputeStageFile stageFile = ComputeStageFile.of(files, this.names);
             if (stageFile != null && isEnabled(folder.dimension(), stageFile)) {
                 stageFilesByProgram.computeIfAbsent(stageFile.programId(), id -> new ArrayList<>()).add(stageFile);
             }
@@ -58,7 +63,8 @@ final class LumenComputeChainAssembler {
             String text = this.stageReader.readCollectingConstants(stageFile.path(), LumenShaderStage.COMPUTE,
                     constants);
             Map<LumenShaderStage, String> stageTexts = Map.of(LumenShaderStage.COMPUTE, text);
-            stages.add(new LumenProgramSource(dimension, id, stageTexts, LumenDirectiveParser.parse(stageTexts)));
+            stages.add(new LumenProgramSource(dimension, id, stageFile.stem(), stageTexts,
+                    LumenDirectiveParser.parse(stageTexts)));
         }
         return new LumenComputeChain(id, List.copyOf(stages));
     }
@@ -69,24 +75,30 @@ final class LumenComputeChainAssembler {
         private static final char FIRST_SUFFIX = 'a';
         private static final char LAST_SUFFIX = 'z';
 
-        static ComputeStageFile of(LumenProgramFileSet files) {
+        static ComputeStageFile of(LumenProgramFileSet files, LumenProgramNames names) {
             String path = files.pathOf(LumenShaderStage.COMPUTE);
             if (path == null) {
                 return null;
             }
-            LumenProgramId id = LumenProgramId.parse(files.stem());
+            LumenProgramId id = names.idOf(files.stem());
             if (id != null) {
-                return new ComputeStageFile(id, files.stem(), files.stem(), MAIN_STAGE_ORDER, path);
+                return isDispatched(id) ? new ComputeStageFile(id, files.stem(), files.stem(), MAIN_STAGE_ORDER, path)
+                        : null;
             }
             if (!files.hasStageSuffix() || !isLetterSuffix(files.stageSuffix())) {
                 return null;
             }
             String programStem = files.stemWithoutStageSuffix();
-            LumenProgramId programId = LumenProgramId.parse(programStem);
-            if (programId == null) {
+            LumenProgramId programId = names.idOf(programStem);
+            if (programId == null || !isDispatched(programId)) {
                 return null;
             }
             return new ComputeStageFile(programId, programStem, files.stem(), suffixOrder(files.stageSuffix()), path);
+        }
+
+        private static boolean isDispatched(LumenProgramId id) {
+            Group group = id.kind().group();
+            return id.kind() == LumenProgramKind.SHADOW || group != Group.SHADOW && group != Group.GBUFFERS;
         }
 
         private static boolean isLetterSuffix(char suffix) {

@@ -110,6 +110,12 @@ class LumenSyntheticPackTest {
     }
 
     @Test
+    void commentContinuationEnds() throws Exception {
+        draw("final", "#version 330 core\r\nvoid main() {\r\n    /// ---- RAYMARCHING ---- \\\\\\\r\n\r\n    int samples = 4;\r\n}\r\n");
+        assertTrue(fragment("final").lines().anyMatch(line -> line.strip().startsWith("int samples")));
+    }
+
+    @Test
     void extensionsHoisted() throws Exception {
         write("lib/ssbo.glsl", "#extension GL_ARB_shader_storage_buffer_object : enable\nint fromInclude;\n");
         draw("composite", """

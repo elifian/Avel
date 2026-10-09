@@ -279,9 +279,9 @@ final class LumenProgramLibrary {
     }
 
     private LumenProgram createProgram(LumenProgramSource source, List<LumenShaderInjection> injections) {
-        String stem = source.id().fileStem();
+        String stem = source.name();
         LumenProgram.DrawDirectives directives = new LumenProgram.DrawDirectives(alphaTestDirective(stem),
-                LumenPassStates.toGpuBlend(this.pack.passes().programBlend(source.id())),
+                LumenPassStates.toGpuBlend(this.pack.passes().programBlend(stem, source.id().kind())),
                 this.pack.passes().scale(stem));
         LumenProgram program = new LumenProgram(source, injections, directives, this.compiler, this.gbufferBinding,
                 this.variantSelector);
