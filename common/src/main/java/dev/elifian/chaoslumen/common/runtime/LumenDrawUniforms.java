@@ -22,6 +22,7 @@ import org.joml.Vector4fc;
 
 final class LumenDrawUniforms {
     private static final Matrix4fc IDENTITY = new Matrix4f();
+    private static final Matrix4fc FULLSCREEN_PROJECTION = new Matrix4f().setOrtho(0.0F, 1.0F, 0.0F, 1.0F, -1.0F, 1.0F);
     private static final int PACKED_WIDTH_SHIFT = 32;
     private static final int MODEL_VIEW = LumenFrameLayout.offset("modelViewMatrix");
     private static final int MODEL_VIEW_INVERSE = LumenFrameLayout.offset("modelViewMatrixInverse");
@@ -193,7 +194,7 @@ final class LumenDrawUniforms {
 
     void writeFullscreenMatrices() {
         writeUntransformedModelView(IDENTITY);
-        writeProjection(IDENTITY);
+        writeProjection(FULLSCREEN_PROJECTION);
         this.frame.mat4At(TEXTURE_MATRIX, IDENTITY);
         this.uniformBlocks.uploadFrameChanges();
     }

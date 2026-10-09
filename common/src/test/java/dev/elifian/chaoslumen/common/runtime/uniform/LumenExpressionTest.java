@@ -1,6 +1,7 @@
 package dev.elifian.chaoslumen.common.runtime.uniform;
 
 import java.util.Map;
+import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -53,6 +54,15 @@ final class LumenExpressionTest {
         assertEquals(10.0F, expression.evaluate(scope("x", -1.0F), 0.0F)[0]);
         assertEquals(20.0F, expression.evaluate(scope("x", 0.5F), 0.0F)[0]);
         assertEquals(30.0F, expression.evaluate(scope("x", 2.0F), 0.0F)[0]);
+    }
+
+    @Test
+    void matrixIndex() {
+        float[] translation = new Matrix4f().translation(7.0F, 8.0F, 9.0F).get(new float[16]);
+        LumenExpression.Scope scope = Map.of("m", translation)::get;
+        assertArrayEquals(new float[] {8.0F}, evaluate("m.3.1", scope), EPSILON);
+        assertArrayEquals(new float[] {1.0F}, evaluate("m.1.1", scope), EPSILON);
+        assertArrayEquals(new float[] {9.0F}, evaluate("m.3.z", scope), EPSILON);
     }
 
     @Test

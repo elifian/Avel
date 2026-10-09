@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.TagKey;
@@ -44,11 +45,13 @@ public final class LumenBiomeScope {
             new CategoryTag(BiomeTags.IS_MOUNTAIN, IrisBiomeCategory.MOUNTAIN));
     private static final IrisBiomeCategory UNTAGGED_CATEGORY = IrisBiomeCategory.PLAINS;
     private static final Map<String, float[]> CATEGORY_CONSTANTS = categoryConstants();
+    private static final Map<ResourceKey<Biome>, Integer> VANILLA_IDS = new HashMap<>();
 
     private final float[] biomeId = {UNKNOWN_BIOME_ID};
     private final float[] categoryId = {0.0f};
     private final float[] precipitationId = {0.0f};
     private final Map<String, float[]> biomeConstants = new HashMap<>();
+    private final Map<ResourceKey<Biome>, Integer> biomeIds = new HashMap<>();
     private Registry<Biome> biomeRegistry;
     private float temperature;
     private float rainfall;
@@ -61,7 +64,7 @@ public final class LumenBiomeScope {
         }
         BlockPos position = BlockPos.containing(x, y, z);
         Holder<Biome> biome = level.getBiome(position);
-        this.biomeId[0] = registry.getId(biome.value());
+        this.biomeId[0] = biome.unwrapKey().map(this.biomeIds::get).orElse((int) UNKNOWN_BIOME_ID);
         this.categoryId[0] = category(biome).ordinal();
         this.temperature = biome.value().getBaseTemperature();
         this.rainfall = ((BiomeAccessor) (Object) biome.value()).chaoslumen$climateSettings().downfall();
@@ -88,10 +91,17 @@ public final class LumenBiomeScope {
         };
     }
 
+    public static void registerVanilla(ResourceKey<Biome> key) {
+        VANILLA_IDS.putIfAbsent(key, VANILLA_IDS.size());
+    }
+
     private void rebuildBiomeConstants(Registry<Biome> registry) {
+        this.biomeIds.clear();
+        this.biomeIds.putAll(VANILLA_IDS);
         this.biomeConstants.clear();
-        for (ResourceLocation key : registry.keySet()) {
-            this.biomeConstants.put(biomeConstantName(key), new float[] {registry.getId(registry.get(key))});
+        for (ResourceKey<Biome> key : registry.registryKeySet()) {
+            int id = this.biomeIds.computeIfAbsent(key, ignored -> this.biomeIds.size());
+            this.biomeConstants.put(biomeConstantName(key.location()), new float[] {id});
         }
     }
 

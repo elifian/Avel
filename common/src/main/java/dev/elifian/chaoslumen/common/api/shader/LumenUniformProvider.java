@@ -1,20 +1,25 @@
 package dev.elifian.chaoslumen.common.api.shader;
 
-import dev.elifian.chaoslumen.common.api.LumenApi;
 import org.joml.Matrix4fc;
 import org.joml.Vector2fc;
 import org.joml.Vector3fc;
 import org.joml.Vector4fc;
 
 /**
- * Supplies mod uniforms every frame. Value uniforms are appended to the {@code LumenCustom} block and become visible
- * to every pack program as {@code <id>_<name>}; samplers are bound by name on every program that declares them.
- * Register it through {@link LumenApi#registerUniformProvider}. Most mods do not implement this directly: the typed
- * uniforms of a {@link LumenShaderInjection.Builder} create one, see {@link LumenShaderInjection#uniformProvider()}.
+ * Supplies custom uniforms and samplers to pack programs. Declarations are loaded with the pack and values update once
+ * per frame.
  */
 public interface LumenUniformProvider {
-    /** Unique id; uniform names are prefixed {@code <id>_} to avoid clashes between mods. */
+    /** Unique id. */
     String id();
+
+    /**
+     * Prefix added to declared names, {@code <id>_} by default. An empty prefix publishes names that packs already
+     * expect, such as uniforms of another mod's shader contract.
+     */
+    default String prefix() {
+        return id() + "_";
+    }
 
     /** Declares the uniforms; called once per pack load. */
     void declare(Declarations declarations);
@@ -22,7 +27,7 @@ public interface LumenUniformProvider {
     /** Writes the current values; called once per frame before pack passes. */
     void update(Writer writer, float partialTick);
 
-    /** Receives the uniform declarations of a provider, by name without the {@code <id>_} prefix. */
+    /** Receives the uniform declarations of a provider, by name without the prefix. */
     interface Declarations {
         void floatValue(String name);
 

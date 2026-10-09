@@ -1,8 +1,8 @@
 void lumen_vertex_init() {
-    vec2 corner = vec2(float((gl_VertexID & 1) << 2), float((gl_VertexID & 2) << 1)) - 1.0;
+    vec2 corner = vec2(float((gl_VertexID & 1) << 1), float(gl_VertexID & 2));
     lumen_position = vec3(corner, 0.0);
     lumen_color = vec4(1.0);
-    lumen_uv0 = corner * 0.5 + 0.5;
+    lumen_uv0 = corner;
     lumen_uv1 = vec2(0.0, 10.0);
     lumen_uv2 = vec2(1.0);
     lumen_normal = vec3(0.0, 0.0, 1.0);

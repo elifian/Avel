@@ -32,6 +32,7 @@ public final class LumenCustomUniforms {
     private final List<Binding> evaluationOrder = new ArrayList<>();
     private final List<Binding> blockUniforms = new ArrayList<>();
     private final List<ProviderSlots> providers = new ArrayList<>();
+    private final Map<String, float[]> providerValues = new HashMap<>();
     private final Map<String, String> declarations = new LinkedHashMap<>();
     private final Map<String, Integer> samplers = new LinkedHashMap<>();
     private final Set<String> bufferSamplers = new HashSet<>();
@@ -52,6 +53,7 @@ public final class LumenCustomUniforms {
         for (LumenUniformProvider provider : providers) {
             blockEnd = this.declareProvider(provider, blockEnd);
         }
+        this.linkBindingReferences();
         this.blockSize = Math.max(MINIMUM_BLOCK_SIZE_BYTES, align(blockEnd, Type.VEC4));
     }
 
@@ -141,7 +143,6 @@ public final class LumenCustomUniforms {
             next.isOrdered = true;
             this.evaluationOrder.add(next);
         }
-        this.linkBindingReferences();
     }
 
     private Binding firstWithEvaluatedDependencies(List<Binding> pending) {
@@ -176,7 +177,10 @@ public final class LumenCustomUniforms {
         for (Binding binding : this.evaluationOrder) {
             binding.expression.linkIdentifiers(name -> {
                 Binding target = this.bindings.get(name);
-                return target == null || target == binding ? null : target.value;
+                if (target != null && target != binding) {
+                    return target.value;
+                }
+                return target == null ? this.providerValues.get(name) : null;
             });
         }
     }
@@ -279,8 +283,10 @@ public final class LumenCustomUniforms {
                 continue;
             }
             blockEnd = align(blockEnd, type);
-            slots.valueSlots.put(name, new Slot(type, blockEnd));
+            Slot slot = new Slot(type, blockEnd, new float[type.componentCount]);
+            slots.valueSlots.put(name, slot);
             this.declarations.put(glslName, type.glsl);
+            this.providerValues.put(glslName, slot.value());
             blockEnd += type.sizeBytes;
         }
         return blockEnd;
@@ -373,7 +379,7 @@ public final class LumenCustomUniforms {
         }
     }
 
-    private record Slot(Type type, int offset) {
+    private record Slot(Type type, int offset, float[] value) {
     }
 
     private static final class ProviderDeclarations implements LumenUniformProvider.Declarations {
@@ -434,7 +440,7 @@ public final class LumenCustomUniforms {
         ProviderSlots(LumenUniformProvider provider, String providerId) {
             this.provider = provider;
             this.providerId = providerId;
-            this.glslPrefix = providerId + "_";
+            this.glslPrefix = provider.prefix();
         }
 
         String glslName(String declaredName) {
@@ -455,49 +461,52 @@ public final class LumenCustomUniforms {
 
         @Override
         public void floatValue(String name, float value) {
-            int offset = this.slotOffset(name, Type.FLOAT);
-            if (offset != NO_SLOT) {
-                this.block.putFloat(offset, value);
+            Slot slot = this.slot(name, Type.FLOAT);
+            if (slot != null) {
+                slot.value()[0] = value;
+                this.block.putFloat(slot.offset(), value);
             }
         }
 
         @Override
         public void intValue(String name, int value) {
-            int offset = this.slotOffset(name, Type.INT);
-            if (offset != NO_SLOT) {
-                this.block.putInt(offset, value);
+            Slot slot = this.slot(name, Type.INT);
+            if (slot != null) {
+                slot.value()[0] = value;
+                this.block.putInt(slot.offset(), value);
             }
         }
 
         @Override
         public void vec2(String name, Vector2fc value) {
-            int offset = this.slotOffset(name, Type.VEC2);
-            if (offset != NO_SLOT) {
-                putFloats(this.block, offset, value.x(), value.y());
+            Slot slot = this.slot(name, Type.VEC2);
+            if (slot != null) {
+                this.store(slot, value.x(), value.y());
             }
         }
 
         @Override
         public void vec3(String name, Vector3fc value) {
-            int offset = this.slotOffset(name, Type.VEC3);
-            if (offset != NO_SLOT) {
-                putFloats(this.block, offset, value.x(), value.y(), value.z());
+            Slot slot = this.slot(name, Type.VEC3);
+            if (slot != null) {
+                this.store(slot, value.x(), value.y(), value.z());
             }
         }
 
         @Override
         public void vec4(String name, Vector4fc value) {
-            int offset = this.slotOffset(name, Type.VEC4);
-            if (offset != NO_SLOT) {
-                putFloats(this.block, offset, value.x(), value.y(), value.z(), value.w());
+            Slot slot = this.slot(name, Type.VEC4);
+            if (slot != null) {
+                this.store(slot, value.x(), value.y(), value.z(), value.w());
             }
         }
 
         @Override
         public void mat4(String name, Matrix4fc value) {
-            int offset = this.slotOffset(name, Type.MAT4);
-            if (offset != NO_SLOT) {
-                value.get(offset, this.block);
+            Slot slot = this.slot(name, Type.MAT4);
+            if (slot != null) {
+                value.get(slot.value());
+                value.get(slot.offset(), this.block);
             }
         }
 
@@ -511,13 +520,18 @@ public final class LumenCustomUniforms {
             LumenCustomUniforms.this.samplers.put(glslName, textureId);
         }
 
-        private int slotOffset(String name, Type type) {
+        private void store(Slot slot, float... components) {
+            System.arraycopy(components, 0, slot.value(), 0, components.length);
+            putFloats(this.block, slot.offset(), components);
+        }
+
+        private Slot slot(String name, Type type) {
             Slot slot = this.provider.valueSlots.get(name);
             if (slot == null || slot.type() != type) {
                 this.provider.reportOnce("write to undeclared " + type.glsl + " uniform '" + name + "'");
-                return NO_SLOT;
+                return null;
             }
-            return slot.offset();
+            return slot;
         }
     }
 }

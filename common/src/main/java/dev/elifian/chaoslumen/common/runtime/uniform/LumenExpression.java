@@ -14,6 +14,7 @@ import java.util.function.Supplier;
 
 public final class LumenExpression {
     private static final int MAX_VECTOR_COMPONENTS = 4;
+    private static final int MATRIX_COMPONENTS = MAX_VECTOR_COMPONENTS * MAX_VECTOR_COMPONENTS;
     private static final int UNLIMITED_ARGUMENTS = Integer.MAX_VALUE;
     private static final float TRUE = 1.0F;
     private static final float FALSE = 0.0F;
@@ -200,6 +201,12 @@ public final class LumenExpression {
         void evaluate(EvaluationContext context) {
             Node source = this.source;
             source.evaluate(context);
+            if (source.componentCount == MATRIX_COMPONENTS && Character.isDigit(this.suffix.charAt(0))) {
+                float[] column = this.resizeResult(MAX_VECTOR_COMPONENTS);
+                System.arraycopy(source.values, this.selectedComponents[0] * MAX_VECTOR_COMPONENTS, column, 0,
+                        MAX_VECTOR_COMPONENTS);
+                return;
+            }
             float[] result = this.resizeResult(this.selectedComponents.length);
             for (int i = 0; i < this.selectedComponents.length; i++) {
                 int component = this.selectedComponents[i];
