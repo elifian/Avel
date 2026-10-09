@@ -118,6 +118,16 @@ public final class LumenElementControlImpl implements LumenElementControl {
         return mask;
     }
 
+    public int packMask() {
+        int mask = 0;
+        for (LumenSkyElement element : ELEMENTS) {
+            if (currentMode(element) == LumenElementMode.PACK) {
+                mask |= maskBit(element);
+            }
+        }
+        return mask;
+    }
+
     public int hiddenMask() {
         int mask = 0;
         for (LumenSkyElement element : ELEMENTS) {

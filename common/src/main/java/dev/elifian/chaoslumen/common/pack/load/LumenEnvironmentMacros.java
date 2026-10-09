@@ -1,6 +1,7 @@
 package dev.elifian.chaoslumen.common.pack.load;
 
-import dev.elifian.chaoslumen.common.compat.distanthorizons.LumenDistantHorizonsCompat;
+import dev.elifian.chaoslumen.common.api.control.LumenSkyElement;
+import dev.elifian.chaoslumen.common.pack.program.LumenAddonPrograms;
 import dev.elifian.chaoslumen.common.pack.properties.LumenIrisFeature;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -70,10 +71,11 @@ final class LumenEnvironmentMacros {
         defineRenderStages(macros);
         defineSupportedIrisFeatures(macros, supportedFeatures);
         declareIrisCompatibilityWithoutIrisVersion(macros);
-        if (LumenDistantHorizonsCompat.isDistantHorizonsPresent()) {
-            macros.put("DISTANT_HORIZONS", DEFINED_WITHOUT_VALUE);
-        }
         macros.put("CHAOSLUMEN", DEFINED_WITHOUT_VALUE);
+        for (LumenSkyElement element : LumenSkyElement.values()) {
+            macros.put("LUMEN_ELEMENT_" + element.name(), Integer.toString(1 << element.ordinal()));
+        }
+        macros.putAll(LumenAddonPrograms.macros());
         return macros;
     }
 

@@ -321,6 +321,7 @@ public final class LumenFrameLayout {
         layout.intValue("dimension");
         layout.intValue("terrainIconSize");
         layout.intValue("lumenFlags");
+        layout.intValue("lumenPackElements");
         layout.intValue("lumenSkyOverride");
         layout.intValue("lumenDynamicLightCount");
         layout.vec4Array("lumenDynamicLightPositions", MAX_DYNAMIC_LIGHTS);
