@@ -138,7 +138,31 @@ public final class LumenVertexLayouts {
                 return layout;
             }
         }
-        return DYNAMIC_VANILLA_LAYOUTS.get(name);
+        LumenVertexLayout addon = ADDON_LAYOUTS.get(name);
+        return addon != null ? addon : DYNAMIC_VANILLA_LAYOUTS.get(name);
+    }
+
+    public static LumenVertexLayout registerAddon(String name, List<String> attributes, String declarations,
+            String init) {
+        List<String> attributeNames = new ArrayList<>(attributes.size());
+        StringBuilder prelude = new StringBuilder(LumenShaderResources.load(ATTRIBUTE_LOCATION_GLSL));
+        for (int location = 0; location < attributes.size(); location++) {
+            String attribute = attributes.get(location).trim();
+            attributeNames.add(attribute.substring(attribute.lastIndexOf(' ') + 1));
+            prelude.append("LUMEN_ATTRIBUTE_LOCATION(").append(location).append(") in ").append(attribute)
+                    .append(";\n");
+        }
+        prelude.append(declarations).append('\n')
+                .append(LumenShaderResources.load(VERTEX_STATE_GLSL))
+                .append(LumenShaderResources.load(ADDON_INIT_DEFAULTS_GLSL)).append(init).append("\n}\n");
+        LumenVertexLayout layout = new LumenVertexLayout(name, List.copyOf(attributeNames), prelude.toString(),
+                NOT_SODIUM_TERRAIN);
+        ADDON_LAYOUTS.put(name, layout);
+        return layout;
+    }
+
+    public static boolean isAddon(LumenVertexLayout layout) {
+        return layout != null && ADDON_LAYOUTS.get(layout.name()) == layout;
     }
 
     public static LumenVertexLayout vanilla(String formatName, List<String> elementNames) {

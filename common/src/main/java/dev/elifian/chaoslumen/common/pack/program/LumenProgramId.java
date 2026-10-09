@@ -1,6 +1,6 @@
 package dev.elifian.chaoslumen.common.pack.program;
 
-public record LumenProgramId(LumenProgramKind kind, int index) {
+public record LumenProgramId(LumenProgramKind kind, int index, String addonName) {
     public static final int MAX_INDEX = 99;
     private static final int MAX_INDEX_DIGITS = 2;
     private static final int UNNUMBERED = 0;
@@ -12,11 +12,24 @@ public record LumenProgramId(LumenProgramKind kind, int index) {
         }
     }
 
+    public LumenProgramId(LumenProgramKind kind, int index) {
+        this(kind, index, null);
+    }
+
     public static LumenProgramId of(LumenProgramKind kind) {
         return new LumenProgramId(kind, UNNUMBERED);
     }
 
+    public static LumenProgramId addon(String name) {
+        LumenProgramKind base = LumenAddonPrograms.baseKind(name);
+        return base == null ? null : new LumenProgramId(base, UNNUMBERED, name);
+    }
+
     public static LumenProgramId parse(String fileStem) {
+        LumenProgramId addon = addon(fileStem);
+        if (addon != null) {
+            return addon;
+        }
         int indexStart = trailingDigitsStart(fileStem);
         LumenProgramKind kind = LumenProgramKind.byFileName(fileStem.substring(0, indexStart));
         if (kind == null) {
@@ -33,6 +46,9 @@ public record LumenProgramId(LumenProgramKind kind, int index) {
     }
 
     public String fileStem() {
+        if (this.addonName != null) {
+            return this.addonName;
+        }
         return this.index == UNNUMBERED ? this.kind.fileName() : this.kind.fileName() + this.index;
     }
 

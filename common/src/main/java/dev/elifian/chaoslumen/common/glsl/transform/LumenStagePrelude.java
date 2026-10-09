@@ -34,7 +34,7 @@ final class LumenStagePrelude {
     }
 
     private void declareVertexVariables() {
-        this.prelude.append(vertexLayout().prelude());
+        appendLayoutPrelude(vertexLayout().prelude());
         boolean isColorRead = this.legacyVaryings.fragmentUsesColor();
         boolean isFogRead = this.legacyVaryings.fragmentUsesFog();
         if (this.legacyVaryings.hasFrontColor()) {

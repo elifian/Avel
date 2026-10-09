@@ -48,7 +48,9 @@ final class LumenProgramLibrary {
             new IdentityHashMap<>();
     private final Map<LumenProgramKind, LumenProgram> resolvedPrograms = new EnumMap<>(LumenProgramKind.class);
     private final Map<LumenProgramKind, LumenProgram> terrainPrograms = new EnumMap<>(LumenProgramKind.class);
+    private final Map<String, LumenProgram> addonPrograms = new HashMap<>();
     private final Map<LumenProgramKind, List<LumenPassStep>> stepsByKind = new EnumMap<>(LumenProgramKind.class);
+    private List<LumenProgram> shadowComputePrograms;
     private ResourceLocation dimensionId;
     private ResourceLocation referenceDimensionId;
     private LumenDimension dimension;
@@ -70,6 +72,7 @@ final class LumenProgramLibrary {
     void selectInjectionsForFrame() {
         if (this.familyInjections.selectForFrame()) {
             this.terrainPrograms.clear();
+            this.addonPrograms.clear();
         }
     }
 
@@ -100,7 +103,9 @@ final class LumenProgramLibrary {
         this.dimension = packDimension;
         this.resolvedPrograms.clear();
         this.terrainPrograms.clear();
+        this.addonPrograms.clear();
         this.stepsByKind.clear();
+        this.shadowComputePrograms = null;
         this.isShadowPassKnown = false;
         this.particleOrdering = LumenParticleOrdering.resolve(this.pack.properties().flags(), hasDeferredDrawPrograms());
         return true;
@@ -262,8 +267,10 @@ final class LumenProgramLibrary {
         this.createdPrograms.clear();
         this.plainPrograms.clear();
         this.injectedPrograms.clear();
+        this.shadowComputePrograms = null;
         this.resolvedPrograms.clear();
         this.terrainPrograms.clear();
+        this.addonPrograms.clear();
         this.stepsByKind.clear();
     }
 
@@ -385,6 +392,33 @@ final class LumenProgramLibrary {
         LumenProgram program = program(kind, familyInjected);
         this.terrainPrograms.put(kind, program);
         return program;
+    }
+
+    LumenProgram addonProgram(String name) {
+        if (this.dimension == null) {
+            return null;
+        }
+        if (this.addonPrograms.containsKey(name)) {
+            return this.addonPrograms.get(name);
+        }
+        LumenProgramId id = LumenProgramId.addon(name);
+        LumenProgram program = null;
+        if (id != null) {
+            LumenProgramKind kind = id.kind();
+            LumenProgramSource source = this.pack.program(this.dimension, id);
+            if (source == null) {
+                source = this.pack.resolve(this.dimension, kind);
+            }
+            program = drawProgram(source,
+                    this.familyInjections.get(LumenVanillaShaderMap.family(kind), kind.isShadow()));
+        }
+        this.addonPrograms.put(name, program);
+        return program;
+    }
+
+    boolean isPackAddonProgram(String name) {
+        LumenProgramId id = LumenProgramId.addon(name);
+        return this.dimension != null && id != null && this.pack.program(this.dimension, id) != null;
     }
 
     private static LumenProgramKind terrainProgramKind(TerrainLayer layer, boolean isShadowPass) {

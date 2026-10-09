@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.glsl.transform;
 
+import dev.elifian.chaoslumen.common.glsl.layout.LumenVertexLayouts;
 import dev.elifian.chaoslumen.common.glsl.transform.LumenGlslLexer.Kind;
 import dev.elifian.chaoslumen.common.glsl.transform.LumenGlslLexer.Token;
 import java.util.Map;
@@ -12,6 +13,7 @@ final class LumenLegacyBuiltinRewriter {
     private static final String LIGHTMAP_TEXTURE_MATRIX = "mat4(vec4(0.00390625, 0.0, 0.0, 0.0), "
             + "vec4(0.0, 0.00390625, 0.0, 0.0), vec4(0.0, 0.0, 0.00390625, 0.0), vec4(0.03125, 0.03125, 0.03125, 1.0))";
     private static final String IDENTITY_MATRIX = "mat4(1.0)";
+    private static final String NORMALIZED_LIGHTMAP_INPUT = "vec4(lumen_vertex_uv2(), 0.0, 1.0)";
     private static final String FIXED_FUNCTION_POSITION = "(projectionMatrix * modelViewMatrix * lumen_vertex_position())";
     private static final String UNSUPPLIED_TEX_COORD = "vec4(0.0, 0.0, 0.0, 1.0)";
     private static final String ALBEDO_VARIABLE = "lumen_albedo";
@@ -170,11 +172,16 @@ final class LumenLegacyBuiltinRewriter {
         return this.edits.replaceSubscripted(index, textureMatrixOf(textureUnit));
     }
 
-    private static String textureMatrixOf(int textureUnit) {
+    private String textureMatrixOf(int textureUnit) {
         if (textureUnit == MAIN_TEXTURE_UNIT) {
             return "textureMatrix";
         }
-        return LIGHTMAP_TEXTURE_UNITS.contains(textureUnit) ? LIGHTMAP_TEXTURE_MATRIX : IDENTITY_MATRIX;
+        boolean isScaledLightmap = LIGHTMAP_TEXTURE_UNITS.contains(textureUnit) && !readsNormalizedLightmap();
+        return isScaledLightmap ? LIGHTMAP_TEXTURE_MATRIX : IDENTITY_MATRIX;
+    }
+
+    private boolean readsNormalizedLightmap() {
+        return LumenVertexLayouts.isAddon(this.stage.program().context().vertexLayout());
     }
 
     private int rewriteTexCoord(int index) {
@@ -297,7 +304,11 @@ final class LumenLegacyBuiltinRewriter {
             return this.edits.replaceToken(index, MATRICES.get(name));
         }
         if (VERTEX_INPUTS.containsKey(name)) {
-            return replaceInVertexStage(index, VERTEX_INPUTS.get(name));
+            boolean isLightmapInput = name.equals("gl_MultiTexCoord1") || name.equals("gl_MultiTexCoord2");
+            String input = isLightmapInput && readsNormalizedLightmap()
+                    ? NORMALIZED_LIGHTMAP_INPUT
+                    : VERTEX_INPUTS.get(name);
+            return replaceInVertexStage(index, input);
         }
         if (UNSUPPLIED_TEX_COORDS.contains(name)) {
             this.stage.warn(name + " is not supplied and reads vec4(0, 0, 0, 1)");
