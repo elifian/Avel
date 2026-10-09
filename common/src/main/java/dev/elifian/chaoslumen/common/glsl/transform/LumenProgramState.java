@@ -24,10 +24,10 @@ final class LumenProgramState {
     private final Map<String, String> customUniforms = new LinkedHashMap<>();
     private final List<String> warnings = new ArrayList<>();
     private final List<String> errors = new ArrayList<>();
-    private final Set<String> samplers = new LinkedHashSet<>();
+    private final Map<String, String> samplerTypes = new LinkedHashMap<>();
     private final Set<String> unknownUniforms = new LinkedHashSet<>();
     private final Map<String, Integer> outputs = new LinkedHashMap<>();
-    private final boolean hasGeometryStage;
+    private final boolean hasIntermediateStage;
     private final List<LumenShaderInjection> injections;
     private final boolean replacesAlbedo;
     private final boolean usesSurface;
@@ -90,8 +90,8 @@ final class LumenProgramState {
         return supportsExplicitLocations() ? "layout(location = " + location + ") " : "";
     }
 
-    Set<String> samplers() {
-        return this.samplers;
+    Map<String, String> samplerTypes() {
+        return this.samplerTypes;
     }
 
     Set<String> unknownUniforms() {

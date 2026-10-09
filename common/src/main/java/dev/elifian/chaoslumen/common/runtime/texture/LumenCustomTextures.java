@@ -1,23 +1,15 @@
 package dev.elifian.chaoslumen.common.runtime.texture;
 
-import com.mojang.blaze3d.platform.NativeImage;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuSampler;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
 import dev.elifian.chaoslumen.common.pack.LumenPack;
-import dev.elifian.chaoslumen.common.pack.source.LumenPackSource;
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
 import java.nio.ByteBuffer;
-import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import net.minecraft.resources.ResourceLocation;
 import org.lwjgl.system.MemoryUtil;
 
@@ -30,22 +22,33 @@ final class LumenCustomTextures {
     private static final byte OPAQUE_ALPHA = (byte) 255;
     private static final int BYTES_PER_RGBA_PIXEL = 4;
     private static final int DEFAULT_DIMENSIONS = 2;
+    private static final int UNTYPED = 0;
+    private static final String TEXTURE_KEY_PREFIX = "texture.";
     private static final String DYNAMIC_TEXTURE_PREFIX = "dynamic/";
-    private static final String SHADERS_DIRECTORY = "shaders";
 
     private final ChaosGpuExecutor executor;
     private final LumenPack pack;
     private final List<String> problems;
     private final Map<String, ChaosGpuTexture> texturesByKey = new HashMap<>();
-    private final Map<ChaosGpuTexture, Integer> dimensionsByTexture = new IdentityHashMap<>();
+    private final Map<SamplerSlot, ChaosGpuTexture> texturesBySlot = new HashMap<>();
     private ChaosGpuTexture noise;
 
-    LumenCustomTextures(ChaosGpuExecutor executor, LumenPack pack, LumenPackSource source, List<String> problems) {
+    LumenCustomTextures(ChaosGpuExecutor executor, LumenPack pack, LumenPackTextures files, List<String> problems) {
         this.executor = executor;
         this.pack = pack;
         this.problems = problems;
+        problems.addAll(files.problems());
         for (Map.Entry<String, String> entry : pack.properties().textures().entrySet()) {
-            loadTexture(entry.getKey(), entry.getValue(), source);
+            String key = entry.getKey();
+            String path = entry.getValue().trim().split("\\s+")[0];
+            if (path.contains(":")) {
+                loadMinecraftTexture(key, path);
+            } else {
+                LumenPackTextures.Decoded decoded = files.texture(key);
+                if (decoded != null) {
+                    upload(key, decoded);
+                }
+            }
         }
     }
 
@@ -64,17 +67,16 @@ final class LumenCustomTextures {
     }
 
     ChaosGpuTexture textureFor(String stage, String sampler) {
-        ChaosGpuTexture texture = this.texturesByKey.get(textureKey(stage, sampler));
+        ChaosGpuTexture texture = this.texturesBySlot.get(new SamplerSlot(stage, sampler, UNTYPED));
         if (texture != null) {
             return texture;
         }
         String alias = colorBufferAlias(sampler);
-        return alias == null ? null : this.texturesByKey.get(textureKey(stage, alias));
+        return alias == null ? null : this.texturesBySlot.get(new SamplerSlot(stage, alias, UNTYPED));
     }
 
-    int dimensions(ChaosGpuTexture texture) {
-        Integer dimensions = this.dimensionsByTexture.get(texture);
-        return dimensions == null ? DEFAULT_DIMENSIONS : dimensions;
+    ChaosGpuTexture typedTextureFor(String stage, String sampler, int dimensions) {
+        return this.texturesBySlot.get(new SamplerSlot(stage, sampler, dimensions));
     }
 
     void close() {
@@ -83,8 +85,12 @@ final class LumenCustomTextures {
         }
     }
 
-    private static String textureKey(String stage, String sampler) {
-        return "texture." + stage + "." + sampler;
+    private void register(String key, ChaosGpuTexture texture, int dimensions) {
+        this.texturesByKey.put(key, texture);
+        String[] stageAndSampler = key.substring(TEXTURE_KEY_PREFIX.length()).split("\\.");
+        if (stageAndSampler.length > 1) {
+            this.texturesBySlot.put(new SamplerSlot(stageAndSampler[0], stageAndSampler[1], dimensions), texture);
+        }
     }
 
     private static String colorBufferAlias(String sampler) {
@@ -119,124 +125,45 @@ final class LumenCustomTextures {
         }
     }
 
-    private void loadTexture(String key, String declaration, LumenPackSource source) {
-        String[] fields = declaration.trim().split("\\s+");
-        String path = fields[0];
-        if (path.contains(":")) {
-            loadMinecraftTexture(key, path);
-            return;
-        }
-        boolean isRawTexture = fields.length > 1;
-        loadPackTexture(key, declaration, path, isRawTexture, source);
-    }
-
     private void loadMinecraftTexture(String key, String path) {
         ResourceLocation location = ResourceLocation.tryParse(path);
         if (location == null || location.getPath().startsWith(DYNAMIC_TEXTURE_PREFIX)) {
             this.problems.add(key + ": unsupported resource texture " + path);
             return;
         }
-        this.texturesByKey.put(key, this.executor.minecraftTexture(location));
+        register(key, this.executor.minecraftTexture(location), UNTYPED);
     }
 
-    private void loadPackTexture(String key, String declaration, String path, boolean isRawTexture,
-            LumenPackSource source) {
-        String shadersPath = path.startsWith("/") ? SHADERS_DIRECTORY + path : SHADERS_DIRECTORY + "/" + path;
-        try {
-            byte[] bytes = readFirstExisting(source, shadersPath, path);
-            if (bytes == null) {
-                this.problems.add(key + ": missing texture " + path);
-                return;
-            }
-            ChaosGpuTexture texture = isRawTexture
-                    ? uploadRawTexture(key, LumenRawTexture.parse(declaration), bytes)
-                    : uploadPng(key, bytes);
-            this.executor.setSampler(texture, packTextureSampler(source.readBytes(shadersPath + ".mcmeta")));
-            this.texturesByKey.put(key, texture);
-        } catch (IOException | RuntimeException exception) {
-            this.problems.add(key + ": cannot load " + path + " (" + exception.getMessage() + ")");
-        }
-    }
-
-    private static byte[] readFirstExisting(LumenPackSource source, String preferredPath, String fallbackPath)
-            throws IOException {
-        byte[] bytes = source.readBytes(preferredPath);
-        return bytes != null ? bytes : source.readBytes(fallbackPath);
-    }
-
-    private static ChaosGpuSampler packTextureSampler(byte[] mcmeta) {
-        String json = mcmeta == null ? null : new String(mcmeta, StandardCharsets.UTF_8);
-        boolean isBlurred = json != null && mcmetaFlag(json, "blur");
-        boolean isClamped = json != null && mcmetaFlag(json, "clamp");
-        if (isBlurred) {
-            return isClamped ? ChaosGpuSampler.LINEAR_CLAMP : ChaosGpuSampler.LINEAR_REPEAT;
-        }
-        return isClamped ? ChaosGpuSampler.NEAREST_CLAMP : ChaosGpuSampler.NEAREST_REPEAT;
-    }
-
-    private static boolean mcmetaFlag(String json, String name) {
-        Matcher matcher = Pattern.compile("\"" + name + "\"\\s*:\\s*(true|false)").matcher(json);
-        return matcher.find() && matcher.group(1).equals("true");
-    }
-
-    private ChaosGpuTexture uploadRawTexture(String key, LumenRawTexture raw, byte[] bytes) {
-        ByteBuffer pixels = raw.convert(bytes);
+    private void upload(String key, LumenPackTextures.Decoded decoded) {
+        LumenRawTexture raw = decoded.raw();
+        int dimensions = raw == null ? DEFAULT_DIMENSIONS : raw.dimensions();
+        ChaosGpuTextureFormat format = raw == null ? ChaosGpuTextureFormat.RGBA8 : raw.format();
         String label = "lumen " + key;
-        ChaosGpuTexture texture = switch (raw.dimensions()) {
+        ByteBuffer pixels = decoded.pixels();
+        ChaosGpuTexture texture = switch (dimensions) {
             case 1 -> {
-                ChaosGpuTexture line = this.executor.createTexture1D(label, raw.format(), raw.width());
-                this.executor.writeTexture1D(line, 0, raw.width(), raw.format(), pixels);
+                ChaosGpuTexture line = this.executor.createTexture1D(label, format, decoded.width());
+                this.executor.writeTexture1D(line, 0, decoded.width(), format, pixels);
                 yield line;
             }
             case 3 -> {
-                ChaosGpuTexture volume = this.executor.createTexture3D(label, raw.format(), raw.width(), raw.height(),
-                        raw.depth());
-                this.executor.writeTexture3D(volume, 0, 0, 0, raw.width(), raw.height(), raw.depth(), raw.format(),
+                ChaosGpuTexture volume = this.executor.createTexture3D(label, format, decoded.width(),
+                        decoded.height(), raw.depth());
+                this.executor.writeTexture3D(volume, 0, 0, 0, decoded.width(), decoded.height(), raw.depth(), format,
                         pixels);
                 yield volume;
             }
             default -> {
-                ChaosGpuTexture plane = this.executor.createTexture2D(label, raw.format(), raw.width(), raw.height(),
+                ChaosGpuTexture plane = this.executor.createTexture2D(label, format, decoded.width(), decoded.height(),
                         1);
-                this.executor.writeTexture2D(plane, 0, 0, raw.width(), raw.height(), raw.format(), pixels);
+                this.executor.writeTexture2D(plane, 0, 0, decoded.width(), decoded.height(), format, pixels);
                 yield plane;
             }
         };
-        this.dimensionsByTexture.put(texture, raw.dimensions());
-        return texture;
+        this.executor.setSampler(texture, decoded.sampler());
+        register(key, texture, raw == null ? UNTYPED : dimensions);
     }
 
-    private ChaosGpuTexture uploadPng(String key, byte[] bytes) throws IOException {
-        try (NativeImage image = NativeImage.read(new ByteArrayInputStream(bytes))) {
-            int width = image.getWidth();
-            int height = image.getHeight();
-            ByteBuffer pixels = MemoryUtil.memAlloc(width * height * BYTES_PER_RGBA_PIXEL);
-            try {
-                copyAsRgbaBytes(image, pixels);
-                ChaosGpuTexture texture = this.executor.createTexture2D("lumen " + key, ChaosGpuTextureFormat.RGBA8,
-                        width, height, 1);
-                this.executor.writeTexture2D(texture, 0, 0, width, height, ChaosGpuTextureFormat.RGBA8, pixels);
-                return texture;
-            } finally {
-                MemoryUtil.memFree(pixels);
-            }
-        }
-    }
-
-    private static void copyAsRgbaBytes(NativeImage image, ByteBuffer pixels) {
-        for (int y = 0; y < image.getHeight(); y++) {
-            for (int x = 0; x < image.getWidth(); x++) {
-                putAbgrAsRgba(pixels, image.getPixelRGBA(x, y));
-            }
-        }
-        pixels.flip();
-    }
-
-    private static void putAbgrAsRgba(ByteBuffer pixels, int abgr) {
-        byte red = (byte) abgr;
-        byte green = (byte) (abgr >> 8);
-        byte blue = (byte) (abgr >> 16);
-        byte alpha = (byte) (abgr >>> 24);
-        pixels.put(red).put(green).put(blue).put(alpha);
+    private record SamplerSlot(String stage, String sampler, int dimensions) {
     }
 }

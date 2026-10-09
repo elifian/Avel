@@ -54,20 +54,30 @@ final class LumenSamplerResolver {
     }
 
     private List<LumenSamplerSource> resolveSources(LumenProgramKind.Group group,
-            List<LumenProgram.SamplerUniform> samplers) {
-        boolean isGeometryProgram = group == LumenProgramKind.Group.GBUFFERS || group == LumenProgramKind.Group.SHADOW;
+            List<LumenProgram.SamplerUniform> samplers, int hiddenOverrides, boolean readsGeometryDepth) {
+        boolean isGeometryProgram = isGeometryGroup(group);
+        boolean readsSceneDepth = group.isFullscreen();
         String textureStage = customTextureStage(group);
         boolean declaresWaterShadow = declaresSampler(samplers, WATER_SHADOW_SAMPLER);
         List<LumenSamplerSource> sources = new ArrayList<>(samplers.size());
         for (LumenProgram.SamplerUniform sampler : samplers) {
-            LumenSamplerSource declared = declaredSource(sampler.name(), textureStage);
+            LumenSamplerSource declared = declaredSource(sampler, textureStage, hiddenOverrides);
             sources.add(declared != null ? declared
-                    : builtInSource(sampler.name(), isGeometryProgram, declaresWaterShadow));
+                    : builtInSource(sampler.name(), isGeometryProgram, readsSceneDepth, readsGeometryDepth,
+                            declaresWaterShadow));
         }
         return List.copyOf(sources);
     }
 
-    private LumenSamplerSource declaredSource(String name, String textureStage) {
+    private LumenSamplerSource declaredSource(LumenProgram.SamplerUniform sampler, String textureStage,
+            int hiddenOverrides) {
+        String name = sampler.name();
+        int dimensions = samplerDimensions(sampler.type());
+        ChaosGpuTexture typedTexture = dimensions == NOT_A_TEXTURE_SAMPLER ? null
+                : this.targets.typedCustomTexture(textureStage, name, dimensions);
+        if (typedTexture != null) {
+            return new CustomTexture(typedTexture, textureShape(dimensions));
+        }
         LumenImage image = this.targets.image(name);
         if (image != null) {
             return new WritableImage(image);
@@ -136,6 +146,16 @@ final class LumenSamplerResolver {
             }
         }
         return false;
+    }
+
+    private static int samplerDimensions(String type) {
+        boolean isIntegerSampler = type.startsWith("isampler") || type.startsWith("usampler");
+        return switch (isIntegerSampler ? type.substring(1) : type) {
+            case "sampler1D" -> ONE_DIMENSIONAL;
+            case "sampler2D" -> TWO_DIMENSIONAL;
+            case "sampler3D" -> THREE_DIMENSIONAL;
+            default -> NOT_A_TEXTURE_SAMPLER;
+        };
     }
 
     private static TextureShape textureShape(int dimensions) {

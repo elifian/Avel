@@ -20,7 +20,6 @@ import dev.elifian.chaoslumen.common.pack.properties.LumenAlphaTest;
 import dev.elifian.chaoslumen.common.pack.properties.LumenPackProperties;
 import dev.elifian.chaoslumen.common.pack.properties.LumenParticleOrdering;
 import dev.elifian.chaoslumen.common.pack.properties.LumenPassDirectives;
-import dev.elifian.chaoslumen.common.pack.source.LumenPackSource;
 import dev.elifian.chaoslumen.common.runtime.control.LumenElementControlImpl;
 import dev.elifian.chaoslumen.common.runtime.control.LumenFamilyInjections;
 import dev.elifian.chaoslumen.common.runtime.material.LumenMaterialIds;
@@ -466,10 +465,10 @@ public final class LumenPipelineRuntime implements LumenRuntime {
         return this.mainTarget.redirectToGbuffers();
     }
 
-    private static LumenTargets createTargets(ChaosGpuExecutor executor, LumenPack pack, LumenPackSource source,
-            int maxShadowMapResolution, LumenUniformBlocks uniformBlocks) {
+    private static LumenTargets createTargets(ChaosGpuExecutor executor, LumenPack pack,
+            LumenPackTextures packTextures, int maxShadowMapResolution, LumenUniformBlocks uniformBlocks) {
         try {
-            return new LumenTargets(executor, pack, source, maxShadowMapResolution);
+            return new LumenTargets(executor, pack, packTextures, maxShadowMapResolution);
         } catch (RuntimeException exception) {
             uniformBlocks.close();
             throw exception;

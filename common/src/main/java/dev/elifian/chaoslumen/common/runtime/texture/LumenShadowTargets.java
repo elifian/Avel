@@ -27,6 +27,7 @@ final class LumenShadowTargets {
     private final ChaosGpuTexture[] depthTextures = new ChaosGpuTexture[SHADOW_DEPTH_TEXTURES];
     private final ChaosGpuTexture[] hardwareDepthCopies = new ChaosGpuTexture[SHADOW_DEPTH_TEXTURES];
     private final ChaosGpuTexture[] colorTextures = new ChaosGpuTexture[SHADOW_COLOR_BUFFERS];
+    private final ChaosGpuTexture[] alternateColorTextures = new ChaosGpuTexture[SHADOW_COLOR_BUFFERS];
     private final ChaosGpuTextureFormat[] colorFormats = new ChaosGpuTextureFormat[SHADOW_COLOR_BUFFERS];
     private final boolean[] colorClears = new boolean[SHADOW_COLOR_BUFFERS];
     private final float[][] colorClearColors = new float[SHADOW_COLOR_BUFFERS][];
@@ -96,6 +97,26 @@ final class LumenShadowTargets {
         return texture;
     }
 
+    ChaosGpuTexture compositeWriteTexture(int index) {
+        colorTexture(index);
+        ChaosGpuTexture texture = this.alternateColorTextures[index];
+        if (texture == null) {
+            texture = createColorTexture(index);
+            this.alternateColorTextures[index] = texture;
+            this.framebuffers.clearColor(texture, clearColor(index));
+        }
+        return texture;
+    }
+
+    void flipColor(int index) {
+        if (index >= SHADOW_COLOR_BUFFERS) {
+            return;
+        }
+        ChaosGpuTexture written = compositeWriteTexture(index);
+        this.alternateColorTextures[index] = this.colorTextures[index];
+        this.colorTextures[index] = written;
+    }
+
     void clear(int minimumColorBuffers) {
         createDepthTexturesOnFirstUse();
         for (int i = 0; i < SHADOW_COLOR_BUFFERS; i++) {
@@ -132,6 +153,9 @@ final class LumenShadowTargets {
             LumenGpuResources.closeIfOpen(texture);
         }
         for (ChaosGpuTexture texture : this.colorTextures) {
+            LumenGpuResources.closeIfOpen(texture);
+        }
+        for (ChaosGpuTexture texture : this.alternateColorTextures) {
             LumenGpuResources.closeIfOpen(texture);
         }
     }

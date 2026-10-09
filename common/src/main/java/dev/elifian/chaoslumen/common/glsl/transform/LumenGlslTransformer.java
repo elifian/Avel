@@ -42,7 +42,8 @@ public final class LumenGlslTransformer {
             usesCustomBlock |= assembled.usesCustomBlock();
             hooks.addAll(hooksRunBy(stage));
         }
-        return new LumenTransformedProgram(Collections.unmodifiableMap(stageSources), List.copyOf(program.samplers()),
+        return new LumenTransformedProgram(Collections.unmodifiableMap(stageSources),
+                Collections.unmodifiableMap(program.samplerTypes()),
                 Collections.unmodifiableMap(program.outputs()), usesFrameBlock, usesCustomBlock, List.copyOf(hooks),
                 List.copyOf(program.warnings()), List.copyOf(program.errors()),
                 List.copyOf(program.unknownUniforms()), program.writesSwayMotion());

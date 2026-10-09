@@ -7,7 +7,6 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
 import dev.elifian.chaoslib.common.engine.gpu.gl.ChaosGlInterop;
 import dev.elifian.chaoslumen.common.pack.LumenPack;
-import dev.elifian.chaoslumen.common.pack.source.LumenPackSource;
 import dev.elifian.chaoslumen.common.runtime.LumenGpuCapabilities;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.nio.ByteBuffer;
@@ -70,7 +69,8 @@ public final class LumenTargets implements AutoCloseable {
         this.blackTexture = createSolidTexture("lumen black", 0, 0, 0, 0);
         this.whiteTexture = createSolidTexture("lumen white", 255, 255, 255, 255);
         this.defaultNormalsTexture = createSolidTexture("lumen normals", 128, 128, 255, 255);
-        this.customTextures = new LumenCustomTextures(executor, pack, source, this.problems);
+        this.surfaceDetailTexture = createSurfaceDetailTexture();
+        this.customTextures = new LumenCustomTextures(executor, pack, packTextures, this.problems);
         createDeclaredImages();
     }
 
@@ -239,6 +239,14 @@ public final class LumenTargets implements AutoCloseable {
         return this.shadow.colorTexture(index);
     }
 
+    public ChaosGpuTexture shadowColorCompositeWriteTexture(int index) {
+        return this.shadow.compositeWriteTexture(index);
+    }
+
+    public void flipShadowColorBuffer(int index) {
+        this.shadow.flipColor(index);
+    }
+
     public void clearShadowTargets(int minimumColorBuffers) {
         this.shadow.clear(minimumColorBuffers);
     }
@@ -259,8 +267,8 @@ public final class LumenTargets implements AutoCloseable {
         return this.customTextures.textureFor(stage, sampler);
     }
 
-    public int textureDimensions(ChaosGpuTexture texture) {
-        return this.customTextures.dimensions(texture);
+    public ChaosGpuTexture typedCustomTexture(String stage, String sampler, int dimensions) {
+        return this.customTextures.typedTextureFor(stage, sampler, dimensions);
     }
 
     public LumenImage image(String name) {

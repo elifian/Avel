@@ -23,7 +23,8 @@ final class LumenPassChains {
     private static final String PRE_FLIP_SUFFIX = "_pre";
     private static final int[] NO_FLIPS = new int[0];
     private static final List<LumenProgramKind> GROUPS_WITH_PRE_FLIPS = List.of(LumenProgramKind.BEGIN,
-            LumenProgramKind.PREPARE, LumenProgramKind.DEFERRED, LumenProgramKind.COMPOSITE);
+            LumenProgramKind.SHADOWCOMP, LumenProgramKind.PREPARE, LumenProgramKind.DEFERRED,
+            LumenProgramKind.COMPOSITE);
 
     private final LumenProgramLibrary library;
     private final LumenProgramControlImpl programControl;
@@ -121,7 +122,11 @@ final class LumenPassChains {
             return;
         }
         for (int buffer : flips) {
-            this.targets.flipColorBuffer(buffer);
+            if (kind == LumenProgramKind.SHADOWCOMP) {
+                this.targets.flipShadowColorBuffer(buffer);
+            } else {
+                this.targets.flipColorBuffer(buffer);
+            }
         }
     }
 

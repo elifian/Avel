@@ -213,10 +213,11 @@ final class LumenProgramCompiler {
 
     private List<LumenProgram.SamplerUniform> samplerUniforms(LumenProgram program, ChaosGpuPipeline pipeline,
             LumenTransformedProgram transformed) {
-        List<LumenProgram.SamplerUniform> samplers = new ArrayList<>(transformed.samplers().size());
-        for (String sampler : transformed.samplers()) {
+        List<LumenProgram.SamplerUniform> samplers = new ArrayList<>(transformed.samplerTypes().size());
+        for (Map.Entry<String, String> declared : transformed.samplerTypes().entrySet()) {
+            String sampler = declared.getKey();
             int location = pipeline.uniform(sampler);
-            samplers.add(new LumenProgram.SamplerUniform(sampler, location));
+            samplers.add(new LumenProgram.SamplerUniform(sampler, declared.getValue(), location));
             if (location >= 0 && sampler.equals("depthtex1")) {
                 this.depthSampled.accept(1);
             } else if (location >= 0 && sampler.equals("depthtex2")) {

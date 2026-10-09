@@ -27,6 +27,7 @@ final class LumenMainWrapper {
     private static final String SURFACE_READ = "surface_read";
     private static final String SURFACE_WRITE = "surface_write";
     private static final String SURFACE_TEXTURE_SAMPLER = "lumen_surfaceTexture";
+    private static final String SURFACE_TEXTURE_TYPE = "sampler2D";
     private static final String DYNAMIC_LIGHT_FUNCTIONS = "light/dynamic_lights.glsl";
     private static final String LIGHTMAP_VERTEX = "light/lightmap_vertex.glsl";
     private static final float FULL_BRIGHT_LIGHTMAP = (240.0f + 8.0f) / 256.0f;
@@ -94,7 +95,7 @@ final class LumenMainWrapper {
             return;
         }
         appendResource(SURFACE_FRAGMENT_DECLARATIONS);
-        this.program.samplers().add(SURFACE_TEXTURE_SAMPLER);
+        this.program.samplerTypes().put(SURFACE_TEXTURE_SAMPLER, SURFACE_TEXTURE_TYPE);
     }
 
     private void declareVaryings(LumenShaderInjection injection) {
@@ -129,7 +130,7 @@ final class LumenMainWrapper {
                 continue;
             }
             for (Declarator declarator : parsed.declarators()) {
-                this.program.samplers().add(declarator.name());
+                this.program.samplerTypes().put(declarator.name(), parsed.type());
             }
         }
     }
