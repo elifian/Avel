@@ -241,42 +241,20 @@ class LumenPackProgramsTest {
     }
 
     @Test
-    void unsupportedFeature() throws Exception {
-        write("shaders.properties", "iris.features.required = COMPUTE_SHADERS TESSELLATION_SHADERS\n");
+    void indirectDispatch() throws Exception {
+        LumenPassDirectives passes = passes("bufferObject.0 = 64\nindirect.composite_a = 0 16\n");
+        assertEquals(new LumenPassDirectives.IndirectDispatch(0, 16), passes.indirectDispatch("composite_a"));
+        assertNull(passes.indirectDispatch("composite"));
+    }
+
+    @Test
+    void unknownFeatureReported() throws Exception {
+        write("shaders.properties", "iris.features.required = COMPUTE_SHADERS TESSELLATION_SHADERS FUTURE_FEATURE\n");
         draw("composite");
         String report = String.join("\n", load().diagnostics());
-        assertTrue(report.contains("TESSELLATION_SHADERS"));
+        assertTrue(report.contains("FUTURE_FEATURE"));
+        assertFalse(report.contains("TESSELLATION_SHADERS"));
         assertFalse(report.contains("COMPUTE_SHADERS"));
     }
 
-    @Test
-    void unsupportedProperty() throws Exception {
-        write("shaders.properties", "voxelizeLightBlocks = true\noldLighting = false\n");
-        draw("composite");
-        String report = String.join("\n", load().diagnostics());
-        assertTrue(report.contains("voxelizeLightBlocks"));
-        assertFalse(report.contains("oldLighting"));
-    }
-
-    @Test
-    void tessellationStage() throws Exception {
-        draw("gbuffers_terrain");
-        write("world0/gbuffers_terrain.tcs", "#version 400\nvoid main() { }\n");
-        assertTrue(String.join("\n", load().diagnostics()).contains("gbuffers_terrain.tcs"));
-    }
-
-    @Test
-    void indirectDirective() throws Exception {
-        write("shaders.properties", "indirect.composite = 0 0\n");
-        draw("composite");
-        assertTrue(String.join("\n", load().diagnostics()).contains("indirect.composite"));
-    }
-
-    @Test
-    void geometryCompute() throws Exception {
-        compute("shadow_a", 1);
-        String report = String.join("\n", load().diagnostics());
-        assertTrue(report.contains("compute stages of geometry programs"));
-        assertTrue(report.contains("shadow"));
-    }
 }

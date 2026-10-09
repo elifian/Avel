@@ -1,6 +1,5 @@
 package dev.elifian.chaoslumen.common.pack.load;
 
-import dev.elifian.chaoslumen.common.compat.distanthorizons.LumenDistantHorizonsCompat;
 import dev.elifian.chaoslumen.common.pack.LumenPack;
 import dev.elifian.chaoslumen.common.pack.LumenPackException;
 import dev.elifian.chaoslumen.common.pack.material.LumenMaterials;
@@ -46,28 +45,30 @@ final class LumenPackLoading {
         this.supportedFeatures = supportedFeatures;
     }
 
-    LumenPack load(Map<String, String> userValues, String requestedProfile) throws IOException, LumenPackException {
+    LumenPack load(Map<String, String> optionDefaults, Map<String, String> userValues, String requestedProfile)
+            throws IOException, LumenPackException {
         List<String> shaderPaths = this.source.list(SHADERS_FOLDER);
         Map<String, LumenOption> options = LumenOptionScanner.scan(this.source, shaderSourceFiles(shaderPaths));
         LumenPackPropertiesReader propertiesReader = LumenPackPropertiesReader.open(this.source, this.problems);
         LumenOptionSelection selection = LumenOptionSelection.select(options, propertiesReader.profiles(),
-                requestedProfile, userValues);
+                requestedProfile, optionDefaults, userValues);
         Map<String, String> propertyMacros = selection.propertyMacros(this.environment);
         LumenPackProperties properties = propertiesReader.read(propertyMacros, selection.disabledPrograms());
         rejectIfGpuLacksRequiredFeatures(properties);
         List<String> diagnostics = new ArrayList<>();
         LumenPassDirectives passes = LumenPassDirectives.parse(properties, diagnostics);
-        List<LumenDimensionPrograms> programsByDimension = assemblePrograms(shaderPaths, properties, selection);
+        LumenIncludeResolver resolver = new LumenIncludeResolver(this.source, selection.options(), selection.values());
+        LumenProgramNames names = LumenProgramNames.of(shaderPaths, properties, this.problems);
+        List<LumenDimensionPrograms> programsByDimension = assemblePrograms(shaderPaths, names, properties, resolver);
         LumenMaterials materials = LumenMaterialsParser.parse(this.source, propertyMacros, this.problems);
         throwIfAnyProblem();
         Map<LumenDimension, Map<LumenProgramId, LumenComputeChain>> computeChains = computeChainsByDimension(
                 programsByDimension);
-        diagnostics.addAll(LumenPackFeatures.diagnose(properties, shaderPaths, computeChains,
-                LumenDistantHorizonsCompat.isDistantHorizonsPresent()));
+        diagnostics.addAll(LumenPackFeatures.diagnose(properties));
         return new LumenPack(this.source.name(), properties, mergePackConstants(programsByDimension),
                 drawProgramsByDimension(programsByDimension), selection.toOptionSet(), materials,
                 dimensionsOf(programsByDimension), Collections.unmodifiableMap(computeChains), passes,
-                List.copyOf(diagnostics));
+                List.copyOf(diagnostics), names.isNative());
     }
 
     private void rejectIfGpuLacksRequiredFeatures(LumenPackProperties properties) throws LumenPackException {
