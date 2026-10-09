@@ -86,6 +86,12 @@ configure(mcPreprocess.nodes) {
             builtBy extractSodiumMod
         }
     }
+    if (project.hasProperty('distant_horizons_version')) {
+        def localJar = "distant_horizons_jar_${project.minecraft_version}"
+        ext.distantHorizonsMod = rootProject.hasProperty(localJar)
+                ? files(rootProject.property(localJar))
+                : "maven.modrinth:distanthorizons:${project.distant_horizons_version}"
+    }
 }
 
 // Loader nodes ship: build/libs/<loader>/<archives_name>-<loader>-<mc>-<mod_version>[-sources].jar and one Maven

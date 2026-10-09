@@ -35,20 +35,14 @@ dependencies {
         modLocalRuntime("dev.elifian.chaoslib:chaoslib-fabric-${project.minecraft_version}:${project.chaoslib_version}") { transitive = false }
         modCompileOnly "maven.modrinth:sodium:${project.sodium_fabric_version}"
         compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.3.6"))
+        compileOnly distantHorizonsMod
     } else {
         compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.4.1"))
         compileOnly("dev.elifian.chaoslib:chaoslib-neoforge-${project.minecraft_version}:${project.chaoslib_version}") { transitive = false }
         // Plain ChaosLib types (texture formats) used by unit-tested runtime code.
         testImplementation("dev.elifian.chaoslib:chaoslib-neoforge-${project.minecraft_version}:${project.chaoslib_version}") { transitive = false }
         compileOnly sodiumModJar
-        def distantHorizonsJar = rootProject.findProperty('distant_horizons_jar')
-        if (distantHorizonsJar) {
-            compileOnly files(distantHorizonsJar)
-            testRuntimeOnly files(distantHorizonsJar)
-        } else {
-            compileOnly("maven.modrinth:distanthorizons:3.3.3-1.21.1") { transitive = false }
-            testRuntimeOnly("maven.modrinth:distanthorizons:3.3.3-1.21.1") { transitive = false }
-        }
+        compileOnly distantHorizonsMod
     }
 
     compileOnly "org.spongepowered:mixin:0.8.5"

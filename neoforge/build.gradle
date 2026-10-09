@@ -55,20 +55,20 @@ configurations {
     compatMods
     irisMods
 }
-def distantHorizonsDependency = rootProject.findProperty('distant_horizons_jar')
-        ? files(rootProject.property('distant_horizons_jar'))
-        : 'maven.modrinth:distanthorizons:3.3.3-1.21.1'
 
 dependencies {
     compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.4.1"))
     compileOnly(chaosLibArtifact) { transitive = false }
     compileOnly sodiumModJar
-    compileOnly distantHorizonsDependency
+    compileOnly distantHorizonsMod
 
     compatMods(chaosLibArtifact) { transitive = false }
     compatMods "curse.maven:sodium-394468:${project.sodium_file}"
     compatMods "curse.maven:chloride-931925:${project.chloride_file}"
-    compatMods distantHorizonsDependency
+    compatMods distantHorizonsMod
+    if (rootProject.hasProperty("gameprobe_jar_${mc}")) {
+        compatMods files(rootProject.property("gameprobe_jar_${mc}"))
+    }
 
     irisMods(chaosLibArtifact) { transitive = false }
     irisMods "curse.maven:sodium-394468:${project.sodium_file}"

@@ -6,8 +6,7 @@ def mc = project.minecraft_version
 // Mixin configs shipped by the common and forge resources under mixins/.
 def mixinConfigs = [
         'mixins/chaoslumen.mixins.json',
-        'mixins/chaoslumen.sodium.mixins.json',
-        'mixins/chaoslumen.forge.mixins.json'
+        'mixins/chaoslumen.sodium.mixins.json'
 ]
 
 legacyForge {
@@ -25,6 +24,9 @@ legacyForge {
             client()
             gameDirectory = rootProject.file("run/forge-${mc}")
             systemProperty 'forge.logging.console.level', 'debug'
+            if (project.hasProperty('quickPlay')) {
+                programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
+            }
         }
     }
 
@@ -61,12 +63,11 @@ dependencies {
     annotationProcessor "com.google.code.gson:gson:2.10"
     annotationProcessor "com.google.guava:guava:31.1-jre"
 
-    modCompileOnly(chaosLibArtifact) { transitive = false }
+    modImplementation(chaosLibArtifact) { transitive = false }
     // On Forge 1.20.1 the Sodium compat surface targets Embeddium.
-    modCompileOnly "curse.maven:embeddium-908741:${project.embeddium_file}"
-
-    compatMods(chaosLibArtifact) { transitive = false }
-    compatMods "curse.maven:embeddium-908741:${project.embeddium_file}"
+    modImplementation "curse.maven:embeddium-908741:${project.embeddium_file}"
+    modCompileOnly distantHorizonsMod
+    modRuntimeOnly distantHorizonsMod
 }
 
 tasks.register('installCompatMods', Sync) {

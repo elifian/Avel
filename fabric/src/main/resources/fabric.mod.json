@@ -8,6 +8,12 @@
     "Elifian"
   ],
   "license": "CC-BY-NC-SA-4.0",
+  "icon": {
+    "16": "assets/chaoslumen/icon/16.png",
+    "32": "assets/chaoslumen/icon/32.png",
+    "64": "assets/chaoslumen/icon/64.png",
+    "128": "assets/chaoslumen/icon/128.png"
+  },
   "environment": "client",
   "entrypoints": {
     "client": [

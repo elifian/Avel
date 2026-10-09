@@ -6,6 +6,7 @@ license = "CC BY-NC-SA 4.0"
 modId = "chaoslumen"
 version = "${version}"
 displayName = "ChaosLumen"
+logoFile = "assets/chaoslumen/icon/128.png"
 description = "Shader pack runtime on the ChaosLib GPU executor: GPU-driven, mod-controllable, Iris-free."
 authors = "Elifian"
 
