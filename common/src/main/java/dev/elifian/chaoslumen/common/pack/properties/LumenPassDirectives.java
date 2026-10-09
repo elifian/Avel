@@ -7,7 +7,7 @@ import java.util.Map;
 
 public final class LumenPassDirectives {
     public static final LumenPassDirectives NONE = new LumenPassDirectives(Map.of(), Map.of(), Map.of(), Map.of(),
-            Map.of());
+            Map.of(), Map.of());
     public static final int MAX_BUFFER_OBJECT = 8;
     private static final int NO_ATTACHMENT = -1;
 
@@ -50,20 +50,25 @@ public final class LumenPassDirectives {
         }
     }
 
+    public record IndirectDispatch(int buffer, long offset) {
+    }
+
     private final Map<String, Blend> blends;
     private final Map<String, Map<Integer, Blend>> bufferBlends;
     private final Map<String, Map<Integer, Boolean>> flips;
     private final Map<String, Scale> scales;
     private final Map<Integer, BufferObject> bufferObjects;
+    private final Map<String, IndirectDispatch> indirectDispatches;
 
     LumenPassDirectives(Map<String, Blend> blends, Map<String, Map<Integer, Blend>> bufferBlends,
             Map<String, Map<Integer, Boolean>> flips, Map<String, Scale> scales,
-            Map<Integer, BufferObject> bufferObjects) {
+            Map<Integer, BufferObject> bufferObjects, Map<String, IndirectDispatch> indirectDispatches) {
         this.blends = blends;
         this.bufferBlends = bufferBlends;
         this.flips = flips;
         this.scales = scales;
         this.bufferObjects = bufferObjects;
+        this.indirectDispatches = indirectDispatches;
     }
 
     public static LumenPassDirectives parse(LumenPackProperties properties, List<String> problems) {
@@ -94,15 +99,19 @@ public final class LumenPassDirectives {
         return this.bufferObjects;
     }
 
-    public Blend programBlend(LumenProgramId id) {
-        Blend blend = this.blends.get(id.fileStem());
+    public IndirectDispatch indirectDispatch(String program) {
+        return this.indirectDispatches.get(program);
+    }
+
+    public Blend programBlend(String program, LumenProgramKind kind) {
+        Blend blend = this.blends.get(program);
         if (blend != null) {
             return blend;
         }
-        if (id.kind().isShadow()) {
+        if (kind.isShadow()) {
             return Blend.OFF;
         }
-        return id.kind() == LumenProgramKind.GBUFFERS_SPIDEREYES ? Blend.SPIDER_EYES : null;
+        return kind == LumenProgramKind.GBUFFERS_SPIDEREYES ? Blend.SPIDER_EYES : null;
     }
 
     public Blend[] attachmentBlends(String program, int[] drawBuffers) {

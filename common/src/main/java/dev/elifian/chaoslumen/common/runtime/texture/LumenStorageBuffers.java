@@ -42,6 +42,15 @@ public final class LumenStorageBuffers {
         }
     }
 
+    public ChaosGpuBuffer buffer(int index) {
+        for (DeclaredBuffer declared : this.declaredBuffers) {
+            if (declared.declaration.index() == index) {
+                return declared.buffer;
+            }
+        }
+        return null;
+    }
+
     public void close() {
         for (DeclaredBuffer declared : this.declaredBuffers) {
             declared.release();

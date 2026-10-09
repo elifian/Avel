@@ -61,6 +61,7 @@ final class LumenShadowPass {
         ShadowView view = new ShadowView(this.standardUniforms.shadowModelView(),
                 this.standardUniforms.shadowProjection(), camera.getPosition());
         this.events.beforePass(SHADOW_PASS, LumenStage.SHADOW);
+        this.passChains.dispatchShadowCompute();
         this.targets.clearShadowTargets(MINIMUM_SHADOW_COLOR_BUFFERS);
         enterShadowPass();
         this.events.shadowPassBegin(this.standardUniforms.shadowModelView(), this.standardUniforms.shadowProjection());

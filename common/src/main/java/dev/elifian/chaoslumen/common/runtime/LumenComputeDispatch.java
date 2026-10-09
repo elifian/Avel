@@ -1,32 +1,65 @@
 package dev.elifian.chaoslumen.common.runtime;
 
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBarrier;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBuffer;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuComputePass;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
+import dev.elifian.chaoslumen.common.pack.properties.LumenPassDirectives;
 import dev.elifian.chaoslumen.common.pack.properties.LumenProgramDirectives;
+import dev.elifian.chaoslumen.common.runtime.texture.LumenStorageBuffers;
 import dev.elifian.chaoslumen.common.runtime.texture.LumenTargets;
+import java.util.function.Consumer;
 
 final class LumenComputeDispatch {
     private static final int AFTER_COMPUTE_BARRIERS = ChaosGpuBarrier.SHADER_IMAGE_ACCESS
-            | ChaosGpuBarrier.TEXTURE_FETCH | ChaosGpuBarrier.SHADER_STORAGE | ChaosGpuBarrier.TEXTURE_UPDATE;
+            | ChaosGpuBarrier.TEXTURE_FETCH | ChaosGpuBarrier.SHADER_STORAGE | ChaosGpuBarrier.TEXTURE_UPDATE
+            | ChaosGpuBarrier.COMMAND;
     private static final float FULL_RENDER_SIZE = 1.0f;
 
     private final ChaosGpuExecutor executor;
     private final LumenTargets targets;
     private final LumenProgramResources resources;
+    private final LumenPassDirectives passDirectives;
+    private final LumenStorageBuffers storageBuffers;
 
-    LumenComputeDispatch(ChaosGpuExecutor executor, LumenTargets targets, LumenProgramResources resources) {
+    LumenComputeDispatch(ChaosGpuExecutor executor, LumenTargets targets, LumenProgramResources resources,
+            LumenPassDirectives passDirectives, LumenStorageBuffers storageBuffers) {
         this.executor = executor;
         this.targets = targets;
         this.resources = resources;
+        this.passDirectives = passDirectives;
+        this.storageBuffers = storageBuffers;
     }
 
     void dispatchPackProgram(LumenProgram program) {
+        dispatchPackProgram(program, this.targets.width(), this.targets.height());
+    }
+
+    void dispatchShadowProgram(LumenProgram program) {
+        int resolution = this.targets.shadowMapResolution();
+        dispatchPackProgram(program, resolution, resolution);
+    }
+
+    private void dispatchPackProgram(LumenProgram program, int width, int height) {
         LumenProgram.Variant variant = program.computeVariant();
         if (variant.isFailed()) {
             return;
         }
-        dispatch(program, variant, packWorkGroups(program.source().directives()));
+        ChaosGpuBuffer indirectBuffer = indirectBuffer(program);
+        if (indirectBuffer == null) {
+            dispatch(program, variant, packWorkGroups(program.source().directives(), width, height));
+            return;
+        }
+        long offset = this.passDirectives.indirectDispatch(program.stem()).offset();
+        run(program, variant, pass -> pass.dispatchIndirect(indirectBuffer, offset));
+    }
+
+    private ChaosGpuBuffer indirectBuffer(LumenProgram program) {
+        LumenPassDirectives.IndirectDispatch indirect = this.passDirectives.indirectDispatch(program.stem());
+        if (indirect == null || this.storageBuffers == null) {
+            return null;
+        }
+        return this.storageBuffers.buffer(indirect.buffer());
     }
 
     void dispatchPerPixel(LumenProgram program, int localSizeX, int localSizeY) {
@@ -40,26 +73,30 @@ final class LumenComputeDispatch {
     }
 
     private void dispatch(LumenProgram program, LumenProgram.Variant variant, WorkGroups groups) {
+        run(program, variant, pass -> pass.dispatch(groups.x(), groups.y(), groups.z()));
+    }
+
+    private void run(LumenProgram program, LumenProgram.Variant variant, Consumer<ChaosGpuComputePass> command) {
         ChaosGpuComputePass pass = this.executor.beginComputePass(program.stem());
         try {
             pass.setPipeline(variant.pipeline());
             this.resources.bind(pass, program, variant);
-            pass.dispatch(groups.x(), groups.y(), groups.z());
+            command.accept(pass);
         } finally {
             pass.close();
         }
         this.executor.barrier(AFTER_COMPUTE_BARRIERS);
     }
 
-    private WorkGroups packWorkGroups(LumenProgramDirectives directives) {
+    private static WorkGroups packWorkGroups(LumenProgramDirectives directives, int width, int height) {
         int[] fixedGroups = directives.workGroups();
         if (fixedGroups != null && fixedGroups.length > 0) {
             return new WorkGroups(atLeastOne(fixedGroups, 0), atLeastOne(fixedGroups, 1), atLeastOne(fixedGroups, 2));
         }
         int[] localSize = directives.localSize();
         float[] renderFraction = directives.workGroupsRender();
-        int coveredWidth = Math.max(1, (int) Math.ceil(this.targets.width() * fractionOrFull(renderFraction, 0)));
-        int coveredHeight = Math.max(1, (int) Math.ceil(this.targets.height() * fractionOrFull(renderFraction, 1)));
+        int coveredWidth = Math.max(1, (int) Math.ceil(width * fractionOrFull(renderFraction, 0)));
+        int coveredHeight = Math.max(1, (int) Math.ceil(height * fractionOrFull(renderFraction, 1)));
         return new WorkGroups(groupsCovering(coveredWidth, atLeastOne(localSize, 0)),
                 groupsCovering(coveredHeight, atLeastOne(localSize, 1)), 1);
     }

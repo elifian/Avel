@@ -3,6 +3,7 @@ package dev.elifian.chaoslumen.common.pack.properties;
 import dev.elifian.chaoslumen.common.pack.properties.LumenPassDirectives.Blend;
 import dev.elifian.chaoslumen.common.pack.properties.LumenPassDirectives.BufferObject;
 import dev.elifian.chaoslumen.common.pack.properties.LumenPassDirectives.Factor;
+import dev.elifian.chaoslumen.common.pack.properties.LumenPassDirectives.IndirectDispatch;
 import dev.elifian.chaoslumen.common.pack.properties.LumenPassDirectives.Scale;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -15,6 +16,7 @@ final class LumenPassDirectivesParser {
     private static final String FLIP_PREFIX = "flip.";
     private static final String SCALE_PREFIX = "scale.";
     private static final String BUFFER_OBJECT_PREFIX = "bufferObject.";
+    private static final String INDIRECT_PREFIX = "indirect.";
     private static final String WORD_SEPARATOR = "\\s+";
     private static final char TARGET_SEPARATOR = '.';
     private static final String BLEND_OFF = "off";
@@ -33,6 +35,7 @@ final class LumenPassDirectivesParser {
     private static final int FIXED_SIZE_MAX_WORDS = 2;
     private static final int RELATIVE_SIZE_WORDS = 4;
     private static final float NO_RELATIVE_SCALE = 0.0f;
+    private static final int INDIRECT_WORDS = 2;
 
     private final List<String> problems;
     private final Map<String, Blend> blends = new LinkedHashMap<>();
@@ -40,6 +43,7 @@ final class LumenPassDirectivesParser {
     private final Map<String, Map<Integer, Boolean>> flips = new LinkedHashMap<>();
     private final Map<String, Scale> scales = new LinkedHashMap<>();
     private final Map<Integer, BufferObject> bufferObjects = new TreeMap<>();
+    private final Map<String, IndirectDispatch> indirectDispatches = new LinkedHashMap<>();
 
     private LumenPassDirectivesParser(List<String> problems) {
         this.problems = problems;
@@ -49,6 +53,8 @@ final class LumenPassDirectivesParser {
         LumenPassDirectivesParser parser = new LumenPassDirectivesParser(problems);
         parser.parseRenderTargetDirectives(properties.renderTargets());
         parser.parseBufferObjectDirectives(properties.flags());
+        parser.parseIndirectDirectives(properties.renderTargets());
+        parser.parseIndirectDirectives(properties.flags());
         return parser.build();
     }
 
@@ -214,6 +220,43 @@ final class LumenPassDirectivesParser {
         this.problems.add("Ignoring " + key + " = " + value + ": expected <size> [<relative> <scaleX> <scaleY>]");
     }
 
+    private void parseIndirectDirectives(Map<String, String> directives) {
+        for (Map.Entry<String, String> entry : directives.entrySet()) {
+            String key = entry.getKey();
+            if (key.startsWith(INDIRECT_PREFIX) && key.length() > INDIRECT_PREFIX.length()) {
+                parseIndirectDirective(key, entry.getValue().trim());
+            }
+        }
+    }
+
+    private void parseIndirectDirective(String key, String value) {
+        IndirectDispatch dispatch = parseIndirectDispatch(value.split(WORD_SEPARATOR));
+        if (dispatch == null) {
+            this.problems.add("Ignoring " + key + " = " + value + ": expected <bufferObject index> <byte offset>");
+            return;
+        }
+        if (!this.bufferObjects.containsKey(dispatch.buffer())) {
+            this.problems.add("Ignoring " + key + ": bufferObject." + dispatch.buffer() + " is not declared");
+            return;
+        }
+        this.indirectDispatches.put(key.substring(INDIRECT_PREFIX.length()), dispatch);
+    }
+
+    private static IndirectDispatch parseIndirectDispatch(String[] words) {
+        if (words.length != INDIRECT_WORDS) {
+            return null;
+        }
+        try {
+            int buffer = Integer.parseInt(words[0]);
+            long offset = Long.parseLong(words[1]);
+            boolean isValid = buffer >= MIN_BUFFER_OBJECT_INDEX && buffer <= LumenPassDirectives.MAX_BUFFER_OBJECT
+                    && offset >= 0;
+            return isValid ? new IndirectDispatch(buffer, offset) : null;
+        } catch (NumberFormatException exception) {
+            return null;
+        }
+    }
+
     private LumenPassDirectives build() {
         if (hasNoDirectives()) {
             return LumenPassDirectives.NONE;
@@ -222,11 +265,12 @@ final class LumenPassDirectivesParser {
         this.flips.replaceAll((pass, flipsByBuffer) -> Collections.unmodifiableMap(flipsByBuffer));
         return new LumenPassDirectives(Collections.unmodifiableMap(this.blends),
                 Collections.unmodifiableMap(this.bufferBlends), Collections.unmodifiableMap(this.flips),
-                Collections.unmodifiableMap(this.scales), Collections.unmodifiableMap(this.bufferObjects));
+                Collections.unmodifiableMap(this.scales), Collections.unmodifiableMap(this.bufferObjects),
+                Collections.unmodifiableMap(this.indirectDispatches));
     }
 
     private boolean hasNoDirectives() {
         return this.blends.isEmpty() && this.bufferBlends.isEmpty() && this.flips.isEmpty() && this.scales.isEmpty()
-                && this.bufferObjects.isEmpty();
+                && this.bufferObjects.isEmpty() && this.indirectDispatches.isEmpty();
     }
 }

@@ -165,6 +165,14 @@ final class LumenPassChains {
         }
     }
 
+    void dispatchShadowCompute() {
+        for (LumenProgram compute : this.library.shadowComputePrograms()) {
+            int computeScope = this.profiler.begin(LumenProfileKind.COMPUTE, compute.stem());
+            this.computeDispatch.dispatchShadowProgram(compute);
+            this.profiler.end(computeScope);
+        }
+    }
+
     private void dispatchComputePrograms(LumenPassStep step) {
         for (LumenProgram compute : step.computePrograms()) {
             int computeScope = this.profiler.begin(LumenProfileKind.COMPUTE, compute.stem());

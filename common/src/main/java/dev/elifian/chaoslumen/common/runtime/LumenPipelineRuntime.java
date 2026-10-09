@@ -124,17 +124,17 @@ public final class LumenPipelineRuntime implements LumenRuntime {
         LumenProgramCompiler compiler = new LumenProgramCompiler(executor, customUniforms,
                 this.targets.packConstantOverrides(), gbufferLayout, problemReporter, this.targets::markDepthSampled,
                 temporalUpscale);
-        LumenElementVariantSelector variantSelector = new LumenElementVariantSelector(elementVariants,
-                this.elementControl::currentMode);
+        this.variantSelector = new LumenElementVariantSelector(elementVariants, this.elementControl::currentMode);
         this.library = new LumenProgramLibrary(pack, compiler, gbufferBinding, familyInjections, problemReporter,
-                variantSelector);
+                this.variantSelector);
         this.imageClears = new LumenImageClears(executor, imagesClearedEachFrame, problemReporter);
         this.vanillaShaderBinding = new LumenVanillaShaderBinding(executor, this.library, this.frameState,
                 this.drawUniforms, gbufferBinding, this.skyOverride, familyInjections, manager::programProviders,
                 () -> LumenMaterialIds.bind(this), problemReporter,
                 this.properties.flag("beacon.beam.depth", false));
 
-        LumenComputeDispatch computeDispatch = new LumenComputeDispatch(executor, this.targets, resources);
+        LumenComputeDispatch computeDispatch = new LumenComputeDispatch(executor, this.targets, resources,
+                passDirectives, this.storageBuffers);
         this.upscaler = new LumenFsrUpscaler(executor, problemReporter, temporalUpscale);
         LumenFullscreenPass fullscreenPass = new LumenFullscreenPass(executor, this.targets, passDirectives,
                 passStates, resources, this.upscaler);

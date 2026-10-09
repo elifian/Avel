@@ -226,6 +226,13 @@ final class LumenProgramLibrary {
         return steps;
     }
 
+    List<LumenProgram> shadowComputePrograms() {
+        if (this.shadowComputePrograms == null) {
+            this.shadowComputePrograms = collectShadowComputePrograms();
+        }
+        return this.shadowComputePrograms;
+    }
+
     Map<String, LumenStage> passesInExecutionOrder() {
         Map<String, LumenStage> passes = new LinkedHashMap<>();
         for (Map.Entry<LumenProgramKind, LumenStage> pass : PASS_STAGES_IN_EXECUTION_ORDER.entrySet()) {
@@ -242,6 +249,9 @@ final class LumenProgramLibrary {
                 }
                 step.computePrograms().forEach(warmup::addCompute);
             }
+        }
+        if (hasShadowPass()) {
+            shadowComputePrograms().forEach(warmup::addCompute);
         }
     }
 
@@ -321,11 +331,26 @@ final class LumenProgramLibrary {
                 computePrograms.add(programFor(computeStage, List.of()));
             }
         }
-        LumenProgram fullscreenProgram = drawProgram(this.pack.program(this.dimension, id), List.of());
+        LumenProgramSource fullscreenSource = this.pack.program(this.dimension, id);
+        LumenProgram fullscreenProgram = drawProgram(fullscreenSource, List.of());
         if (fullscreenProgram == null && computePrograms.isEmpty()) {
             return null;
         }
-        return new LumenPassStep(id.fileStem(), fullscreenProgram, computePrograms);
+        String name = fullscreenSource != null ? fullscreenSource.name() : id.fileStem();
+        return new LumenPassStep(name, fullscreenProgram, computePrograms);
+    }
+
+    private List<LumenProgram> collectShadowComputePrograms() {
+        LumenComputeChain chain = this.dimension == null ? null
+                : this.pack.computeChain(this.dimension, new LumenProgramId(LumenProgramKind.SHADOW, 0));
+        if (chain == null) {
+            return List.of();
+        }
+        List<LumenProgram> programs = new ArrayList<>();
+        for (LumenProgramSource computeStage : chain.stages()) {
+            programs.add(programFor(computeStage, List.of()));
+        }
+        return programs;
     }
 
     private boolean hasDeferredDrawPrograms() {
