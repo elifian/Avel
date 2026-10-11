@@ -22,6 +22,8 @@ public enum LumenPhase {
     HAND,
     /** Deferred passes after all opaque geometry. */
     DEFERRED,
+    /** Translucent entity draws held back until after the deferred passes ({@code separateEntityDraws}). */
+    ENTITIES_TRANSLUCENT,
     /** Translucent terrain and water. */
     TERRAIN_TRANSLUCENT,
     /** Tripwire layer. */

@@ -41,11 +41,13 @@ public final class LumenMaterialIds {
     private static final LumenDrawIds QUEUED_IDS = new LumenDrawIds();
     private static final LumenDrawIds UPLOADED_IDS = new LumenDrawIds();
     private static final LumenDrawIds BOUND_IDS = new LumenDrawIds();
+    private static final LumenDrawIds IDS_BEFORE_REPLAY = new LumenDrawIds();
     private static final LumenItemIdStack SAVED_ITEM_IDS = new LumenItemIdStack();
     private static final Reference2IntOpenHashMap<TrimMaterial> TRIM_ITEM_IDS = new Reference2IntOpenHashMap<>();
 
     private static MultiBufferSource.BufferSource queuedSource;
     private static int queuedDrawDepth;
+    private static boolean isFlushingQueuedGeometry;
     private static int entityIdBeforeSpecialPart;
     private static LumenPackOnlyMaterialIds packOnlyIds = LumenPackOnlyMaterialIds.UNRESOLVED;
     private static int lastLevelIdentityHash;
@@ -62,6 +64,7 @@ public final class LumenMaterialIds {
         renderTypeEmission = LumenEmission.NONE;
         TRIM_ITEM_IDS.clear();
         resetDrawIdTracking();
+        LumenTranslucentEntityDraws.beginFrame();
         LumenFrameMaterialUniforms.writeClearedDrawIds(frame);
         LumenFrameMaterialUniforms.writeEmissionPalette(frame, materials.blockEmissionPalette());
         LumenFrameMaterialUniforms.writeHeldItems(frame, materials, mainHandCarriesBrighterLight);
@@ -69,6 +72,9 @@ public final class LumenMaterialIds {
     }
 
     public static void emit(MultiBufferSource.BufferSource source) {
+        if (isFlushingQueuedGeometry) {
+            return;
+        }
         if (EMITTING_IDS.matches(QUEUED_IDS)) {
             queuedSource = source;
             return;
@@ -91,6 +97,22 @@ public final class LumenMaterialIds {
     public static void endBatch() {
         if (queuedDrawDepth > 0) {
             queuedDrawDepth--;
+        }
+    }
+
+    static LumenDrawIds batchIds() {
+        return queuedDrawDepth > 0 ? QUEUED_IDS : NO_DRAW_IDS;
+    }
+
+    static void drawUnder(LumenDrawIds ids, Runnable draw) {
+        IDS_BEFORE_REPLAY.copyFrom(QUEUED_IDS);
+        QUEUED_IDS.copyFrom(ids);
+        queuedDrawDepth++;
+        try {
+            draw.run();
+        } finally {
+            queuedDrawDepth--;
+            QUEUED_IDS.copyFrom(IDS_BEFORE_REPLAY);
         }
     }
 
@@ -263,10 +285,15 @@ public final class LumenMaterialIds {
     }
 
     private static void drawGeometryQueuedUnderPreviousIds(MultiBufferSource.BufferSource source) {
-        if (queuedSource != null && queuedSource != source) {
-            queuedSource.endBatch();
+        isFlushingQueuedGeometry = true;
+        try {
+            if (queuedSource != null && queuedSource != source) {
+                queuedSource.endBatch();
+            }
+            source.endBatch();
+        } finally {
+            isFlushingQueuedGeometry = false;
         }
-        source.endBatch();
     }
 
     private static void uploadIfChanged(LumenPipelineRuntime pipeline, LumenDrawIds ids) {

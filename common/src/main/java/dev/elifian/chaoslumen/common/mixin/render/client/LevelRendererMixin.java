@@ -8,26 +8,37 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.elifian.chaoslumen.common.world.LumenFrameHooks;
+import dev.elifian.chaoslumen.common.world.LumenFrustumCulling;
 import dev.elifian.chaoslumen.common.world.LumenPhaseHooks;
 import dev.elifian.chaoslumen.common.world.LumenSkyHooks;
 import dev.elifian.chaoslumen.common.world.LumenWorldPhase;
+import dev.elifian.chaoslumen.common.world.LumenWorld;
+import dev.elifian.chaoslumen.common.world.render.LumenEntityBatching;
 import net.minecraft.client.Camera;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.Entity;
 //#if MC >= 1.21.1
 import net.minecraft.client.DeltaTracker;
 //#endif
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.culling.Frustum;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 
 @Mixin(value = LevelRenderer.class, priority = 1100)
 public abstract class LevelRendererMixin {
     private static final String PROFILER_POP_PUSH =
             "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V";
+
+    @Shadow
+    private Frustum cullingFrustum;
 
     @Inject(method = "renderLevel", at = @At("HEAD"))
     private void chaoslumen$beginLevelFrame(
@@ -73,18 +84,20 @@ public abstract class LevelRendererMixin {
 
     @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = PROFILER_POP_PUSH, args = "ldc=entities"))
     private void chaoslumen$enterEntitiesPhase(CallbackInfo ci) {
-        LumenPhaseHooks.enterPhase(LumenWorldPhase.ENTITIES);
+        LumenPhaseHooks.onEntitiesSection();
     }
 
     @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = PROFILER_POP_PUSH,
             args = "ldc=blockentities"))
     private void chaoslumen$enterBlockEntitiesPhase(CallbackInfo ci) {
+        LumenEntityBatching.flush();
         LumenPhaseHooks.enterPhase(LumenWorldPhase.BLOCK_ENTITIES);
     }
 
     @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = PROFILER_POP_PUSH,
             args = "ldc=destroyProgress"))
     private void chaoslumen$enterDestroyOverlayPhase(CallbackInfo ci) {
+        LumenEntityBatching.end();
         LumenPhaseHooks.enterPhase(LumenWorldPhase.DESTROY_OVERLAY);
     }
 
@@ -149,6 +162,7 @@ public abstract class LevelRendererMixin {
 
     @Inject(method = "renderLevel", at = @At("RETURN"))
     private void chaoslumen$onLevelRenderEnd(CallbackInfo ci) {
+        LumenEntityBatching.end();
         LumenPhaseHooks.onLevelRenderEnd();
     }
 
@@ -183,6 +197,18 @@ public abstract class LevelRendererMixin {
                 LumenSkyHooks.endWeatherMaskOverSkyOverride();
             }
         }
+    }
+
+    @ModifyArg(method = "renderSnowAndRain", at = @At(value = "INVOKE",
+            target = "Lcom/mojang/blaze3d/systems/RenderSystem;depthMask(Z)V"))
+    private boolean chaoslumen$writeWeatherDepth(boolean writesDepth) {
+        return writesDepth || LumenWorld.writesWeatherDepth();
+    }
+
+    @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/multiplayer/ClientLevel;entitiesForRendering()Ljava/lang/Iterable;"))
+    private Iterable<Entity> chaoslumen$groupEntitiesByType(ClientLevel level, Operation<Iterable<Entity>> original) {
+        return LumenEntityBatching.groupedByType(original.call(level));
     }
 
     @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE",

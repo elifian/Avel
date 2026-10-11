@@ -9,6 +9,7 @@ public enum LumenWorldPhase {
     DESTROY_OVERLAY,
     HAND,
     DEFERRED,
+    ENTITIES_TRANSLUCENT,
     TERRAIN_TRANSLUCENT,
     TRIPWIRE,
     PARTICLES,

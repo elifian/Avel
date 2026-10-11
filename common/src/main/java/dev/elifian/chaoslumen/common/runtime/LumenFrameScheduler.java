@@ -170,6 +170,7 @@ final class LumenFrameScheduler {
                 enterGbuffersPhase(phase, LumenRenderStage.BLOCK_ENTITIES);
             }
             case DESTROY_OVERLAY -> enterGbuffersPhase(phase, LumenRenderStage.DESTROY);
+            case ENTITIES_TRANSLUCENT -> enterGbuffersPhase(phase, LumenRenderStage.ENTITIES);
             case TERRAIN_TRANSLUCENT -> enterGbuffersPhase(phase, LumenRenderStage.TERRAIN_TRANSLUCENT);
             case TRIPWIRE -> enterGbuffersPhase(phase, LumenRenderStage.TRIPWIRE);
             case PARTICLES -> enterGbuffersPhase(phase, LumenRenderStage.PARTICLES);

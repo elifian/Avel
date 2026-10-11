@@ -1,5 +1,7 @@
 package dev.elifian.chaoslumen.common.world;
 
+import dev.elifian.chaoslumen.common.runtime.material.LumenTranslucentEntityDraws;
+import dev.elifian.chaoslumen.common.world.render.LumenEntityBatching;
 import dev.elifian.chaoslumen.common.world.render.LumenParticles;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -18,6 +20,12 @@ public final class LumenPhaseHooks {
         }
     }
 
+    public static void onEntitiesSection() {
+        enterPhase(LumenWorldPhase.ENTITIES);
+        LumenTranslucentEntityDraws.beginCapture();
+        LumenEntityBatching.begin();
+    }
+
     public static void onTerrainSetupSection() {
         if (LumenFrameHooks.isInFrame()) {
             LumenWorld.runtime().beginTerrainSetup();
@@ -31,22 +39,24 @@ public final class LumenPhaseHooks {
 
 //#if MC >= 1.21.1
     public static void onTranslucentSection(LightTexture lightTexture, Camera camera, float partialTick) {
+        boolean holdsEntityDraws = LumenTranslucentEntityDraws.endCapture();
         if (LumenParticles.selectParticlesBeforeDeferred()) {
             enterPhase(LumenWorldPhase.PARTICLES);
             Minecraft.getInstance().particleEngine.render(lightTexture, camera, partialTick);
         }
-        finishOpaqueGeometry();
+        finishOpaqueGeometry(holdsEntityDraws);
     }
 //#else
     //$$ public static void onTranslucentSection(PoseStack poseStack, LightTexture lightTexture, Camera camera,
             //$$ float partialTick) {
+        //$$ boolean holdsEntityDraws = LumenTranslucentEntityDraws.endCapture();
         //$$ if (LumenParticles.selectParticlesBeforeDeferred()) {
             //$$ enterPhase(LumenWorldPhase.PARTICLES);
             //$$ Minecraft minecraft = Minecraft.getInstance();
             //$$ minecraft.particleEngine.render(poseStack, minecraft.renderBuffers().bufferSource(), lightTexture, camera,
                     //$$ partialTick);
         //$$ }
-        //$$ finishOpaqueGeometry();
+        //$$ finishOpaqueGeometry(holdsEntityDraws);
     //$$ }
 //#endif
 
@@ -60,9 +70,13 @@ public final class LumenPhaseHooks {
         enterPhase(LumenWorldPhase.COMPOSITE);
     }
 
-    private static void finishOpaqueGeometry() {
+    private static void finishOpaqueGeometry(boolean holdsEntityDraws) {
         LumenHandHooks.drawSolidHands();
         enterPhase(LumenWorldPhase.DEFERRED);
+        if (holdsEntityDraws) {
+            enterPhase(LumenWorldPhase.ENTITIES_TRANSLUCENT);
+            LumenTranslucentEntityDraws.drawHeld();
+        }
         enterPhase(LumenWorldPhase.TERRAIN_TRANSLUCENT);
     }
 }

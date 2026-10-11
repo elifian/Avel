@@ -32,6 +32,7 @@ public final class LumenShadowEntities {
     private static final int CHUNK_SIZE = 16;
     private static final double BLOCK_ENTITY_CULL_MARGIN = 1.0;
     private static final PoseStack SHADOW_POSE = new PoseStack();
+    private static final LumenShadowBufferSource SHADOW_BUFFERS = new LumenShadowBufferSource();
     private static final Matrix4f SHADOW_MODEL_VIEW = new Matrix4f();
     private static final Matrix4f SHADOW_PROJECTION = new Matrix4f();
 
@@ -52,7 +53,7 @@ public final class LumenShadowEntities {
         ShadowView view = ShadowView.of(camera, modelView, projection, distance);
         EntityRenderDispatcher dispatcher = minecraft.getEntityRenderDispatcher();
         dispatcher.prepare(level, camera, minecraft.crosshairPickEntity);
-        MultiBufferSource.BufferSource buffers = beginShadowDraw(minecraft, modelView);
+        MultiBufferSource.BufferSource buffers = beginShadowDraw(modelView);
         MultiBufferSource castingBuffers = castingBuffers(buffers, casters);
         try {
             for (Entity entity : level.entitiesForRendering()) {
@@ -83,7 +84,7 @@ public final class LumenShadowEntities {
         int centerChunkX = SectionPos.blockToSectionCoord(Mth.floor(view.cameraPosition().x));
         int centerChunkZ = SectionPos.blockToSectionCoord(Mth.floor(view.cameraPosition().z));
         float partialTick = blockEntityPartialTick(minecraft);
-        MultiBufferSource.BufferSource buffers = beginShadowDraw(minecraft, modelView);
+        MultiBufferSource.BufferSource buffers = beginShadowDraw(modelView);
         BlockEntityPass pass = new BlockEntityPass(level, view, dispatcher, packCasters, casters, partialTick, buffers,
                 castingBuffers(buffers, casters));
         try {
@@ -149,7 +150,7 @@ public final class LumenShadowEntities {
         return renderDistance;
     }
 
-    private static MultiBufferSource.BufferSource beginShadowDraw(Minecraft minecraft, Matrix4fc modelView) {
+    private static MultiBufferSource.BufferSource beginShadowDraw(Matrix4fc modelView) {
         SHADOW_POSE.last().pose().set(modelView);
         SHADOW_POSE.last().normal().set(modelView);
 //#if MC >= 1.21.1
@@ -165,7 +166,7 @@ public final class LumenShadowEntities {
         savedProjection = RenderSystem.getProjectionMatrix();
         savedSorting = RenderSystem.getVertexSorting();
         RenderSystem.setProjectionMatrix(SHADOW_PROJECTION, VertexSorting.ORTHOGRAPHIC_Z);
-        return minecraft.renderBuffers().bufferSource();
+        return SHADOW_BUFFERS;
     }
 
     private static void endShadowDraw(MultiBufferSource.BufferSource buffers) {
