@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
@@ -26,6 +27,8 @@ public final class LumenProfilerOverlay {
     private static final int NOT_INSPECTED = Integer.MIN_VALUE;
     private static final int SCROLL_BAR_WIDTH = 2;
     private static final int MIN_SCROLL_THUMB_HEIGHT = 4;
+    private static final int SCROLL_BAR_HIT_WIDTH = 6;
+    private static final int LEFT_BUTTON = GLFW.GLFW_MOUSE_BUTTON_LEFT;
     private static final int TOOLTIP_GAP = 2;
     private static final int TOOLTIP_Z = 3400;
     private static final int TOOLTIP_TEXT_COLOR = 0xFFFFFFFF;
@@ -44,6 +47,8 @@ public final class LumenProfilerOverlay {
     private static boolean isFullTreeLayout;
     private static boolean isOrderStale;
     private static int firstRow;
+    private static int sortColumn = LumenProfilerTable.TREE_ORDER;
+    private static boolean isDraggingScrollBar;
     private static int inspectedTop = NOT_INSPECTED;
 
     private LumenProfilerOverlay() {
@@ -72,7 +77,15 @@ public final class LumenProfilerOverlay {
             return;
         }
         inspectedTop = top;
-        int hoveredRow = isHovered ? table.rowAt(mouseY - top - PADDING, firstRow) : LumenProfilerTable.NO_ROW;
+        if (isDraggingScrollBar) {
+            if (GLFW.glfwGetMouseButton(minecraft.getWindow().getWindow(), LEFT_BUTTON) == GLFW.GLFW_PRESS) {
+                dragScrollBar(mouseY, top);
+            } else {
+                isDraggingScrollBar = false;
+            }
+        }
+        boolean isRowHovered = isHovered && !isDraggingScrollBar && !isOverScrollBar(mouseX, mouseY, top);
+        int hoveredRow = isRowHovered ? table.rowAt(mouseY - top - PADDING, firstRow) : LumenProfilerTable.NO_ROW;
         drawTable(graphics, font, top, hoveredRow, ABOVE_CHAT_Z);
         if (hoveredRow != LumenProfilerTable.NO_ROW) {
             drawTooltip(graphics, font, table.tooltip(hoveredRow, font), panelRight(table.width()) + TOOLTIP_GAP,
@@ -89,6 +102,40 @@ public final class LumenProfilerOverlay {
         return true;
     }
 
+    public static boolean click(double mouseX, double mouseY, int button) {
+        if (inspectedTop == NOT_INSPECTED || button != LEFT_BUTTON
+                || !isOverPanel((int) mouseX, (int) mouseY, inspectedTop)) {
+            return false;
+        }
+        int x = (int) mouseX;
+        int y = (int) mouseY;
+        if (isOverScrollBar(x, y, inspectedTop)) {
+            isDraggingScrollBar = true;
+            dragScrollBar(y, inspectedTop);
+            return true;
+        }
+        int column = table.headerColumnAt(x - MARGIN - PADDING, y - inspectedTop - PADDING);
+        if (column != LumenProfilerTable.NO_COLUMN) {
+            sortColumn = column == sortColumn ? LumenProfilerTable.TREE_ORDER : column;
+            firstRow = 0;
+            table = LumenProfilerTable.layOut(shownReport, Minecraft.getInstance().font, true, sortColumn);
+        }
+        return true;
+    }
+
+    private static boolean isOverScrollBar(int mouseX, int mouseY, int top) {
+        return hasScrollBar() && mouseX >= panelRight(table.width()) - SCROLL_BAR_HIT_WIDTH
+                && mouseY >= scrollTrackTop(top);
+    }
+
+    private static void dragScrollBar(int mouseY, int top) {
+        int trackHeight = scrollTrackHeight();
+        int thumbHeight = scrollThumbHeight(trackHeight);
+        int offset = mouseY - scrollTrackTop(top) - thumbHeight / 2;
+        int span = Math.max(1, trackHeight - thumbHeight);
+        firstRow = Mth.clamp(Math.round((float) offset * table.maxFirstRow() / span), 0, table.maxFirstRow());
+    }
+
     private static void update(LumenProfileReport report, Font font, boolean isInspecting, boolean isHovered) {
         if (isHovered) {
             if (report != shownReport) {
@@ -102,14 +149,14 @@ public final class LumenProfilerOverlay {
             shownReport = report;
             isFullTreeLayout = isInspecting;
             isOrderStale = false;
-            table = LumenProfilerTable.layOut(report, font, isInspecting);
+            table = LumenProfilerTable.layOut(report, font, isInspecting, sortColumn);
             firstRow = Math.min(firstRow, table.maxFirstRow());
         }
     }
 
     private static boolean isShown(Minecraft minecraft) {
         boolean isHiddenByScreen = minecraft.screen != null && !(minecraft.screen instanceof ChatScreen);
-        return !isHiddenByScreen && LumenRuntimeManager.get().profilerOverlayEnabled() && !minecraft.options.hideGui
+        return !isHiddenByScreen && LumenRuntimeManager.get().setting(LumenConfig.PROFILER_OVERLAY) && !minecraft.options.hideGui
                 && !isDebugScreenShown(minecraft);
     }
 
@@ -175,19 +222,35 @@ public final class LumenProfilerOverlay {
             int rowTop = contentTop + table.rowY(hoveredRow, firstRow) - 1;
             graphics.fill(MARGIN, rowTop, panelRight(table.width()), rowTop + table.rowHeight(), z, HOVER_COLOR);
         }
-        if (table.rowCount() > table.visibleRowCount()) {
-            drawScrollBar(graphics, contentTop + table.rowY(firstRow, firstRow) - 1, z);
+        if (hasScrollBar()) {
+            drawScrollBar(graphics, scrollTrackTop(top), z);
         }
         TEXT_MATRIX.set(graphics.pose().last().pose()).translate(0.0F, 0.0F, z);
         table.drawText(font, TEXT_MATRIX, graphics.bufferSource(), MARGIN + PADDING, contentTop, firstRow);
         graphics.flush();
     }
 
+    private static boolean hasScrollBar() {
+        return table.rowCount() > table.visibleRowCount();
+    }
+
+    private static int scrollTrackTop(int top) {
+        return top + PADDING + table.rowY(firstRow, firstRow) - 1;
+    }
+
+    private static int scrollTrackHeight() {
+        return table.visibleRowCount() * table.rowHeight();
+    }
+
+    private static int scrollThumbHeight(int trackHeight) {
+        return Math.max(MIN_SCROLL_THUMB_HEIGHT, trackHeight * table.visibleRowCount() / table.rowCount());
+    }
+
     private static void drawScrollBar(GuiGraphics graphics, int trackTop, int z) {
         int right = panelRight(table.width());
         int left = right - SCROLL_BAR_WIDTH;
-        int trackHeight = table.visibleRowCount() * table.rowHeight();
-        int thumbHeight = Math.max(MIN_SCROLL_THUMB_HEIGHT, trackHeight * table.visibleRowCount() / table.rowCount());
+        int trackHeight = scrollTrackHeight();
+        int thumbHeight = scrollThumbHeight(trackHeight);
         int thumbTop = trackTop + (trackHeight - thumbHeight) * firstRow / table.maxFirstRow();
         graphics.fill(left, trackTop, right, trackTop + trackHeight, z, SCROLL_TRACK_COLOR);
         graphics.fill(left, thumbTop, right, thumbTop + thumbHeight, z, SCROLL_THUMB_COLOR);

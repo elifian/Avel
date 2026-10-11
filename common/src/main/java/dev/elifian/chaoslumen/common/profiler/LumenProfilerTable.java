@@ -2,6 +2,7 @@ package dev.elifian.chaoslumen.common.profiler;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -16,6 +17,8 @@ import org.joml.Matrix4f;
 
 final class LumenProfilerTable {
     static final int NO_ROW = -1;
+    static final int TREE_ORDER = 0;
+    static final int NO_COLUMN = -1;
     private static final int LINE_HEIGHT = 10;
     private static final int LINES_ABOVE_ROWS = 2;
     private static final int MAX_ROWS = 10;
@@ -30,9 +33,10 @@ final class LumenProfilerTable {
     private static final int HEADER_COLOR = 0xFFA0A0A0;
     private static final int GROUP_COLOR = 0xFF80D0FF;
     private static final int TEXT_COLOR = 0xFFFFFFFF;
-    private static final String TITLE_FORMAT = "%.0f FPS  world frame: GPU %s ms, CPU %.2f ms";
+    private static final String FPS_FORMAT = "%.0f FPS";
     private static final String[] HEADER = {"", "GPU ms", "CPU ms", "draws"};
-    private static final int FIRST_ROW_TEXT = 1 + HEADER.length;
+    private static final int LINES_ABOVE_ROW_LINES = 2;
+    private static final int FIRST_ROW_TEXT = LINES_ABOVE_ROW_LINES * HEADER.length;
     private static final int[] NO_MIN_COLUMN_WIDTHS = new int[HEADER.length];
     private static final String TIMES_FORMAT = "GPU %s ms, CPU %.3f ms per frame";
     private static final String COUNTS_FORMAT = "%.1f runs, %.1f draws, %.1f state changes per frame";
@@ -40,6 +44,8 @@ final class LumenProfilerTable {
     private static final String COUNT_FORMAT = "%.0f";
     private static final String NOT_MEASURED = "-";
     private static final String ELLIPSIS = "\u2026";
+    private static final String SORTED_MARK = " \u25BC";
+    private static final double UNMEASURED_SORT_KEY = -1.0;
 
     private final List<LumenProfileReport.Row> rows;
     private final FormattedCharSequence[] texts;
@@ -48,9 +54,11 @@ final class LumenProfilerTable {
     private final int[] textColors;
     private final int width;
     private final int[] columnWidths;
+    private final int sortColumn;
     private final List<List<FormattedCharSequence>> tooltips;
 
-    private LumenProfilerTable(List<LumenProfileReport.Row> rows, int textCount, int width, int[] columnWidths) {
+    private LumenProfilerTable(List<LumenProfileReport.Row> rows, int textCount, int width, int[] columnWidths,
+            int sortColumn) {
         this.rows = rows;
         this.texts = new FormattedCharSequence[textCount];
         this.textXs = new int[textCount];
@@ -58,12 +66,14 @@ final class LumenProfilerTable {
         this.textColors = new int[textCount];
         this.width = width;
         this.columnWidths = columnWidths;
+        this.sortColumn = sortColumn;
         this.tooltips = new ArrayList<>(Collections.nCopies(rows.size(), null));
     }
 
-    static LumenProfilerTable layOut(LumenProfileReport report, Font font, boolean isFullTree) {
-        List<LumenProfileReport.Row> rows = isFullTree ? report.rows() : compacted(report.rows());
-        return layOut(rows, title(report), font, NO_MIN_COLUMN_WIDTHS, 0);
+    static LumenProfilerTable layOut(LumenProfileReport report, Font font, boolean isFullTree, int sortColumn) {
+        List<LumenProfileReport.Row> tree = sorted(report.rows(), sortColumn);
+        List<LumenProfileReport.Row> rows = isFullTree ? tree : compacted(tree);
+        return layOut(rows, report, font, NO_MIN_COLUMN_WIDTHS, 0, sortColumn);
     }
 
     LumenProfilerTable refreshed(LumenProfileReport report, Font font) {
@@ -76,24 +86,23 @@ final class LumenProfilerTable {
             LumenProfileReport.Row row = latest.get(shown.label().scopeId());
             rows.add(row == null ? idle(shown) : row.atDepth(shown.depth()));
         }
-        return layOut(rows, title(report), font, this.columnWidths, this.width);
+        return layOut(rows, report, font, this.columnWidths, this.width, this.sortColumn);
     }
 
-    private static LumenProfilerTable layOut(List<LumenProfileReport.Row> rows, String title, Font font,
-            int[] minColumnWidths, int minWidth) {
-        String[][] lines = tableLines(rows, font);
+    private static LumenProfilerTable layOut(List<LumenProfileReport.Row> rows, LumenProfileReport report, Font font,
+            int[] minColumnWidths, int minWidth, int sortColumn) {
+        String[][] lines = tableLines(rows, report, font, sortColumn);
         int[] indents = nameIndents(rows);
         int[] columnWidths = columnWidths(lines, indents, font, minColumnWidths);
         int[] columnEnds = columnEnds(columnWidths);
-        int width = Math.max(minWidth, Math.max(font.width(title), columnEnds[HEADER.length - 1]));
-        LumenProfilerTable table = new LumenProfilerTable(rows, 1 + lines.length * HEADER.length, width,
-                columnWidths);
-        table.place(0, title, 0, 0, TITLE_COLOR);
-        int text = 1;
+        int width = Math.max(minWidth, columnEnds[HEADER.length - 1]);
+        LumenProfilerTable table = new LumenProfilerTable(rows, lines.length * HEADER.length, width,
+                columnWidths, sortColumn);
+        int text = 0;
         for (int line = 0; line < lines.length; line++) {
-            int y = (line + 1) * LINE_HEIGHT;
-            int color = line == 0 ? HEADER_COLOR : rowColor(rows, line - 1);
-            table.place(text++, lines[line][0], indents[line], y, color);
+            int y = line * LINE_HEIGHT;
+            int color = line == 0 ? HEADER_COLOR : line == 1 ? TITLE_COLOR : rowColor(rows, line - LINES_ABOVE_ROW_LINES);
+            table.place(text++, lines[line][0], indents[line], y, line == 0 ? TITLE_COLOR : color);
             for (int column = 1; column < HEADER.length; column++) {
                 String cell = lines[line][column];
                 table.place(text++, cell, columnEnds[column] - font.width(cell), y, color);
@@ -139,6 +148,19 @@ final class LumenProfilerTable {
         return visibleRow < visibleRowCount() ? firstRow + visibleRow : NO_ROW;
     }
 
+    int headerColumnAt(int contentX, int contentY) {
+        if (contentX < 0 || contentY < 0 || contentY >= LINE_HEIGHT) {
+            return NO_COLUMN;
+        }
+        int[] ends = columnEnds(this.columnWidths);
+        for (int column = 0; column < HEADER.length; column++) {
+            if (contentX < ends[column] + COLUMN_GAP / 2) {
+                return column;
+            }
+        }
+        return NO_COLUMN;
+    }
+
     void drawText(Font font, Matrix4f matrix, MultiBufferSource buffers, int left, int top, int firstRow) {
         drawTexts(font, matrix, buffers, left, top, 0, FIRST_ROW_TEXT);
         int lastRow = firstRow + visibleRowCount();
@@ -176,6 +198,44 @@ final class LumenProfilerTable {
                 row.scope(), row.depth());
     }
 
+    private static List<LumenProfileReport.Row> sorted(List<LumenProfileReport.Row> tree, int sortColumn) {
+        if (sortColumn == TREE_ORDER) {
+            return tree;
+        }
+        Comparator<LumenProfileReport.Row> order = Comparator.comparingDouble(
+                (LumenProfileReport.Row row) -> sortKey(row, sortColumn)).reversed();
+        List<LumenProfileReport.Row> sorted = new ArrayList<>(tree.size());
+        appendSortedSiblings(tree, 0, tree.size(), order, sorted);
+        return sorted;
+    }
+
+    private static void appendSortedSiblings(List<LumenProfileReport.Row> tree, int from, int to,
+            Comparator<LumenProfileReport.Row> order, List<LumenProfileReport.Row> sorted) {
+        List<int[]> subtrees = new ArrayList<>();
+        int start = from;
+        while (start < to) {
+            int end = start + 1;
+            while (end < to && tree.get(end).depth() > tree.get(start).depth()) {
+                end++;
+            }
+            subtrees.add(new int[] {start, end});
+            start = end;
+        }
+        subtrees.sort(Comparator.comparing((int[] subtree) -> tree.get(subtree[0]), order));
+        for (int[] subtree : subtrees) {
+            sorted.add(tree.get(subtree[0]));
+            appendSortedSiblings(tree, subtree[0] + 1, subtree[1], order, sorted);
+        }
+    }
+
+    private static double sortKey(LumenProfileReport.Row row, int column) {
+        return switch (column) {
+            case 1 -> row.hasGpuTime() ? row.gpuMillis() : UNMEASURED_SORT_KEY;
+            case 2 -> row.cpuMillis();
+            default -> row.draws();
+        };
+    }
+
     private static List<LumenProfileReport.Row> compacted(List<LumenProfileReport.Row> tree) {
         List<LumenProfileReport.Row> shown = new ArrayList<>(MAX_ROWS);
         int[] childCounts = new int[tree.size() + 2];
@@ -199,24 +259,34 @@ final class LumenProfilerTable {
         return shown;
     }
 
-    private static String[][] tableLines(List<LumenProfileReport.Row> rows, Font font) {
+    private static String[][] tableLines(List<LumenProfileReport.Row> rows, LumenProfileReport report, Font font,
+            int sortColumn) {
         Language language = Language.getInstance();
-        String[][] lines = new String[rows.size() + 1][];
-        lines[0] = HEADER;
+        String[][] lines = new String[rows.size() + LINES_ABOVE_ROW_LINES][];
+        lines[0] = HEADER.clone();
+        lines[0][0] = format(FPS_FORMAT, report.framesPerSecond());
+        if (sortColumn != TREE_ORDER) {
+            lines[0][sortColumn] += SORTED_MARK;
+        }
+        lines[1] = cells(translatedName(language, report.frame().label()), report.frame());
         for (int row = 0; row < rows.size(); row++) {
             LumenProfileReport.Row shownRow = rows.get(row);
             String name = translatedName(language, shownRow.label());
-            lines[row + 1] = new String[] {truncated(font, name, shownRow.depth() * INDENT_WIDTH),
-                    gpuText(shownRow), format(MILLIS_FORMAT, shownRow.cpuMillis()),
-                    format(COUNT_FORMAT, shownRow.draws())};
+            lines[row + LINES_ABOVE_ROW_LINES] = cells(truncated(font, name, shownRow.depth() * INDENT_WIDTH),
+                    shownRow);
         }
         return lines;
     }
 
+    private static String[] cells(String name, LumenProfileReport.Row row) {
+        return new String[] {name, gpuText(row), format(MILLIS_FORMAT, row.cpuMillis()),
+                format(COUNT_FORMAT, row.draws())};
+    }
+
     private static int[] nameIndents(List<LumenProfileReport.Row> rows) {
-        int[] indents = new int[rows.size() + 1];
+        int[] indents = new int[rows.size() + LINES_ABOVE_ROW_LINES];
         for (int row = 0; row < rows.size(); row++) {
-            indents[row + 1] = rows.get(row).depth() * INDENT_WIDTH;
+            indents[row + LINES_ABOVE_ROW_LINES] = rows.get(row).depth() * INDENT_WIDTH;
         }
         return indents;
     }
@@ -238,12 +308,6 @@ final class LumenProfilerTable {
             }
         }
         return widths;
-    }
-
-    private static String title(LumenProfileReport report) {
-        LumenProfileReport.Row frame = report.frame();
-        return String.format(Locale.ROOT, TITLE_FORMAT, report.framesPerSecond(), gpuText(frame),
-                frame.cpuMillis());
     }
 
     private static int rowColor(List<LumenProfileReport.Row> rows, int row) {
