@@ -1,10 +1,10 @@
-uniform sampler2D lumen_lightmap;
-
 const float CHAOSLIB_SKY_ONLY_LIGHTMAP_U = 0.03125;
 const float CHAOSLIB_FACE_SAMPLE_DISTANCE = 0.501;
-const float CHAOSLIB_MIN_TOTAL_LIGHT = 0.0001;
-const float CHAOSLIB_MIN_HUE_BRIGHTNESS = 0.001;
-const float CHAOSLIB_MIN_BLOCK_LIGHT_SHARE = 1.0 / 256.0;
+const float CHAOSLIB_MIN_TOTAL_LIGHT = 0.02;
+const float CHAOSLIB_MAX_LIGHT_SCALE = 6.0;
+const float CHAOSLIB_SURFACE_TINT = 1.0;
+const float CHAOSLIB_SATURATION = 1.5;
+const float CHAOSLIB_DISPLAY_GAMMA = 2.2;
 const float CHAOSLIB_LIGHTMAP_LEVELS = 16.0;
 const float CHAOSLIB_LIGHTMAP_TEXEL_CENTER = 0.5;
 const int CHAOSLIB_SECTION_SHIFT = 4;
@@ -21,13 +21,15 @@ float chaoslib_lightmapCoordinate(float lightLevel) {
     return (lightLevel + CHAOSLIB_LIGHTMAP_TEXEL_CENTER) / CHAOSLIB_LIGHTMAP_LEVELS;
 }
 
-float chaoslib_heldLightExcess(float heldLightLevel, float eyeDistance, float blockLevel) {
-    return max(heldLightLevel - eyeDistance - blockLevel, 0.0);
+vec3 chaoslib_lightmapAt(vec2 coordinate) {
+    vec3 level = clamp(vec3(chaoslib_lightmapLevel(coordinate.x), chaoslib_lightmapLevel(coordinate.y), 0.0)
+            / (CHAOSLIB_LIGHTMAP_LEVELS - 1.0), 0.0, 1.0);
+    vec3 brightness = chaos_lightLevelBrightness(level);
+    return vec3(brightness.x + brightness.y * chaoslib_SkyBrightness);
 }
 
-vec3 chaoslib_hueOf(vec3 color) {
-    float brightestChannel = max(color.r, max(color.g, color.b));
-    return color / max(brightestChannel, CHAOSLIB_MIN_HUE_BRIGHTNESS);
+float chaoslib_heldLightExcess(float heldLightLevel, float eyeDistance, float blockLevel) {
+    return max(heldLightLevel - eyeDistance - blockLevel, 0.0);
 }
 
 vec3 chaoslib_handsHueOffset(float mainHandExcess, float offHandExcess) {
@@ -35,8 +37,8 @@ vec3 chaoslib_handsHueOffset(float mainHandExcess, float offHandExcess) {
     if (totalExcess <= 0.0) {
         return vec3(0.0);
     }
-    vec3 mainHandOffset = chaoslib_hueOf(chaoslib_HeldLightMainHand.rgb) - 1.0;
-    vec3 offHandOffset = chaoslib_hueOf(chaoslib_HeldLightOffHand.rgb) - 1.0;
+    vec3 mainHandOffset = chaos_lightHue(chaoslib_HeldLightMainHand.rgb) - 1.0;
+    vec3 offHandOffset = chaos_lightHue(chaoslib_HeldLightOffHand.rgb) - 1.0;
     return (mainHandExcess * mainHandOffset + offHandExcess * offHandOffset) / totalExcess;
 }
 

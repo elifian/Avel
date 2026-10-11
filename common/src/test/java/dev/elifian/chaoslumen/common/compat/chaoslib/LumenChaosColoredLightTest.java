@@ -23,10 +23,10 @@ class LumenChaosColoredLightTest {
     }
 
     @Test
-    void waterTinted() {
+    void entitiesTinted() {
         LumenFamilyInjections injections = new LumenFamilyInjections(List.of(this.coloredLight));
 
-        assertEquals(List.of(this.tint), injections.get(LumenProgramFamily.WATER, false));
+        assertEquals(List.of(this.tint), injections.get(LumenProgramFamily.ENTITIES_TRANSLUCENT, false));
     }
 
     @Test
@@ -53,7 +53,7 @@ class LumenChaosColoredLightTest {
     @Test
     void providerOrder() {
         LumenShaderInjection other = LumenShaderInjection.builder("othermod").define("OTHER_VALUE").build();
-        LumenInjectionProvider entitiesAndTerrain = new LumenInjectionProvider() {
+        LumenInjectionProvider linesAndTerrain = new LumenInjectionProvider() {
             @Override
             public String id() {
                 return "othermod";
@@ -61,7 +61,7 @@ class LumenChaosColoredLightTest {
 
             @Override
             public Set<LumenProgramFamily> families() {
-                return Set.of(LumenProgramFamily.ENTITIES, LumenProgramFamily.TERRAIN);
+                return Set.of(LumenProgramFamily.LINES, LumenProgramFamily.TERRAIN);
             }
 
             @Override
@@ -69,10 +69,10 @@ class LumenChaosColoredLightTest {
                 return other;
             }
         };
-        LumenFamilyInjections injections = new LumenFamilyInjections(List.of(entitiesAndTerrain, this.coloredLight));
+        LumenFamilyInjections injections = new LumenFamilyInjections(List.of(linesAndTerrain, this.coloredLight));
 
         assertEquals(List.of(other, this.tint), injections.get(LumenProgramFamily.TERRAIN, false));
-        assertEquals(List.of(other), injections.get(LumenProgramFamily.ENTITIES, false));
+        assertEquals(List.of(other), injections.get(LumenProgramFamily.LINES, false));
     }
 
     private static LumenChaosColoredLight coloredLight(boolean isColorVolumeSupported) {

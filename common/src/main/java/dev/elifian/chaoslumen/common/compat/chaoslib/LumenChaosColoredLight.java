@@ -9,13 +9,22 @@ import dev.elifian.chaoslumen.common.api.shader.LumenShaderInjection;
 import dev.elifian.chaoslumen.common.api.shader.LumenVaryingType;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.ResourceLocation;
 
 public final class LumenChaosColoredLight implements LumenInjectionProvider {
     private static final String CHAOSLIB_ID = "chaoslib";
     private static final String SHADER_FOLDER = "shaders/compat/chaoslib/colored_light/";
-    private static final Set<LumenProgramFamily> LIT_TERRAIN_FAMILIES =
-            Set.of(LumenProgramFamily.TERRAIN, LumenProgramFamily.WATER);
+    private static final ResourceLocation CHAOSLIB_COLORED_LIGHT =
+//#if MC >= 1.21.1
+            ResourceLocation.withDefaultNamespace("shaders/include/chaos_colored_light.glsl");
+//#else
+            //$$ new ResourceLocation("shaders/include/chaos_colored_light.glsl");
+//#endif
+    private static final Set<LumenProgramFamily> LIT_FAMILIES = Set.of(LumenProgramFamily.TERRAIN,
+            LumenProgramFamily.WATER, LumenProgramFamily.BLOCK, LumenProgramFamily.BLOCK_TRANSLUCENT,
+            LumenProgramFamily.ENTITIES, LumenProgramFamily.ENTITIES_TRANSLUCENT);
 
     private final LumenShaderInjection blockLightTint;
     private final BooleanSupplier isColorVolumeSupported;
@@ -40,12 +49,12 @@ public final class LumenChaosColoredLight implements LumenInjectionProvider {
 
     @Override
     public Set<LumenProgramFamily> families() {
-        return LIT_TERRAIN_FAMILIES;
+        return LIT_FAMILIES;
     }
 
     @Override
     public LumenShaderInjection injection(LumenProgramFamily family, boolean isShadowPass) {
-        boolean shouldTint = !isShadowPass && LIT_TERRAIN_FAMILIES.contains(family)
+        boolean shouldTint = !isShadowPass && LIT_FAMILIES.contains(family)
                 && this.isColorVolumeSupported.getAsBoolean();
         return shouldTint ? this.blockLightTint : LumenShaderInjection.none();
     }
@@ -60,16 +69,23 @@ public final class LumenChaosColoredLight implements LumenInjectionProvider {
                 .uniformVec3("ColorVolumeSize", colorVolume::size)
                 .uniformVec3("ColorVolumeRing", colorVolume::ringOffset)
                 .samplerBuffer("ColorVolume", colorVolume::textureId)
+                .uniformFloat("SkyBrightness", LumenChaosColoredLight::skyBrightness)
                 .uniformInt("HasColorVoxels", colorVolume::hasColorVoxelsFlag)
                 .uniformVec4("HeldLightMainHand", heldLight::mainHand)
                 .uniformVec4("HeldLightOffHand", heldLight::offHand)
                 .varying("chaoslib_position", LumenVaryingType.VEC3)
-                .varying("chaoslib_blockLightShare", LumenVaryingType.VEC3)
+                .varying("chaoslib_lightmapCoord", LumenVaryingType.VEC2)
                 .varying("chaoslib_heldLightTint", LumenVaryingType.VEC3)
+                .declarations(CHAOSLIB_COLORED_LIGHT)
                 .declarations(shaderFile("declarations.glsl"))
                 .hook(LumenShaderHook.VERTEX_BEFORE, shaderFile("vertex_before.glsl"))
                 .hook(LumenShaderHook.FRAGMENT_AFTER, shaderFile("fragment_after.glsl"))
                 .build();
+    }
+
+    private static float skyBrightness() {
+        ClientLevel level = Minecraft.getInstance().level;
+        return level == null ? 1.0f : level.getSkyDarken(1.0f);
     }
 
     private static void refreshLightSources(LumenChaosColorVolume colorVolume, LumenChaosHeldLight heldLight) {
