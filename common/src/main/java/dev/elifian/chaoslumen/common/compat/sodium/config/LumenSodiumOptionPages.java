@@ -58,6 +58,7 @@
     //$$ private static Page createRenderingPage(LumenVideoSettings settings) {
         //$$ OptionGroup rendering = OptionGroup.createBuilder()
                 //$$ .add(renderScaleSlider(settings))
+                //$$ .add(upscalerSharpnessSlider(settings))
                 //$$ .add(shadowCadenceSlider(settings))
                 //$$ .add(shadowDistanceSlider(settings))
                 //$$ .build();
@@ -160,6 +161,15 @@
                 //$$ .setControl(slider(LumenVideoSettings.FIRST_RENDER_SCALE_STEP, LumenVideoSettings.RENDER_SCALE_STEPS, SLIDER_STEP, settings::renderScaleLabel))
                 //$$ .setBinding(LumenVideoSettings::stageRenderScaleStep, LumenVideoSettings::loadRenderScaleStep)
                 //$$ .setImpact(OptionImpact.HIGH)
+                //$$ .build();
+    //$$ }
+//$$
+    //$$ private static OptionImpl<LumenVideoSettings, Integer> upscalerSharpnessSlider(LumenVideoSettings settings) {
+        //$$ return integerOption("upscaler_sharpness")
+                //$$ .setControl(slider(LumenVideoSettings.MIN_UPSCALER_SHARPNESS, LumenVideoSettings.MAX_UPSCALER_SHARPNESS,
+                        //$$ LumenVideoSettings.UPSCALER_SHARPNESS_STEP, settings::upscalerSharpnessLabel))
+                //$$ .setBinding(LumenVideoSettings::applyUpscalerSharpness, LumenVideoSettings::loadUpscalerSharpness)
+                //$$ .setImpact(OptionImpact.LOW)
                 //$$ .build();
     //$$ }
 //$$

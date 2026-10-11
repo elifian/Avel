@@ -5,8 +5,11 @@ uniform sampler2D lumen_depth;
 uniform sampler2D lumen_depthSolid;
 uniform sampler2D lumen_depthTerrain;
 uniform sampler2D lumen_sway;
-uniform mat4 lumen_reprojection;
+uniform sampler2D lumen_distantDepth;
+uniform bool lumen_hasDistantDepth;
+uniform mat4 lumen_viewReprojection;
 uniform mat4 lumen_inverseProjection;
+uniform mat4 lumen_distantInverseProjection;
 uniform vec2 lumen_inputSize;
 uniform vec2 lumen_jitter;
 
@@ -40,6 +43,20 @@ void main() {
             }
         }
     }
+    bool isDistant = false;
+    if (nearestDepth >= SKY_DEPTH && lumen_hasDistantDepth) {
+        for (int y = -1; y <= 1; y++) {
+            for (int x = -1; x <= 1; x++) {
+                ivec2 sampleTexel = clamp(texel + ivec2(x, y), ivec2(0), maxTexel);
+                float depth = texelFetch(lumen_distantDepth, sampleTexel, 0).r;
+                if (depth < nearestDepth) {
+                    nearestDepth = depth;
+                    nearest = sampleTexel;
+                    isDistant = true;
+                }
+            }
+        }
+    }
 
     float depth = texelFetch(lumen_depth, texel, 0).r;
     float solidDepth = texelFetch(lumen_depthSolid, texel, 0).r;
@@ -62,16 +79,16 @@ void main() {
     }
     vec2 uv = (vec2(nearest) + 0.5 - lumen_jitter) / lumen_inputSize;
     vec4 ndc = vec4(uv * 2.0 - 1.0, nearestDepth * 2.0 - 1.0, 1.0);
-    vec4 previous = lumen_reprojection * ndc;
+    vec4 view = (isDistant ? lumen_distantInverseProjection : lumen_inverseProjection) * ndc;
+    view /= view.w;
+    vec4 previous = lumen_viewReprojection * view;
     vec2 motion = previous.xy / previous.w * 0.5 + 0.5 - uv;
-    if (nearestDepth <= texelFetch(lumen_depthTerrain, nearest, 0).r + DEPTH_EPSILON) {
+    if (!isDistant && nearestDepth <= texelFetch(lumen_depthTerrain, nearest, 0).r + DEPTH_EPSILON) {
         motion -= texelFetch(lumen_sway, nearest, 0).xy;
     }
-    vec4 ownNdc = vec4((vec2(texel) + 0.5 - lumen_jitter) / lumen_inputSize * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
-    vec4 view = lumen_inverseProjection * ownNdc;
-    bool isSky = depth >= SKY_DEPTH || depth < HAND_DEPTH;
-    float distance = isSky ? SKY_DISTANCE : -view.z / view.w;
-    float expectedPrevious = isSky ? SKY_DISTANCE : (lumen_reprojection * ownNdc).w * distance;
+    bool isSky = nearestDepth >= SKY_DEPTH;
+    float distance = isSky ? SKY_DISTANCE : -view.z;
+    float expectedPrevious = isSky ? SKY_DISTANCE : previous.w;
     lumen_motion = vec4(motion, distance, expectedPrevious);
     lumen_reactive = vec4(reactive);
 }

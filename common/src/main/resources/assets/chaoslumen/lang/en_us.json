@@ -40,6 +40,8 @@
   "chaoslumen.video.pack_settings.tooltip": "Opens the settings of the loaded shader pack.",
   "chaoslumen.video.render_scale": "Render Scale",
   "chaoslumen.video.render_scale.tooltip": "Internal resolution of the shader pipeline. Lower values are faster; the image is reconstructed to full resolution with AMD FSR 2 (temporal upscaling with motion vectors). Packs without temporal support fall back to FSR 1.",
+  "chaoslumen.video.upscaler_sharpness": "Upscaler Sharpness",
+  "chaoslumen.video.upscaler_sharpness.tooltip": "Sharpening (AMD FSR RCAS) applied after the image is upscaled to full resolution. Only works when Render Scale is below 100%. Higher values restore detail lost to upscaling; too high adds halos on edges.",
   "chaoslumen.video.shadow_cadence": "Shadow Updates",
   "chaoslumen.video.shadow_cadence.tooltip": "How often the shadow map is redrawn. Spreading updates over several frames is faster but moving shadows lag. Until the slider is moved, the value follows the detected GPU class.",
   "chaoslumen.video.shadow_cadence.every_frame": "Every frame",

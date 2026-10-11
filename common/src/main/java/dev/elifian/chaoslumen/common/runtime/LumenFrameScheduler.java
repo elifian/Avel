@@ -204,7 +204,7 @@ final class LumenFrameScheduler {
         this.frameState.setDeferredPassesRun(false);
         int width = scaledViewSize(frameInput.width);
         int height = scaledViewSize(frameInput.height);
-        LumenTemporalUpscaler temporal = width < frameInput.width ? this.upscaler.activeTemporal() : null;
+        LumenTemporalUpscaler temporal = this.upscaler.activeTemporal();
         if (temporal != null) {
             temporal.beginFrame(frameInput, width, frameInput.width);
             this.targets.markDepthSampled(DEPTH_WITHOUT_TRANSLUCENTS);

@@ -6,6 +6,7 @@ uniform float lumen_sharpness;
 out vec4 lumen_fragColor;
 
 const float LOBE_LIMIT = 0.25 - 1.0 / 16.0;
+const vec3 LUMA = vec3(0.5, 1.0, 0.5);
 
 void main() {
     ivec2 p = ivec2(gl_FragCoord.xy);
@@ -22,6 +23,13 @@ void main() {
     vec3 hitMax = (1.0 - max(maxRing, e)) / (4.0 * minRing - 4.0 - 1.0e-5);
     vec3 lobes = max(-hitMin, hitMax);
     float lobe = max(-LOBE_LIMIT, min(max(lobes.r, max(lobes.g, lobes.b)), 0.0)) * lumen_sharpness;
+
+    vec4 ringLuma = vec4(dot(b, LUMA), dot(d, LUMA), dot(f, LUMA), dot(h, LUMA));
+    float lumaE = dot(e, LUMA);
+    float lumaMin = min(lumaE, min(min(ringLuma.x, ringLuma.y), min(ringLuma.z, ringLuma.w)));
+    float lumaMax = max(lumaE, max(max(ringLuma.x, ringLuma.y), max(ringLuma.z, ringLuma.w)));
+    float noise = abs(dot(ringLuma, vec4(0.25)) - lumaE) / max(lumaMax - lumaMin, 1.0e-5);
+    lobe *= 1.0 - 0.5 * clamp(noise, 0.0, 1.0);
 
     vec3 color = (lobe * (b + d + f + h) + e) / (4.0 * lobe + 1.0);
     lumen_fragColor = vec4(color, 1.0);

@@ -15,6 +15,7 @@ import net.caffeinemc.mods.sodium.api.config.structure.BooleanOptionBuilder;
 import net.caffeinemc.mods.sodium.api.config.structure.ConfigBuilder;
 import net.caffeinemc.mods.sodium.api.config.structure.ExternalButtonOptionBuilder;
 import net.caffeinemc.mods.sodium.api.config.structure.IntegerOptionBuilder;
+import net.caffeinemc.mods.sodium.api.config.structure.ModOptionsBuilder;
 import net.caffeinemc.mods.sodium.api.config.structure.OptionGroupBuilder;
 import net.caffeinemc.mods.sodium.api.config.structure.OptionPageBuilder;
 import net.minecraft.client.gui.screens.Screen;
@@ -25,6 +26,11 @@ import net.minecraft.resources.ResourceLocation;
 public final class LumenSodiumConfigEntryPoint implements ConfigEntryPoint {
     public static final Consumer<Screen> OPEN_PACK_PICKER = parent -> LumenVideoSettings.openPackPicker(parent,
             LumenSodiumConfigEntryPoint::doNothingOnReturn);
+
+    public static final ResourceLocation ICON = ChaosLumen.id("icon/38.png");
+    public static final ResourceLocation HEADER_ICON = ChaosLumen.id("icon/20.png");
+    public static final ResourceLocation RENDER_SCALE_ID = ChaosLumen.id("render_scale");
+    public static final ResourceLocation UPSCALER_SHARPNESS_ID = ChaosLumen.id("upscaler_sharpness");
 
     private static final String MOD_NAME = "ChaosLumen";
     private static final int SLIDER_MIN = 0;
@@ -89,6 +95,7 @@ public final class LumenSodiumConfigEntryPoint implements ConfigEntryPoint {
         private OptionPageBuilder createRenderingPage() {
             OptionGroupBuilder rendering = this.builder.createOptionGroup()
                     .addOption(renderScaleSlider())
+                    .addOption(upscalerSharpnessSlider())
                     .addOption(shadowCadenceSlider())
                     .addOption(shadowDistanceSlider());
             OptionGroupBuilder framePacing = this.builder.createOptionGroup()
@@ -156,7 +163,7 @@ public final class LumenSodiumConfigEntryPoint implements ConfigEntryPoint {
         }
 
         private IntegerOptionBuilder renderScaleSlider() {
-            return this.builder.createIntegerOption(ChaosLumen.id("render_scale"))
+            return this.builder.createIntegerOption(RENDER_SCALE_ID)
                     .setName(text("render_scale"))
                     .setTooltip(tooltip("render_scale"))
                     .setDefaultValue(LumenVideoSettings.DEFAULT_RENDER_SCALE_STEP)
@@ -165,6 +172,19 @@ public final class LumenSodiumConfigEntryPoint implements ConfigEntryPoint {
                     .setBinding(this.settings::stageRenderScaleStep, this.settings::loadRenderScaleStep)
                     .setStorageHandler(this.commitSettingsOnce)
                     .setImpact(OptionImpact.HIGH);
+        }
+
+        private IntegerOptionBuilder upscalerSharpnessSlider() {
+            return this.builder.createIntegerOption(UPSCALER_SHARPNESS_ID)
+                    .setName(text("upscaler_sharpness"))
+                    .setTooltip(tooltip("upscaler_sharpness"))
+                    .setDefaultValue(LumenVideoSettings.DEFAULT_UPSCALER_SHARPNESS)
+                    .setRange(LumenVideoSettings.MIN_UPSCALER_SHARPNESS, LumenVideoSettings.MAX_UPSCALER_SHARPNESS,
+                            LumenVideoSettings.UPSCALER_SHARPNESS_STEP)
+                    .setValueFormatter(this.settings::upscalerSharpnessLabel)
+                    .setBinding(this.settings::applyUpscalerSharpness, this.settings::loadUpscalerSharpness)
+                    .setStorageHandler(this.commitSettingsOnce)
+                    .setImpact(OptionImpact.LOW);
         }
 
         private IntegerOptionBuilder shadowCadenceSlider() {

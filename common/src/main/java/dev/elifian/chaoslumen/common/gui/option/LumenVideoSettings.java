@@ -19,13 +19,15 @@ public final class LumenVideoSettings {
     public static final int MAX_SHADOW_CADENCE = 4;
     public static final int MAX_SHADOW_DISTANCE_CHUNKS = 32;
     public static final int UNLIMITED_SHADOW_DISTANCE_STEP = MAX_SHADOW_DISTANCE_CHUNKS + 1;
-    public static final int PROFILER_LOGGING_OFF = LumenConfig.PROFILER_LOGGING_OFF;
-    public static final int MAX_PROFILER_LOG_INTERVAL_SECONDS = 60;
     public static final int BOOSTED_MONITOR_FRAME_PACING_STEP = 0;
     public static final int MONITOR_FRAME_PACING_STEP = 1;
     public static final int FRAME_PACING_TARGET_STEPS = 23;
     public static final int DEFAULT_SHADOW_CADENCE = LumenConfig.DEFAULT_SHADOW_CADENCE;
     public static final int DEFAULT_RENDER_SCALE_STEP = renderScaleToStep(LumenConfig.DEFAULT_RENDER_SCALE);
+    public static final int MIN_UPSCALER_SHARPNESS = LumenConfig.MIN_UPSCALER_SHARPNESS;
+    public static final int MAX_UPSCALER_SHARPNESS = LumenConfig.MAX_UPSCALER_SHARPNESS;
+    public static final int DEFAULT_UPSCALER_SHARPNESS = LumenConfig.DEFAULT_UPSCALER_SHARPNESS;
+    public static final int UPSCALER_SHARPNESS_STEP = 1;
     public static final int MIN_MENU_FPS = LumenConfig.MIN_MENU_FPS;
     public static final int MAX_MENU_FPS = LumenConfig.MAX_MENU_FPS;
     public static final int MIN_BACKGROUND_FPS = LumenConfig.MIN_BACKGROUND_FPS;
@@ -108,8 +110,20 @@ public final class LumenVideoSettings {
         return percentLabel(stepToRenderScalePercent(Math.max(FIRST_RENDER_SCALE_STEP, step)));
     }
 
+    public int loadUpscalerSharpness() {
+        return LumenRuntimeManager.get().setting(LumenConfig.UPSCALER_SHARPNESS);
+    }
+
+    public void applyUpscalerSharpness(int percent) {
+        LumenRuntimeManager.get().setSetting(LumenConfig.UPSCALER_SHARPNESS, percent);
+    }
+
+    public Component upscalerSharpnessLabel(int percent) {
+        return percentLabel(percent);
+    }
+
     public int loadShadowCadence() {
-        int configured = LumenRuntimeManager.get().shadowCadenceSetting();
+        int configured = LumenRuntimeManager.get().setting(LumenConfig.SHADOW_CADENCE);
         this.shadowCadence = Math.max(TIER_DEFAULT_STEP, Math.min(MAX_SHADOW_CADENCE, configured));
         return this.shadowCadence;
     }

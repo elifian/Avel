@@ -114,7 +114,7 @@ final class LumenFullscreenPass {
     private boolean isUpscaling() {
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         boolean isScaled = this.targets.width() < main.width || this.targets.height() < main.height;
-        return isScaled && this.upscaler.isAvailable();
+        return isScaled ? this.upscaler.isAvailable() : this.upscaler.activeTemporal() != null;
     }
 
     private void upscaleToMainTarget() {

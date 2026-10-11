@@ -12,6 +12,7 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuShaderSource;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
 import dev.elifian.chaoslumen.common.ChaosLumen;
+import dev.elifian.chaoslumen.common.config.LumenConfig;
 import dev.elifian.chaoslumen.common.runtime.texture.LumenTargets;
 import dev.elifian.chaoslumen.common.glsl.resource.LumenShaderResources;
 import java.util.function.Consumer;
@@ -24,8 +25,8 @@ final class LumenFsrUpscaler {
     private static final int OUTPUT_LOCATION = 0;
     private static final int SOURCE_UNIT = 0;
     private static final int SINGLE_LEVEL = 1;
-    private static final float SHARPNESS_STOPS = 0.2F;
-    private static final float SHARPNESS = (float) Math.pow(2.0, -SHARPNESS_STOPS);
+    private static final float PERCENT = 100.0F;
+    private static final float NATIVE_SHARPNESS = 0.3F;
 
     private final ChaosGpuExecutor executor;
     private final Consumer<String> problemReporter;
@@ -71,8 +72,9 @@ final class LumenFsrUpscaler {
     void upscaleToMainTarget(LumenTargets targets, int outputWidth, int outputHeight) {
         LumenTemporalUpscaler active = activeTemporal();
         if (active != null) {
+            float sharpness = this.input.width() < outputWidth ? sharpness() : sharpness() * NATIVE_SHARPNESS;
             sharpenToMainTarget(active.resolve(this.input, targets, outputWidth, outputHeight), outputWidth,
-                    outputHeight);
+                    outputHeight, sharpness);
             return;
         }
         if (this.upscaled == null || this.upscaled.width() != outputWidth || this.upscaled.height() != outputHeight) {
@@ -99,14 +101,14 @@ final class LumenFsrUpscaler {
             pass.setRenderState(this.state.viewport(0, 0, outputWidth, outputHeight));
             pass.bind(this.bindings.clear().texture2D(SOURCE_UNIT, this.upscaled));
             pass.uniformInt(this.rcas.uniform("lumen_source"), SOURCE_UNIT);
-            pass.uniformFloat(this.rcas.uniform("lumen_sharpness"), SHARPNESS);
+            pass.uniformFloat(this.rcas.uniform("lumen_sharpness"), sharpness());
             pass.drawFullscreen();
         } finally {
             pass.close();
         }
     }
 
-    private void sharpenToMainTarget(ChaosGpuTexture source, int outputWidth, int outputHeight) {
+    private void sharpenToMainTarget(ChaosGpuTexture source, int outputWidth, int outputHeight, float sharpness) {
         ChaosGpuRenderPass pass = this.executor.beginRenderPass("lumen fsr sharpen");
         try {
             pass.setPipeline(this.rcas);
@@ -115,11 +117,16 @@ final class LumenFsrUpscaler {
             pass.setRenderState(this.state.viewport(0, 0, outputWidth, outputHeight));
             pass.bind(this.bindings.clear().texture2D(SOURCE_UNIT, source));
             pass.uniformInt(this.rcas.uniform("lumen_source"), SOURCE_UNIT);
-            pass.uniformFloat(this.rcas.uniform("lumen_sharpness"), SHARPNESS);
+            pass.uniformFloat(this.rcas.uniform("lumen_sharpness"), sharpness);
             pass.drawFullscreen();
         } finally {
             pass.close();
         }
+    }
+
+    private static float sharpness() {
+        LumenRuntimeManager manager = LumenRuntimeManager.get();
+        return manager.settingsPreview().upscalerSharpness(manager.setting(LumenConfig.UPSCALER_SHARPNESS)) / PERCENT;
     }
 
     void close() {
