@@ -65,7 +65,14 @@ public final class LumenPipelineRuntime implements LumenRuntime {
 
     private final LumenFsrUpscaler upscaler;
     private final LumenPackProperties properties;
+    private final LumenElementVariantSelector variantSelector;
     private final boolean hasSeparateAo;
+    private final boolean hasDirectionalShading;
+    private final boolean voxelizesLightBlocks;
+    private final boolean hasFrustumCulling;
+    private final boolean separatesEntityDraws;
+    private final boolean writesWeatherDepth;
+    private final float sunPathRotation;
     private final LumenElementControlImpl elementControl;
     private final LumenUniformBlocks uniformBlocks;
     private final LumenTargets targets;
@@ -324,8 +331,13 @@ public final class LumenPipelineRuntime implements LumenRuntime {
 
     @Override
     public boolean shouldDrawClouds() {
-        String cloudSetting = this.properties.flags().getOrDefault("clouds", "").trim();
+        String cloudSetting = Objects.requireNonNullElse(elementFlag("clouds"), "").trim();
         return !CLOUDS_OFF.equalsIgnoreCase(cloudSetting);
+    }
+
+    @Override
+    public float sunPathRotation() {
+        return this.sunPathRotation;
     }
 
     @Override
@@ -334,14 +346,48 @@ public final class LumenPipelineRuntime implements LumenRuntime {
     }
 
     @Override
+    public boolean hasDirectionalShading() {
+        return this.hasDirectionalShading;
+    }
+
+    @Override
+    public boolean voxelizesLightBlocks() {
+        return this.voxelizesLightBlocks;
+    }
+
+    @Override
+    public boolean hasFrustumCulling() {
+        return this.hasFrustumCulling;
+    }
+
+    @Override
+    public boolean separatesEntityDraws() {
+        return this.separatesEntityDraws;
+    }
+
+    @Override
+    public boolean writesWeatherDepth() {
+        return this.writesWeatherDepth;
+    }
+
+    @Override
     public boolean shouldDrawSkyObject(SkyObject object) {
         return switch (object) {
-            case SUN -> this.properties.flag("sun", true);
-            case MOON -> this.properties.flag("moon", true);
-            case STARS -> this.properties.flag("stars", true);
-            case HORIZON -> this.properties.flag("sky", true);
+            case SUN -> elementFlag("sun", true);
+            case MOON -> elementFlag("moon", true);
+            case STARS -> elementFlag("stars", true);
+            case HORIZON -> elementFlag("sky", true);
             default -> true;
         };
+    }
+
+    private String elementFlag(String key) {
+        return this.variantSelector.elementFlag(this.properties.flags(), key);
+    }
+
+    private boolean elementFlag(String key, boolean fallback) {
+        String value = elementFlag(key);
+        return value == null ? fallback : Boolean.parseBoolean(value.trim());
     }
 
     @Override

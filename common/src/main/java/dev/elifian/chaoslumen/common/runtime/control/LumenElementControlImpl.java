@@ -338,6 +338,11 @@ public final class LumenElementControlImpl implements LumenElementControl {
         }
 
         @Override
+        public float sunPathRotation() {
+            return LumenWorld.runtime().sunPathRotation();
+        }
+
+        @Override
         public boolean isPackShaded() {
             return this.isPackShaded;
         }

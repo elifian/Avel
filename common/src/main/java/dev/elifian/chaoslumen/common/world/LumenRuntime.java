@@ -45,23 +45,6 @@ public interface LumenRuntime {
     boolean shouldDrawOverlay(Overlay overlay);
 
     LumenTerrainProgram terrainProgram(TerrainLayer layer);
-    default LumenTerrainProgram distantTerrainProgram(boolean translucent) {
-        return null;
-    }
-
-    default void beginDistantTerrain(boolean opaque) {
-    }
-
-    default void prepareDistantTerrain(Matrix4fc modelView, Matrix4fc projection, float nearPlane, float farPlane,
-            float renderDistance) {
-    }
-
-    default void setDistantModelOffset(float x, float y, float z) {
-    }
-
-    default void endDistantTerrain(boolean opaque) {
-    }
-
 
     default boolean interceptVanillaUniform(Uniform uniform) {
         return false;
@@ -78,7 +61,31 @@ public interface LumenRuntime {
         return true;
     }
 
+    default float sunPathRotation() {
+        return 0.0f;
+    }
+
     default boolean hasSeparateAo() {
+        return false;
+    }
+
+    default boolean hasDirectionalShading() {
+        return true;
+    }
+
+    default boolean voxelizesLightBlocks() {
+        return false;
+    }
+
+    default boolean hasFrustumCulling() {
+        return true;
+    }
+
+    default boolean separatesEntityDraws() {
+        return false;
+    }
+
+    default boolean writesWeatherDepth() {
         return false;
     }
 

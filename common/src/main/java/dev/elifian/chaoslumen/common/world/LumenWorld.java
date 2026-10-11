@@ -40,6 +40,26 @@ public final class LumenWorld {
         return runtime.hasSeparateAo();
     }
 
+    public static boolean hasDirectionalShading() {
+        return runtime.hasDirectionalShading();
+    }
+
+    public static boolean voxelizesLightBlocks() {
+        return runtime.voxelizesLightBlocks();
+    }
+
+    public static boolean hasFrustumCulling() {
+        return runtime.hasFrustumCulling();
+    }
+
+    public static boolean separatesEntityDraws() {
+        return runtime.separatesEntityDraws();
+    }
+
+    public static boolean writesWeatherDepth() {
+        return runtime.writesWeatherDepth();
+    }
+
     private static final class InactiveRuntime implements LumenRuntime {
         @Override
         public boolean isActive() {

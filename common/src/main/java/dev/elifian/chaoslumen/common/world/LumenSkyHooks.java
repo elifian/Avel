@@ -1,6 +1,8 @@
 package dev.elifian.chaoslumen.common.world;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import dev.elifian.chaoslumen.common.api.control.LumenSkyElement;
 import dev.elifian.chaoslumen.common.world.LumenRuntime.SkyObject;
 import dev.elifian.chaoslumen.common.world.render.LumenSkyHorizon;
@@ -52,6 +54,13 @@ public final class LumenSkyHooks {
 
     public static void endWeatherMaskOverSkyOverride() {
         LumenWorld.runtime().endWeatherMaskOverSkyOverride();
+    }
+
+    public static void tiltSunPath(PoseStack poseStack) {
+        float degrees = LumenWorld.runtime().sunPathRotation();
+        if (degrees != 0.0f) {
+            poseStack.mulPose(Axis.ZP.rotationDegrees(degrees));
+        }
     }
 
     public static boolean beginSkyObject(SkyObject object) {

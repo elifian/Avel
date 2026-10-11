@@ -114,6 +114,7 @@ public final class LumenExampleBloodMoon implements LumenExample, LumenListener 
     private static Matrix4f moonPathPose(LumenElementRenderer.Context context, ClientLevel level) {
         float sunAngleDegrees = level.getTimeOfDay(context.partialTick()) * DEGREES_PER_DAY;
         return new Matrix4f(context.modelView()).rotateY((float) Math.toRadians(MOON_PATH_YAW_DEGREES))
+                .rotateZ((float) Math.toRadians(context.sunPathRotation()))
                 .rotateX((float) Math.toRadians(sunAngleDegrees));
     }
 

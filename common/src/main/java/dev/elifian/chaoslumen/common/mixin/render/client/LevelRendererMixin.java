@@ -53,6 +53,7 @@ public abstract class LevelRendererMixin {
 //#else
         //$$ LumenFrameHooks.beginFrame(poseStack.last().pose(), projectionMatrix, camera, partialTick, partialTick);
 //#endif
+        this.cullingFrustum = LumenFrustumCulling.cullingFrustum(this.cullingFrustum, camera.getPosition());
     }
 
     @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = PROFILER_POP_PUSH, args = "ldc=sky"))
