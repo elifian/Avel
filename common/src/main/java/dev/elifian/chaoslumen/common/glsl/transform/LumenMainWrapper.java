@@ -183,6 +183,9 @@ final class LumenMainWrapper {
             appendResource("fragment_main_discard_hidden_sky_object",
                     Map.of("LUMEN_SKY_OBJECT_NONE", Integer.toString(LumenFrameLayout.SKY_OBJECT_NONE)));
         }
+        if (this.program.drawsForeignTranslucentGeometry()) {
+            appendStatement("if (texelFetch(lumen_mainDepth0, ivec2(gl_FragCoord.xy), 0).r < 1.0) discard");
+        }
         if (this.program.replacesAlbedo()) {
             appendResource("fragment_main_reset_albedo");
         }

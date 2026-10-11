@@ -13,6 +13,8 @@ import dev.elifian.chaoslumen.common.api.control.LumenElementRenderer;
 import dev.elifian.chaoslumen.common.api.control.LumenOverride;
 import dev.elifian.chaoslumen.common.api.control.LumenSceneValue;
 import dev.elifian.chaoslumen.common.api.control.LumenSkyElement;
+import dev.elifian.chaoslumen.common.api.event.LumenDayPhase;
+import dev.elifian.chaoslumen.common.api.event.LumenListener;
 import dev.elifian.chaoslumen.common.api.example.LumenExample;
 import java.time.Duration;
 import net.minecraft.client.Minecraft;
@@ -23,14 +25,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
-/**
- * Example {@code blood_moon}: while enabled the sky, fog and moon are recoloured, the pack's sun, its glow
- * ({@link LumenSceneValue#SUN_GLOW}) and the clouds are hidden and the mod draws its own, larger moon with vanilla's
- * shader (kept out of the pack's deferred/composite sky by the sky override buffer). The overrides are permanent and
- * fade in over 3 s; {@link LumenApi#clearOverrides(String)} fades them out again, so switching the example off
- * restores the scene smoothly.
- */
-public final class LumenExampleBloodMoon implements LumenExample {
+public final class LumenExampleBloodMoon implements LumenExample, LumenListener {
     private static final String OWNER = "chaoslumen:example_blood_moon";
 //#if MC >= 1.21.1
     private static final ResourceLocation MOON_PHASES_TEXTURE = ResourceLocation.withDefaultNamespace("textures/environment/moon_phases.png");
@@ -53,36 +48,51 @@ public final class LumenExampleBloodMoon implements LumenExample {
     private static final float DEGREES_PER_DAY = 360.0f;
     private static final double MOON_PATH_YAW_DEGREES = -90.0;
 
+    private LumenApi api;
+
     @Override
     public String id() {
         return "blood_moon";
     }
 
-    /** Registers the owner first, so players can block single targets of the event in the mod overrides list. */
     @Override
     public void enable(LumenApi api) {
+        this.api = api;
         api.registerOwner(OWNER);
-        LumenOverride bloodMoon = LumenOverride.of(OWNER).withPriority(EVENT_PRIORITY).fading(FADE, FADE);
-        api.sceneControl().setVec3(bloodMoon, LumenSceneValue.SKY_COLOR, BLOOD_SKY_COLOR);
-        api.sceneControl().setVec3(bloodMoon, LumenSceneValue.FOG_COLOR, BLOOD_FOG_COLOR);
-        api.sceneControl().setVec3(bloodMoon, LumenSceneValue.MOON_COLOR, BLOOD_MOON_COLOR);
-        api.sceneControl().setFloat(bloodMoon, LumenSceneValue.SUN_GLOW, NO_SUN_GLOW);
-        api.elementControl().setMode(bloodMoon, LumenSkyElement.SUN, LumenElementMode.HIDDEN);
-        api.elementControl().setMode(bloodMoon, LumenSkyElement.CLOUDS, LumenElementMode.HIDDEN);
-        api.elementControl().setRenderer(bloodMoon, LumenSkyElement.MOON, LumenExampleBloodMoon::drawFullMoon, false);
+        api.registerListener(this);
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level != null && LumenDayPhase.of(level.getDayTime()) == LumenDayPhase.NIGHT) {
+            rise();
+        }
     }
 
     @Override
     public void disable(LumenApi api) {
+        api.unregisterListener(this);
         api.clearOverrides(OWNER);
     }
 
-    /**
-     * Draws a full moon twice vanilla's size along vanilla's moon path. It runs in place of vanilla's moon draw, so it
-     * sets the additive blend vanilla uses for its sky sprites and leaves it that way. Alpha writes are masked while
-     * drawing: the moon texture's black square then adds nothing and the pack's sky stays visible around the moon
-     * (see {@link LumenElementRenderer}).
-     */
+    @Override
+    public void dayPhaseChanged(LumenDayPhase previous, LumenDayPhase current) {
+        if (current == LumenDayPhase.NIGHT) {
+            rise();
+        } else if (previous == LumenDayPhase.NIGHT) {
+            this.api.clearOverrides(OWNER);
+        }
+    }
+
+    private void rise() {
+        LumenOverride bloodMoon = LumenOverride.of(OWNER).withPriority(EVENT_PRIORITY).fading(FADE, FADE);
+        this.api.sceneControl().setVec3(bloodMoon, LumenSceneValue.SKY_COLOR, BLOOD_SKY_COLOR);
+        this.api.sceneControl().setVec3(bloodMoon, LumenSceneValue.FOG_COLOR, BLOOD_FOG_COLOR);
+        this.api.sceneControl().setVec3(bloodMoon, LumenSceneValue.MOON_COLOR, BLOOD_MOON_COLOR);
+        this.api.sceneControl().setFloat(bloodMoon, LumenSceneValue.SUN_GLOW, NO_SUN_GLOW);
+        this.api.elementControl().setMode(bloodMoon, LumenSkyElement.SUN, LumenElementMode.HIDDEN);
+        this.api.elementControl().setMode(bloodMoon, LumenSkyElement.CLOUDS, LumenElementMode.HIDDEN);
+        this.api.elementControl().setRenderer(bloodMoon, LumenSkyElement.MOON, LumenExampleBloodMoon::drawFullMoon,
+                false);
+    }
+
     private static void drawFullMoon(LumenElementRenderer.Context context) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) {

@@ -51,9 +51,12 @@ final class LumenFullscreenPass {
         if (variant.hasAttachmentBlends()) {
             LumenBlendTracker.resync();
         }
-        if (!isShadowComposite) {
-            flipWrittenBuffers(program, variant);
-        }
+        flipWrittenBuffers(program, variant, isShadowComposite);
+    }
+
+    void beginGroup() {
+        this.resources.forgetWrittenColorBuffers();
+        beginChain();
     }
 
     void beginChain() {
@@ -74,7 +77,15 @@ final class LumenFullscreenPass {
             String label) {
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         renderToTarget(program, variant, this.executor.mainRenderTarget(), state.viewport(0, 0, main.width,
-                main.height), label);
+                main.height), 1, label);
+    }
+
+    void renderToTextures(LumenProgram program, LumenProgram.Variant variant, ChaosGpuTexture[] colors,
+            String label) {
+        int width = this.targets.width();
+        int height = this.targets.height();
+        renderToTarget(program, variant, this.targets.framebuffer(colors, null),
+                this.passStates.unblendedFullscreenState(width, height), colors.length, label);
     }
 
     void presentFinal(LumenProgram program, LumenProgram.Variant variant, String label) {
@@ -85,7 +96,7 @@ final class LumenFullscreenPass {
         int width = this.targets.width();
         int height = this.targets.height();
         renderToTarget(program, variant, this.upscaler.input(width, height),
-                this.passStates.unblendedFullscreenState(width, height), label);
+                this.passStates.unblendedFullscreenState(width, height), 1, label);
         upscaleToMainTarget();
     }
 
@@ -112,12 +123,12 @@ final class LumenFullscreenPass {
     }
 
     private void renderToTarget(LumenProgram program, LumenProgram.Variant variant, ChaosGpuRenderTarget target,
-            ChaosGpuRenderState state, String label) {
+            ChaosGpuRenderState state, int attachments, String label) {
         ChaosGpuRenderPass pass = this.executor.beginRenderPass(label);
         try {
             pass.setPipeline(variant.pipeline());
             pass.setRenderTarget(target);
-            pass.setDrawBuffers(LumenAttachments.sequential(1));
+            pass.setDrawBuffers(LumenAttachments.sequential(attachments));
             pass.setRenderState(state);
             this.resources.bind(pass, program, variant);
             pass.drawFullscreen();
@@ -179,20 +190,25 @@ final class LumenFullscreenPass {
     private ChaosGpuTexture[] writeTextures(int[] drawBuffers, boolean isShadowComposite) {
         ChaosGpuTexture[] colors = LumenAttachments.reusableTextures(this.attachmentsByCount, drawBuffers.length);
         for (int i = 0; i < drawBuffers.length; i++) {
-            colors[i] = isShadowComposite ? this.targets.shadowColorTexture(drawBuffers[i])
+            colors[i] = isShadowComposite ? this.targets.shadowColorCompositeWriteTexture(drawBuffers[i])
                     : this.targets.colorBuffer(drawBuffers[i]).writeTexture();
         }
         return colors;
     }
 
-    private void flipWrittenBuffers(LumenProgram program, LumenProgram.Variant variant) {
+    private void flipWrittenBuffers(LumenProgram program, LumenProgram.Variant variant, boolean isShadowComposite) {
         int[] flippedBuffers = variant.buffersFlippedAfterPass();
         if (flippedBuffers == null) {
             flippedBuffers = this.passDirectives.passFlips(program.stem(), variant.drawBuffers());
             variant.cacheBuffersFlippedAfterPass(flippedBuffers);
         }
         for (int buffer : flippedBuffers) {
-            this.targets.flipColorBuffer(buffer);
+            if (isShadowComposite) {
+                this.targets.flipShadowColorBuffer(buffer);
+            } else {
+                this.targets.flipColorBuffer(buffer);
+                this.resources.markColorBufferWritten(buffer);
+            }
         }
     }
 }

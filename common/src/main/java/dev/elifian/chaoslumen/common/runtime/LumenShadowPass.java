@@ -84,6 +84,9 @@ final class LumenShadowPass {
             int scope = this.profiler.begin(LumenProfileKind.SHADOW, "terrain");
             drawOpaqueTerrain(view, isSodiumDrawingTerrain, casters);
             this.profiler.end(scope);
+            int geometryScope = this.profiler.begin(LumenProfileKind.SHADOW, "geometry");
+            LumenRuntimeManager.get().geometrySources().drawShadowCasters(view.modelView(), view.projection());
+            this.profiler.end(geometryScope);
         }
         drawEntities(camera, view, casters);
         drawModCasters(camera, view, false);

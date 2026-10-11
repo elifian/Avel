@@ -78,6 +78,26 @@ public final class LumenFrameLayout {
         };
     }
 
+    public static String foreignGeometryOverridable(String name) {
+        return switch (name) {
+            case "gbufferProjection" -> "projectionMatrix";
+            case "gbufferProjectionInverse" -> "projectionMatrixInverse";
+            case "near" -> "lumenProjectionNear";
+            case "far" -> "lumenProjectionFar";
+            default -> null;
+        };
+    }
+
+    public static String sceneDepthOverridable(String name) {
+        return switch (name) {
+            case "gbufferProjection" -> "lumenSceneProjection";
+            case "gbufferProjectionInverse" -> "lumenSceneProjectionInverse";
+            case "gbufferPreviousProjection" -> "lumenScenePreviousProjection";
+            case "far" -> "lumenSceneFar";
+            default -> null;
+        };
+    }
+
     public static String skyProgramOverridable(String name) {
         return switch (name) {
             case "sunAngle" -> "lumenSkySunAngle";
@@ -125,6 +145,8 @@ public final class LumenFrameLayout {
         layout.mat4("modelViewMatrixInverse");
         layout.mat4("projectionMatrix");
         layout.mat4("projectionMatrixInverse");
+        layout.floatValue("lumenProjectionNear");
+        layout.floatValue("lumenProjectionFar");
         layout.mat4("normalMatrix");
         layout.mat4("textureMatrix");
         layout.vec4("lumenColorModulator");
@@ -150,7 +172,6 @@ public final class LumenFrameLayout {
         layout.vec4("lumenObjectDissolve");
         layout.vec4("lumenObjectDissolveEdge");
         layout.intValue("lumenDrawFlags");
-        layout.vec3("dhModelOffset");
         layout.vec4Array("lumenDrawData", DRAW_DATA_SLOTS);
     }
 
@@ -161,9 +182,9 @@ public final class LumenFrameLayout {
         layout.mat4("gbufferProjection");
         layout.mat4("gbufferProjectionInverse");
         layout.mat4("gbufferPreviousProjection");
-        layout.mat4("dhProjection");
-        layout.mat4("dhProjectionInverse");
-        layout.mat4("dhPreviousProjection");
+        layout.mat4("lumenSceneProjection");
+        layout.mat4("lumenSceneProjectionInverse");
+        layout.mat4("lumenScenePreviousProjection");
         layout.mat4("shadowProjection");
         layout.mat4("shadowProjectionInverse");
         layout.mat4("shadowModelView");
@@ -173,6 +194,8 @@ public final class LumenFrameLayout {
     private static void declareFourComponentVectors(MemberLayout layout) {
         layout.vec4("entityColor");
         layout.vec4("lightningBoltPosition");
+        layout.vec4("lumenSkyTint");
+        layout.vec4("lumenSceneDepthPlanes");
     }
 
     private static void declareThreeComponentVectors(MemberLayout layout) {
@@ -215,6 +238,7 @@ public final class LumenFrameLayout {
         layout.floatValue("aspectRatio");
         layout.floatValue("near");
         layout.floatValue("far");
+        layout.floatValue("lumenSceneFar");
         layout.floatValue("sunAngle");
         layout.floatValue("shadowAngle");
         layout.floatValue("rainStrength");
@@ -255,9 +279,6 @@ public final class LumenFrameLayout {
     private static void declareWorldAndLumenFloats(MemberLayout layout) {
         layout.floatValue("cloudTime");
         layout.floatValue("cloudHeight");
-        layout.floatValue("dhNearPlane");
-        layout.floatValue("dhFarPlane");
-        layout.floatValue("dhRenderDistance");
         layout.floatValue("ambientLight");
         layout.floatValue("lumenRenderScale");
         layout.floatValue("lumenBlockLightTint");

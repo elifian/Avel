@@ -11,7 +11,6 @@ import org.joml.Matrix4fc;
 final class LumenViewUniforms {
     private static final float NEAR_PLANE = 0.05f;
     private static final float BLOCKS_PER_CHUNK = 16.0f;
-    private static final float DISABLED_DISTANT_HORIZONS_PLANE = 0.0f;
     private static final float NO_END_FLASH_BEFORE_1_21_9 = 0.0f;
     private static final float ALPHA_TEST_REFERENCE = 0.1f;
     private static final int SRGB_COLOR_SPACE = 0;
@@ -25,6 +24,7 @@ final class LumenViewUniforms {
     private TextureAtlasSprite measuredAtlasSprite;
     private int blockAtlasWidth;
     private int blockAtlasHeight;
+    private float far;
 
     LumenViewUniforms(LumenPackConstants constants) {
         this.centerDepthDecayRate = LumenSmoothedFloat.decayRateForHalfLife(
@@ -46,9 +46,6 @@ final class LumenViewUniforms {
         frame.mat4("projectionMatrixInverse", IDENTITY);
         frame.mat4("normalMatrix", IDENTITY);
         frame.mat4("textureMatrix", IDENTITY);
-        frame.mat4("dhProjection", IDENTITY);
-        frame.mat4("dhProjectionInverse", IDENTITY);
-        frame.mat4("dhPreviousProjection", IDENTITY);
         frame.vec4("lumenColorModulator", 1.0f, 1.0f, 1.0f, 1.0f);
         frame.vec4("entityColor", 0.0f, 0.0f, 0.0f, 0.0f);
     }
@@ -56,12 +53,9 @@ final class LumenViewUniforms {
     void write(LumenFrameWriter frame, Minecraft minecraft, float renderScale, int viewWidth, int viewHeight) {
         writeViewSize(frame, viewWidth, viewHeight);
         frame.scalar("near", NEAR_PLANE);
-        frame.scalar("far", minecraft.options.getEffectiveRenderDistance() * BLOCKS_PER_CHUNK);
+        this.far = minecraft.options.getEffectiveRenderDistance() * BLOCKS_PER_CHUNK;
+        frame.scalar("far", this.far);
         frame.scalar("lumenRenderScale", renderScale);
-        frame.scalar("dhNearPlane", DISABLED_DISTANT_HORIZONS_PLANE);
-        frame.scalar("dhFarPlane", DISABLED_DISTANT_HORIZONS_PLANE);
-        frame.scalar("dhRenderDistance", DISABLED_DISTANT_HORIZONS_PLANE);
-        frame.vec3("dhModelOffset", 0.0f, 0.0f, 0.0f);
         frame.scalar("endFlashIntensity", NO_END_FLASH_BEFORE_1_21_9);
         frame.scalar("alphaTestRef", ALPHA_TEST_REFERENCE);
         frame.integer("colorSpace", SRGB_COLOR_SPACE);
@@ -69,6 +63,10 @@ final class LumenViewUniforms {
         frame.integer("terrainIconSize", TERRAIN_ICON_SIZE);
         updateBlockAtlasSize(minecraft);
         frame.ivec2("atlasSize", this.blockAtlasWidth, this.blockAtlasHeight);
+    }
+
+    float far() {
+        return this.far;
     }
 
     void writeCenterDepth(LumenFrameWriter frame, float frameSeconds) {

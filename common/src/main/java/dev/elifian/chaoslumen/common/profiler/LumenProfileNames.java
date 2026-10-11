@@ -16,12 +16,13 @@ final class LumenProfileNames {
     private static final List<String> PASS_FAMILIES =
             List.of("shadowcomp", "prepare", "deferred", "composite", "begin", "setup", "final");
     private static final Map<String, String> ENGLISH_NAMES = Map.ofEntries(
-            entry("frame", "World frame"),
+            entry("frame", "World frame, total"),
             entry("shadow", "Shadow map"),
             entry("shadow.terrain", "Shadow: terrain"),
             entry("shadow.entities", "Shadow: entities"),
             entry("shadow.block_entities", "Shadow: block entities"),
             entry("shadow.translucent", "Shadow: translucent terrain"),
+            entry("shadow.geometry", "Shadow: mod geometry"),
             entry("shadow.copies", "Shadow: depth copies and mipmaps"),
             entry("phase.frame_begin", "Frame start"),
             entry("phase.sky", "Sky"),

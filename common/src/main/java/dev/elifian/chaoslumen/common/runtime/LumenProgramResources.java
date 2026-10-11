@@ -5,14 +5,15 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBindings;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPass;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+import dev.elifian.chaoslumen.common.mixin.render.client.LightTextureAccessor;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.ColorBuffer;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.CustomTexture;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.DepthBuffer;
-import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.DistantDepth;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.Fixed;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.ProviderBuffer;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.ProviderTexture;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.SampledImage;
+import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.SceneDepth;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.ShadowColor;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.ShadowDepth;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.ShadowHardwareDepth;
@@ -25,6 +26,7 @@ import dev.elifian.chaoslumen.common.runtime.texture.LumenTargets;
 import dev.elifian.chaoslumen.common.runtime.uniform.LumenCustomUniforms;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 
 final class LumenProgramResources {
@@ -44,6 +46,7 @@ final class LumenProgramResources {
     private final ChaosGpuBindings bindings = new ChaosGpuBindings();
     private int nextTextureUnit;
     private int nextImageUnit;
+    private int colorBuffersWrittenInChain;
 
     LumenProgramResources(ChaosGpuExecutor executor, LumenTargets targets, LumenPbrTextures pbrTextures,
             LumenCustomUniforms customUniforms, LumenStorageBuffers storageBuffers, LumenUniformBlocks uniformBlocks,
@@ -61,7 +64,8 @@ final class LumenProgramResources {
     }
 
     void bind(ChaosGpuPass pass, LumenProgram program, LumenProgram.Variant variant) {
-        bindSamplers(pass, variant, this.samplerResolver.sources(program, variant));
+        bindSamplers(pass, variant, this.samplerResolver.sources(program, variant, this.colorBuffersWrittenInChain,
+                this.frameState.isBindingForeignGeometry()));
         if (this.storageBuffers != null) {
             this.storageBuffers.bind(this.bindings);
         }
@@ -71,6 +75,14 @@ final class LumenProgramResources {
 
     void forgetResolvedSamplers() {
         this.samplerResolver.clear();
+    }
+
+    void markColorBufferWritten(int buffer) {
+        this.colorBuffersWrittenInChain |= 1 << buffer;
+    }
+
+    void forgetWrittenColorBuffers() {
+        this.colorBuffersWrittenInChain = 0;
     }
 
     private void bindSamplers(ChaosGpuPass pass, LumenProgram.Variant variant, List<LumenSamplerSource> sources) {
@@ -142,8 +154,9 @@ final class LumenProgramResources {
         if (source instanceof DepthBuffer depth) {
             return depthTextureOrWhite(depth.index());
         }
-        if (source instanceof DistantDepth distant) {
-            return this.targets.distantDepthTexture(distant.index());
+        if (source instanceof SceneDepth scene) {
+            ChaosGpuTexture merged = this.targets.mergedSceneDepth(scene.index());
+            return merged != null ? merged : depthTextureOrWhite(scene.index());
         }
         if (source instanceof ShadowDepth shadow) {
             return this.targets.shadowDepthTexture(shadow.index());
@@ -178,19 +191,34 @@ final class LumenProgramResources {
     private ChaosGpuTexture fixedTexture(Fixed fixed) {
         return switch (fixed) {
             case ALBEDO -> albedoTexture();
-            case LIGHTMAP -> this.executor.lightmapTexture();
-            case NORMALS -> this.pbrTextures.normals(albedoTextureId());
-            case SPECULAR -> this.pbrTextures.specular(albedoTextureId());
+            case LIGHTMAP -> lightmapTexture();
+            case NORMALS -> this.frameState.isBindingForeignGeometry()
+                    ? this.targets.defaultNormalsTexture()
+                    : this.pbrTextures.normals(albedoTextureId());
+            case SPECULAR -> this.frameState.isBindingForeignGeometry()
+                    ? this.targets.blackTexture()
+                    : this.pbrTextures.specular(albedoTextureId());
             case NOISE -> this.targets.noiseTexture();
             case SKY_OVERRIDE -> this.skyOverride.sampledTexture();
             case SCREEN -> this.screenCopy.sampledTexture();
+            case GEOMETRY_DEPTH -> this.targets.drawnGeometryDepth();
+            case GEOMETRY_OPAQUE_DEPTH -> this.targets.drawnGeometryOpaqueDepth();
             case BLACK -> this.targets.blackTexture();
         };
+    }
+
+    private ChaosGpuTexture lightmapTexture() {
+        LightTexture lightTexture = Minecraft.getInstance().gameRenderer.lightTexture();
+        return this.targets.minecraftTexture(((LightTextureAccessor) lightTexture).chaoslumen$lightTexture().getId());
     }
 
     private ChaosGpuTexture albedoTexture() {
         if (this.frameState.isBindingVanillaShader()) {
             return this.targets.minecraftTexture(RenderSystem.getShaderTexture(0));
+        }
+        if (this.frameState.isBindingForeignGeometry()) {
+            return this.frameState.isForeignSurfaceDetail() ? this.targets.surfaceDetailTexture()
+                    : this.targets.whiteTexture();
         }
         return this.executor.minecraftTexture(TextureAtlas.LOCATION_BLOCKS);
     }

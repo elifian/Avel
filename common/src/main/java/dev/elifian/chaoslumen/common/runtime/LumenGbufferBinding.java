@@ -15,8 +15,8 @@ final class LumenGbufferBinding {
     private final LumenMainTargetRedirect mainTarget;
     private final LumenProgramResources resources;
     private final ChaosGpuTexture[][] attachmentsByCount = LumenAttachments.reusableTextureArrays();
+    private ChaosGpuTexture depthOverride;
 
-    private boolean useDistantDepth;
     LumenGbufferBinding(LumenTargets targets, LumenFrameState frameState, LumenPassStates passStates,
             LumenDrawUniforms drawUniforms, LumenMainTargetRedirect mainTarget, LumenProgramResources resources) {
         this.targets = targets;
@@ -31,8 +31,7 @@ final class LumenGbufferBinding {
         pass.setPipeline(variant.pipeline());
         int[] drawBuffers = variant.drawBuffers();
         ChaosGpuTexture depth = this.frameState.isShadowPass() ? this.targets.shadowDepthTexture(MAIN_DEPTH)
-                : this.useDistantDepth ? this.targets.distantDepthTexture(MAIN_DEPTH)
-                        : this.targets.depthTexture(MAIN_DEPTH);
+                : this.depthOverride != null ? this.depthOverride : this.targets.depthTexture(MAIN_DEPTH);
         boolean writesSway = variant.writesSwayMotion() && !this.frameState.isShadowPass();
         int attachmentCount = writesSway ? drawBuffers.length + 1 : drawBuffers.length;
         ChaosGpuTexture[] colors = colorAttachments(drawBuffers, attachmentCount);
@@ -45,13 +44,13 @@ final class LumenGbufferBinding {
         this.resources.bind(pass, program, variant);
     }
 
+    void overrideDepth(ChaosGpuTexture depth) {
+        this.depthOverride = depth;
+    }
+
     void writeDrawMatrices(Matrix4fc modelView, Matrix4fc projection) {
         this.drawUniforms.writeDrawMatrices(modelView, projection);
     }
-    void useDistantDepth(boolean value) {
-        this.useDistantDepth = value;
-    }
-
 
     void unbindDraw() {
         this.passStates.restoreBlendBeforeDraw();

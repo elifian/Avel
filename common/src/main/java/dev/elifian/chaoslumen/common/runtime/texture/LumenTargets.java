@@ -15,6 +15,9 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.SplittableRandom;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.lwjgl.system.MemoryUtil;
 
 public final class LumenTargets implements AutoCloseable {
@@ -28,8 +31,13 @@ public final class LumenTargets implements AutoCloseable {
     public static final int DEPTH_OPAQUE_TERRAIN = 3;
     public static final int DEPTH_WITHOUT_BLOCK_ENTITIES = 4;
     private static final int DEPTH_TEXTURE_COUNT = 5;
+    public static final int SCENE_DEPTH_COUNT = 3;
     private static final String IMAGE_PREFIX = "image.";
     private static final int RGBA_PIXEL_BYTES = 4;
+    private static final int SURFACE_DETAIL_SIZE = 64;
+    private static final int SURFACE_DETAIL_LEVELS = 7;
+    private static final int SURFACE_DETAIL_DARKEST = 225;
+    private static final long SURFACE_DETAIL_SEED = 0x5EED_D157L;
 
     private final ChaosGpuExecutor executor;
     private final LumenPack pack;
@@ -46,16 +54,18 @@ public final class LumenTargets implements AutoCloseable {
     private final ChaosGpuTexture blackTexture;
     private final ChaosGpuTexture whiteTexture;
     private final ChaosGpuTexture defaultNormalsTexture;
+    private final ChaosGpuTexture surfaceDetailTexture;
     private final LumenCustomTextures customTextures;
+    private final Map<String, GeometryDepth> geometryDepths = new HashMap<>();
+    private final ChaosGpuTexture[] sceneDepthTextures = new ChaosGpuTexture[SCENE_DEPTH_COUNT];
+    private boolean isSceneDepthMerged;
     private static final float[] NO_SWAY = {0.0f, 0.0f, 0.0f, 0.0f};
     private ChaosGpuTexture translucentDepthCopy;
-    private ChaosGpuTexture distantDepth;
-    private ChaosGpuTexture distantOpaqueDepth;
     private ChaosGpuTexture swayMotion;
     private int width;
     private int height;
 
-    public LumenTargets(ChaosGpuExecutor executor, LumenPack pack, LumenPackSource source,
+    public LumenTargets(ChaosGpuExecutor executor, LumenPack pack, LumenPackTextures packTextures,
             int maxShadowMapResolution) {
         this.executor = executor;
         this.pack = pack;
@@ -179,6 +189,15 @@ public final class LumenTargets implements AutoCloseable {
         if (this.swayMotion != null) {
             this.framebuffers.clearColor(this.swayMotion, NO_SWAY);
         }
+        for (GeometryDepth depth : this.geometryDepths.values()) {
+            if (depth.isDrawn) {
+                depth.isDrawn = false;
+                depth.isInScene = false;
+                this.framebuffers.clearDepthToFar(depth.full);
+                this.framebuffers.clearDepthToFar(depth.opaque);
+            }
+        }
+        this.isSceneDepthMerged = false;
     }
 
     public ChaosGpuTexture swayMotionTexture() {
@@ -214,18 +233,118 @@ public final class LumenTargets implements AutoCloseable {
         this.executor.copyTexture(this.depthTextures[MAIN_DEPTH], this.translucentDepthCopy);
         return this.translucentDepthCopy;
     }
-    public ChaosGpuTexture distantDepthTexture(int index) {
-        return index == 0 ? this.distantDepth : this.distantOpaqueDepth;
+
+    public ChaosGpuTexture geometryDepth(String source, boolean opaqueOnly) {
+        GeometryDepth depth = geometryDepth(source);
+        return opaqueOnly ? depth.opaque : depth.full;
     }
 
-    public void clearDistantDepth() {
-        this.framebuffers.clearDepthToFar(this.distantDepth);
+    public ChaosGpuTexture drawnGeometryDepth() {
+        for (GeometryDepth depth : this.geometryDepths.values()) {
+            if (depth.isDrawn) {
+                return depth.full;
+            }
+        }
+        return this.depthTextures[MAIN_DEPTH];
     }
 
-    public void copyDistantOpaqueDepth() {
-        this.executor.copyTexture(this.distantDepth, this.distantOpaqueDepth);
+    public ChaosGpuTexture drawnGeometryOpaqueDepth() {
+        for (GeometryDepth depth : this.geometryDepths.values()) {
+            if (depth.isDrawn) {
+                return depth.opaque;
+            }
+        }
+        return this.depthTextures[MAIN_DEPTH];
     }
 
+    public ChaosGpuTexture drawGeometryDepth(String source) {
+        GeometryDepth depth = geometryDepth(source);
+        depth.isDrawn = true;
+        return depth.full;
+    }
+
+    private GeometryDepth geometryDepth(String source) {
+        GeometryDepth depth = this.geometryDepths.get(source);
+        if (depth == null) {
+            depth = new GeometryDepth(createScreenDepthTexture("lumen " + source + " depth"),
+                    createScreenDepthTexture("lumen " + source + " opaque depth"));
+            this.framebuffers.clearDepthToFar(depth.full);
+            this.framebuffers.clearDepthToFar(depth.opaque);
+            this.geometryDepths.put(source, depth);
+        }
+        return depth;
+    }
+
+    public void clearGeometryDepth(String source) {
+        GeometryDepth depth = this.geometryDepths.get(source);
+        if (depth != null && depth.isDrawn) {
+            this.framebuffers.clearDepthToFar(depth.full);
+        }
+    }
+
+    public void copyGeometryOpaqueDepth(String source) {
+        GeometryDepth depth = this.geometryDepths.get(source);
+        if (depth != null) {
+            this.executor.copyTexture(depth.full, depth.opaque);
+        }
+    }
+
+    public void setGeometryProjection(String source, Matrix4fc projection) {
+        GeometryDepth depth = this.geometryDepths.get(source);
+        if (depth != null) {
+            depth.inverseProjection.set(projection).invert();
+            depth.near = projection.m32() / (projection.m22() - 1.0f);
+            depth.far = projection.m32() / (projection.m22() + 1.0f);
+            depth.isCurrent = true;
+        }
+    }
+
+    public void markGeometryInScene(String source) {
+        GeometryDepth depth = this.geometryDepths.get(source);
+        if (depth != null) {
+            depth.isInScene = true;
+        }
+    }
+
+    public float[] sceneGeometryDepthRange() {
+        for (GeometryDepth depth : this.geometryDepths.values()) {
+            if (depth.isInScene && depth.isDrawn && depth.far > 0.0f) {
+                depth.depthRange[0] = depth.near;
+                depth.depthRange[1] = depth.far;
+                return depth.depthRange;
+            }
+        }
+        return null;
+    }
+
+    public ChaosGpuTexture[] sceneDepthMergeTargets() {
+        if (this.sceneDepthTextures[0] == null) {
+            for (int i = 0; i < SCENE_DEPTH_COUNT; i++) {
+                ChaosGpuTexture texture = this.executor.createTexture2D("lumen scene depthtex" + i,
+                        ChaosGpuTextureFormat.R32F, Math.max(1, this.width), Math.max(1, this.height), 1);
+                this.executor.setSampler(texture, ChaosGpuSampler.NEAREST_CLAMP);
+                this.sceneDepthTextures[i] = texture;
+            }
+        }
+        this.isSceneDepthMerged = true;
+        return this.sceneDepthTextures;
+    }
+
+    public ChaosGpuTexture mergedSceneDepth(int index) {
+        return this.isSceneDepthMerged && index < SCENE_DEPTH_COUNT ? this.sceneDepthTextures[index] : null;
+    }
+
+    public ChaosGpuTexture takeCurrentGeometryDepth(Matrix4f inverseProjection) {
+        ChaosGpuTexture current = null;
+        for (GeometryDepth depth : this.geometryDepths.values()) {
+            if (depth.isCurrent && current == null) {
+                inverseProjection.set(depth.inverseProjection);
+                current = depth.full;
+            }
+            depth.isCurrent = false;
+        }
+        return current;
+    }
 
     public ChaosGpuTexture shadowDepthTexture(int index) {
         return this.shadow.depthTexture(index);
@@ -291,6 +410,10 @@ public final class LumenTargets implements AutoCloseable {
         return this.defaultNormalsTexture;
     }
 
+    public ChaosGpuTexture surfaceDetailTexture() {
+        return this.surfaceDetailTexture;
+    }
+
     public ChaosGpuTexture minecraftTexture(int glTextureId) {
         if (glTextureId <= 0) {
             return this.blackTexture;
@@ -320,10 +443,8 @@ public final class LumenTargets implements AutoCloseable {
         }
         LumenGpuResources.closeIfOpen(this.translucentDepthCopy);
         this.translucentDepthCopy = null;
-        LumenGpuResources.closeIfOpen(this.distantDepth);
-        this.distantDepth = null;
-        LumenGpuResources.closeIfOpen(this.distantOpaqueDepth);
-        this.distantOpaqueDepth = null;
+        closeGeometryDepths();
+        closeSceneDepthTextures();
         LumenGpuResources.closeIfOpen(this.swayMotion);
         this.swayMotion = null;
         this.shadow.close();
@@ -334,6 +455,7 @@ public final class LumenTargets implements AutoCloseable {
         LumenGpuResources.closeIfOpen(this.blackTexture);
         LumenGpuResources.closeIfOpen(this.whiteTexture);
         LumenGpuResources.closeIfOpen(this.defaultNormalsTexture);
+        LumenGpuResources.closeIfOpen(this.surfaceDetailTexture);
         this.minecraftTextures.clear();
     }
 
@@ -351,14 +473,27 @@ public final class LumenTargets implements AutoCloseable {
             LumenGpuResources.closeIfOpen(this.depthTextures[i]);
             this.depthTextures[i] = createScreenDepthTexture("lumen depthtex" + i);
         }
-        LumenGpuResources.closeIfOpen(this.distantDepth);
-        this.distantDepth = createScreenDepthTexture("lumen distant depth");
-        LumenGpuResources.closeIfOpen(this.distantOpaqueDepth);
-        this.distantOpaqueDepth = createScreenDepthTexture("lumen distant opaque depth");
         LumenGpuResources.closeIfOpen(this.translucentDepthCopy);
         this.translucentDepthCopy = null;
         LumenGpuResources.closeIfOpen(this.swayMotion);
         this.swayMotion = null;
+        closeGeometryDepths();
+        closeSceneDepthTextures();
+    }
+
+    private void closeGeometryDepths() {
+        for (GeometryDepth depth : this.geometryDepths.values()) {
+            LumenGpuResources.closeIfOpen(depth.full);
+            LumenGpuResources.closeIfOpen(depth.opaque);
+        }
+        this.geometryDepths.clear();
+    }
+
+    private void closeSceneDepthTextures() {
+        for (int i = 0; i < SCENE_DEPTH_COUNT; i++) {
+            LumenGpuResources.closeIfOpen(this.sceneDepthTextures[i]);
+            this.sceneDepthTextures[i] = null;
+        }
     }
 
     private void reallocateRenderSizedImages() {
@@ -405,6 +540,26 @@ public final class LumenTargets implements AutoCloseable {
         ChaosGpuTexture texture = this.executor.createTexture2D(label, ChaosGpuTextureFormat.DEPTH32F,
                 Math.max(1, this.width), Math.max(1, this.height), 1);
         this.executor.setSampler(texture, ChaosGpuSampler.NEAREST_CLAMP);
+        return texture;
+    }
+
+    private ChaosGpuTexture createSurfaceDetailTexture() {
+        ChaosGpuTexture texture = this.executor.createTexture2D("lumen surface detail", ChaosGpuTextureFormat.RGBA8,
+                SURFACE_DETAIL_SIZE, SURFACE_DETAIL_SIZE, SURFACE_DETAIL_LEVELS);
+        int texels = SURFACE_DETAIL_SIZE * SURFACE_DETAIL_SIZE;
+        ByteBuffer pixels = MemoryUtil.memAlloc(texels * RGBA_PIXEL_BYTES);
+        SplittableRandom random = new SplittableRandom(SURFACE_DETAIL_SEED);
+        for (int i = 0; i < texels; i++) {
+            byte value = (byte) random.nextInt(SURFACE_DETAIL_DARKEST, 256);
+            pixels.put(value).put(value).put(value).put((byte) 255);
+        }
+        pixels.flip();
+        this.executor.writeTexture2D(texture, 0, 0, SURFACE_DETAIL_SIZE, SURFACE_DETAIL_SIZE,
+                ChaosGpuTextureFormat.RGBA8, pixels);
+        MemoryUtil.memFree(pixels);
+        this.executor.generateMipmaps(texture);
+        this.executor.setSampler(texture, new ChaosGpuSampler(ChaosGpuSampler.Filter.LINEAR,
+                ChaosGpuSampler.Filter.NEAREST, ChaosGpuSampler.Wrap.REPEAT, true, false));
         return texture;
     }
 
@@ -455,5 +610,22 @@ public final class LumenTargets implements AutoCloseable {
     }
 
     private record ColorBufferSize(int width, int height) {
+    }
+
+    private static final class GeometryDepth {
+        private final ChaosGpuTexture full;
+        private final ChaosGpuTexture opaque;
+        private final Matrix4f inverseProjection = new Matrix4f();
+        private boolean isDrawn;
+        private final float[] depthRange = new float[2];
+        private boolean isCurrent;
+        private boolean isInScene;
+        private float near;
+        private float far;
+
+        GeometryDepth(ChaosGpuTexture full, ChaosGpuTexture opaque) {
+            this.full = full;
+            this.opaque = opaque;
+        }
     }
 }

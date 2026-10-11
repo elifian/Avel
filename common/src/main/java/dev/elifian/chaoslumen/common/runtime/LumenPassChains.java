@@ -64,7 +64,7 @@ final class LumenPassChains {
 
     void run(LumenProgramKind kind, LumenStage stage) {
         int groupScope = this.profiler.begin(LumenProfileKind.GROUP, kind.fileName());
-        this.fullscreenPass.beginChain();
+        this.fullscreenPass.beginGroup();
         this.drawUniforms.writeFullscreenMatrices();
         flipBuffersBeforeGroup(kind);
         boolean hasInsertedPasses = this.programControl.hasInsertedPasses();

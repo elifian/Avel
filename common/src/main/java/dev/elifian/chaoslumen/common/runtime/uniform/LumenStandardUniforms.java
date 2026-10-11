@@ -8,6 +8,7 @@ import dev.elifian.chaoslumen.common.runtime.control.LumenSceneControlImpl;
 import dev.elifian.chaoslumen.common.world.LumenFrameInput;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.IntSupplier;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -30,16 +31,17 @@ public final class LumenStandardUniforms {
             new LumenDynamicLightUniforms(LumenRuntimeManager.get().lights());
 
     private ClientLevel level;
+    private LumenViewMatrices viewMatrices;
     private boolean areDrawDefaultsWritten;
     private boolean isFogWritten;
 
     public LumenStandardUniforms(LumenPack pack, LumenSceneControlImpl sceneControl,
-            LumenElementControlImpl elements) {
+            LumenElementControlImpl elements, IntSupplier geometryShadowReach) {
         LumenPackConstants constants = pack == null ? LumenPackConstants.EMPTY : pack.constants();
         float sunPathRotationDegrees = constants.number("sunPathRotation", 0.0f);
         this.view = new LumenViewUniforms(constants);
         this.celestial = new LumenCelestialUniforms(sceneControl, sunPathRotationDegrees);
-        this.shadow = new LumenShadowMatrices(constants, sunPathRotationDegrees);
+        this.shadow = new LumenShadowMatrices(constants, sunPathRotationDegrees, geometryShadowReach);
         this.dimension = new LumenDimensionUniforms(sceneControl);
         this.weather = new LumenWeatherUniforms(sceneControl, constants);
         this.statusEffects = new LumenStatusEffectUniforms(sceneControl);
@@ -79,6 +81,8 @@ public final class LumenStandardUniforms {
         LumenViewMatrices viewMatrices = history.viewMatrices;
         LumenCameraUniforms camera = history.camera;
         viewMatrices.write(frame, input, history.hasHistory);
+        this.viewMatrices = viewMatrices;
+        writeSceneDepthUniforms(frame, null, 0);
         camera.write(frame, activeCamera.getPosition(), history.hasHistory);
         this.celestial.write(frame, this.level, partialTick, viewMatrices);
         this.shadow.write(frame, this.celestial, viewMatrices, camera.position(), isShadowFrame);
@@ -97,6 +101,15 @@ public final class LumenStandardUniforms {
     public void writeFogUniforms(LumenFrameWriter frame) {
         this.fog.write(frame);
         this.isFogWritten = true;
+    }
+
+    /**
+     * Extends the fullscreen-pass projection to cover geometry merged into scene depth and {@code far} to its
+     * {@code reach} in blocks; a null range restores the camera.
+     */
+    public void writeSceneDepthUniforms(LumenFrameWriter frame, float[] geometryDepthRange, int reach) {
+        this.viewMatrices.writeScene(frame, geometryDepthRange);
+        frame.scalar("lumenSceneFar", Math.max(this.view.far(), reach));
     }
 
     private void resetHistoryOnLevelChange(ClientLevel currentLevel) {

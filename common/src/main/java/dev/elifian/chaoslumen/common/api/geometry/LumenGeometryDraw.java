@@ -1,0 +1,21 @@
+package dev.elifian.chaoslumen.common.api.geometry;
+
+import org.joml.Matrix4fc;
+
+/**
+ * A bound pack program; the caller binds its own vertex array and issues GL draws until {@link #close()}.
+ * Uniform locations refer to names from {@link LumenVertexFormat#declarations()}; -1 means the name is unused.
+ * Every setter first rebinds the pack program if the caller's GL calls replaced it.
+ */
+public interface LumenGeometryDraw extends AutoCloseable {
+    void setMatrices(Matrix4fc modelView, Matrix4fc projection);
+
+    int uniform(String name);
+
+    void uniform1f(int location, float value);
+
+    void uniform3f(int location, float x, float y, float z);
+
+    @Override
+    void close();
+}

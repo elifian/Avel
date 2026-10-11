@@ -81,6 +81,10 @@ final class LumenStagePrelude {
     }
 
     private void declareFragmentVariables() {
+        if (this.program.drawsForeignTranslucentGeometry()) {
+            declare("uniform ", "sampler2D", MAIN_DEPTH_SAMPLER);
+            this.program.samplerTypes().put(MAIN_DEPTH_SAMPLER, "sampler2D");
+        }
         if (this.legacyVaryings.fragmentUsesColor()) {
             declare(INPUT_QUALIFIER, "vec4", "lumen_frontColor");
         }

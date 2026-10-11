@@ -411,6 +411,10 @@ public final class LumenRuntimeManager implements LumenApi {
         return this.phaseRenderers;
     }
 
+    LumenGeometryImpl geometrySources() {
+        return this.geometry;
+    }
+
     @Override
     public void renderDimensionAs(ResourceKey<Level> dimension, ResourceKey<Level> packDimension) {
         this.packDimensionsByLevelDimension.put(dimension.location(), packDimension.location());
@@ -611,6 +615,11 @@ public final class LumenRuntimeManager implements LumenApi {
     @Override
     public LumenViewsImpl views() {
         return this.views;
+    }
+
+    @Override
+    public LumenGeometry geometry() {
+        return this.geometry;
     }
 
     private void registerParticleShadowCasters() {

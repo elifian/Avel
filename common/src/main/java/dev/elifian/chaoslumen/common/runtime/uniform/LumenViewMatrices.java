@@ -1,6 +1,7 @@
 package dev.elifian.chaoslumen.common.runtime.uniform;
 
 import dev.elifian.chaoslumen.common.world.LumenFrameInput;
+import org.joml.Matrix4d;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 
@@ -11,6 +12,10 @@ final class LumenViewMatrices {
     private final Matrix4f projection = new Matrix4f();
     private final Matrix4f projectionInverse = new Matrix4f();
     private final Matrix4f previousProjection = new Matrix4f();
+    private final Matrix4f sceneProjection = new Matrix4f();
+    private final Matrix4f sceneProjectionInverse = new Matrix4f();
+    private final Matrix4f previousSceneProjection = new Matrix4f();
+    private final Matrix4d sceneProjectionInverseExact = new Matrix4d();
 
     Matrix4fc modelView() {
         return this.modelView;
@@ -39,8 +44,25 @@ final class LumenViewMatrices {
         frame.mat4("gbufferPreviousProjection", this.previousProjection);
     }
 
+    void writeScene(LumenFrameWriter frame, float[] geometryDepthRange) {
+        float near = this.projection.m32() / (this.projection.m22() - 1.0f);
+        float far = this.projection.m32() / (this.projection.m22() + 1.0f);
+        this.sceneProjection.set(this.projection);
+        if (geometryDepthRange != null) {
+            float sceneFar = Math.max(far, geometryDepthRange[1]);
+            this.sceneProjection.m22((sceneFar + near) / (near - sceneFar))
+                    .m32(2.0f * sceneFar * near / (near - sceneFar));
+            frame.vec4("lumenSceneDepthPlanes", near, far, geometryDepthRange[0], geometryDepthRange[1]);
+        }
+        this.sceneProjectionInverse.set(this.sceneProjectionInverseExact.set(this.sceneProjection).invert());
+        frame.mat4("lumenSceneProjection", this.sceneProjection);
+        frame.mat4("lumenSceneProjectionInverse", this.sceneProjectionInverse);
+        frame.mat4("lumenScenePreviousProjection", this.previousSceneProjection);
+    }
+
     private void rememberCurrentAsPrevious() {
         this.previousModelView.set(this.modelView);
         this.previousProjection.set(this.projection);
+        this.previousSceneProjection.set(this.sceneProjection);
     }
 }

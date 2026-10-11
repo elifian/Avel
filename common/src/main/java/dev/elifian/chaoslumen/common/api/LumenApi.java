@@ -7,6 +7,7 @@ import dev.elifian.chaoslumen.common.api.control.LumenOverrideInfo;
 import dev.elifian.chaoslumen.common.api.control.LumenProgramControl;
 import dev.elifian.chaoslumen.common.api.control.LumenSceneControl;
 import dev.elifian.chaoslumen.common.api.decal.LumenDecals;
+import dev.elifian.chaoslumen.common.api.geometry.LumenGeometry;
 import dev.elifian.chaoslumen.common.api.event.LumenListener;
 import dev.elifian.chaoslumen.common.api.hand.LumenHandControl;
 import dev.elifian.chaoslumen.common.api.lightmap.LumenLightmap;
@@ -192,4 +193,7 @@ public interface LumenApi {
 
     /** Extra cameras rendering the level into textures (portals, security cameras, mirrors). */
     LumenViews views();
+
+    /** Foreign meshes, such as LOD terrain, drawn by pack programs into the pack render targets. */
+    LumenGeometry geometry();
 }

@@ -29,24 +29,23 @@ import dev.elifian.chaoslumen.common.profiler.LumenCpuWork;
 import dev.elifian.chaoslumen.common.profiler.LumenProfiler;
 import dev.elifian.chaoslumen.common.runtime.texture.LumenColorBuffer;
 import dev.elifian.chaoslumen.common.runtime.texture.LumenImage;
+import dev.elifian.chaoslumen.common.runtime.texture.LumenPackTextures;
 import dev.elifian.chaoslumen.common.runtime.texture.LumenPbrTextures;
 import dev.elifian.chaoslumen.common.runtime.texture.LumenStorageBuffers;
 import dev.elifian.chaoslumen.common.runtime.texture.LumenTargets;
 import dev.elifian.chaoslumen.common.runtime.uniform.LumenCustomUniforms;
 import dev.elifian.chaoslumen.common.runtime.uniform.LumenFrameLayout;
-import dev.elifian.chaoslumen.common.runtime.uniform.LumenFrameWriter;
 import dev.elifian.chaoslumen.common.runtime.uniform.LumenStandardUniforms;
 import dev.elifian.chaoslumen.common.world.LumenFrameInput;
-import dev.elifian.chaoslumen.common.world.LumenFrameHooks;
 import dev.elifian.chaoslumen.common.world.LumenRuntime;
 import dev.elifian.chaoslumen.common.world.LumenWorldPhase;
 import dev.elifian.chaoslumen.common.world.terrain.LumenTerrainProgram;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
 import net.minecraft.client.renderer.ShaderInstance;
-import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 
 public final class LumenPipelineRuntime implements LumenRuntime {
@@ -81,28 +80,30 @@ public final class LumenPipelineRuntime implements LumenRuntime {
     private final LumenProfiler profiler;
     private final LumenPostStack postStack;
     private final LumenGbufferBinding gbufferBinding;
-    private final Matrix4f currentDistantProjection = new Matrix4f();
-    private final Matrix4f previousDistantProjection = new Matrix4f();
-    private final Matrix4f inverseDistantProjection = new Matrix4f();
-    private final Matrix4f distantProjection = new Matrix4f();
-    private boolean hasCurrentDistantProjection;
-    private boolean distantOpaquePass;
 
     LumenPipelineRuntime(LumenRuntimeManager manager, LumenPack pack, LumenElementVariantPacks elementVariants,
-            LumenGbufferLayout gbufferLayout, LumenPackSource source, float renderScale, int shadowCadence,
-            LumenShadowLimits shadowLimits, boolean temporalUpscale) {
+            LumenGbufferLayout gbufferLayout, boolean appliesSkyColor, LumenPackTextures packTextures,
+            float renderScale, int shadowCadence, LumenShadowLimits shadowLimits, boolean temporalUpscale) {
         Consumer<String> problemReporter = message -> manager.runtimeProblem(this, message);
         ChaosGpuExecutor executor = ChaosGpu.executor();
         this.profiler = manager.profiler();
         LumenPassDirectives passDirectives = pack.passes();
         this.properties = pack.properties();
         this.hasSeparateAo = this.properties.flag("separateAo", false);
+        this.hasDirectionalShading = this.properties.flag("oldLighting", false);
+        this.voxelizesLightBlocks = this.properties.flag("voxelizeLightBlocks", false);
+        this.hasFrustumCulling = this.properties.flag("frustum.culling", true);
+        this.separatesEntityDraws = this.properties.flag("separateEntityDraws", false);
+        this.writesWeatherDepth = this.properties.flag("rain.depth", false);
+        this.sunPathRotation = pack.constants().number("sunPathRotation", 0.0f);
         this.elementControl = manager.elements();
-        LumenStandardUniforms standardUniforms = new LumenStandardUniforms(pack, manager.scene(), this.elementControl);
+        LumenStandardUniforms standardUniforms = new LumenStandardUniforms(pack, manager.scene(), this.elementControl,
+                manager.geometrySources()::shadowReach);
         LumenCustomUniforms customUniforms = new LumenCustomUniforms(this.properties, manager.uniformProviders());
         LumenFamilyInjections familyInjections = new LumenFamilyInjections(manager.injectionProviders());
         this.uniformBlocks = new LumenUniformBlocks(executor, customUniforms);
-        this.targets = createTargets(executor, pack, source, shadowLimits.maxMapResolution(), this.uniformBlocks);
+        this.targets = createTargets(executor, pack, packTextures, shadowLimits.maxMapResolution(),
+                this.uniformBlocks);
         this.pbrTextures = new LumenPbrTextures(executor, this.targets.defaultNormalsTexture(),
                 this.targets.blackTexture());
         List<LumenImage> imagesClearedEachFrame = imagesClearedEachFrame(this.properties, this.targets);
@@ -152,16 +153,21 @@ public final class LumenPipelineRuntime implements LumenRuntime {
                 this.frameState, this.drawUniforms, this.vanillaShaderBinding, passChains,
                 shadowLimits.maxCasterDistanceBlocks(), this.profiler);
         this.frameScheduler = new LumenFrameScheduler(positiveRenderScale(renderScale),
-                Math.max(MINIMUM_SHADOW_CADENCE, shadowCadence), this.properties, executor, manager.events(),
+                this.voxelizesLightBlocks ? MINIMUM_SHADOW_CADENCE : Math.max(MINIMUM_SHADOW_CADENCE, shadowCadence),
+                this.properties, executor, manager.events(),
                 manager.materials(), this.library, this.frameState, this.uniformBlocks, this.drawUniforms,
                 standardUniforms, this.targets, this.storageBuffers, this.imageClears, this.skyOverride,
-                this.mainTarget, this.vanillaShaderBinding, passChains, shadowPass, this.upscaler, problemReporter,
+                this.mainTarget, this.vanillaShaderBinding, passChains,
+                new LumenSceneDepthMerge(this.library, fullscreenPass, standardUniforms, this.uniformBlocks,
+                        this.drawUniforms, this.targets, manager.geometrySources()::sceneReach),
+                shadowPass, this.upscaler, problemReporter,
                 this.profiler);
     }
 
     void close() {
         this.vanillaShaderBinding.release();
         this.frameState.setFrameActive(false);
+        this.frameScheduler.finishShaderWarmup();
         this.library.close();
         this.imageClears.close();
         this.skyOverride.close();
@@ -385,70 +391,58 @@ public final class LumenPipelineRuntime implements LumenRuntime {
         this.profiler.end(bindingScope);
         return terrainDraw;
     }
-    @Override
-    public LumenTerrainProgram distantTerrainProgram(boolean translucent) {
-        if (!this.frameState.isFrameActive() || !this.frameState.isDrawingGeometry()) {
+
+    LumenTerrainProgram addonProgram(String name, TerrainLayer layer, boolean isShadow) {
+        if (!this.frameState.isFrameActive() || !this.frameState.isDrawingGeometry()
+                || this.frameState.isShadowPass() != isShadow) {
             return null;
         }
-        LumenProgram program = this.library.distantTerrainProgram(translucent);
+        LumenProgram program = this.library.addonProgram(name);
         if (program == null) {
             return null;
         }
-        TerrainLayer layer = translucent ? TerrainLayer.TRANSLUCENT : TerrainLayer.SOLID;
-        writeTerrainDrawUniforms(layer, LumenAlphaTest.OFF);
-        return program.terrainDraw(LumenAlphaTest.OFF);
+        LumenAlphaTest alphaTest = LumenProgramLibrary.terrainAlphaTest(program, layer);
+        writeTerrainDrawUniforms(layer, alphaTest);
+        return program.terrainDraw(alphaTest);
     }
 
-    @Override
-    public void beginDistantTerrain(boolean opaque) {
-        this.gbufferBinding.useDistantDepth(true);
-        this.distantOpaquePass = opaque;
-        if (opaque) {
-            this.targets.clearDistantDepth();
+    boolean hasAddonProgram(String name) {
+        return this.library.addonProgram(name) != null;
+    }
+
+    boolean packFlag(String key, boolean fallback) {
+        return this.properties.flag(key, fallback);
+    }
+
+    void drawIntoGeometryDepth(String source) {
+        this.gbufferBinding.overrideDepth(source == null ? null : this.targets.drawGeometryDepth(source));
+    }
+
+    void markGeometryInScene(String source, String programName) {
+        if (!this.library.isPackAddonProgram(programName)) {
+            this.targets.markGeometryInScene(source);
         }
     }
 
-    @Override
-    public void prepareDistantTerrain(Matrix4fc modelView, Matrix4fc projection, float nearPlane, float farPlane,
-            float renderDistance) {
-        LumenFrameInput input = LumenFrameHooks.frameInput();
-        Matrix4fc cameraProjection = input.projection;
-        this.distantProjection.setPerspective(cameraProjection.perspectiveFov(),
-                cameraProjection.m11() / cameraProjection.m00(), nearPlane, farPlane);
-        Matrix4fc cameraModelView = input.modelView;
-        LumenFrameWriter frame = this.uniformBlocks.frame();
-        frame.mat4("dhProjection", this.distantProjection);
-        frame.mat4("dhProjectionInverse", this.distantProjection.invert(this.inverseDistantProjection));
-        if (this.distantOpaquePass) {
-            if (this.hasCurrentDistantProjection) {
-                this.previousDistantProjection.set(this.currentDistantProjection);
-            } else {
-                this.previousDistantProjection.set(this.distantProjection);
-            }
-            this.currentDistantProjection.set(this.distantProjection);
-            this.hasCurrentDistantProjection = true;
-        }
-        frame.mat4("dhPreviousProjection", this.previousDistantProjection);
-        frame.scalar("dhNearPlane", nearPlane);
-        frame.scalar("dhFarPlane", farPlane);
-        frame.scalar("dhRenderDistance", renderDistance);
-        this.drawUniforms.writeDrawMatrices(cameraModelView, this.distantProjection);
+    void setBindingForeignGeometry(boolean isBindingForeignGeometry, boolean isForeignSurfaceDetail) {
+        this.frameState.setBindingForeignGeometry(isBindingForeignGeometry, isForeignSurfaceDetail);
     }
 
-    @Override
-    public void setDistantModelOffset(float x, float y, float z) {
-        this.uniformBlocks.frame().vec3("dhModelOffset", x, y, z);
-        this.uniformBlocks.uploadFrameChanges();
+    void clearGeometryDepth(String source) {
+        this.targets.clearGeometryDepth(source);
     }
 
-    @Override
-    public void endDistantTerrain(boolean opaque) {
-        this.gbufferBinding.useDistantDepth(false);
-        if (opaque) {
-            this.targets.copyDistantOpaqueDepth();
-        }
+    void copyGeometryOpaqueDepth(String source) {
+        this.targets.copyGeometryOpaqueDepth(source);
     }
 
+    void setGeometryProjection(String source, Matrix4fc projection) {
+        this.targets.setGeometryProjection(source, projection);
+    }
+
+    ChaosGpuTexture geometryDepth(String source, boolean opaqueOnly) {
+        return this.targets.geometryDepth(source, opaqueOnly);
+    }
 
     @Override
     public boolean interceptVanillaUniform(Uniform uniform) {

@@ -5,11 +5,11 @@ import dev.elifian.chaoslumen.common.pack.program.LumenProgramKind;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.ColorBuffer;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.CustomTexture;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.DepthBuffer;
-import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.DistantDepth;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.Fixed;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.ProviderBuffer;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.ProviderTexture;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.SampledImage;
+import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.SceneDepth;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.ShadowColor;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.ShadowDepth;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.ShadowHardwareDepth;
@@ -28,25 +28,32 @@ final class LumenSamplerResolver {
     private static final String SHADOW_COLOR_PREFIX = "shadowcolor";
     private static final String COLOR_TEXTURE_PREFIX = "colortex";
     private static final String WATER_SHADOW_SAMPLER = "watershadow";
+    private static final int NOT_A_TEXTURE_SAMPLER = 0;
     private static final int ONE_DIMENSIONAL = 1;
+    private static final int TWO_DIMENSIONAL = 2;
     private static final int THREE_DIMENSIONAL = 3;
 
     private final LumenTargets targets;
     private final LumenCustomUniforms customUniforms;
-    private final Map<LumenProgram.Variant, List<LumenSamplerSource>> sourcesByVariant = new IdentityHashMap<>();
+    private final Map<LumenProgram.Variant, ResolvedSources> sourcesByVariant = new IdentityHashMap<>();
 
     LumenSamplerResolver(LumenTargets targets, LumenCustomUniforms customUniforms) {
         this.targets = targets;
         this.customUniforms = customUniforms;
     }
 
-    List<LumenSamplerSource> sources(LumenProgram program, LumenProgram.Variant variant) {
-        List<LumenSamplerSource> sources = this.sourcesByVariant.get(variant);
-        if (sources == null) {
-            sources = resolveSources(program.kind().group(), variant.samplerUniforms());
-            this.sourcesByVariant.put(variant, sources);
+    List<LumenSamplerSource> sources(LumenProgram program, LumenProgram.Variant variant, int writtenColorBuffers,
+            boolean isBindingForeignGeometry) {
+        LumenProgramKind.Group group = program.kind().group();
+        int hiddenOverrides = isGeometryGroup(group) ? 0 : writtenColorBuffers;
+        ResolvedSources resolved = this.sourcesByVariant.get(variant);
+        if (resolved == null || resolved.hiddenOverrides() != hiddenOverrides) {
+            boolean readsGeometryDepth = isBindingForeignGeometry && program.source().id().addonName() == null;
+            resolved = new ResolvedSources(hiddenOverrides,
+                    resolveSources(group, variant.samplerUniforms(), hiddenOverrides, readsGeometryDepth));
+            this.sourcesByVariant.put(variant, resolved);
         }
-        return sources;
+        return resolved.sources();
     }
 
     void clear() {
@@ -86,9 +93,10 @@ final class LumenSamplerResolver {
         if (sampledImage != null) {
             return new SampledImage(sampledImage);
         }
-        ChaosGpuTexture customTexture = this.targets.customTexture(textureStage, name);
+        ChaosGpuTexture customTexture = isOverrideHidden(name, hiddenOverrides) ? null
+                : this.targets.customTexture(textureStage, name);
         if (customTexture != null) {
-            return new CustomTexture(customTexture, textureShape(this.targets.textureDimensions(customTexture)));
+            return new CustomTexture(customTexture, TextureShape.TWO_DIMENSIONAL);
         }
         if (this.customUniforms.declaresSampler(name)) {
             return this.customUniforms.isBufferSampler(name) ? new ProviderBuffer(name) : new ProviderTexture(name);
@@ -96,8 +104,8 @@ final class LumenSamplerResolver {
         return null;
     }
 
-    private static LumenSamplerSource builtInSource(String name, boolean isGeometryProgram,
-            boolean declaresWaterShadow) {
+    private static LumenSamplerSource builtInSource(String name, boolean isGeometryProgram, boolean readsSceneDepth,
+            boolean readsGeometryDepth, boolean declaresWaterShadow) {
         return switch (name) {
             case "gtexture", "texture", "tex" -> isGeometryProgram ? Fixed.ALBEDO : new ColorBuffer(0);
             case "lumen_surfaceTexture" -> Fixed.ALBEDO;
@@ -107,11 +115,14 @@ final class LumenSamplerResolver {
             case "noisetex" -> Fixed.NOISE;
             case "lumen_skyOverride" -> Fixed.SKY_OVERRIDE;
             case "lumen_screen" -> Fixed.SCREEN;
-            case "depthtex0", "gdepthtex" -> new DepthBuffer(0);
-            case "depthtex1" -> new DepthBuffer(1);
-            case "depthtex2" -> new DepthBuffer(2);
-            case "dhDepthTex" -> new DistantDepth(0);
-            case "dhDepthTex1" -> new DistantDepth(1);
+            case "lumen_geometryDepth" -> Fixed.GEOMETRY_DEPTH;
+            case "lumen_geometryOpaqueDepth" -> Fixed.GEOMETRY_OPAQUE_DEPTH;
+            case "lumen_mainDepth0" -> new DepthBuffer(0);
+            case "lumen_mainDepth1" -> new DepthBuffer(1);
+            case "lumen_mainDepth2" -> new DepthBuffer(2);
+            case "depthtex0", "gdepthtex" -> depthSource(0, readsSceneDepth);
+            case "depthtex1" -> readsGeometryDepth ? Fixed.GEOMETRY_OPAQUE_DEPTH : depthSource(1, readsSceneDepth);
+            case "depthtex2" -> readsGeometryDepth ? Fixed.GEOMETRY_OPAQUE_DEPTH : depthSource(2, readsSceneDepth);
             case "shadowtex0", WATER_SHADOW_SAMPLER -> new ShadowDepth(0);
             case "shadowtex1" -> new ShadowDepth(1);
             case "shadowtex0HW" -> new ShadowHardwareDepth(0);
@@ -120,6 +131,10 @@ final class LumenSamplerResolver {
             case SHADOW_COLOR_PREFIX -> new ShadowColor(0);
             default -> numberedOrLegacySource(name);
         };
+    }
+
+    private static LumenSamplerSource depthSource(int index, boolean readsSceneDepth) {
+        return readsSceneDepth ? new SceneDepth(index) : new DepthBuffer(index);
     }
 
     private static LumenSamplerSource numberedOrLegacySource(String name) {
@@ -137,6 +152,17 @@ final class LumenSamplerResolver {
 
     private static boolean isIndexBelow(int index, int count) {
         return index >= 0 && index < count;
+    }
+
+    private static boolean isGeometryGroup(LumenProgramKind.Group group) {
+        return group == LumenProgramKind.Group.GBUFFERS || group == LumenProgramKind.Group.SHADOW;
+    }
+
+    private static boolean isOverrideHidden(String name, int hiddenOverrides) {
+        int index = name.startsWith(COLOR_TEXTURE_PREFIX)
+                ? LumenTargets.parseBufferIndex(name.substring(COLOR_TEXTURE_PREFIX.length()))
+                : LumenTargets.legacyColorBufferIndex(name);
+        return isIndexBelow(index, LumenTargets.MAX_COLOR_BUFFERS) && (hiddenOverrides & 1 << index) != 0;
     }
 
     private static boolean declaresSampler(List<LumenProgram.SamplerUniform> samplers, String name) {
@@ -177,5 +203,8 @@ final class LumenSamplerResolver {
             case DEFERRED -> "deferred";
             default -> "composite";
         };
+    }
+
+    private record ResolvedSources(int hiddenOverrides, List<LumenSamplerSource> sources) {
     }
 }

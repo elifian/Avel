@@ -30,6 +30,8 @@ final class LumenDrawUniforms {
     private static final int PROJECTION = LumenFrameLayout.offset("projectionMatrix");
     private static final int PROJECTION_INVERSE = LumenFrameLayout.offset("projectionMatrixInverse");
     private static final int TEXTURE_MATRIX = LumenFrameLayout.offset("textureMatrix");
+    private static final int PROJECTION_NEAR = LumenFrameLayout.offset("lumenProjectionNear");
+    private static final int PROJECTION_FAR = LumenFrameLayout.offset("lumenProjectionFar");
     private static final int COLOR_MODULATOR = LumenFrameLayout.offset("lumenColorModulator");
     private static final int BLEND_FUNC = LumenFrameLayout.offset("blendFunc");
     private static final int CHUNK_OFFSET = LumenFrameLayout.offset("chunkOffset");
@@ -312,6 +314,10 @@ final class LumenDrawUniforms {
         this.frame.mat4At(PROJECTION, projection);
         this.derivedMatrix.set(projection).invert();
         this.frame.mat4At(PROJECTION_INVERSE, this.derivedMatrix);
+        if (unjittered.m23() != 0.0F) {
+            this.frame.scalarAt(PROJECTION_NEAR, unjittered.m32() / (unjittered.m22() - 1.0F));
+            this.frame.scalarAt(PROJECTION_FAR, unjittered.m32() / (unjittered.m22() + 1.0F));
+        }
     }
 
     private static int packedWidth(long packedSize) {

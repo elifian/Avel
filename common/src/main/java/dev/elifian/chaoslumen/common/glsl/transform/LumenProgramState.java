@@ -4,6 +4,7 @@ import dev.elifian.chaoslumen.common.api.shader.LumenShaderHook;
 import dev.elifian.chaoslumen.common.api.shader.LumenShaderInjection;
 import dev.elifian.chaoslumen.common.api.surface.LumenGbufferLayout;
 import dev.elifian.chaoslumen.common.glsl.layout.LumenVertexLayout;
+import dev.elifian.chaoslumen.common.glsl.layout.LumenVertexLayouts;
 import dev.elifian.chaoslumen.common.glsl.transform.LumenGlslLexer.Token;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramKind;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramSource;
@@ -134,6 +135,19 @@ final class LumenProgramState {
     boolean shadesSkyOrScreen() {
         LumenProgramKind kind = this.context.kind();
         return kind != null && (kind.drawsSky() || kind.group().isFullscreen());
+    }
+
+    boolean drawsForeignGeometryWithBaseProgram() {
+        return LumenVertexLayouts.isAddon(this.context.vertexLayout()) && this.source.id().addonName() == null;
+    }
+
+    boolean drawsForeignTranslucentGeometry() {
+        return drawsForeignGeometryWithBaseProgram() && this.context.kind() == LumenProgramKind.GBUFFERS_WATER;
+    }
+
+    boolean readsSceneDepth() {
+        LumenProgramKind kind = this.context.kind();
+        return kind != null && kind.group().isFullscreen();
     }
 
     boolean replacesVanillaGeometryShader() {

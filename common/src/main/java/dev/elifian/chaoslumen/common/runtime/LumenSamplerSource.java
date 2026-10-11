@@ -12,7 +12,9 @@ sealed interface LumenSamplerSource {
         SPECULAR,
         NOISE,
         SKY_OVERRIDE,
-        SCREEN
+        SCREEN,
+        GEOMETRY_DEPTH,
+        GEOMETRY_OPAQUE_DEPTH
     }
 
     enum TextureShape {
@@ -26,7 +28,8 @@ sealed interface LumenSamplerSource {
 
     record DepthBuffer(int index) implements LumenSamplerSource {
     }
-    record DistantDepth(int index) implements LumenSamplerSource {
+
+    record SceneDepth(int index) implements LumenSamplerSource {
     }
 
     record ShadowDepth(int index) implements LumenSamplerSource {

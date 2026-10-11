@@ -3,6 +3,9 @@ package dev.elifian.chaoslumen.common.runtime.uniform;
 import static dev.elifian.chaoslumen.common.runtime.uniform.LumenCelestialUniforms.DEGREES_TO_RADIANS;
 
 import dev.elifian.chaoslumen.common.pack.properties.LumenPackConstants;
+import java.util.function.IntSupplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3dc;
@@ -12,8 +15,11 @@ final class LumenShadowMatrices {
     private static final float PERSPECTIVE_NEAR_PLANE = 0.05f;
     private static final float PERSPECTIVE_FAR_PLANE = 256.0f;
     private static final float DEFAULT_SHADOW_DISTANCE = 160.0f;
+    private static final float DEFAULT_ORTHO_NEAR_PLANE = -100.05f;
+    private static final float DEFAULT_ORTHO_FAR_PLANE = 156.0f;
+    private static final float RENDER_DISTANCE_PLANE = -1.0f;
+    private static final int BLOCKS_PER_CHUNK = 16;
     private static final float DEFAULT_SHADOW_INTERVAL_SIZE = 2.0f;
-    private static final float LIGHT_CAMERA_DISTANCE = 100.0f;
     private static final float POLAR_LIGHT_THRESHOLD = 0.999f;
     private static final float QUARTER_TURN = 0.25f;
     private static final float THREE_QUARTER_TURN = 0.75f;
@@ -22,6 +28,7 @@ final class LumenShadowMatrices {
 
     private final float sunPathRotationRadians;
     private final float shadowIntervalSize;
+    private final IntSupplier geometryShadowReach;
     private final Matrix4f modelView = new Matrix4f();
     private final Matrix4f modelViewInverse = new Matrix4f();
     private final Matrix4f projection = new Matrix4f();
@@ -32,12 +39,17 @@ final class LumenShadowMatrices {
     private double renderedCameraY;
     private double renderedCameraZ;
     private boolean hasRenderedShadowMap;
+    private float orthoDistance;
+    private float orthoNearPlane;
+    private float orthoFarPlane;
+    private int projectedRenderDistance;
+    private int projectedLevelHeight;
 
-    LumenShadowMatrices(LumenPackConstants constants, float sunPathRotationDegrees) {
+    LumenShadowMatrices(LumenPackConstants constants, float sunPathRotationDegrees, IntSupplier geometryShadowReach) {
         this.sunPathRotationRadians = sunPathRotationDegrees * DEGREES_TO_RADIANS;
         this.shadowIntervalSize = constants.number("shadowIntervalSize", DEFAULT_SHADOW_INTERVAL_SIZE);
+        this.geometryShadowReach = geometryShadowReach;
         setUpProjection(constants);
-        this.projectionInverse.set(this.projection).invert();
     }
 
     Matrix4fc modelView() {
@@ -51,6 +63,7 @@ final class LumenShadowMatrices {
     void write(LumenFrameWriter frame, LumenCelestialUniforms celestial, LumenViewMatrices view,
             Vector3dc cameraPosition, boolean isShadowFrame) {
         if (isShadowFrame || !this.hasRenderedShadowMap) {
+            followRenderDistance();
             computeModelView(celestial, view, cameraPosition);
             this.renderedModelView.set(this.modelView);
             this.renderedCameraX = cameraPosition.x();
@@ -71,7 +84,7 @@ final class LumenShadowMatrices {
 
     private void computeModelView(LumenCelestialUniforms celestial, LumenViewMatrices view,
             Vector3dc cameraPosition) {
-        this.modelView.translation(0.0f, 0.0f, -LIGHT_CAMERA_DISTANCE);
+        this.modelView.identity();
         if (celestial.isShadowLightOverridden()) {
             lookAlongOverriddenLight(celestial, view);
         } else {
@@ -85,12 +98,40 @@ final class LumenShadowMatrices {
         if (shadowMapFov > 0.0f) {
             this.projection.setPerspective(shadowMapFov * DEGREES_TO_RADIANS, 1.0f, PERSPECTIVE_NEAR_PLANE,
                     PERSPECTIVE_FAR_PLANE);
+            this.projectionInverse.set(this.projection).invert();
             return;
         }
-        float distance = constants.number("shadowDistance", DEFAULT_SHADOW_DISTANCE);
-        float nearPlane = constants.number("shadowNearPlane", PERSPECTIVE_NEAR_PLANE);
-        float farPlane = constants.number("shadowFarPlane", PERSPECTIVE_FAR_PLANE);
-        this.projection.setOrtho(-distance, distance, -distance, distance, nearPlane, farPlane);
+        this.orthoDistance = constants.number("shadowDistance", DEFAULT_SHADOW_DISTANCE);
+        this.orthoNearPlane = constants.number("shadowNearPlane", DEFAULT_ORTHO_NEAR_PLANE);
+        this.orthoFarPlane = constants.number("shadowFarPlane", DEFAULT_ORTHO_FAR_PLANE);
+        setOrtho(0, 0);
+        followRenderDistance();
+    }
+
+    private void followRenderDistance() {
+        boolean followsRenderDistance = this.orthoNearPlane == RENDER_DISTANCE_PLANE
+                || this.orthoFarPlane == RENDER_DISTANCE_PLANE;
+        int renderDistance = followsRenderDistance
+                ? Math.max(Minecraft.getInstance().options.getEffectiveRenderDistance() * BLOCKS_PER_CHUNK,
+                        this.geometryShadowReach.getAsInt())
+                : 0;
+        // The default far plane ends 156 blocks below the camera; from high up, terrain past it reads as shadowed.
+        ClientLevel level = Minecraft.getInstance().level;
+        int levelHeight = this.orthoFarPlane == DEFAULT_ORTHO_FAR_PLANE && level != null ? level.getHeight() : 0;
+        if (renderDistance != this.projectedRenderDistance || levelHeight != this.projectedLevelHeight) {
+            this.projectedRenderDistance = renderDistance;
+            this.projectedLevelHeight = levelHeight;
+            setOrtho(renderDistance, levelHeight);
+        }
+    }
+
+    private void setOrtho(int renderDistance, int levelHeight) {
+        float nearPlane = this.orthoNearPlane == RENDER_DISTANCE_PLANE ? -renderDistance : this.orthoNearPlane;
+        float farPlane = this.orthoFarPlane == RENDER_DISTANCE_PLANE ? renderDistance
+                : Math.max(this.orthoFarPlane, levelHeight);
+        this.projection.setOrtho(-this.orthoDistance, this.orthoDistance, -this.orthoDistance, this.orthoDistance,
+                nearPlane, farPlane);
+        this.projectionInverse.set(this.projection).invert();
     }
 
     private void lookAlongOverriddenLight(LumenCelestialUniforms celestial, LumenViewMatrices view) {

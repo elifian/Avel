@@ -1,13 +1,12 @@
 package dev.elifian.chaoslumen.common.runtime;
 
+import dev.elifian.chaoslumen.common.config.LumenConfig;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuHostState;
 import dev.elifian.chaoslib.common.engine.gpu.gl.ChaosGlInterop;
 import dev.elifian.chaoslumen.common.ChaosLumen;
 import dev.elifian.chaoslumen.common.api.pass.LumenStage;
 import dev.elifian.chaoslumen.common.compat.sodium.LumenSodiumCompat;
-import dev.elifian.chaoslumen.common.compat.distanthorizons.LumenDistantHorizonsCompat;
-import dev.elifian.chaoslumen.common.glsl.layout.LumenVertexLayouts;
 import dev.elifian.chaoslumen.common.compat.sodium.LumenSodiumProgramTakeover;
 import dev.elifian.chaoslumen.common.mixin.render.client.GameRendererAccessor;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramKind;
@@ -60,6 +59,7 @@ final class LumenFrameScheduler {
     private final LumenMainTargetRedirect mainTarget;
     private final LumenVanillaShaderBinding vanillaShaderBinding;
     private final LumenPassChains passChains;
+    private final LumenSceneDepthMerge sceneDepthMerge;
     private final LumenShadowPass shadowPass;
     private final LumenFsrUpscaler upscaler;
     private final Consumer<String> problemReporter;
@@ -79,7 +79,8 @@ final class LumenFrameScheduler {
             LumenFrameState frameState, LumenUniformBlocks uniformBlocks, LumenDrawUniforms drawUniforms,
             LumenStandardUniforms standardUniforms, LumenTargets targets, LumenStorageBuffers storageBuffers,
             LumenImageClears imageClears, LumenSkyOverride skyOverride, LumenMainTargetRedirect mainTarget,
-            LumenVanillaShaderBinding vanillaShaderBinding, LumenPassChains passChains, LumenShadowPass shadowPass,
+            LumenVanillaShaderBinding vanillaShaderBinding, LumenPassChains passChains,
+            LumenSceneDepthMerge sceneDepthMerge, LumenShadowPass shadowPass,
             LumenFsrUpscaler upscaler, Consumer<String> problemReporter, LumenProfiler profiler) {
         this.upscaler = upscaler;
         this.renderScale = renderScale;
@@ -101,6 +102,7 @@ final class LumenFrameScheduler {
         this.mainTarget = mainTarget;
         this.vanillaShaderBinding = vanillaShaderBinding;
         this.passChains = passChains;
+        this.sceneDepthMerge = sceneDepthMerge;
         this.shadowPass = shadowPass;
         this.problemReporter = problemReporter;
         this.profiler = profiler;
@@ -263,15 +265,17 @@ final class LumenFrameScheduler {
         if (LumenSodiumCompat.isSodiumPresent()) {
             this.library.collectTerrainCompilations(warmup, LumenSodiumProgramTakeover.terrainVertexLayout());
         }
-        if (LumenDistantHorizonsCompat.isDistantHorizonsPresent()) {
-            this.library.collectDistantTerrainCompilations(warmup, LumenVertexLayouts.distantHorizons());
-        }
         this.library.collectPassCompilations(warmup);
+        LumenRuntimeManager.get().geometrySources().collectCompilations(this.library, warmup);
         return warmup.build();
     }
 
     private int scaledViewSize(int windowSize) {
-        return Math.max(MINIMUM_VIEW_SIZE, Math.round(windowSize * this.renderScale));
+        return Math.max(MINIMUM_VIEW_SIZE, Math.round(windowSize * this.renderScale()));
+    }
+
+    private float renderScale() {
+        return LumenRuntimeManager.get().settingsPreview().renderScale(this.renderScale);
     }
 
     private void resizeTargets(int width, int height) {
@@ -375,6 +379,7 @@ final class LumenFrameScheduler {
         this.executor.captureHostState(this.hostStateBeforePasses, ChaosGpuHostState.ALL);
         try {
             this.targets.copyDepthInto(DEPTH_WITHOUT_TRANSLUCENTS);
+            this.sceneDepthMerge.merge();
             this.passChains.run(LumenProgramKind.DEFERRED, LumenStage.DEFERRED);
         } finally {
             restoreStateAfterPasses();
@@ -435,6 +440,7 @@ final class LumenFrameScheduler {
         this.frameState.setWorldPhase(LumenWorldPhase.FINAL);
         this.executor.captureHostState(this.hostStateBeforePasses, ChaosGpuHostState.ALL);
         try {
+            this.sceneDepthMerge.merge();
             this.passChains.run(LumenProgramKind.COMPOSITE, LumenStage.COMPOSITE);
             this.passChains.runFinal();
         } finally {
