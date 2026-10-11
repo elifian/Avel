@@ -5,6 +5,7 @@ import dev.elifian.chaoslumen.common.ChaosLumen;
 import dev.elifian.chaoslumen.common.gui.option.LumenVideoSettings;
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 import net.caffeinemc.mods.sodium.api.config.ConfigEntryPoint;
 import net.caffeinemc.mods.sodium.api.config.ConfigEntryPointForge;
 import net.caffeinemc.mods.sodium.api.config.ConfigState;
@@ -73,11 +74,15 @@ public final class LumenSodiumConfigEntryPoint implements ConfigEntryPoint {
         }
 
         void register() {
-            this.builder.registerOwnModOptions()
+            ModOptionsBuilder mod = this.builder.registerOwnModOptions()
                     .setName(MOD_NAME)
+                    .setNonTintedIcon(ICON)
                     .addPage(createShadersPage())
-                    .addPage(createRenderingPage())
-                    .addPage(createToolsPage());
+                    .addPage(createRenderingPage());
+            if (this.settings.hasDistantHorizons()) {
+                mod.addPage(createDistantHorizonsPage());
+            }
+            mod.addPage(createToolsPage());
         }
 
         private OptionPageBuilder createShadersPage() {
@@ -107,11 +112,29 @@ public final class LumenSodiumConfigEntryPoint implements ConfigEntryPoint {
             return page("rendering", rendering, framePacing);
         }
 
+        private OptionPageBuilder createDistantHorizonsPage() {
+            OptionGroupBuilder distantHorizons = this.builder.createOptionGroup()
+                    .addOption(toggle("distant_horizons_shadows", this.settings::applyDistantHorizonsShadows,
+                            this.settings::loadDistantHorizonsShadows))
+                    .addOption(toggle("distant_horizons_translucent", this.settings::applyDistantHorizonsTranslucent,
+                            this.settings::loadDistantHorizonsTranslucent));
+            return page("distant_horizons", distantHorizons);
+        }
+
+        private BooleanOptionBuilder toggle(String key, Consumer<Boolean> apply, Supplier<Boolean> load) {
+            return this.builder.createBooleanOption(ChaosLumen.id(key))
+                    .setName(text(key))
+                    .setTooltip(tooltip(key))
+                    .setDefaultValue(true)
+                    .setBinding(apply, load)
+                    .setStorageHandler(this.commitSettingsOnce)
+                    .setImpact(OptionImpact.HIGH);
+        }
+
         private OptionPageBuilder createToolsPage() {
             OptionGroupBuilder profiler = this.builder.createOptionGroup()
                     .addOption(profilerOverlayToggle())
-                    .addOption(profilerSpikeLogToggle())
-                    .addOption(profilerLogIntervalSlider());
+                    .addOption(profilerRecordingToggle());
             return page("tools", profiler);
         }
 

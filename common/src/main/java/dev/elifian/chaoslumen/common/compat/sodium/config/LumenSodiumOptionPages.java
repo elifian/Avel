@@ -3,7 +3,9 @@
 //$$
 //$$ import com.google.common.collect.ImmutableList;
 //$$ import dev.elifian.chaoslumen.common.gui.option.LumenVideoSettings;
+//$$ import java.util.ArrayList;
 //$$ import java.util.List;
+//$$ import java.util.function.BiConsumer;
 //$$ import java.util.function.Consumer;
 //$$ import java.util.function.Function;
 //$$ import me.jellysquid.mods.sodium.client.gui.options.Option;
@@ -37,7 +39,12 @@
     //$$ public static List<Page> createPages() {
         //$$ LumenVideoSettings settings = LumenVideoSettings.get();
         //$$ settings.loadProfile();
-        //$$ return List.of(createShadersPage(settings), createRenderingPage(settings), createToolsPage(settings));
+        //$$ List<Page> pages = new ArrayList<>(List.of(createShadersPage(settings), createRenderingPage(settings)));
+        //$$ if (settings.hasDistantHorizons()) {
+            //$$ pages.add(createDistantHorizonsPage());
+        //$$ }
+        //$$ pages.add(createToolsPage(settings));
+        //$$ return pages;
     //$$ }
 //$$
     //$$ private static Page createShadersPage(LumenVideoSettings settings) {
@@ -72,11 +79,31 @@
         //$$ return Page.of("rendering", rendering, framePacing);
     //$$ }
 //$$
+    //$$ private static Page createDistantHorizonsPage() {
+        //$$ OptionGroup distantHorizons = OptionGroup.createBuilder()
+                //$$ .add(toggle("distant_horizons_shadows", LumenVideoSettings::applyDistantHorizonsShadows,
+                        //$$ LumenVideoSettings::loadDistantHorizonsShadows))
+                //$$ .add(toggle("distant_horizons_translucent", LumenVideoSettings::applyDistantHorizonsTranslucent,
+                        //$$ LumenVideoSettings::loadDistantHorizonsTranslucent))
+                //$$ .build();
+        //$$ return Page.of("distant_horizons", distantHorizons);
+    //$$ }
+//$$
+    //$$ private static OptionImpl<LumenVideoSettings, Boolean> toggle(String key,
+            //$$ BiConsumer<LumenVideoSettings, Boolean> apply, Function<LumenVideoSettings, Boolean> load) {
+        //$$ return OptionImpl.createBuilder(boolean.class, STORAGE)
+                //$$ .setName(text(key))
+                //$$ .setTooltip(tooltip(key))
+                //$$ .setControl(TickBoxControl::new)
+                //$$ .setBinding(apply, load)
+                //$$ .setImpact(OptionImpact.HIGH)
+                //$$ .build();
+    //$$ }
+//$$
     //$$ private static Page createToolsPage(LumenVideoSettings settings) {
         //$$ OptionGroup profiler = OptionGroup.createBuilder()
                 //$$ .add(profilerOverlayToggle())
-                //$$ .add(profilerSpikeLogToggle())
-                //$$ .add(profilerLogIntervalSlider(settings))
+                //$$ .add(profilerRecordingToggle())
                 //$$ .build();
         //$$ return Page.of("tools", profiler);
     //$$ }
