@@ -1,10 +1,8 @@
 package dev.elifian.chaoslumen.common.api.pass;
 
 /**
- * Ordered slots for translucent mod geometry in the gbuffers translucent stage, relative to the pack's water. Within a
- * layer, renderers draw in descending {@link LumenPhaseRenderer.Registration#sortKey()} (far to near when the key is
- * the camera distance), so a mod controls whether its glass, fluids or holograms sit behind or in front of water,
- * particles and other mods' translucents on any pack.
+ * Orders translucent mod geometry relative to pack water and later translucent phases. Renderers within a layer use
+ * descending sort keys.
  */
 public enum LumenTranslucentLayer {
     /** After deferred and before translucent terrain: water and stained glass blend over this geometry. */

@@ -4,13 +4,8 @@ import dev.elifian.chaoslumen.common.api.control.LumenElementControl;
 import dev.elifian.chaoslumen.common.api.control.LumenOverride;
 
 /**
- * The pack's render targets as seen by a {@link LumenPassCallback}. Texture and framebuffer values are OpenGL object
- * names, valid for the current frame only; the callback may bind and draw with them freely, ChaosLumen restores the
- * GL state it relies on afterwards.
- *
- * <p>Colour targets are double-buffered like the pack's own: {@link #colorTexture} is the texture later passes read,
- * {@link #colorWriteTexture} the other one. Write to the write texture and call {@link #flip} to make it the read
- * texture, or render in place into {@link #framebuffer} when the pass does not sample what it writes.</p>
+ * Pack targets exposed to a callback for the current frame. Colour targets are double-buffered; call flip() after
+ * writing the alternate texture.
  */
 public interface LumenPassContext {
     /** Mod pass id. */
@@ -19,7 +14,7 @@ public interface LumenPassContext {
     /** Stage the pass runs in. */
     LumenStage stage();
 
-    /** Weight 0..1 of the override that inserted the pass (see {@link LumenOverride}). */
+    /** Weight 0..1 of the override that inserted the pass (see LumenOverride). */
     float weight();
 
     /** Internal render width of the screen-sized targets, in pixels. */
@@ -28,24 +23,24 @@ public interface LumenPassContext {
     /** Internal render height of the screen-sized targets, in pixels. */
     int height();
 
-    /** Current read texture of {@code colortex<index>} (0..15). */
+    /** Current read texture of colortex<index> (0..15). */
     int colorTexture(int index);
 
-    /** Write texture of {@code colortex<index>}; {@link #flip} it after writing. */
+    /** Write texture of colortex<index>; .flip it after writing. */
     int colorWriteTexture(int index);
 
-    /** Swaps read and write texture of {@code colortex<index>}. */
+    /** Swaps read and write texture of colortex<index>. */
     void flip(int index);
 
-    /** {@code depthtex<index>} (0..2). */
+    /** depthtex<index> (0..2). */
     int depthTexture(int index);
 
-    /** Sky override buffer (premultiplied RGBA, see {@link LumenElementControl}); {@code 0} when unused this frame. */
+    /** Sky override buffer (premultiplied RGBA, see LumenElementControl); 0 when unused this frame. */
     int skyOverrideTexture();
 
     /**
-     * Framebuffer whose colour attachment {@code i} is the current read texture of {@code colortex<indices[i]>}, with
-     * {@code depthtex0} attached when {@code depth}; the viewport covers it. The framebuffer is not bound.
+     * Framebuffer whose colour attachment i is the current read texture of colortex<indices[i]>, with
+     * depthtex0 attached when depth; the viewport covers it. The framebuffer is not bound.
      */
     int framebuffer(boolean depth, int... indices);
 }

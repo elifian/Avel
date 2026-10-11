@@ -15,19 +15,6 @@ import dev.elifian.chaoslumen.common.api.shader.LumenShaderInjection;
 import java.time.Duration;
 import java.util.Set;
 
-/**
- * Example {@code thermal_vision}: the world is recoloured with a heat palette (dark blue for cold, through red and
- * yellow to white for hot) and mobs glow white-hot. Two pieces work together:
- * <ul>
- *   <li>a {@link LumenInjectionProvider} for the entity families lights entities fully ({@code lumen_uv2} in
- *       {@link LumenShaderHook#VERTEX_BEFORE}) and whitens their colour ({@code lumen_gcolor} in
- *       {@link LumenShaderHook#FRAGMENT_AFTER}), so they come out as the brightest, hottest things on screen;</li>
- *   <li>a {@link LumenModPass#screen screen pass} after the pack's {@code final} program maps the brightness of every
- *       pixel to the heat palette.</li>
- * </ul>
- * Both read {@code example_thermal_Strength}, declared once on the injection: injection uniforms are visible to every
- * program, mod passes included. It fades in and out over 1 s.
- */
 public final class LumenExampleThermalVision implements LumenExample {
     private static final String OWNER = "chaoslumen:example_thermal_vision";
     private static final LumenPassPoint AFTER_FINAL = LumenPassPoint.stageEnd(LumenStage.FINAL);

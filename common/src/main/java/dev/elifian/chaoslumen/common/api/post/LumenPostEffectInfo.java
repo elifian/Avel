@@ -1,9 +1,9 @@
 package dev.elifian.chaoslumen.common.api.post;
 
 /**
- * One effect of the current post-effect stack, as listed by {@link LumenPostEffects#stack()}.
+ * One effect of the current post-effect stack, as listed by LumenPostEffects.stack().
  *
- * @param owner    owner of the effect ({@code minecraft} for the vanilla entity view effect)
+ * @param owner    owner of the effect (minecraft for the vanilla entity view effect)
  * @param id       effect id
  * @param kind     shader or post chain
  * @param blend    how it combines with the image below

@@ -7,8 +7,8 @@ import net.minecraft.world.phys.Vec3;
  * Where an extra view looks from for one frame.
  *
  * @param position absolute level position of the eye
- * @param yRot     yaw in degrees, like {@code Entity#getYRot}
- * @param xRot     pitch in degrees, like {@code Entity#getXRot}
+ * @param yRot     yaw in degrees, like Entity#getYRot
+ * @param xRot     pitch in degrees, like Entity#getXRot
  * @param roll     rotation of the image around the view direction in degrees
  * @param fov      vertical field of view in degrees
  */

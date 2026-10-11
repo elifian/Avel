@@ -3,13 +3,13 @@ package dev.elifian.chaoslumen.common.api.surface;
 import java.util.Objects;
 
 /**
- * Where the active pack stores one {@link LumenSurfaceField}: components {@code components} (for example {@code "g"}
- * or {@code "rgb"}) of {@code colortex<colorTarget>}, encoded with {@code encoding}. {@code isViewSpace} is only
- * meaningful for {@link LumenSurfaceField#NORMAL}: the pack stores view-space instead of world-space normals.
+ * Where the active pack stores one LumenSurfaceField: components components (for example "g"
+ * or "rgb") of colortex<colorTarget>, encoded with encoding. isViewSpace is only
+ * meaningful for LumenSurfaceField.NORMAL: the pack stores view-space instead of world-space normals.
  */
 public record LumenGbufferChannel(LumenSurfaceField field, int colorTarget, String components,
         LumenSurfaceEncoding encoding, boolean isViewSpace) {
-    /** Highest {@code colortex} index a channel may name. */
+    /** Highest colortex index a channel may name. */
     public static final int MAX_COLOR_TARGET = 15;
 
     private static final String COMPONENT_NAMES = "rgba";

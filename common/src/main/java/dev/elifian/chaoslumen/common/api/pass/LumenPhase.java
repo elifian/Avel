@@ -1,11 +1,7 @@
 package dev.elifian.chaoslumen.common.api.pass;
 
-import dev.elifian.chaoslumen.common.api.event.LumenListener;
-
 /**
- * Render phases of a level frame in vanilla order, reported to {@link LumenListener#phaseBegin}/{@link
- * LumenListener#phaseEnd} with or without a pack. A phase ends when the next one begins or the frame ends; a phase may
- * occur more than once per frame (NeoForge draws opaque particles before translucent terrain).
+ * Render phases of a level frame in vanilla order. A phase may occur more than once per frame.
  */
 public enum LumenPhase {
     /** Sky section: sky, sun, moon, stars. */

@@ -4,13 +4,13 @@ import net.minecraft.client.multiplayer.ClientLevel;
 
 /**
  * Computes the colours of the 16x16 lightmap (block light x sky light) that vanilla and every pack sample for
- * lightmap-lit geometry ({@code lightmap} / {@code gtexture} unit 2 in packs).
+ * lightmap-lit geometry (lightmap / gtexture unit 2 in packs).
  */
 @FunctionalInterface
 public interface LumenLightmapGenerator {
     /**
-     * Colour {@code 0xRRGGBB} of the texel for {@code blockLight} and {@code skyLight} (both 0..15);
-     * {@code vanillaColor} is what vanilla (or the generator below this one) computed for it.
+     * Colour 0xRRGGBB of the texel for blockLight and skyLight (both 0..15);
+     * vanillaColor is what vanilla (or the generator below this one) computed for it.
      */
     int color(int blockLight, int skyLight, int vanillaColor, Context context);
 

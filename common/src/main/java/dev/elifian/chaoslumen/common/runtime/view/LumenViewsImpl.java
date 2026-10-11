@@ -147,7 +147,6 @@ public final class LumenViewsImpl implements LumenViews {
         }
     }
 
-    /** Rolls {@code poseStack} for the view being rendered; false on the main view. */
     public boolean applyViewRoll(PoseStack poseStack) {
         LumenViewCamera camera = renderingCamera();
         if (camera == null) {
@@ -157,7 +156,6 @@ public final class LumenViewsImpl implements LumenViews {
         return true;
     }
 
-    /** FOV of the view being rendered, or null on the main view. */
     public Double viewFov() {
         LumenViewCamera camera = renderingCamera();
         return camera == null ? null : (double) camera.fov();

@@ -9,7 +9,6 @@ import org.joml.Vector2fc;
 import org.joml.Vector3fc;
 import org.joml.Vector4fc;
 
-/** The {@link LumenUniformProvider} behind the typed uniforms and samplers of a {@link LumenShaderInjection}. */
 final class LumenInjectionUniforms implements LumenUniformProvider {
     private final String modId;
     private final Runnable beforeUpdate;

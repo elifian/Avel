@@ -2,7 +2,7 @@ package dev.elifian.chaoslumen.common.api.event;
 
 /**
  * Weather of the client level as the player sees it (rain and thunder levels after scene overrides), reported by
- * {@link LumenListener#weatherChanged}.
+ * LumenListener.weatherChanged.
  */
 public enum LumenWeather {
     CLEAR,

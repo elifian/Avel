@@ -58,9 +58,9 @@ public final class LumenModPass {
     /**
      * Fullscreen fragment pass.
      *
-     * @param id          unique pass id, e.g. {@code "mymod:blood_tint"}; also the pass name in events and diagnostics
+     * @param id          unique pass id, e.g. "mymod:blood_tint"; also the pass name in events and diagnostics
      * @param fragment    fragment stage source
-     * @param drawBuffers colortex index written by output location {@code i}, at least one
+     * @param drawBuffers colortex index written by output location i, at least one
      */
     public static LumenModPass fullscreen(String id, String fragment, int... drawBuffers) {
         Objects.requireNonNull(fragment, "fragment");
@@ -76,19 +76,14 @@ public final class LumenModPass {
     }
 
     /**
-     * Screen pass, written like a pack {@code final} program. {@code uniform sampler2D lumen_screen} is a copy of the
-     * screen taken right before the pass runs (screen resolution, linear filtered, clamped to the edge); output
-     * location {@code 0} ({@code gl_FragData[0]} / {@code layout(location = 0) out}) replaces the screen colour
-     * without blending. Every other sampler and uniform of a fullscreen pass is available too, and the default vertex
-     * stage passes {@code varying vec2 texcoord}.
+     * Screen pass written like a pack final program. lumen_screen is a clamped, linearly filtered copy taken
+     * immediately before the pass. Output location zero replaces the screen without blending.
      *
-     * <p>At {@link LumenPassPoint#stageEnd LumenPassPoint.stageEnd(LumenStage.FINAL)} or after {@code final} the
-     * pass sees the finished frame. At earlier points it draws onto the screen as it is then, which the pack's
-     * {@code final} program later overwrites. Several screen passes at one point chain: each reads the output of the
-     * previous one.</p>
+     * At the end of the FINAL stage the pass sees the completed frame. Earlier screen passes may be overwritten by
+     * the pack's final program. Multiple screen passes at one point form a chain, each reading the previous result.
      *
-     * @param id       unique pass id, e.g. {@code "mymod:heat_haze"}; also the pass name in events and diagnostics
-     * @param fragment fragment stage source
+     * @param id unique pass id, also used by events and diagnostics
+     * @param fragment fragment shader source
      */
     public static LumenModPass screen(String id, String fragment) {
         return new LumenModPass(id, Kind.SCREEN, DEFAULT_VERTEX, Objects.requireNonNull(fragment, "fragment"), null,
@@ -96,10 +91,9 @@ public final class LumenModPass {
     }
 
     /**
-     * {@link #screen(String, String) Screen pass} whose fragment stage is read from the classpath at
-     * {@code assets/<namespace>/<path>} of {@code fragmentFile}.
+     * Creates a screen pass from assets/<namespace>/<path> on the classpath.
      *
-     * @throws IllegalStateException when the file does not exist
+     * @throws IllegalStateException when the resource does not exist
      */
     public static LumenModPass screen(String id, ResourceLocation fragmentFile) {
         return screen(id, LumenShaderResources.load(Objects.requireNonNull(fragmentFile, "fragmentFile")));
@@ -124,9 +118,8 @@ public final class LumenModPass {
     }
 
     /**
-     * Compute pass with one invocation per screen pixel (at the internal render resolution): dispatches
-     * {@code ceil(width / localX) x ceil(height / localY)} groups; {@code localX}/{@code localY} must match the
-     * shader's {@code layout(local_size_x, local_size_y)}.
+     * Compute pass with one invocation per internal-resolution pixel. localX and localY must match the shader's local
+     * work-group size.
      */
     public static LumenModPass computePerPixel(String id, String source, int localX, int localY) {
         if (localX < 1 || localY < 1) {
@@ -136,7 +129,7 @@ public final class LumenModPass {
                 new int[] {localX, localY}, null);
     }
 
-    /** Pass that runs {@code callback} with the pack's render targets. */
+    /** Pass that runs callback with the pack's render targets. */
     public static LumenModPass callback(String id, LumenPassCallback callback) {
         return new LumenModPass(id, Kind.CALLBACK, null, null, null, null, null,
                 Objects.requireNonNull(callback, "callback"));
@@ -152,32 +145,32 @@ public final class LumenModPass {
         return this.kind;
     }
 
-    /** Vertex source of a fullscreen or screen pass, {@code null} otherwise. */
+    /** Vertex source of a fullscreen or screen pass, null otherwise. */
     public String vertexSource() {
         return this.vertexSource;
     }
 
-    /** Fragment (fullscreen, screen) or compute source, {@code null} for callbacks. */
+    /** Fragment (fullscreen, screen) or compute source, null for callbacks. */
     public String source() {
         return this.source;
     }
 
-    /** Copy of the draw buffers of a fullscreen pass, {@code null} otherwise. */
+    /** Copy of the draw buffers of a fullscreen pass, null otherwise. */
     public int[] drawBuffers() {
         return this.drawBuffers == null ? null : this.drawBuffers.clone();
     }
 
-    /** Copy of the fixed work group counts of a compute pass, {@code null} when per-pixel or not compute. */
+    /** Copy of the fixed work group counts of a compute pass, null when per-pixel or not compute. */
     public int[] workGroups() {
         return this.workGroups == null ? null : this.workGroups.clone();
     }
 
-    /** Copy of the local size of a per-pixel compute pass, {@code null} otherwise. */
+    /** Copy of the local size of a per-pixel compute pass, null otherwise. */
     public int[] localSize() {
         return this.localSize == null ? null : this.localSize.clone();
     }
 
-    /** Java code of a callback pass, {@code null} otherwise. */
+    /** Java code of a callback pass, null otherwise. */
     public LumenPassCallback callback() {
         return this.callback;
     }

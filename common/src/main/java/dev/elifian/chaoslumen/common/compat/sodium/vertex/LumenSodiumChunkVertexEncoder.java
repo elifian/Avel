@@ -10,7 +10,7 @@ import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexE
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.impl.CompactChunkVertex;
 
 final class LumenSodiumChunkVertexEncoder implements ChunkVertexEncoder {
-    // Not ChunkMeshFormats.COMPACT: Veil (bundled with Sable) replaces that field with its own wider layout.
+
     private final ChunkVertexEncoder compactEncoder = new CompactChunkVertex().getEncoder();
     private final LumenTerrainVertex quad = new LumenTerrainVertex();
 

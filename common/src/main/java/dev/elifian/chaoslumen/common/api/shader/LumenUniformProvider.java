@@ -41,17 +41,17 @@ public interface LumenUniformProvider {
 
         void mat4(String name);
 
-        /** Declares a 2D texture sampler; its texture id is set every frame through {@link Writer#sampler}. */
+        /** Declares a 2D texture sampler; its texture id is set every frame through Writer.sampler. */
         void sampler2D(String name);
 
         /**
-         * Declares a texture-buffer sampler ({@code samplerBuffer}, {@code isamplerBuffer} or {@code usamplerBuffer});
-         * its texture id is set every frame through {@link Writer#sampler}.
+         * Declares a texture-buffer sampler (samplerBuffer, isamplerBuffer or usamplerBuffer);
+         * its texture id is set every frame through Writer.sampler.
          */
         void samplerBuffer(String name);
     }
 
-    /** Receives the values of the declared uniforms, by name without the {@code <id>_} prefix. */
+    /** Receives the values of the declared uniforms, by name without the <id>_ prefix. */
     interface Writer {
         void floatValue(String name, float value);
 
@@ -65,7 +65,7 @@ public interface LumenUniformProvider {
 
         void mat4(String name, Matrix4fc value);
 
-        /** Binds a GL texture id to a declared sampler; {@code 0} binds nothing. */
+        /** Binds a GL texture id to a declared sampler; 0 binds nothing. */
         void sampler(String name, int textureId);
     }
 }

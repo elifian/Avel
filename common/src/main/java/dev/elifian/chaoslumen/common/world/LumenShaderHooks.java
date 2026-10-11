@@ -53,8 +53,6 @@ public final class LumenShaderHooks {
         return boundVertexFormat;
     }
 
-    // Mods such as Sable (Veil) bind their own program between ShaderInstance.apply and the draw; those draws are
-    // theirs, so the pack program must not be forced back or fed uniforms.
     public static void onProgramBound() {
         if (replacedShader != null) {
             isForeignProgramBound = true;
@@ -98,7 +96,6 @@ public final class LumenShaderHooks {
         }
     }
 
-    /** Puts vanilla's default shader textures into {@code samplerMap}; true when anything changed. */
     public static boolean syncDefaultSamplers(Map<String, Object> samplerMap) {
         boolean changed = false;
         for (int unit = 0; unit < DEFAULT_SAMPLER_NAMES.length; unit++) {

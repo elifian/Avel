@@ -1,6 +1,5 @@
 package dev.elifian.chaoslumen.common.api.shader;
 
-import dev.elifian.chaoslumen.common.api.LumenApi;
 import dev.elifian.chaoslumen.common.glsl.resource.LumenShaderResources;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -19,26 +18,8 @@ import org.joml.Vector3fc;
 import org.joml.Vector4fc;
 
 /**
- * GLSL a mod adds to pack programs, written in shader files of its own resources and run at {@link LumenShaderHook
- * hook points} around the pack's code. Build one with {@link #builder(String)} and return it from a
- * {@link LumenInjectionProvider} (every program of some families) or a {@link LumenProgramProvider} (the program
- * replacing one shader):
- *
- * <pre>{@code
- * LumenShaderInjection glow = LumenShaderInjection.builder("examplemod")
- *         .uniformFloat("GlowStrength", config::glowStrength)
- *         .define("EXAMPLEMOD_GLOW_STEPS", 4)
- *         .declarations(ResourceLocation.fromNamespaceAndPath("examplemod", "shaders/glow/functions.glsl"))
- *         .hook(LumenShaderHook.FRAGMENT_AFTER,
- *                 ResourceLocation.fromNamespaceAndPath("examplemod", "shaders/glow/fragment_after.glsl"))
- *         .build();
- * api.registerUniformProvider(glow.uniformProvider());
- * }</pre>
- *
- * <p>Uniforms and samplers declared on the builder are visible to the shader files as {@code <modId>_<name>}
- * ({@code examplemod_GlowStrength} above) and must not be declared again in GLSL. Values that change at runtime belong
- * in uniforms, so no program has to be recompiled. Two injections with the same GLSL share their compiled
- * programs.</p>
+ * Mod GLSL inserted at selected pack hook points. Runtime values belong in uniforms; identical GLSL shares compiled
+ * variants.
  */
 public final class LumenShaderInjection {
     private static final BooleanSupplier ALWAYS_ACTIVE = () -> true;
@@ -62,12 +43,11 @@ public final class LumenShaderInjection {
         this.activeCondition = builder.activeCondition;
     }
 
-    /** Starts an injection whose uniforms and samplers are named {@code <modId>_<name>} in GLSL. */
+    /** Starts an injection whose GLSL names use the <modId>_<name> prefix. */
     public static Builder builder(String modId) {
         return new Builder(modId);
     }
 
-    /** The injection that changes nothing. */
     public static LumenShaderInjection none() {
         return NONE;
     }
@@ -79,26 +59,25 @@ public final class LumenShaderInjection {
     }
 
     /**
-     * The provider of the uniforms and samplers declared on the builder. Register it once through
-     * {@link LumenApi#registerUniformProvider}, next to the provider that returns this injection.
+     * Uniform provider backing the values declared by this injection. Register it beside the provider that returns
+     * the injection.
      */
     public LumenUniformProvider uniformProvider() {
         return this.uniformProvider;
     }
 
-    /** Whether the injection has GLSL for {@code hook}. */
     public boolean hasHook(LumenShaderHook hook) {
         return this.hookSources.containsKey(hook);
     }
 
-    /** GLSL statements ChaosLumen runs at {@code hook}, or an empty string when the injection has none there. */
+    /** GLSL statements ChaosLumen runs at hook, or an empty string when the injection has none there. */
     public String hookSource(LumenShaderHook hook) {
         return this.hookSources.getOrDefault(hook, "");
     }
 
     /**
-     * Top-level GLSL ChaosLumen inserts once before the hooks of every stage the injection has hooks in: the defines,
-     * the sampler uniforms, then the declaration files in the order they were added.
+     * Top-level GLSL inserted before each stage's hooks: defines, sampler uniforms, then declaration files in
+     * registration order.
      */
     public String declarationSource() {
         return this.declarationSource;
@@ -109,20 +88,17 @@ public final class LumenShaderInjection {
         return this.varyings;
     }
 
-    /** Whether the pack's main-texture lookups read {@code lumen_albedo} instead. */
+    /** Whether the pack's main-texture lookups read lumen_albedo instead. */
     public boolean replacesAlbedo() {
         return this.replacesAlbedo;
     }
 
-    /**
-     * Whether draws use the injection now; false only while the condition given to {@link Builder#activeWhile} says
-     * the injection would not change the image.
-     */
+    /** True when the injection should be used for the current frame. */
     public boolean isActive() {
         return this.activeCondition.getAsBoolean();
     }
 
-    /** Whether draws may leave the injection out, decided by {@link #isActive()} once per frame. */
+    /** True when activeWhile controls whether draws use this injection. */
     public boolean isConditional() {
         return this.activeCondition != ALWAYS_ACTIVE;
     }
@@ -166,16 +142,14 @@ public final class LumenShaderInjection {
         return text.isEmpty() || text.charAt(text.length() - 1) == '\n';
     }
 
-    /** A float value read every frame, without boxing. */
     @FunctionalInterface
     public interface FloatSupplier {
         float getAsFloat();
     }
 
     /**
-     * Collects the shader files, defines, uniforms and varyings of an injection. Shader files are read from the
-     * classpath ({@code assets/<namespace>/<path>}, so {@code examplemod:shaders/glow.glsl} is
-     * {@code assets/examplemod/shaders/glow.glsl} in the mod jar) when {@link #build()} is called.
+     * Collects an injection's shader files, defines, uniforms, samplers, and varyings. build() reads shader files from
+     * assets/<namespace>/<path> on the classpath.
      */
     public static final class Builder {
         private final String modId;
@@ -197,8 +171,7 @@ public final class LumenShaderInjection {
         }
 
         /**
-         * Runs the GLSL statements of {@code glslFile} at {@code hook}; see {@link LumenShaderHook} for the variables
-         * in scope. A second file for the same hook replaces the first.
+         * Runs one shader file at a hook. Registering another file for the same hook replaces the first.
          */
         public Builder hook(LumenShaderHook hook, ResourceLocation glslFile) {
             this.hookFiles.put(Objects.requireNonNull(hook, "hook"), Objects.requireNonNull(glslFile, "glslFile"));
@@ -206,110 +179,98 @@ public final class LumenShaderInjection {
         }
 
         /**
-         * Adds top-level GLSL (functions, constants, {@code uniform sampler2D lumen_lightmap} for the vanilla
-         * lightmap) shared by all hooks. It is inserted into every stage the injection has hooks in, so it must
-         * compile in each of them.
+         * Adds top-level GLSL shared by every stage that uses this injection. The file must compile in each stage.
          */
         public Builder declarations(ResourceLocation glslFile) {
             this.declarationFiles.add(Objects.requireNonNull(glslFile, "glslFile"));
             return this;
         }
 
-        /**
-         * Adds {@code #define name} before the declarations. Defines stay visible to the code of later injections, so
-         * prefix their names with the mod id.
-         */
         public Builder define(String name) {
             return define(name, "");
         }
 
-        /** Adds {@code #define name value} before the declarations. */
         public Builder define(String name, int value) {
             return define(name, Integer.toString(value));
         }
 
-        /** Adds {@code #define name value} before the declarations; {@code value} is GLSL, for example {@code 0.5}. */
+        /** Adds #define name value before the declarations; value is GLSL, for example 0.5. */
         public Builder define(String name, String value) {
             this.defines.put(Objects.requireNonNull(name, "name"), Objects.requireNonNull(value, "value"));
             return this;
         }
 
         /**
-         * Passes a value from the vertex hooks to the fragment hooks. Injections with varyings are skipped, with a
-         * warning, for programs that have a geometry stage.
+         * Passes a value from vertex hooks to fragment hooks. Programs with a geometry stage skip injections that use
+         * varyings because ChaosLumen cannot carry them through that stage.
          */
         public Builder varying(String glslName, LumenVaryingType type) {
             this.varyings.put(Objects.requireNonNull(glslName, "glslName"), Objects.requireNonNull(type, "type"));
             return this;
         }
 
-        /**
-         * Redirects the pack's {@code gtexture}/{@code texture} lookups at the main texture coordinate to
-         * {@code lumen_albedo}, which {@link LumenShaderHook#FRAGMENT_BEFORE} may change.
-         */
+        /** Redirects main-texture reads through lumen_albedo so FRAGMENT_BEFORE hooks can replace the sampled colour. */
         public Builder replaceAlbedo() {
             this.replacesAlbedo = true;
             return this;
         }
 
-        /** Runs {@code refresh} once per frame before the uniform values are read, for values computed together. */
+        /** Runs refresh once per frame before the uniform values are read, for values computed together. */
         public Builder beforeUniformUpdate(Runnable refresh) {
             this.beforeUniformUpdate = Objects.requireNonNull(refresh, "refresh");
             return this;
         }
 
         /**
-         * Lets draws leave the injection out while {@code isChangingImage} returns false, so an injection that only
-         * matters under some conditions (a light source nearby, an effect switched on) costs nothing otherwise.
-         * ChaosLumen compiles the programs with and without the injection up front and asks once per frame, after
-         * the uniforms were updated.
+         * Omits the injection while the condition is false. ChaosLumen compiles both variants up front and evaluates
+         * the condition once per frame after uniform updates.
          */
         public Builder activeWhile(BooleanSupplier isChangingImage) {
             this.activeCondition = Objects.requireNonNull(isChangingImage, "isChangingImage");
             return this;
         }
 
-        /** Declares {@code uniform float <modId>_<name>}, read from {@code value} every frame. */
+        /** Declares uniform float <modId>_<name>, read from value every frame. */
         public Builder uniformFloat(String name, FloatSupplier value) {
             return uniform(new LumenInjectionUniforms.FloatUniform(name, value));
         }
 
-        /** Declares {@code uniform int <modId>_<name>}, read from {@code value} every frame. */
+        /** Declares uniform int <modId>_<name>, read from value every frame. */
         public Builder uniformInt(String name, IntSupplier value) {
             return uniform(new LumenInjectionUniforms.IntUniform(name, value));
         }
 
-        /** Declares {@code uniform vec2 <modId>_<name>}, read from {@code value} every frame. */
+        /** Declares uniform vec2 <modId>_<name>, read from value every frame. */
         public Builder uniformVec2(String name, Supplier<? extends Vector2fc> value) {
             return uniform(new LumenInjectionUniforms.Vec2Uniform(name, value));
         }
 
-        /** Declares {@code uniform vec3 <modId>_<name>}, read from {@code value} every frame. */
+        /** Declares uniform vec3 <modId>_<name>, read from value every frame. */
         public Builder uniformVec3(String name, Supplier<? extends Vector3fc> value) {
             return uniform(new LumenInjectionUniforms.Vec3Uniform(name, value));
         }
 
-        /** Declares {@code uniform vec4 <modId>_<name>}, read from {@code value} every frame. */
+        /** Declares uniform vec4 <modId>_<name>, read from value every frame. */
         public Builder uniformVec4(String name, Supplier<? extends Vector4fc> value) {
             return uniform(new LumenInjectionUniforms.Vec4Uniform(name, value));
         }
 
-        /** Declares {@code uniform mat4 <modId>_<name>}, read from {@code value} every frame. */
+        /** Declares uniform mat4 <modId>_<name>, read from value every frame. */
         public Builder uniformMat4(String name, Supplier<? extends Matrix4fc> value) {
             return uniform(new LumenInjectionUniforms.Mat4Uniform(name, value));
         }
 
         /**
-         * Declares {@code uniform sampler2D <modId>_<name>}, bound every frame to the GL texture id from
-         * {@code textureId}; {@code 0} binds nothing.
+         * Declares uniform sampler2D <modId>_<name>, bound every frame to the GL texture id from
+         * textureId; 0 binds nothing.
          */
         public Builder sampler(String name, IntSupplier textureId) {
             return uniform(new LumenInjectionUniforms.Sampler2DUniform(name, textureId));
         }
 
         /**
-         * Declares {@code uniform samplerBuffer <modId>_<name>}, bound every frame to the GL texture-buffer id from
-         * {@code textureId}; {@code 0} binds nothing.
+         * Declares uniform samplerBuffer <modId>_<name>, bound every frame to the GL texture-buffer id from
+         * textureId; 0 binds nothing.
          */
         public Builder samplerBuffer(String name, IntSupplier textureId) {
             return uniform(new LumenInjectionUniforms.SamplerBufferUniform(name, textureId));

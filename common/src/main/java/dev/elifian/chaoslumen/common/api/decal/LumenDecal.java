@@ -10,19 +10,19 @@ import org.joml.Vector3fc;
 /**
  * A texture projected onto the terrain inside an oriented box: blood, scorch marks, footprints, graffiti, puddles of
  * oil. The texture is a sprite of the block atlas, so mods add decal textures like block textures (a resource in
- * {@code textures/block/} or an atlas source). Decals are drawn through {@code LumenShaderHook.SURFACE}, so they are
+ * textures/block/ or an atlas source). Decals are drawn through LumenShaderHook.SURFACE, so they are
  * lit, fogged and shadowed by every pack like the terrain they lie on.
  *
  * @param center         box centre in absolute level coordinates
  * @param normal         unit direction the decal faces (out of the surface it covers)
- * @param up             unit direction of the texture's top edge, perpendicular to {@code normal}
+ * @param up             unit direction of the texture's top edge, perpendicular to normal
  * @param width          box size along the texture's horizontal axis, in blocks
- * @param height         box size along {@code up}, in blocks
- * @param depth          box size along {@code normal}, in blocks; surfaces outside it are not covered
- * @param sprite         block atlas sprite, e.g. {@code minecraft:block/redstone_block}
+ * @param height         box size along up, in blocks
+ * @param depth          box size along normal, in blocks; surfaces outside it are not covered
+ * @param sprite         block atlas sprite, e.g. minecraft:block/redstone_block
  * @param argb           tint multiplied with the sprite; alpha is the opacity
  * @param emission       emissive strength 0..1 written where the decal covers the surface
- * @param durationMillis time until the decal starts fading out, {@code -1} for permanent decals
+ * @param durationMillis time until the decal starts fading out, -1 for permanent decals
  * @param fadeOutMillis  fade-out time after the duration or after removal
  */
 public record LumenDecal(Vec3 center, Vector3fc normal, Vector3fc up, float width, float height, float depth,
@@ -51,12 +51,12 @@ public record LumenDecal(Vec3 center, Vector3fc normal, Vector3fc up, float widt
         }
     }
 
-    /** Starts a decal showing {@code sprite}. */
+    /** Starts a decal showing sprite. */
     public static Builder builder(ResourceLocation sprite) {
         return new Builder(Objects.requireNonNull(sprite, "sprite"));
     }
 
-    /** Unit direction of the texture's right edge: {@code up x normal}. */
+    /** Unit direction of the texture's right edge: up x normal. */
     public Vector3f right() {
         return new Vector3f(this.up).cross(this.normal);
     }
@@ -102,12 +102,12 @@ public record LumenDecal(Vec3 center, Vector3fc normal, Vector3fc up, float widt
             return this;
         }
 
-        /** Faces {@code face} (the decal lies on surfaces looking that way), texture top towards {@code up}. */
+        /** Faces face (the decal lies on surfaces looking that way), texture top towards up. */
         public Builder facing(Direction face, Direction up) {
             return oriented(face.step(), up.step());
         }
 
-        /** Faces {@code normal}, texture top towards {@code up} (projected perpendicular to {@code normal}). */
+        /** Faces normal, texture top towards up (projected perpendicular to normal). */
         public Builder oriented(Vector3fc normal, Vector3fc up) {
             this.normal = new Vector3f(Objects.requireNonNull(normal, "normal"));
             this.up = new Vector3f(Objects.requireNonNull(up, "up"));
@@ -121,13 +121,13 @@ public record LumenDecal(Vec3 center, Vector3fc normal, Vector3fc up, float widt
             return this;
         }
 
-        /** Thickness of the box along the normal in blocks; {@code 0.25} by default. */
+        /** Thickness of the box along the normal in blocks; 0.25 by default. */
         public Builder depth(float depth) {
             this.depth = depth;
             return this;
         }
 
-        /** Tint {@code 0xAARRGGBB}; alpha is the opacity. */
+        /** Tint 0xAARRGGBB; alpha is the opacity. */
         public Builder tint(int argb) {
             this.argb = argb;
             return this;
@@ -139,19 +139,18 @@ public record LumenDecal(Vec3 center, Vector3fc normal, Vector3fc up, float widt
             return this;
         }
 
-        /** Removes the decal by itself after {@code durationMillis} (plus the fade-out). */
+        /** Removes the decal by itself after durationMillis (plus the fade-out). */
         public Builder lasting(long durationMillis) {
             this.durationMillis = durationMillis;
             return this;
         }
 
-        /** Fade-out time; {@code 500} ms by default. */
+        /** Fade-out time; 500 ms by default. */
         public Builder fadingOut(long fadeOutMillis) {
             this.fadeOutMillis = Math.max(0L, fadeOutMillis);
             return this;
         }
 
-        /** Creates the decal. */
         public LumenDecal build() {
             return new LumenDecal(this.center, this.normal, this.up, this.width, this.height, this.depth, this.sprite,
                     this.argb, this.emission, this.durationMillis, this.fadeOutMillis);

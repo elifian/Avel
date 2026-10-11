@@ -1,8 +1,8 @@
 package dev.elifian.chaoslumen.common.api.shader;
 
 /**
- * GLSL type of a value the vertex hooks of a {@link LumenShaderInjection} pass to its fragment hooks. Integer types
- * are declared {@code flat}, as GLSL requires.
+ * GLSL type of a value the vertex hooks of a LumenShaderInjection pass to its fragment hooks. Integer types
+ * are declared flat, as GLSL requires.
  */
 public enum LumenVaryingType {
     FLOAT("float", false),
@@ -26,7 +26,6 @@ public enum LumenVaryingType {
         this.isInteger = isInteger;
     }
 
-    /** The type as written in GLSL, for example {@code vec3}. */
     public String glslName() {
         return this.glslName;
     }

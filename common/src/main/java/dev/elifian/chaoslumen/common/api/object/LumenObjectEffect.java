@@ -3,11 +3,11 @@ package dev.elifian.chaoslumen.common.api.object;
 import dev.elifian.chaoslumen.common.api.control.LumenOverride;
 
 /**
- * A per-object look applied by {@link LumenObjectEffects} to every pack-shaded draw of one entity or block entity, in
- * the pack's own programs, so it survives every shader pack. Effects of different {@link Kind kinds} combine; of one
- * kind, the effect with the highest {@link LumenOverride#priority() priority} wins. The override's fade weight scales
+ * A per-object look applied by LumenObjectEffects to every pack-shaded draw of one entity or block entity, in
+ * the pack's own programs, so it survives every shader pack. Effects of different kinds combine; of one
+ * kind, the effect with the highest priority wins. The override's fade weight scales
  * the effect: glow strength, outline width and dissolve progress grow during the fade-in and shrink during the
- * fade-out, so {@code LumenOverride.fading(in, out)} animates a dissolve.
+ * fade-out, so LumenOverride.fading(in, out) animates a dissolve.
  */
 public sealed interface LumenObjectEffect permits LumenObjectEffect.Glow, LumenObjectEffect.Outline,
         LumenObjectEffect.Dissolve {
@@ -25,9 +25,9 @@ public sealed interface LumenObjectEffect permits LumenObjectEffect.Glow, LumenO
     Kind kind();
 
     /**
-     * Washes the object towards {@code rgb} and makes it self-lit (bloom on packs that store emission).
+     * Washes the object towards rgb and makes it self-lit (bloom on packs that store emission).
      *
-     * @param rgb      colour as {@code 0xRRGGBB}
+     * @param rgb      colour as 0xRRGGBB
      * @param strength 0 (no glow) to 1 (fully the glow colour)
      */
     static Glow glow(int rgb, float strength) {
@@ -37,7 +37,7 @@ public sealed interface LumenObjectEffect permits LumenObjectEffect.Glow, LumenO
     /**
      * Draws a coloured rim where the object's surface turns away from the camera.
      *
-     * @param rgb   colour as {@code 0xRRGGBB}
+     * @param rgb   colour as 0xRRGGBB
      * @param width 0 (no rim) to 1 (the whole object); about 0.3 reads as an outline
      */
     static Outline outline(int rgb, float width) {
@@ -45,11 +45,11 @@ public sealed interface LumenObjectEffect permits LumenObjectEffect.Glow, LumenO
     }
 
     /**
-     * Removes the fraction {@code progress} of the object in a texture-space noise pattern; texels about to vanish
-     * glow in {@code edgeRgb}.
+     * Removes the fraction progress of the object in a texture-space noise pattern; texels about to vanish
+     * glow in edgeRgb.
      *
      * @param progress  0 (intact) to 1 (gone)
-     * @param edgeRgb   colour of the burning edge as {@code 0xRRGGBB}
+     * @param edgeRgb   colour of the burning edge as 0xRRGGBB
      * @param edgeWidth width of the edge band, 0 to 1 of the noise range
      */
     static Dissolve dissolve(float progress, int edgeRgb, float edgeWidth) {

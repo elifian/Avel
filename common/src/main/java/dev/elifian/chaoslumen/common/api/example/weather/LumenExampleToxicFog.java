@@ -15,12 +15,6 @@ import net.minecraft.world.level.biome.Biomes;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
-/**
- * Example {@code toxic_fog}: in swamps and mangrove swamps the fog turns thick and green and the sky takes a sickly
- * tint. The biome is checked once per game tick ({@link LumenListener#levelTicked}); entering a swamp sets fading
- * scene overrides, leaving it clears them, so the change blends over 4 s either way. The fog and sky colours apply
- * to vanilla too; the fog density multiplier needs a pack.
- */
 public final class LumenExampleToxicFog implements LumenExample, LumenListener {
     private static final String OWNER = "chaoslumen:example_toxic_fog";
     private static final Duration BLEND = Duration.ofSeconds(4);

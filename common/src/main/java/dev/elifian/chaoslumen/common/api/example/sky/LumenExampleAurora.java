@@ -31,41 +31,6 @@ import org.lwjgl.opengl.GL21;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryUtil;
 
-/**
- * Example {@code aurora}: a few thin aurora curtains hanging in the night sky, bright green at their lower edge and
- * fading to violet-red towards the top, streaked by vertical rays. The curtains live in the world: four bands per
- * 8192 blocks run east to west between {@code y = 240} and {@code y = 900}. They stay in place when the camera turns
- * and slide past with parallax when it moves; walking under a band shows it overhead. They are never still: the
- * bands bend slowly, folds grow, calm down and travel along them, counter-folds run the other way, small curls ripple
- * through unsettled stretches, and now and then a slowly wandering vortex twists the bands into a spiral. Rays sway
- * and flicker on their own and change height, bright patches pulse, waves and pulses of brightness run along the
- * curtains, and a few times an hour a slow substorm-like surge brightens and widens the curtains, lifts their rays,
- * reddens their tops and adds a pink lower fringe.
- * A {@link LumenElementRenderer} takes over the {@link LumenSkyElement#STARS} layer and draws with its own small GL
- * programs ({@code shaders/example/aurora.vsh}/{@code .fsh} and {@code aurora_upsample.vsh}/{@code .fsh}). The view
- * rays come from the inverse of the frame's {@link LumenElementRenderer.Context#projection() projection} times
- * {@link LumenElementRenderer.Context#modelView() model-view}, the matrices the world and sky are drawn with, view
- * bobbing included, so the curtains stay glued to the sky while the view bobs. The inverse is taken in double
- * precision on the CPU and turned into a small matrix that maps a screen position to its ray direction: unprojecting
- * to the far plane through a float inverse on the GPU loses most of its precision and shook the aurora by several
- * pixels while the bobbing died down. The rays start at the eye, the camera's world position plus the bobbing
- * offset, wrapped into one noise tile in double precision. Each curtain is a vertical sheet with no thickness, its
- * shape a sum of drifting waves computed in the shader: the fragment shader walks the ray's stretch inside the
- * curtain layer in 24 steps only to find where it crosses a band, then places the crossing exactly, so the sheets
- * have no step or dither pattern; folds too tight for the steps to follow fade out instead of breaking into teeth.
- * At the crossing a small tiling noise texture made once on the first visible frame gives which parts of the band
- * glow, the ray streaks and their heights and the brightness pulses, read with a mip level that matches the pixel's
- * footprint on the curtain. Curtains seen edge-on glow brighter, like real ones, and fade out softly where the view
- * grazes a fold; light fades with distance and near the horizon. Rays below the horizon or missing the
- * layer end before any step, and nothing is drawn by day, in rain or once {@link LumenElementRenderer.Context#weight()}
- * reaches 0. The search runs at half the target's resolution into an off-screen texture; a second program stretches
- * it over the target with a small four-tap blur and adds the colour (blend {@code ONE, ONE}) without touching the
- * target's alpha, so in the sky override buffer the aurora adds light over the pack's sky instead of hiding it. Every
- * GL state the draw changes is restored afterwards. The programs and textures are kept through the fade-out after
- * {@link #disable}; a {@link LumenListener#frameBegin frame listener} deletes them once the fade-out is over, and
- * enabling the example again before that reuses them. A {@link LumenListener#dayPhaseChanged day phase listener}
- * gives the night sky a faint green glow with a slow fading override and clears it when the night ends.
- */
 public final class LumenExampleAurora implements LumenExample, LumenListener {
     private static final String OWNER = "chaoslumen:example_aurora";
     private static final Duration FADE = Duration.ofSeconds(3);
@@ -189,11 +154,6 @@ public final class LumenExampleAurora implements LumenExample, LumenListener {
         return this.renderer;
     }
 
-    /**
-     * The aurora's GL resources: the curtain search runs at half the target's resolution into an off-screen texture,
-     * then a second program stretches that light over the full target, softened by a four-tap blur, and adds it to
-     * the sky.
-     */
     private static final class AuroraRenderer {
         private static final ResourceLocation MARCH_VERTEX_SHADER = ChaosLumen.id("shaders/example/aurora.vsh");
         private static final ResourceLocation MARCH_FRAGMENT_SHADER = ChaosLumen.id("shaders/example/aurora.fsh");
@@ -356,10 +316,6 @@ public final class LumenExampleAurora implements LumenExample, LumenListener {
         }
     }
 
-    /**
-     * Half-resolution colour target the curtain march writes into: a 16-bit float texture so bright curtains keep
-     * their range, resized whenever the sky target it is stretched over changes size.
-     */
     private static final class HalfResolutionLight {
         private static final int NONE = 0;
         private static final int SMALLEST_SIZE = 1;
@@ -420,15 +376,6 @@ public final class LumenExampleAurora implements LumenExample, LumenListener {
         }
     }
 
-    /**
-     * Tiling 256 x 256 noise the aurora shader reads instead of computing noise per pixel. Red and green are two
-     * independent noises of the same kind, four cells along X, the direction the bands run, and two across the bands,
-     * so the shader can turn them into a pair whose blend changes smoothly over time: it decides which stretches of a
-     * band glow, how bright patches pulse and how brightness waves run along a band. Blue holds the ray streaks, narrow
-     * along X, and alpha how high each group of rays reaches. One tile covers {@link #TILE_BLOCKS} blocks, so the
-     * camera position is wrapped into one tile before it reaches the shader and stays precise at any distance from the
-     * world origin.
-     */
     private static final class AuroraNoiseTexture {
         static final float TILE_BLOCKS = 8192.0f;
         private static final int SIZE = 256;
@@ -563,7 +510,6 @@ public final class LumenExampleAurora implements LumenExample, LumenListener {
             return textureId;
         }
 
-        /** How {@code glTexImage2D} reads rows from client memory; vanilla leaves its own values set after uploads. */
         private record UnpackLayout(int rowLength, int skipRows, int skipPixels, int alignment) {
             private static final int RGBA_ROW_ALIGNMENT = 4;
             static final UnpackLayout TIGHTLY_PACKED = new UnpackLayout(0, 0, 0, RGBA_ROW_ALIGNMENT);
@@ -583,7 +529,6 @@ public final class LumenExampleAurora implements LumenExample, LumenListener {
         }
     }
 
-    /** The GL state the aurora draw changes, captured before and restored after it so vanilla and the pack see none. */
     private static final class SavedGlState {
         private static final int VIEWPORT_VALUES = 4;
         private static final int VIEWPORT_X = 0;

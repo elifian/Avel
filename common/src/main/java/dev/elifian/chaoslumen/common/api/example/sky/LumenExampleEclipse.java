@@ -21,13 +21,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
-/**
- * Example {@code eclipse}: the moon covers the sun. A {@link LumenElementRenderer} replaces the sun with a black disc
- * inside a glowing corona, drawn unshaded with vanilla's {@code position_color} shader into the sky override buffer.
- * The disc writes alpha, so it hides the pack's own sun behind it instead of adding to it. Scene overrides darken the
- * sky and fog, switch off the pack's sun glare ({@link LumenSceneValue#SUN_GLOW}), show the stars in daylight and
- * lower the pack's exposure. Everything fades in and out over 3 s.
- */
 public final class LumenExampleEclipse implements LumenExample {
     private static final String OWNER = "chaoslumen:example_eclipse";
     private static final Duration FADE = Duration.ofSeconds(3);
@@ -70,11 +63,6 @@ public final class LumenExampleEclipse implements LumenExample {
         api.clearOverrides(OWNER);
     }
 
-    /**
-     * Runs in place of vanilla's sun draw. The disc and corona blend "over" what lies behind them and write alpha:
-     * in the sky override buffer that alpha is what covers the pack's sun (see {@link LumenElementRenderer}).
-     * Vanilla draws the moon and stars next, so its additive sky sprite blend is set again afterwards.
-     */
     private static void drawEclipsedSun(LumenElementRenderer.Context context) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) {

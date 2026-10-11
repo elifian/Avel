@@ -5,7 +5,6 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
-/** Times every mod listener of each {@link RenderLevelStageEvent} stage as one profiler scope. */
 public final class LumenNeoForgeStageProfiling {
     private LumenNeoForgeStageProfiling() {
     }

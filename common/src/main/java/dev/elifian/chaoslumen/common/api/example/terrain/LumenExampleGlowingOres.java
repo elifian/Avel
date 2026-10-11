@@ -21,19 +21,6 @@ import java.util.stream.Stream;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
-/**
- * Example {@code glowing_ores}: the mineral specks of diamond, emerald and redstone ores glow and pulse in their own
- * colour while the stone around them stays as it is. The ores are recognised by the pack material ids that
- * {@link LumenMaterialRegistry#blockStateId} reports for every state of the ore blocks (lit and unlit redstone ore
- * have different ids in many packs). {@link LumenExampleBlockIds} turns the ids into the GLSL define
- * {@code EXAMPLE_ORES_IS_GEM_ORE} for a terrain injection whose vertex hook marks ore vertices. Its
- * {@link LumenShaderHook#SURFACE} hook weighs each texel of {@code lumen_surface.baseColor} (the unlit texture colour)
- * by saturation ({@code (max - min) / max}: grey stone and deepslate 0, coloured minerals 1) and raises
- * {@code lumen_surface.emission} by that weight, so only the specks are self-lit, on forward-lit packs and on
- * deferred packs that store emission alike. On a deferred pack whose {@link LumenGbufferLayout} has no emission
- * channel the specks are brightened in the albedo instead. The injection is rebuilt when another pack assigns other
- * ids or describes its G-buffer differently. Ores the pack gives no id stay unlit.
- */
 public final class LumenExampleGlowingOres implements LumenExample {
     private final LumenExampleFade fade = new LumenExampleFade(Duration.ofSeconds(2), this::start, this::stop);
     private final LumenInjectionProvider oreGlow = new OreGlow();

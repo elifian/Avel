@@ -20,13 +20,6 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 
-/**
- * Example {@code heat_haze}: near lava and fire the lower part of the screen shimmers like air over hot ground. Once
- * per game tick ({@link LumenListener#levelTicked}) the example finds the nearest lava or fire block within 8 blocks
- * of the player and turns its distance into a heat of 0..1; a {@link LumenUniformProvider} hands the heat,
- * interpolated between ticks, to a {@link LumenModPass#screen screen pass} after the pack's {@code final} program,
- * which offsets the screen lookup by a rising ripple. Works with every pack.
- */
 public final class LumenExampleHeatHaze implements LumenExample, LumenListener {
     private static final String OWNER = "chaoslumen:example_heat_haze";
     private static final LumenPassPoint AFTER_FINAL = LumenPassPoint.stageEnd(LumenStage.FINAL);

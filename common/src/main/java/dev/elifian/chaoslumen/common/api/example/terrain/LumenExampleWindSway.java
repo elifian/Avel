@@ -23,15 +23,6 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.TallGrassBlock;
 
-/**
- * Example {@code wind_sway}: leaves rustle and the tips of grass, ferns, flowers and saplings sway in the wind, twice
- * as hard in rain and four times as hard in a thunderstorm. A terrain injection's {@link LumenShaderHook#VERTEX_BEFORE
- * vertex hook} moves {@code lumen_position}; the swaying blocks (vanilla and modded, found by block class) are
- * recognised by their pack material ids, turned into GLSL defines by {@link LumenExampleBlockIds}, and only the top
- * vertices of plants move ({@code lumen_uv0.y < lumen_midTexCoord.y}) so their roots stay put. The injection also goes
- * into the shadow pass so shadows sway along. The wind strength is the uniform {@code example_wind_Wind}, read from
- * the level's rain and thunder every frame.
- */
 public final class LumenExampleWindSway implements LumenExample {
     private static final float CALM_WIND = 1.0f;
     private static final float EXTRA_WIND_IN_RAIN = 1.0f;

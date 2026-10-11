@@ -22,12 +22,12 @@ public record LumenEmission(float strength, float brightnessThreshold) {
         }
     }
 
-    /** The whole surface glows with {@code strength}. */
+    /** The whole surface glows with strength. */
     public static LumenEmission uniform(float strength) {
         return new LumenEmission(strength, 0.0f);
     }
 
-    /** Only texels at least as bright as {@code brightnessThreshold} glow with {@code strength}. */
+    /** Only texels at least as bright as brightnessThreshold glow with strength. */
     public static LumenEmission brightTexels(float strength, float brightnessThreshold) {
         return new LumenEmission(strength, brightnessThreshold);
     }

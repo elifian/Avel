@@ -4,10 +4,9 @@ import dev.elifian.chaoslumen.common.api.material.LumenEmission;
 import java.util.Objects;
 
 /**
- * How the pack draws the particles of one {@code ParticleRenderType}. Immutable; the {@code with} style methods return
- * copies, so flags read as {@code LumenParticleFlags.NONE.emissive(LumenEmission.uniform(1.0f)).unlit()}.
+ * Pack rendering flags for one particle type. Builder-style methods return immutable copies.
  *
- * @param emission            self-lighting fed to the pack's emission/bloom channel ({@link LumenEmission#NONE} for
+ * @param emission            self-lighting fed to the pack's emission/bloom channel (LumenEmission.NONE for
  *                            none)
  * @param isUnlit             draws at full brightness, ignoring block and sky light (sparks, magic runes)
  * @param isTranslucentSorted draws with the pack's translucent particle program after deferred lighting, back to front
@@ -23,7 +22,7 @@ public record LumenParticleFlags(LumenEmission emission, boolean isUnlit, boolea
         Objects.requireNonNull(emission, "emission");
     }
 
-    /** Copy that glows with {@code emission}. */
+    /** Copy that glows with emission. */
     public LumenParticleFlags emissive(LumenEmission emission) {
         return new LumenParticleFlags(emission, this.isUnlit, this.isTranslucentSorted, this.castsShadow);
     }
@@ -43,7 +42,6 @@ public record LumenParticleFlags(LumenEmission emission, boolean isUnlit, boolea
         return new LumenParticleFlags(this.emission, this.isUnlit, this.isTranslucentSorted, true);
     }
 
-    /** Whether these flags change anything compared to {@link #NONE}. */
     public boolean isDefault() {
         return equals(NONE);
     }

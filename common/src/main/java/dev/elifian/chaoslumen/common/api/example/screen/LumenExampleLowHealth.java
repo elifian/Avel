@@ -13,12 +13,6 @@ import java.time.Duration;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 
-/**
- * Example {@code low_health}: below half health the screen edges pulse red and the colours drain to grey, stronger
- * the lower the health. A {@link LumenModPass#screen screen pass} after the pack's {@code final} program does the
- * post-processing, so it works with every pack; a {@link LumenUniformProvider} hands it the player's danger level as
- * {@code example_low_health_Danger}.
- */
 public final class LumenExampleLowHealth implements LumenExample {
     private static final String OWNER = "chaoslumen:example_low_health";
     private static final LumenPassPoint AFTER_FINAL = LumenPassPoint.stageEnd(LumenStage.FINAL);

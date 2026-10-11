@@ -34,38 +34,20 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 
 /**
- * ChaosLumen public API. Obtain through {@link ChaosLumenApi#get()}. All methods are render-thread only unless
- * stated otherwise. Registrations and overrides survive pack reloads and pack switches.
- *
- * <p>Control surfaces:</p>
- * <ul>
- *   <li>{@link #sceneControl()} — scene values (sky/fog/sun/moon/cloud colours, sun/moon textures, celestial angle,
- *       weather, exposure, …) for vanilla and the pack;</li>
- *   <li>{@link #elementControl()} — who draws the sky, sun, moon, stars, clouds and weather: pack, vanilla, a mod
- *       renderer, or nobody; mod-drawn sky is protected from the pack's deferred/composite code;</li>
- *   <li>{@link #programControl()} — disable or replace pack programs and passes, insert mod passes anywhere;</li>
- *   <li>providers — {@link #registerProgramProvider}, {@link #registerInjectionProvider} (GLSL at hook points of every
- *       pack program family), {@link #registerUniformProvider} (uniforms and textures visible to all pack programs);</li>
- *   <li>{@link #registerListener} — frame, phase, pass (cancellable), pack and option events;</li>
- *   <li>queries — {@link #currentPack()}, {@link #packOptions()}, {@link #passes()}, {@link #targets()},
- *       {@link #activeProgram}, {@link #activeOverrides()}.</li>
- * </ul>
- *
- * <p>Every override is owned ({@link LumenOverride}); players can block the overrides of any owner, or all of them,
- * in the settings, and see the live ones in the mod overrides section. Owners appear there once they set an override;
- * call {@link #registerOwner} at startup so players can block a mod before its first override.</p>
+ * Client API for shader packs, render controls, and frame events. Calls run on the render thread unless stated
+ * otherwise; registrations and overrides survive pack reloads.
  */
 public interface LumenApi {
     /** Whether a pack is loaded and rendering. */
     boolean isActive();
 
-    /** Loaded pack, or {@code null} without one. */
+    /** Loaded pack, or null without one. */
     LumenPackInfo currentPack();
 
-    /** Pack names available in the {@code shaderpacks} folder. Thread-safe. */
+    /** Pack names available in the shaderpacks folder. Thread-safe. */
     List<String> availablePacks();
 
-    /** Loads {@code name} ({@code null} disables shaders); applies asynchronously before the next frame. */
+    /** Loads name (null disables shaders); applies asynchronously before the next frame. */
     void selectPack(String name);
 
     /** Reloads the current pack (options or sources changed on disk, providers changed). */
@@ -81,16 +63,15 @@ public interface LumenApi {
     LumenProgramControl programControl();
 
     /**
-     * Renders {@code dimension} with the pack programs of {@code packDimension}, e.g. a sky-lit modded dimension as
-     * {@code Level.OVERWORLD} or a void dimension as {@code Level.END}. Without a mapping, a dimension the pack does not
+     * Renders dimension with the pack programs of packDimension, e.g. a sky-lit modded dimension as
+     * Level.OVERWORLD or a void dimension as Level.END. Without a mapping, a dimension the pack does not
      * list uses the pack's wildcard folder, then the folder of the vanilla dimension whose
-     * {@code DimensionSpecialEffects} it uses ({@code dimension_type} {@code effects}), then the overworld. A
-     * {@code dimension.properties} entry of the pack naming the dimension itself still wins. Takes effect from the next
+     * DimensionSpecialEffects it uses (dimension_type effects), then the overworld. A
+     * dimension.properties entry of the pack naming the dimension itself still wins. Takes effect from the next
      * frame.
      */
     void renderDimensionAs(ResourceKey<Level> dimension, ResourceKey<Level> packDimension);
 
-    /** Removes a mapping set with {@link #renderDimensionAs}. */
     void clearDimensionMapping(ResourceKey<Level> dimension);
 
     /** Which entities, block entities and render types cast shadows in the pack's shadow map. */
@@ -98,12 +79,11 @@ public interface LumenApi {
 
     /**
      * Draws mod geometry inside a gbuffers phase or translucent layer of the pack, shaded by a pack program family
-     * (and optionally into the shadow map). Returns {@code registration} for {@link #unregisterPhaseRenderer}.
+     * (and optionally into the shadow map). Returns registration for {@link #unregisterPhaseRenderer}.
      * Registering the same registration twice has no effect.
      */
     LumenPhaseRenderer.Registration registerPhaseRenderer(LumenPhaseRenderer.Registration registration);
 
-    /** Removes a renderer registered with {@link #registerPhaseRenderer}. */
     void unregisterPhaseRenderer(LumenPhaseRenderer.Registration registration);
 
     /** Options and profile of the loaded pack. */
@@ -112,14 +92,14 @@ public interface LumenApi {
     /** Block, item and entity ids that the pack sees. */
     LumenMaterialRegistry materials();
 
-    /** Removes every override of {@code owner}: scene values, elements, programs and inserted passes. */
+    /** Removes every override of owner: scene values, elements, programs and inserted passes. */
     void clearOverrides(String owner);
 
     /** Live overrides of all owners, in precedence order per target. */
     List<LumenOverrideInfo> activeOverrides();
 
     /**
-     * Lists {@code owner} (the {@link LumenOverride#owner()} the caller uses) in the player's mod override settings
+     * Lists owner (the LumenOverride.owner() the caller uses) in the player's mod override settings
      * for this session, so its overrides can be blocked before it sets the first one. Thread-safe; repeated calls are
      * harmless.
      */
@@ -132,8 +112,8 @@ public interface LumenApi {
     List<LumenTargetInfo> targets();
 
     /**
-     * Pack program (file stem) that draws {@code family} in the current dimension after fallbacks and
-     * {@link LumenProgramControl} overrides; {@code null} = vanilla rendering.
+     * Pack program (file stem) that draws family in the current dimension after fallbacks and
+     * LumenProgramControl overrides; null = vanilla rendering.
      */
     String activeProgram(LumenProgramFamily family);
 
@@ -143,25 +123,23 @@ public interface LumenApi {
     /** Adds a provider that maps a mod's render types and core shaders to pack program families; reloads the pack. */
     void registerProgramProvider(LumenProgramProvider provider);
 
-    /** Removes a provider added with {@link #registerProgramProvider}; reloads the pack when it was registered. */
+    /** Unregisters a program provider and reloads the pack when it was registered. */
     void unregisterProgramProvider(LumenProgramProvider provider);
 
     /** Adds a provider of GLSL injected into every pack program of its families; reloads the pack. */
     void registerInjectionProvider(LumenInjectionProvider provider);
 
-    /** Removes a provider added with {@link #registerInjectionProvider}; reloads the pack when it was registered. */
+    /** Unregisters an injection provider and reloads the pack when it was registered. */
     void unregisterInjectionProvider(LumenInjectionProvider provider);
 
     /** Adds a provider of uniforms and samplers visible to every pack program; reloads the pack. */
     void registerUniformProvider(LumenUniformProvider provider);
 
-    /** Removes a provider added with {@link #registerUniformProvider}; reloads the pack when it was registered. */
+    /** Unregisters a uniform provider and reloads the pack when it was registered. */
     void unregisterUniformProvider(LumenUniformProvider provider);
 
-    /** Adds a listener for frame, phase, pass, pack and option events. */
     void registerListener(LumenListener listener);
 
-    /** Removes a listener added with {@link #registerListener}. */
     void unregisterListener(LumenListener listener);
 
     /** Ordered post-effect stack applied to the finished frame (mod shaders and vanilla post chains). */
@@ -185,7 +163,7 @@ public interface LumenApi {
     /** Custom lightmap colours over vanilla's, with and without a pack. */
     LumenLightmap lightmap();
 
-    /** Decals projected onto the terrain of any pack through the {@code SURFACE} hook. */
+    /** Decals projected onto the terrain of any pack through the SURFACE hook. */
     LumenDecals decals();
 
     /** Glow, outline and dissolve on single entities and block entities, in every pack. */

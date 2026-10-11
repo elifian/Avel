@@ -19,7 +19,7 @@ public final class LumenProfilerOverlay {
     private static final int MARGIN = 4;
     private static final int PADDING = 3;
     private static final int LINE_HEIGHT = 10;
-    // Above other HUD mods (Xaero minimap draws at high z), below screens: GUI depth is cleared before them.
+
     private static final int HUD_Z = 3000;
     private static final int ABOVE_CHAT_Z = 3200;
     private static final int NO_BACKGROUND = 0;
@@ -183,7 +183,6 @@ public final class LumenProfilerOverlay {
                 && mouseY < top + table.height() + 2 * PADDING;
     }
 
-    // Same panel look as the table, drawn above it so its text never shows through.
     private static void drawTooltip(GuiGraphics graphics, Font font, List<FormattedCharSequence> lines, int x, int y) {
         int width = 0;
         for (FormattedCharSequence line : lines) {

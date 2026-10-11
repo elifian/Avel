@@ -34,7 +34,6 @@ public interface LevelRendererInvoker {
     @Accessor("visibleSections")
     ObjectArrayList<SectionRenderDispatcher.RenderSection> chaoslumen$visibleSections();
 //#else
-    //$$ // Elements are LevelRenderer.RenderChunkInfo, which is package-private.
     //$$ @Accessor("renderChunksInFrustum")
     //$$ ObjectArrayList<Object> chaoslumen$renderChunksInFrustum();
 //#endif
