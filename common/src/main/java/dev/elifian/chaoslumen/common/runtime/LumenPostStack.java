@@ -81,7 +81,7 @@ final class LumenPostStack {
         this.executed.clear();
         List<AppliedPostEffect> stack = stackWithVanillaEffect();
         if (!stack.isEmpty()) {
-            int stackScope = this.profiler.begin(LumenProfileKind.MOD, STACK_SCOPE);
+            int stackScope = this.profiler.begin(LumenProfileKind.EXTERNAL, STACK_SCOPE);
             stack.forEach(this::apply);
             writePostWeight(FULL_WEIGHT);
             this.profiler.end(stackScope);

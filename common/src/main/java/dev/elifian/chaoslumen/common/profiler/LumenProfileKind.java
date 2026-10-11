@@ -7,7 +7,7 @@ public enum LumenProfileKind {
     PHASE(true),
     PASS(true),
     COMPUTE(true),
-    MOD(true),
+    EXTERNAL(true),
     UNIFORM_PROVIDER(false),
     CPU(false);
 

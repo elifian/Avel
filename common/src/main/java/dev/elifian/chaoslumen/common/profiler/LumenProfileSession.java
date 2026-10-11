@@ -74,6 +74,9 @@ final class LumenProfileSession {
         if (scope == LumenProfiler.NO_SCOPE) {
             return;
         }
+        if (scope == this.schedulerScope) {
+            this.isSchedulerOpen = true;
+        }
         this.frame.begin(scope);
         if (this.isTimingGpu && this.scopes.isGpuTimed(scope)) {
             this.timer.begin(scope);
@@ -95,8 +98,13 @@ final class LumenProfileSession {
             this.timer.end(scope);
         }
         this.frame.end(scope);
-        if (isGroupingScope(scope)) {
+        if (scope == this.schedulerScope) {
+            this.isSchedulerOpen = false;
+        } else if (isGroupingScope(scope)) {
             closeOpenScope(scope);
+            if (this.isSchedulerOpen && this.openScopeCount == 0) {
+                this.frame.excludeLastEnded(this.schedulerScope);
+            }
         }
     }
 

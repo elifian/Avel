@@ -79,7 +79,7 @@ final class LumenModPasses {
         if (this.failedPassIds.contains(pass.id())) {
             return;
         }
-        int modPassScope = this.profiler.begin(LumenProfileKind.MOD, pass.id());
+        int modPassScope = this.profiler.begin(LumenProfileKind.EXTERNAL, pass.id());
         switch (pass.kind()) {
             case FULLSCREEN -> renderFullscreen(pass);
             case SCREEN -> renderOverScreen(pass);

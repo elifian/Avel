@@ -2,10 +2,6 @@ package dev.elifian.chaoslumen.common.profiler;
 
 import dev.elifian.chaoslumen.common.runtime.LumenRuntimeManager;
 
-/**
- * Profiler scopes around world drawing done outside ChaosLumen's own phases: loader render-stage events
- * (other mods) and flushes of vanilla's batched entity/block-entity buffers.
- */
 public final class LumenForeignRenderScopes {
     private static final String FLUSH_SCOPE = "Batched buffer flush (entities, block entities)";
     private static int stageScope = LumenProfiler.NO_SCOPE;
@@ -15,7 +11,7 @@ public final class LumenForeignRenderScopes {
 
     public static void beginStage(String stage) {
         endStage();
-        stageScope = profiler().begin(LumenProfileKind.MOD, "Mod render stage " + stage);
+        stageScope = profiler().begin(LumenProfileKind.EXTERNAL, "Render stage " + stage);
     }
 
     public static void endStage() {
@@ -29,7 +25,7 @@ public final class LumenForeignRenderScopes {
 
     public static void measure(String name, Runnable work) {
         LumenProfiler profiler = profiler();
-        int scope = profiler.begin(LumenProfileKind.MOD, name);
+        int scope = profiler.begin(LumenProfileKind.EXTERNAL, name);
         try {
             work.run();
         } finally {

@@ -59,9 +59,9 @@ final class LumenProfileNames {
             entry("pass.final", "Final output: %s"),
             entry("pass.other", "Pass: %s"),
             entry("compute", "Compute: %s"),
-            entry("mod_pass", "Mod pass: %s"),
+            entry("external", "External render: %s"),
             entry("uniform_provider", "Uniforms: %s"),
-            entry("cpu.frame_scheduler", "Frame scheduler total (CPU)"),
+            entry("cpu.frame_scheduler", "Frame scheduler (own CPU work)"),
             entry("cpu.frame_uniforms", "Frame uniforms total"),
             entry("cpu.custom_uniforms", "Custom uniform expressions"),
             entry("cpu.uniform_providers", "Mod uniforms total"),
@@ -92,11 +92,12 @@ final class LumenProfileNames {
             entry("family.other", "A shader pack pass whose name does not match a standard stage."),
             entry("compute", "A compute shader dispatch from the shader pack, run before the pass it belongs"
                     + " to."),
-            entry("mod_pass", "A fullscreen or compute pass, or a sky element renderer, registered by a mod through"
-                    + " the ChaosLumen API."),
+            entry("external", "Rendering outside the shader pack: passes and sky renderers registered through the"
+                    + " ChaosLumen API, other mods' render code and vanilla or loader render stages."),
             entry("uniform_provider", "A mod uniform provider updating its values for this frame."),
-            entry("cpu.frame_scheduler", "ChaosLumen render-thread time inside world-render hooks: running"
-                    + " passes, binding targets and flipping buffers. Includes the pass rows run inside it."),
+            entry("cpu.frame_scheduler", "ChaosLumen render-thread time inside world-render hooks: binding"
+                    + " targets, copying depth, capturing and restoring GL state. Passes, shadows and uniforms run"
+                    + " inside it are listed in their own rows and not counted here."),
             entry("cpu.frame_uniforms", "Computing and uploading per-frame uniforms such as camera, time,"
                     + " weather and matrices."),
             entry("cpu.custom_uniforms", "Evaluating the pack's custom uniforms and variables from"
@@ -123,7 +124,7 @@ final class LumenProfileNames {
             case PHASE -> label("phase." + name, null, PHASE_ID_PREFIX + name, scopeId, "phase");
             case PASS -> label("pass." + passFamily(name), name, null, scopeId, "family." + passFamily(name));
             case COMPUTE -> label("compute", name, null, scopeId, "compute");
-            case MOD -> label("mod_pass", name, null, scopeId, "mod_pass");
+            case EXTERNAL -> label("external", name, null, scopeId, "external");
             case UNIFORM_PROVIDER -> label("uniform_provider", name, null, scopeId, "uniform_provider");
             case CPU -> label("cpu." + name, null, null, scopeId, "cpu." + name);
         };

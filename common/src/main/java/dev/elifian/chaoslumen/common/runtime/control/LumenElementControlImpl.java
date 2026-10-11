@@ -145,7 +145,7 @@ public final class LumenElementControlImpl implements LumenElementControl {
         }
         boolean isPackShadedNow = winner.value.isPackShaded() && LumenWorld.isActive();
         this.renderContext.prepare(element, winner.weight(this.clock.frameMillis()), input, isPackShadedNow);
-        int rendererScope = profiler.begin(LumenProfileKind.MOD, winner.owner());
+        int rendererScope = profiler.begin(LumenProfileKind.EXTERNAL, winner.owner());
         try {
             winner.value.renderer().render(this.renderContext);
         } catch (RuntimeException exception) {

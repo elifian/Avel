@@ -12,6 +12,9 @@ final class LumenProfileFrame {
     private final long[] drawsAtStart;
     private final long[] stateChangesAtStart;
     private final ChaosGpuCommandCounter counter;
+    private long lastCpuNanos;
+    private long lastDraws;
+    private long lastStateChanges;
 
     LumenProfileFrame(int capacity, ChaosGpuCommandCounter counter) {
         this.cpuNanos = new long[capacity];
@@ -31,10 +34,19 @@ final class LumenProfileFrame {
     }
 
     void end(int scope) {
-        this.cpuNanos[scope] += System.nanoTime() - this.startNanos[scope];
+        this.lastCpuNanos = System.nanoTime() - this.startNanos[scope];
+        this.lastDraws = this.counter.submissions() - this.drawsAtStart[scope];
+        this.lastStateChanges = this.counter.stateChanges() - this.stateChangesAtStart[scope];
+        this.cpuNanos[scope] += this.lastCpuNanos;
         this.runs[scope]++;
-        this.draws[scope] += this.counter.submissions() - this.drawsAtStart[scope];
-        this.stateChanges[scope] += this.counter.stateChanges() - this.stateChangesAtStart[scope];
+        this.draws[scope] += this.lastDraws;
+        this.stateChanges[scope] += this.lastStateChanges;
+    }
+
+    void excludeLastEnded(int scope) {
+        this.cpuNanos[scope] -= this.lastCpuNanos;
+        this.draws[scope] -= this.lastDraws;
+        this.stateChanges[scope] -= this.lastStateChanges;
     }
 
     void clear(int scopeCount) {
