@@ -9,6 +9,7 @@ import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
@@ -16,7 +17,11 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.Screen;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
 
 public final class LumenLoadingBar {
     private static final int SCREEN_MARGIN = 6;
@@ -43,9 +48,12 @@ public final class LumenLoadingBar {
     private static final int MAXIMUM_ALPHA = 0xFF;
     private static final int MINIMUM_TEXT_ALPHA = 4;
     private static final long NOT_FADING = -1L;
+    private static final Map<LumenLoadingStatus.Stage, LabelHistory> LABEL_HISTORIES =
+            new EnumMap<>(LumenLoadingStatus.Stage.class);
 
     private static LumenLoadingStatus shownStatus;
     private static LumenLoadingStatus.Stage labelStage;
+    private static int labelVariant;
     private static long labelShownSinceMillis;
     private static long fadeStartMillis = NOT_FADING;
     private static Screen placedScreen;
@@ -85,8 +93,46 @@ public final class LumenLoadingBar {
         boolean hasBeenReadable = now - labelShownSinceMillis >= MINIMUM_LABEL_MILLIS;
         if (labelStage == null || stage != labelStage && hasBeenReadable) {
             labelStage = stage;
+            labelVariant = pickLabelVariant(stage);
             labelShownSinceMillis = now;
         }
+    }
+
+    private static int pickLabelVariant(LumenLoadingStatus.Stage stage) {
+        int count = labelVariantCount(stage);
+        LabelHistory history = LABEL_HISTORIES.computeIfAbsent(stage, ignored -> new LabelHistory());
+        if (history.uses.length != count) {
+            history.uses = Arrays.copyOf(history.uses, count);
+        }
+        double[] weights = new double[count];
+        double totalWeight = 0.0;
+        for (int i = 0; i < count; i++) {
+            boolean isRepeat = count > 1 && i == history.lastVariant;
+            double rarity = 1.0 + history.uses[i];
+            weights[i] = isRepeat ? 0.0 : 1.0 / (rarity * rarity);
+            totalWeight += weights[i];
+        }
+        double roll = ThreadLocalRandom.current().nextDouble(totalWeight);
+        int chosen = count - 1;
+        for (int i = 0; i < count; i++) {
+            roll -= weights[i];
+            if (roll < 0.0) {
+                chosen = i;
+                break;
+            }
+        }
+        history.uses[chosen]++;
+        history.lastVariant = chosen;
+        return chosen;
+    }
+
+    private static int labelVariantCount(LumenLoadingStatus.Stage stage) {
+        Language language = Language.getInstance();
+        int count = 0;
+        while (language.has(stageTranslationKey(stage, count))) {
+            count++;
+        }
+        return Math.max(1, count);
     }
 
     private static Span filledSpan(LumenLoadingStatus status, long now) {
@@ -181,7 +227,7 @@ public final class LumenLoadingBar {
     }
 
     private static Component label(LumenLoadingStatus status) {
-        MutableComponent label = Component.translatable(stageTranslationKey(labelStage));
+        MutableComponent label = Component.translatable(stageTranslationKey(labelStage, labelVariant));
         if (status.isCounted()) {
             Component counter = Component.literal(status.completedUnits() + "/" + status.totalUnits())
                     .withStyle(ChatFormatting.GRAY);
@@ -190,8 +236,8 @@ public final class LumenLoadingBar {
         return label;
     }
 
-    private static String stageTranslationKey(LumenLoadingStatus.Stage stage) {
-        return STAGE_TRANSLATION_PREFIX + stage.name().toLowerCase(Locale.ROOT);
+    private static String stageTranslationKey(LumenLoadingStatus.Stage stage, int variant) {
+        return STAGE_TRANSLATION_PREFIX + stage.name().toLowerCase(Locale.ROOT) + '.' + variant;
     }
 
     private static int withOpacity(int color, float opacity) {
@@ -204,5 +250,10 @@ public final class LumenLoadingBar {
     }
 
     private record Span(float start, float end) {
+    }
+
+    private static final class LabelHistory {
+        private int[] uses = new int[0];
+        private int lastVariant = -1;
     }
 }

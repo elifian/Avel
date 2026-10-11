@@ -10,6 +10,9 @@ import dev.elifian.chaoslumen.common.pack.LumenPack;
 import dev.elifian.chaoslumen.common.runtime.LumenRuntimeManager;
 import java.util.List;
 import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Options;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -25,6 +28,8 @@ public class LumenOptionsScreen extends LumenStyledScreen {
     private static final String APPLY_KEY = "chaoslumen.options.apply";
     private static final String UNDO_KEY = "chaoslumen.options.undo";
     private static final String RESET_KEY = "chaoslumen.options.reset";
+    private static final String PREVIEW_KEY = "chaoslumen.screen.preview";
+    private static final String PREVIEW_CLOSE_KEY = "chaoslumen.options.preview.close";
     private static final Component CLEAR_SEARCH_LABEL = Component.literal("\u00D7");
 
     private static final int FONT_GLYPH_HEIGHT = 8;
@@ -54,6 +59,9 @@ public class LumenOptionsScreen extends LumenStyledScreen {
     private static final int APPLY_BUTTON_SLOT = 1;
     private static final int UNDO_BUTTON_SLOT = 2;
     private static final int RESET_BUTTON_SLOT = 3;
+    private static final int PREVIEW_ROWS_MIN_WIDTH = 240;
+    private static final int PREVIEW_ROWS_SHARE_OF_SCREEN_WIDTH = 3;
+    private static final long PREVIEW_APPLY_DELAY_MILLIS = 250L;
 
     private final LumenOptionsState state;
     private final Component packName;
@@ -71,6 +79,10 @@ public class LumenOptionsScreen extends LumenStyledScreen {
     private EditBox searchBox;
     private LumenFlatButton undoButton;
     private LumenFlatButton applyButton;
+    private boolean isLivePreview;
+    private long previewApplyAtMillis;
+    private int panelRight;
+    private boolean isTurningCamera;
 
     public LumenOptionsScreen(Screen parent) {
         super(Component.translatable(TITLE_KEY), parent);
@@ -84,14 +96,19 @@ public class LumenOptionsScreen extends LumenStyledScreen {
         }
     }
 
+    @Override
+    public void tick() {
 //#if MC < 1.21.1
-    //$$ @Override
-    //$$ public void tick() {
         //$$ if (this.searchBox != null) {
             //$$ this.searchBox.tick();
         //$$ }
-    //$$ }
 //#endif
+        boolean isApplyDue = this.isLivePreview && this.draggedSlider == null
+                && Util.getMillis() >= this.previewApplyAtMillis && this.state.hasPendingChanges();
+        if (isApplyDue) {
+            this.applyPendingChanges();
+        }
+    }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
@@ -102,6 +119,9 @@ public class LumenOptionsScreen extends LumenStyledScreen {
         }
         this.renderSearchBar(graphics, mouseX, mouseY, partialTick);
         this.renderPageList(graphics, mouseX, mouseY);
+        if (this.isLivePreview) {
+            graphics.fill(this.pageListWidth, CONTENT_TOP, this.panelRight, this.height, HEADER_COLOR);
+        }
         this.renderRowList(graphics, mouseX, mouseY);
     }
 
@@ -113,7 +133,34 @@ public class LumenOptionsScreen extends LumenStyledScreen {
             this.searchBox.setValue("");
             return true;
         }
+        if (keyCode == InputConstants.KEY_ESCAPE && this.isLivePreview) {
+            this.toggleLivePreview();
+            return true;
+        }
+        if (this.isMovementKey(keyCode, scanCode)) {
+            KeyMapping.set(InputConstants.getKey(keyCode, scanCode), true);
+            return true;
+        }
         return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
+        if (this.isMovementKey(keyCode, scanCode)) {
+            KeyMapping.set(InputConstants.getKey(keyCode, scanCode), false);
+            return true;
+        }
+        return super.keyReleased(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return !this.isLivePreview;
+    }
+
+    @Override
+    boolean showsWorld() {
+        return super.showsWorld() || this.isLivePreview;
     }
 
     @Override
@@ -124,8 +171,13 @@ public class LumenOptionsScreen extends LumenStyledScreen {
         if (!this.hasPack()) {
             return false;
         }
-        if (mouseY < SEARCH_BAR_HEIGHT) {
+        if (mouseY < SEARCH_BAR_HEIGHT && mouseX < this.panelRight) {
             return this.clickSearchBar(mouseX, mouseY);
+        }
+        if (this.isLivePreview && mouseX >= this.panelRight) {
+            this.stopTypingIntoSearch();
+            this.isTurningCamera = true;
+            return true;
         }
         this.stopTypingIntoSearch();
         if (mouseY < CONTENT_TOP) {
@@ -143,11 +195,17 @@ public class LumenOptionsScreen extends LumenStyledScreen {
             this.draggedSlider.dragTo(mouseX, this.rowArea.right());
             return true;
         }
+        if (this.isTurningCamera && this.minecraft.player != null) {
+            double pixelsPerGuiUnit = this.minecraft.getWindow().getGuiScale();
+            this.minecraft.player.turn(dragX * pixelsPerGuiUnit, dragY * pixelsPerGuiUnit);
+            return true;
+        }
         return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
     }
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        this.isTurningCamera = false;
         if (this.draggedSlider != null) {
             this.draggedSlider = null;
             return true;
@@ -169,6 +227,7 @@ public class LumenOptionsScreen extends LumenStyledScreen {
 
     @Override
     public void onClose() {
+        KeyMapping.releaseAll();
         if (this.hasPack() && this.state.hasPendingChanges()) {
             this.state.apply();
         }
@@ -181,7 +240,9 @@ public class LumenOptionsScreen extends LumenStyledScreen {
             this.loadPageTreeKeepingOpenPage();
         }
         this.pageListWidth = this.measurePageListWidth();
-        this.rowArea = new ListArea(this.pageListWidth, CONTENT_TOP, this.width - MARGIN - SCROLLBAR_SPACE,
+        this.panelRight = this.isLivePreview ? Math.min(this.width, this.pageListWidth + this.previewRowsWidth())
+                : this.width;
+        this.rowArea = new ListArea(this.pageListWidth, CONTENT_TOP, this.panelRight - MARGIN - SCROLLBAR_SPACE,
                 this.listBottom());
         int buttonWidth = this.bottomButtonWidth();
         this.addBottomButton(DONE_BUTTON_SLOT, buttonWidth, CommonComponents.GUI_DONE, this::onClose);
@@ -250,6 +311,31 @@ public class LumenOptionsScreen extends LumenStyledScreen {
         return Math.min(Math.max(this.widestPageEntryWidth(), PAGE_LIST_MIN_WIDTH), maxWidth);
     }
 
+    private int previewRowsWidth() {
+        return Math.max(PREVIEW_ROWS_MIN_WIDTH, this.width / PREVIEW_ROWS_SHARE_OF_SCREEN_WIDTH);
+    }
+
+    private void toggleLivePreview() {
+        this.isLivePreview = !this.isLivePreview;
+        this.isTurningCamera = false;
+        KeyMapping.releaseAll();
+        this.rebuildWidgets();
+    }
+
+    private boolean isMovementKey(int keyCode, int scanCode) {
+        if (!this.isLivePreview || this.getFocused() == this.searchBox) {
+            return false;
+        }
+        Options options = this.minecraft.options;
+        for (KeyMapping key : new KeyMapping[] {options.keyUp, options.keyDown, options.keyLeft, options.keyRight,
+                options.keyJump, options.keyShift, options.keySprint}) {
+            if (key.matches(keyCode, scanCode)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private int widestPageEntryWidth() {
         if (this.pageTree == null) {
             return 0;
@@ -267,19 +353,20 @@ public class LumenOptionsScreen extends LumenStyledScreen {
     }
 
     private int bottomButtonWidth() {
-        int availableWidth = this.width - this.pageListWidth - MARGINS_AROUND_BOTTOM_BUTTONS * MARGIN;
+        int panelWidth = this.isLivePreview ? this.panelRight : this.width - this.pageListWidth;
+        int availableWidth = panelWidth - MARGINS_AROUND_BOTTOM_BUTTONS * MARGIN;
         return Math.min(BUTTON_WIDTH, availableWidth / BOTTOM_BUTTON_COUNT);
     }
 
     private LumenFlatButton addBottomButton(int slotFromRight, int buttonWidth, Component label, Runnable action) {
-        int left = this.width - MARGIN - buttonWidth - slotFromRight * (buttonWidth + MARGIN);
+        int left = this.panelRight - MARGIN - buttonWidth - slotFromRight * (buttonWidth + MARGIN);
         return this.addRenderableWidget(new LumenFlatButton(left, this.buttonTop(), buttonWidth, BUTTON_HEIGHT, label,
                 action));
     }
 
     private void addUnrenderedSearchBox() {
         Component hint = Component.translatable(SEARCH_HINT_KEY);
-        int searchWidth = this.width - 2 * MARGIN - CLEAR_SEARCH_BUTTON_WIDTH;
+        int searchWidth = this.clearSearchButtonLeft() - 2 * MARGIN;
         this.searchBox = new EditBox(this.font, MARGIN, SEARCH_TEXT_TOP, searchWidth, SEARCH_TEXT_HEIGHT, hint);
         this.searchBox.setBordered(false);
         this.searchBox.setMaxLength(SEARCH_MAX_LENGTH);
@@ -339,6 +426,7 @@ public class LumenOptionsScreen extends LumenStyledScreen {
         boolean hasPendingChanges = this.state.hasPendingChanges();
         this.applyButton.active = hasPendingChanges;
         this.undoButton.active = hasPendingChanges;
+        this.previewApplyAtMillis = Util.getMillis() + PREVIEW_APPLY_DELAY_MILLIS;
     }
 
     private void openPage(LumenOptionPage page) {
@@ -400,28 +488,58 @@ public class LumenOptionsScreen extends LumenStyledScreen {
     }
 
     private void renderSearchBar(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        graphics.fill(0, 0, this.width, SEARCH_BAR_HEIGHT, HEADER_COLOR);
+        graphics.fill(0, 0, this.panelRight, SEARCH_BAR_HEIGHT, HEADER_COLOR);
         this.searchBox.render(graphics, mouseX, mouseY, partialTick);
         if (this.hasSearchText()) {
             this.renderClearSearchButton(graphics, mouseX, mouseY);
+        }
+        if (this.canPreview()) {
+            this.renderPreviewToggle(graphics, mouseX, mouseY);
         }
     }
 
     private void renderClearSearchButton(GuiGraphics graphics, int mouseX, int mouseY) {
         int left = this.clearSearchButtonLeft();
         if (this.isOverClearSearchButton(mouseX, mouseY)) {
-            graphics.fill(left, 0, this.width, SEARCH_BAR_HEIGHT, HOVER_COLOR);
+            graphics.fill(left, 0, left + CLEAR_SEARCH_BUTTON_WIDTH, SEARCH_BAR_HEIGHT, HOVER_COLOR);
         }
         int centerX = left + CLEAR_SEARCH_BUTTON_WIDTH / 2;
         graphics.drawCenteredString(this.font, CLEAR_SEARCH_LABEL, centerX, SEARCH_TEXT_TOP, TEXT_COLOR);
     }
 
+    private void renderPreviewToggle(GuiGraphics graphics, int mouseX, int mouseY) {
+        int left = this.previewToggleLeft();
+        boolean isHovered = this.isOverPreviewToggle(mouseX, mouseY);
+        if (this.isLivePreview || isHovered) {
+            graphics.fill(left, 0, this.panelRight, SEARCH_BAR_HEIGHT, HOVER_COLOR);
+        }
+        int textColor = this.isLivePreview || isHovered ? THEME_LIGHTER_COLOR : THEME_COLOR;
+        graphics.drawString(this.font, this.previewToggleLabel(), left + PAGE_TEXT_PADDING, SEARCH_TEXT_TOP, textColor);
+    }
+
+    private Component previewToggleLabel() {
+        return Component.translatable(this.isLivePreview ? PREVIEW_CLOSE_KEY : PREVIEW_KEY);
+    }
+
+    private int previewToggleLeft() {
+        if (!this.canPreview()) {
+            return this.panelRight;
+        }
+        return this.panelRight - this.font.width(this.previewToggleLabel()) - 2 * PAGE_TEXT_PADDING;
+    }
+
+    private boolean isOverPreviewToggle(double mouseX, double mouseY) {
+        return mouseX >= this.previewToggleLeft() && mouseX < this.panelRight && mouseY >= 0
+                && mouseY < SEARCH_BAR_HEIGHT;
+    }
+
     private int clearSearchButtonLeft() {
-        return this.width - CLEAR_SEARCH_BUTTON_WIDTH;
+        return this.previewToggleLeft() - CLEAR_SEARCH_BUTTON_WIDTH;
     }
 
     private boolean isOverClearSearchButton(double mouseX, double mouseY) {
-        return mouseX >= this.clearSearchButtonLeft() && mouseY >= 0 && mouseY < SEARCH_BAR_HEIGHT;
+        return mouseX >= this.clearSearchButtonLeft() && mouseX < this.previewToggleLeft() && mouseY >= 0
+                && mouseY < SEARCH_BAR_HEIGHT;
     }
 
     private void renderPageList(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -540,6 +658,11 @@ public class LumenOptionsScreen extends LumenStyledScreen {
     }
 
     private boolean clickSearchBar(double mouseX, double mouseY) {
+        if (this.canPreview() && this.isOverPreviewToggle(mouseX, mouseY)) {
+            this.playClickSound();
+            this.toggleLivePreview();
+            return true;
+        }
         if (this.hasSearchText() && this.isOverClearSearchButton(mouseX, mouseY)) {
             this.playClickSound();
             this.searchBox.setValue("");

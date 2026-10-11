@@ -82,8 +82,11 @@ public class LumenPackScreen extends LumenStyledScreen {
                 Component.translatable("chaoslumen.packs.options"),
                 () -> this.minecraft.setScreen(new LumenOptionsScreen(this)));
         options.active = this.seenPack != null;
-        this.addButton(options.getX() - MARGIN, Component.translatable("chaoslumen.packs.open_folder"),
-                this::openPackFolder);
+        LumenFlatButton openFolder = this.addButton(options.getX() - MARGIN,
+                Component.translatable("chaoslumen.packs.open_folder"), this::openPackFolder);
+        LumenFlatButton preview = this.addButton(openFolder.getX() - MARGIN,
+                Component.translatable("chaoslumen.screen.preview"), this::startPreview);
+        preview.active = this.canPreview();
     }
 
     private LumenFlatButton addButton(int right, Component message, Runnable action) {
@@ -105,6 +108,9 @@ public class LumenPackScreen extends LumenStyledScreen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
+        if (this.isPreviewing()) {
+            return;
+        }
         this.renderTitleHeader(graphics, MARGIN, MARGIN, this.listWidth, this.heading,
                 Component.translatable("chaoslumen.packs.subtitle"));
         this.renderPackRows(graphics, mouseX, mouseY);

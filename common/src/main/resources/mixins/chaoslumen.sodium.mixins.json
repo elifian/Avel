@@ -5,22 +5,32 @@
   "minVersion": "0.8",
   "plugin": "dev.elifian.chaoslumen.common.mixin.compat.ChaosLumenCompatMixinPlugin",
   "client": [
+    "compat.distanthorizons.ClientApiMixin",
+    "compat.distanthorizons.LWJGL3ServiceMixin",
+    "compat.distanthorizons.LodRendererMixin",
     "compat.indigo.AbstractBlockRenderContextMixin",
     "compat.sodium.ChunkBuilderMeshingTaskMixin",
     "compat.sodium.ChunkMeshBufferBuilderMixin",
     "compat.sodium.ChunkVertexEncoderVertexMixin",
+    "compat.sodium.DefaultFluidRendererMixin",
     "compat.sodium.DefaultChunkRendererMixin",
+    "compat.sodium.ImmediateDrawCommandListMixin",
     "compat.sodium.DefaultShaderInterfaceMixin",
     "compat.sodium.ExternalButtonControlElementMixin",
+    "compat.sodium.ModHeaderWidgetMixin",
     "compat.sodium.RenderRegionDeviceResourcesMixin",
     "compat.sodium.RenderRegionMixin",
     "compat.sodium.RenderSectionMixin",
     "compat.sodium.RenderSectionManagerMixin",
     "compat.sodium.RenderSectionManagerAccessor",
     "compat.sodium.ShaderChunkRendererMixin",
+    "compat.sodium.ControlElementMixin",
+    "compat.sodium.SliderControlElementMixin",
+    "compat.sodium.SodiumOptionAccessor",
     "compat.sodium.SodiumWorldRendererAccessor",
     "compat.sodium.SodiumWorldRendererMixin",
-    "compat.sodium.TranslucentGeometryCollectorMixin"
+    "compat.sodium.TranslucentGeometryCollectorMixin",
+    "compat.sodium.VideoSettingsScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1

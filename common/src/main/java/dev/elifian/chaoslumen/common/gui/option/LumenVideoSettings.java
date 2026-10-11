@@ -307,9 +307,7 @@ public final class LumenVideoSettings {
             this.applyStagedProfile();
         }
         boolean keepsAuto = this.isRenderScaleAuto && this.renderScaleStep == this.loadedRenderScaleStep;
-        float renderScale = keepsAuto ? TIER_DEFAULT_RENDER_SCALE
-                : stepToRenderScalePercent(Math.max(FIRST_RENDER_SCALE_STEP,
-                        Math.min(RENDER_SCALE_STEPS, this.renderScaleStep))) / PERCENT;
+        float renderScale = keepsAuto ? TIER_DEFAULT_RENDER_SCALE : renderScaleOfStep(this.renderScaleStep);
         manager.applyRendererSettings(this.shadersEnabled, manager.configuredPackName(), renderScale,
                 this.shadowCadence, shadowDistanceChunks(this.shadowDistanceStep));
     }
@@ -343,6 +341,10 @@ public final class LumenVideoSettings {
         }
         this.profilePackOptions.apply();
         this.loadedProfileIndex = this.profileIndex;
+    }
+
+    public static float renderScaleOfStep(int step) {
+        return stepToRenderScalePercent(Math.max(FIRST_RENDER_SCALE_STEP, Math.min(RENDER_SCALE_STEPS, step))) / PERCENT;
     }
 
     private static int renderScaleToStep(float renderScale) {

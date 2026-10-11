@@ -63,9 +63,11 @@ public abstract class LumenStyledScreen extends Screen {
     static final Component PATH_SEPARATOR = Component.literal(" \u203A ");
     private static final Component ELLIPSIS = Component.literal("...");
     private static final Component SECTION_MARK = Component.literal("\u25C6 ");
+    private static final Component PREVIEW_HINT = Component.translatable("chaoslumen.screen.preview.hint");
 
     final Screen parent;
     private boolean shouldCloseOnEscapeRelease;
+    private boolean isPreviewing;
 
     LumenStyledScreen(Component title, Screen parent) {
         super(title);
@@ -74,14 +76,34 @@ public abstract class LumenStyledScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if (this.isPreviewing) {
+            graphics.drawCenteredString(this.font, PREVIEW_HINT, this.width / 2,
+                    this.height - MARGIN - this.font.lineHeight, DISABLED_COLOR);
+            return;
+        }
 //#if MC < 1.21.1
-        //$$ this.renderBackground(graphics);
+        //$$ if (!this.showsWorld()) {
+            //$$ this.renderBackground(graphics);
+        //$$ }
 //#endif
         super.render(graphics, mouseX, mouseY, partialTick);
     }
 
+//#if MC >= 1.21.1
+    @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if (!this.showsWorld()) {
+            super.renderBackground(graphics, mouseX, mouseY, partialTick);
+        }
+    }
+//#endif
+
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (this.isPreviewing) {
+            this.isPreviewing = false;
+            return true;
+        }
         if (keyCode == InputConstants.KEY_ESCAPE) {
             this.shouldCloseOnEscapeRelease = true;
             return true;
@@ -100,8 +122,33 @@ public abstract class LumenStyledScreen extends Screen {
     }
 
     @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (this.isPreviewing) {
+            this.isPreviewing = false;
+            return true;
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
     public void onClose() {
         this.minecraft.setScreen(this.parent);
+    }
+
+    void startPreview() {
+        this.isPreviewing = true;
+    }
+
+    boolean isPreviewing() {
+        return this.isPreviewing;
+    }
+
+    boolean showsWorld() {
+        return this.isPreviewing;
+    }
+
+    boolean canPreview() {
+        return this.minecraft.level != null;
     }
 
     int listBottom() {

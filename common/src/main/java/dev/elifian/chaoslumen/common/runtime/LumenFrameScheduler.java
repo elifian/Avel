@@ -292,7 +292,7 @@ final class LumenFrameScheduler {
     }
 
     private void writeFrameUniforms(LumenFrameInput frameInput, ClientLevel level, int width, int height) {
-        this.standardUniforms.writeFrameUniforms(this.frame, frameInput, this.renderScale, this.frameCounter, width,
+        this.standardUniforms.writeFrameUniforms(this.frame, frameInput, this.renderScale(), this.frameCounter, width,
                 height, isShadowFrame());
         LumenMaterialIds.beginFrame(this.frame, this.materials, this.mainHandCarriesBrighterLight);
         this.uniformBlocks.writeBiomeUniforms(level, frameInput.camera.getPosition());
