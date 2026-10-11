@@ -111,7 +111,7 @@ final class LumenFrameScheduler {
     void enterPhase(LumenWorldPhase phase, LumenFrameInput frameInput) {
         this.profiler.beforeWorldPhase(phase);
         runPhaseIfFrameActive(phase, frameInput);
-        if (this.profiler.isRecording()) {
+        if (this.profiler.isProfiling()) {
             this.profiler.afterWorldPhase(phase, hasEnteredGbuffersPhase(phase));
         }
     }

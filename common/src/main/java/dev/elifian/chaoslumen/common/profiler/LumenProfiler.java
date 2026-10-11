@@ -3,45 +3,62 @@ package dev.elifian.chaoslumen.common.profiler;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
 import dev.elifian.chaoslumen.common.ChaosLumen;
 import dev.elifian.chaoslumen.common.world.LumenWorldPhase;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
 import java.util.function.BooleanSupplier;
-import java.util.function.IntSupplier;
 import java.util.function.LongSupplier;
+import java.util.function.Supplier;
+import net.minecraft.SharedConstants;
+import org.lwjgl.opengl.GL11;
 
 public final class LumenProfiler {
     static final int NO_SCOPE = -1;
-    private static final String LOG_INTERVAL_PROPERTY = "chaoslumen.profile";
-    private static final double NANOS_PER_SECOND = 1_000_000_000.0;
-    private static final long NO_LOGGING = 0L;
     private static final long STALE_REPORT_NANOS = 2_000_000_000L;
-    private static final String LOG_LEGEND = String.join(System.lineSeparator(),
-            "ChaosLumen profiler log legend (scope names: readable name [shader pack program or phase id]):",
-            "  Summary table columns, averaged per frame: gpu ms = GPU time measured by timer queries ('-' for CPU"
-                    + " work), cpu ms = render thread time, runs = times the scope ran, draws = draw calls,"
-                    + " states = GL state changes.",
-            "  'Frame spike' lines: whole frame time, recent average, time inside world rendering, time outside world"
-                    + " rendering (GUI, buffer swap, driver), GC pause; then the slowest scopes by CPU time.");
+    private static final DateTimeFormatter FILE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH.mm.ss", Locale.ROOT);
 
     private final BooleanSupplier isOverlayEnabled;
-    private final BooleanSupplier isSpikeLogEnabled;
-    private final IntSupplier configuredLogIntervalSeconds;
     private final LongSupplier pacedFrameNanos;
-    private final long commandLineLogIntervalNanos;
+    private final Supplier<String> packName;
+    private final Supplier<Path> profilesDirectory;
     private LumenProfileSession session;
-    private long sessionLogIntervalNanos;
+    private LumenRecording recording;
     private LumenProfileReport overlayReport;
     private long lastFrameEndNanos;
-    private boolean hasLoggedLegend;
 
-    public LumenProfiler(BooleanSupplier isOverlayEnabled, BooleanSupplier isSpikeLogEnabled,
-                         IntSupplier configuredLogIntervalSeconds, LongSupplier pacedFrameNanos) {
+    public LumenProfiler(BooleanSupplier isOverlayEnabled, LongSupplier pacedFrameNanos, Supplier<String> packName,
+            Supplier<Path> profilesDirectory) {
         this.isOverlayEnabled = isOverlayEnabled;
-        this.isSpikeLogEnabled = isSpikeLogEnabled;
-        this.configuredLogIntervalSeconds = configuredLogIntervalSeconds;
         this.pacedFrameNanos = pacedFrameNanos;
-        this.commandLineLogIntervalNanos = readCommandLineLogIntervalNanos();
+        this.packName = packName;
+        this.profilesDirectory = profilesDirectory;
     }
 
-    public boolean isRecording() {
+    public boolean isRecordingToFile() {
+        return this.recording != null;
+    }
+
+    public Path toggleRecordingToFile() {
+        if (this.recording != null) {
+            Path file = this.recording.file();
+            stopRecordingToFile();
+            return file;
+        }
+        Path file = this.profilesDirectory.get()
+                .resolve(LocalDateTime.now().format(FILE_TIME) + LumenProfileFormat.EXTENSION);
+        this.recording = new LumenRecording(file, metadata());
+        if (this.session != null) {
+            this.session.setRecording(this.recording);
+        }
+        ChaosLumen.LOGGER.info("ChaosLumen profiler recording frame lags to {}", file);
+        return file;
+    }
+
+    public boolean isProfiling() {
         return this.session != null;
     }
 
@@ -120,47 +137,49 @@ public final class LumenProfiler {
 
     public void restart() {
         if (this.session != null) {
+            if (this.recording != null) {
+                this.recording.discontinue(this.session.scopes());
+            }
             this.session.close();
             this.session = null;
         }
         this.overlayReport = null;
     }
 
+    private void stopRecordingToFile() {
+        LumenRecording stopped = this.recording;
+        this.recording = null;
+        if (this.session != null) {
+            this.session.setRecording(null);
+        }
+        stopped.close(this.session == null ? null : this.session.scopes(), () -> exportTrace(stopped));
+    }
+
+    private static void exportTrace(LumenRecording stopped) {
+        try {
+            Path trace = LumenTraceExport.export(stopped.file());
+            ChaosLumen.LOGGER.info("ChaosLumen profile saved: {} ({} lags), Perfetto trace {} (open in ui.perfetto.dev)",
+                    stopped.file(), stopped.lagCount(), trace);
+        } catch (IOException exception) {
+            ChaosLumen.LOGGER.error("Cannot export ChaosLumen profile {}", stopped.file(), exception);
+        }
+    }
+
     private void startFrame() {
         if (this.session != null && this.session.isFrameOpen()) {
             finishFrame(this.session);
         }
-        long logIntervalNanos = logIntervalNanos();
-        if (this.session != null && logIntervalNanos != this.sessionLogIntervalNanos) {
-            restart();
-        }
-        boolean shouldLogSpikes = this.isSpikeLogEnabled.getAsBoolean();
-        boolean shouldRecord = logIntervalNanos > NO_LOGGING || this.isOverlayEnabled.getAsBoolean()
-                || shouldLogSpikes;
-        if (shouldRecord && this.session == null) {
-            startSession(logIntervalNanos);
-        } else if (!shouldRecord && this.session != null) {
+        boolean shouldProfile = this.recording != null || this.isOverlayEnabled.getAsBoolean();
+        if (shouldProfile && this.session == null) {
+            this.session = new LumenProfileSession(ChaosGpu.executor(), System.nanoTime());
+            this.session.setRecording(this.recording);
+            ChaosLumen.LOGGER.info("ChaosLumen profiler started ({})",
+                    this.session.hasGpuTimer() ? "GPU timer on" : "GPU timer unsupported, CPU only");
+        } else if (!shouldProfile && this.session != null) {
             restart();
         }
         if (this.session != null) {
-            this.session.setSpikeLogging(shouldLogSpikes);
             this.session.beginFrame();
-        }
-    }
-
-    private void startSession(long logIntervalNanos) {
-        this.session = new LumenProfileSession(ChaosGpu.executor(), logIntervalNanos, System.nanoTime());
-        this.sessionLogIntervalNanos = logIntervalNanos;
-        String gpuTimer = this.session.hasGpuTimer() ? "GPU timer on" : "GPU timer unsupported, CPU only";
-        if (logIntervalNanos > NO_LOGGING) {
-            ChaosLumen.LOGGER.info("ChaosLumen profiler started ({}), logging a summary every {} s", gpuTimer,
-                    logIntervalNanos / NANOS_PER_SECOND);
-        } else {
-            ChaosLumen.LOGGER.info("ChaosLumen profiler started ({})", gpuTimer);
-        }
-        if (!this.hasLoggedLegend) {
-            this.hasLoggedLegend = true;
-            ChaosLumen.LOGGER.info(LOG_LEGEND);
         }
     }
 
@@ -172,32 +191,20 @@ public final class LumenProfiler {
         if (overlay != null) {
             this.overlayReport = overlay;
         }
-        LumenProfileReport summary = current.finishLogWindow(nowNanos);
-        if (summary != null) {
-            ChaosLumen.LOGGER.info("{}", summary.formatTable());
-        }
     }
 
-    private long logIntervalNanos() {
-        if (this.commandLineLogIntervalNanos > NO_LOGGING) {
-            return this.commandLineLogIntervalNanos;
-        }
-        return (long) (Math.max(0, this.configuredLogIntervalSeconds.getAsInt()) * NANOS_PER_SECOND);
-    }
-
-    private static long readCommandLineLogIntervalNanos() {
-        String value = System.getProperty(LOG_INTERVAL_PROPERTY);
-        if (value == null || value.isBlank()) {
-            return NO_LOGGING;
-        }
-        try {
-            double seconds = Double.parseDouble(value.trim());
-            if (seconds > 0) {
-                return (long) (seconds * NANOS_PER_SECOND);
-            }
-        } catch (NumberFormatException ignored) {
-        }
-        ChaosLumen.LOGGER.warn("Ignoring -D{}={}: expected a positive number of seconds", LOG_INTERVAL_PROPERTY, value);
-        return NO_LOGGING;
+    private Map<String, String> metadata() {
+        Map<String, String> metadata = new LinkedHashMap<>();
+        metadata.put("minecraft", SharedConstants.getCurrentVersion().getName());
+        String pack = this.packName.get();
+        metadata.put("pack", pack == null ? "none" : pack);
+        metadata.put("gpu", String.valueOf(GL11.glGetString(GL11.GL_RENDERER)));
+        metadata.put("driver", String.valueOf(GL11.glGetString(GL11.GL_VERSION)));
+        metadata.put("java", System.getProperty("java.vm.name") + " " + System.getProperty("java.version"));
+        metadata.put("os", System.getProperty("os.name") + " " + System.getProperty("os.version"));
+        metadata.put("cpu threads", Integer.toString(Runtime.getRuntime().availableProcessors()));
+        metadata.put("max heap MiB", Long.toString(Runtime.getRuntime().maxMemory() >> 20));
+        metadata.put("started", LocalDateTime.now().toString());
+        return metadata;
     }
 }

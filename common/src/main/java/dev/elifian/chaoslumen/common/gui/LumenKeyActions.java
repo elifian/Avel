@@ -1,6 +1,8 @@
 package dev.elifian.chaoslumen.common.gui;
 
+import dev.elifian.chaoslumen.common.config.LumenConfig;
 import dev.elifian.chaoslumen.common.gui.screen.LumenPackScreen;
+import dev.elifian.chaoslumen.common.profiler.LumenProfiler;
 import dev.elifian.chaoslumen.common.runtime.LumenRuntimeManager;
 import java.util.List;
 import net.minecraft.client.KeyMapping;
@@ -17,23 +19,28 @@ public final class LumenKeyActions {
         }
         if (consumePresses(LumenKeys.TOGGLE_PROFILER)) {
             LumenRuntimeManager manager = LumenRuntimeManager.get();
-            manager.setProfilerOverlayEnabled(!manager.profilerOverlayEnabled());
+            manager.setSetting(LumenConfig.PROFILER_OVERLAY, !manager.setting(LumenConfig.PROFILER_OVERLAY));
+        }
+        if (consumePresses(LumenKeys.RECORD_PROFILE)) {
+            LumenProfiler profiler = LumenRuntimeManager.get().profiler();
+            String file = profiler.toggleRecordingToFile().getFileName().toString();
+            announce(Component.translatable(profiler.isRecordingToFile() ? "chaoslumen.key.profiler_record.started"
+                    : "chaoslumen.key.profiler_record.stopped", file));
         }
         if (consumePresses(LumenKeys.TOGGLE_SHADERS)) {
             toggleShaders();
         }
-        boolean isSwitchHeld = LumenKeys.SWITCH_PACK_MODIFIER.isDown();
-        if (consumePresses(LumenKeys.NEXT_PACK) && isSwitchHeld) {
+        if (consumePresses(LumenKeys.NEXT_PACK)) {
             switchPack(1);
         }
-        if (consumePresses(LumenKeys.PREVIOUS_PACK) && isSwitchHeld) {
+        if (consumePresses(LumenKeys.PREVIOUS_PACK)) {
             switchPack(-1);
         }
     }
 
     private static void toggleShaders() {
         LumenRuntimeManager manager = LumenRuntimeManager.get();
-        if (manager.shadersEnabled()) {
+        if (manager.setting(LumenConfig.SHADERS_ENABLED)) {
             manager.selectPack(null);
             announce(Component.translatable("chaoslumen.key.toggle.off"));
             return;

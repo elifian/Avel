@@ -1,10 +1,12 @@
 package dev.elifian.chaoslumen.common.gui.option;
 
+import dev.elifian.chaoslumen.common.compat.distanthorizons.LumenDistantHorizons;
 import dev.elifian.chaoslumen.common.config.LumenConfig;
 import dev.elifian.chaoslumen.common.gui.screen.LumenModOverridesScreen;
 import dev.elifian.chaoslumen.common.gui.screen.LumenOptionsScreen;
 import dev.elifian.chaoslumen.common.gui.screen.LumenPackScreen;
 import dev.elifian.chaoslumen.common.pack.LumenPack;
+import dev.elifian.chaoslumen.common.profiler.LumenProfiler;
 import dev.elifian.chaoslumen.common.runtime.LumenGpuTier;
 import dev.elifian.chaoslumen.common.runtime.LumenRuntimeManager;
 import java.util.ArrayList;
@@ -209,55 +211,62 @@ public final class LumenVideoSettings {
     }
 
     public int loadMenuFps() {
-        return LumenRuntimeManager.get().menuFps();
+        return LumenRuntimeManager.get().setting(LumenConfig.MENU_FPS);
     }
 
     public void applyMenuFps(int framesPerSecond) {
-        LumenRuntimeManager.get().setMenuFps(framesPerSecond);
+        LumenRuntimeManager.get().setSetting(LumenConfig.MENU_FPS, framesPerSecond);
     }
 
     public int loadBackgroundFps() {
-        return LumenRuntimeManager.get().backgroundFps();
+        return LumenRuntimeManager.get().setting(LumenConfig.BACKGROUND_FPS);
     }
 
     public void applyBackgroundFps(int framesPerSecond) {
-        LumenRuntimeManager.get().setBackgroundFps(framesPerSecond);
+        LumenRuntimeManager.get().setSetting(LumenConfig.BACKGROUND_FPS, framesPerSecond);
     }
 
     public Component fpsLabel(int framesPerSecond) {
         return Component.translatable("chaoslumen.video.fps", framesPerSecond);
     }
 
+    public boolean hasDistantHorizons() {
+        return LumenDistantHorizons.isPresent();
+    }
+
+    public boolean loadDistantHorizonsShadows() {
+        return LumenRuntimeManager.get().setting(LumenConfig.DISTANT_HORIZONS_SHADOWS);
+    }
+
+    public void applyDistantHorizonsShadows(boolean value) {
+        LumenRuntimeManager.get().setSetting(LumenConfig.DISTANT_HORIZONS_SHADOWS, value);
+    }
+
+    public boolean loadDistantHorizonsTranslucent() {
+        return LumenRuntimeManager.get().setting(LumenConfig.DISTANT_HORIZONS_TRANSLUCENT);
+    }
+
+    public void applyDistantHorizonsTranslucent(boolean value) {
+        LumenRuntimeManager.get().setSetting(LumenConfig.DISTANT_HORIZONS_TRANSLUCENT, value);
+    }
+
     public boolean loadProfilerOverlayEnabled() {
-        return LumenRuntimeManager.get().profilerOverlayEnabled();
+        return LumenRuntimeManager.get().setting(LumenConfig.PROFILER_OVERLAY);
     }
 
     public void applyProfilerOverlayEnabled(boolean value) {
-        LumenRuntimeManager.get().setProfilerOverlayEnabled(value);
+        LumenRuntimeManager.get().setSetting(LumenConfig.PROFILER_OVERLAY, value);
     }
 
-    public boolean loadProfilerSpikeLogEnabled() {
-        return LumenRuntimeManager.get().profilerSpikeLogEnabled();
+    public boolean loadProfilerRecording() {
+        return LumenRuntimeManager.get().profiler().isRecordingToFile();
     }
 
-    public void applyProfilerSpikeLogEnabled(boolean value) {
-        LumenRuntimeManager.get().setProfilerSpikeLogEnabled(value);
-    }
-
-    public int loadProfilerLogIntervalSeconds() {
-        int configured = LumenRuntimeManager.get().profilerLogIntervalSeconds();
-        return Math.max(PROFILER_LOGGING_OFF, Math.min(MAX_PROFILER_LOG_INTERVAL_SECONDS, configured));
-    }
-
-    public void applyProfilerLogIntervalSeconds(int seconds) {
-        LumenRuntimeManager.get().setProfilerLogIntervalSeconds(seconds);
-    }
-
-    public Component profilerLogIntervalLabel(int seconds) {
-        if (seconds <= PROFILER_LOGGING_OFF) {
-            return Component.translatable("chaoslumen.video.profiler_log_interval.off");
+    public void applyProfilerRecording(boolean value) {
+        LumenProfiler profiler = LumenRuntimeManager.get().profiler();
+        if (value != profiler.isRecordingToFile()) {
+            profiler.toggleRecordingToFile();
         }
-        return Component.translatable("chaoslumen.video.profiler_log_interval.seconds", seconds);
     }
 
     public int loadProfile() {

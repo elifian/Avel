@@ -102,23 +102,12 @@
                 //$$ .build();
     //$$ }
 //$$
-    //$$ private static OptionImpl<LumenVideoSettings, Boolean> profilerSpikeLogToggle() {
+    //$$ private static OptionImpl<LumenVideoSettings, Boolean> profilerRecordingToggle() {
         //$$ return OptionImpl.createBuilder(boolean.class, STORAGE)
-                //$$ .setName(text("profiler_spike_log"))
-                //$$ .setTooltip(tooltip("profiler_spike_log"))
+                //$$ .setName(text("profiler_recording"))
+                //$$ .setTooltip(tooltip("profiler_recording"))
                 //$$ .setControl(TickBoxControl::new)
-                //$$ .setBinding(LumenVideoSettings::applyProfilerSpikeLogEnabled,
-                        //$$ LumenVideoSettings::loadProfilerSpikeLogEnabled)
-                //$$ .setImpact(OptionImpact.LOW)
-                //$$ .build();
-    //$$ }
-//$$
-    //$$ private static OptionImpl<LumenVideoSettings, Integer> profilerLogIntervalSlider(LumenVideoSettings settings) {
-        //$$ return integerOption("profiler_log_interval")
-                //$$ .setControl(slider(LumenVideoSettings.MAX_PROFILER_LOG_INTERVAL_SECONDS,
-                        //$$ settings::profilerLogIntervalLabel))
-                //$$ .setBinding(LumenVideoSettings::applyProfilerLogIntervalSeconds,
-                        //$$ LumenVideoSettings::loadProfilerLogIntervalSeconds)
+                //$$ .setBinding(LumenVideoSettings::applyProfilerRecording, LumenVideoSettings::loadProfilerRecording)
                 //$$ .setImpact(OptionImpact.LOW)
                 //$$ .build();
     //$$ }

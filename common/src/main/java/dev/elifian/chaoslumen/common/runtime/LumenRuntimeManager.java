@@ -83,10 +83,9 @@ public final class LumenRuntimeManager implements LumenApi {
     private final List<LumenInjectionProvider> injectionProviders = new CopyOnWriteArrayList<>();
     private final List<LumenUniformProvider> uniformProviders = new CopyOnWriteArrayList<>();
     private final LumenFramePacer framePacer = new LumenFramePacer(this::config, this::isActive);
-    private final LumenProfiler profiler = new LumenProfiler(this::profilerOverlayEnabled,
-            this::profilerSpikeLogEnabled, this::profilerLogIntervalSeconds, this.framePacer::pacedFrameNanos);
+    private final LumenProfiler profiler = new LumenProfiler(() -> setting(LumenConfig.PROFILER_OVERLAY),
+            this.framePacer::pacedFrameNanos, this::selectedPackName, () -> configDirectory().resolve("profiles"));
     private final LumenExampleSwitch examples = new LumenExampleSwitch(this);
-    private final LumenWorldStateEvents worldStateEvents = new LumenWorldStateEvents();
     private final LumenShadowControlImpl shadows = new LumenShadowControlImpl();
     private final LumenPhaseRenderers phaseRenderers = new LumenPhaseRenderers(this::problem);
     private final LumenLightRegistry lights = new LumenLightRegistry();

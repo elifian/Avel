@@ -293,26 +293,12 @@ public final class LumenSodiumConfigEntryPoint implements ConfigEntryPoint {
                     .setImpact(OptionImpact.LOW);
         }
 
-        private BooleanOptionBuilder profilerSpikeLogToggle() {
-            return this.builder.createBooleanOption(ChaosLumen.id("profiler_spike_log"))
-                    .setName(text("profiler_spike_log"))
-                    .setTooltip(tooltip("profiler_spike_log"))
+        private BooleanOptionBuilder profilerRecordingToggle() {
+            return this.builder.createBooleanOption(ChaosLumen.id("profiler_recording"))
+                    .setName(text("profiler_recording"))
+                    .setTooltip(tooltip("profiler_recording"))
                     .setDefaultValue(false)
-                    .setBinding(this.settings::applyProfilerSpikeLogEnabled, this.settings::loadProfilerSpikeLogEnabled)
-                    .setStorageHandler(this.commitSettingsOnce)
-                    .setImpact(OptionImpact.LOW);
-        }
-
-        private IntegerOptionBuilder profilerLogIntervalSlider() {
-            return this.builder.createIntegerOption(ChaosLumen.id("profiler_log_interval"))
-                    .setName(text("profiler_log_interval"))
-                    .setTooltip(tooltip("profiler_log_interval"))
-                    .setDefaultValue(LumenVideoSettings.PROFILER_LOGGING_OFF)
-                    .setRange(LumenVideoSettings.PROFILER_LOGGING_OFF,
-                            LumenVideoSettings.MAX_PROFILER_LOG_INTERVAL_SECONDS, SLIDER_STEP)
-                    .setValueFormatter(this.settings::profilerLogIntervalLabel)
-                    .setBinding(this.settings::applyProfilerLogIntervalSeconds,
-                            this.settings::loadProfilerLogIntervalSeconds)
+                    .setBinding(this.settings::applyProfilerRecording, this.settings::loadProfilerRecording)
                     .setStorageHandler(this.commitSettingsOnce)
                     .setImpact(OptionImpact.LOW);
         }

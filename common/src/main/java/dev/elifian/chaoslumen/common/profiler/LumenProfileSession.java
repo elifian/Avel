@@ -5,6 +5,7 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuFeature;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTimer;
 import dev.elifian.chaoslumen.common.world.LumenWorldPhase;
+import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import java.util.Arrays;
 import java.util.Locale;
 
@@ -14,6 +15,7 @@ final class LumenProfileSession {
     private static final long OVERLAY_WINDOW_NANOS = 1_000_000_000L;
     private static final String TIMER_LABEL = "chaoslumen profiler";
     private static final String FRAME_SCOPE = "world frame";
+    private static final long NOT_RECORDED = -1L;
 
     private final ChaosGpuExecutor executor;
     private final ChaosGpuTimer timer;
@@ -22,7 +24,7 @@ final class LumenProfileSession {
     private final LumenProfileFrame frame = new LumenProfileFrame(SCOPE_CAPACITY, this.counter);
     private final long[] gpuFrameNanos = new long[SCOPE_CAPACITY];
     private final LumenProfileWindow overlayWindow;
-    private final LumenProfileWindow logWindow;
+    private final LongArrayFIFOQueue gpuTimedFrames = new LongArrayFIFOQueue();
     private final int frameScope;
     private final int[] cpuWorkScopes = new int[LumenCpuWork.values().length];
     private final int[] phaseScopes = new int[LumenWorldPhase.values().length];
@@ -30,18 +32,17 @@ final class LumenProfileSession {
     private final int schedulerScope;
     private int openScopeCount;
     private boolean isFrameOpen;
+    private boolean isSchedulerOpen;
     private boolean isTimingGpu;
     private int openSpanScope = LumenProfiler.NO_SCOPE;
-    private LumenSpikeDetector spikeDetector;
+    private LumenRecording recording;
 
-    LumenProfileSession(ChaosGpuExecutor executor, long logIntervalNanos, long nowNanos) {
+    LumenProfileSession(ChaosGpuExecutor executor, long nowNanos) {
         this.executor = executor;
         this.timer = executor.supports(ChaosGpuFeature.TIMER_QUERY)
                 ? executor.createTimer(TIMER_LABEL, SCOPE_CAPACITY, GPU_MARKERS_PER_FRAME)
                 : null;
         this.overlayWindow = new LumenProfileWindow(OVERLAY_WINDOW_NANOS, SCOPE_CAPACITY, nowNanos);
-        this.logWindow = logIntervalNanos > 0 ? new LumenProfileWindow(logIntervalNanos, SCOPE_CAPACITY, nowNanos)
-                : null;
         this.frameScope = this.scopes.id(LumenProfileKind.FRAME, FRAME_SCOPE);
         for (LumenCpuWork work : LumenCpuWork.values()) {
             this.cpuWorkScopes[work.ordinal()] = this.scopes.id(LumenProfileKind.CPU, work.scopeName());
@@ -125,12 +126,12 @@ final class LumenProfileSession {
         this.counter.countDraw();
     }
 
-    void setSpikeLogging(boolean isEnabled) {
-        if (isEnabled && this.spikeDetector == null) {
-            this.spikeDetector = new LumenSpikeDetector();
-        } else if (!isEnabled) {
-            this.spikeDetector = null;
-        }
+    LumenProfileScopes scopes() {
+        return this.scopes;
+    }
+
+    void setRecording(LumenRecording recording) {
+        this.recording = recording;
     }
 
     void beginFrame() {
@@ -156,29 +157,26 @@ final class LumenProfileSession {
     void endFrame(long frameEndNanos, long pacedFrameNanos) {
         endPhaseSpan();
         end(this.frameScope);
-        if (this.isTimingGpu) {
+        boolean wasTimingGpu = this.isTimingGpu;
+        if (wasTimingGpu) {
             this.timer.endFrame();
             this.isTimingGpu = false;
         }
         this.isFrameOpen = false;
+        this.isSchedulerOpen = false;
         this.openScopeCount = 0;
         int scopeCount = this.scopes.count();
-        if (this.spikeDetector != null) {
-            this.spikeDetector.inspect(this.frame, this.scopes, this.frameScope, frameEndNanos, pacedFrameNanos);
+        long recordedIndex = this.recording == null ? NOT_RECORDED
+                : this.recording.addFrame(this.frame, scopeCount, frameEndNanos, pacedFrameNanos, this.scopes);
+        if (wasTimingGpu) {
+            this.gpuTimedFrames.enqueue(recordedIndex);
         }
         this.overlayWindow.addCpuFrame(this.frame, scopeCount);
-        if (this.logWindow != null) {
-            this.logWindow.addCpuFrame(this.frame, scopeCount);
-        }
         this.frame.clear(scopeCount);
     }
 
     LumenProfileReport finishOverlayWindow(long nowNanos) {
         return this.overlayWindow.finishIfDue(nowNanos, this.scopes, hasGpuTimer());
-    }
-
-    LumenProfileReport finishLogWindow(long nowNanos) {
-        return this.logWindow == null ? null : this.logWindow.finishIfDue(nowNanos, this.scopes, hasGpuTimer());
     }
 
     void close() {
@@ -200,8 +198,9 @@ final class LumenProfileSession {
         int scopeCount = this.scopes.count();
         while (this.timer.collect(this.gpuFrameNanos)) {
             this.overlayWindow.addGpuFrame(this.gpuFrameNanos, scopeCount);
-            if (this.logWindow != null) {
-                this.logWindow.addGpuFrame(this.gpuFrameNanos, scopeCount);
+            long recordedIndex = this.gpuTimedFrames.isEmpty() ? NOT_RECORDED : this.gpuTimedFrames.dequeueLong();
+            if (this.recording != null) {
+                this.recording.attachGpu(recordedIndex, this.gpuFrameNanos);
             }
             Arrays.fill(this.gpuFrameNanos, 0, scopeCount, 0L);
         }
