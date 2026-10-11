@@ -148,10 +148,6 @@ final class LumenProgramLibrary {
     LumenProgram terrainProgram(TerrainLayer layer, boolean isShadowPass) {
         return terrainProgram(terrainProgramKind(layer, isShadowPass));
     }
-    LumenProgram distantTerrainProgram(boolean translucent) {
-        return terrainProgram(translucent ? LumenProgramKind.DH_WATER : LumenProgramKind.DH_TERRAIN);
-    }
-
 
     void collectTerrainCompilations(LumenShaderWarmup.Builder warmup, LumenVertexLayout layout) {
         for (TerrainLayer layer : TerrainLayer.values()) {
@@ -161,19 +157,6 @@ final class LumenProgramLibrary {
             }
         }
     }
-    void collectDistantTerrainCompilations(LumenShaderWarmup.Builder warmup, LumenVertexLayout layout) {
-        addDistantTerrainDraw(warmup, layout, LumenProgramKind.DH_TERRAIN);
-        addDistantTerrainDraw(warmup, layout, LumenProgramKind.DH_WATER);
-    }
-
-    private void addDistantTerrainDraw(LumenShaderWarmup.Builder warmup, LumenVertexLayout layout,
-            LumenProgramKind kind) {
-        LumenProgram program = terrainProgram(kind);
-        if (program != null) {
-            warmup.addDraw(program, layout, false);
-        }
-    }
-
 
     static LumenAlphaTest terrainAlphaTest(LumenProgram program, TerrainLayer layer) {
         LumenAlphaTest packAlphaTest = program.alphaTest();

@@ -9,26 +9,9 @@ import java.util.Map;
 final class LumenStageAssembler {
     private static final String COMPUTE_VERSION = "430 core";
     private static final String CORE_PROFILE_SUFFIX = " core";
+    private static final int TESSELLATION_GLSL_VERSION = 400;
     private static final String RESTART_LINE_NUMBERS = "#line 1\n";
     private static final int HEADER_CAPACITY = 512;
-    private static final String DISTANT_HORIZONS_MATERIALS = """
-            const int DH_BLOCK_UNKNOWN = 0;
-            const int DH_BLOCK_LEAVES = 1;
-            const int DH_BLOCK_STONE = 2;
-            const int DH_BLOCK_WOOD = 3;
-            const int DH_BLOCK_METAL = 4;
-            const int DH_BLOCK_DIRT = 5;
-            const int DH_BLOCK_LAVA = 6;
-            const int DH_BLOCK_DEEPSLATE = 7;
-            const int DH_BLOCK_SNOW = 8;
-            const int DH_BLOCK_SAND = 9;
-            const int DH_BLOCK_TERRACOTTA = 10;
-            const int DH_BLOCK_NETHER_STONE = 11;
-            const int DH_BLOCK_WATER = 12;
-            const int DH_BLOCK_GRASS = 13;
-            const int DH_BLOCK_AIR = 14;
-            const int DH_BLOCK_ILLUMINATED = 15;
-            """;
 
     private final LumenStageContext stage;
     private final LumenProgramState program;
@@ -45,8 +28,8 @@ final class LumenStageAssembler {
     private AssembledStage assembleStage() {
         String packCode = this.stage.edits().render();
         String version = selectVersion();
-        String code = generatedPrelude() + distantHorizonsPrelude() + swayTimePrelude() + RESTART_LINE_NUMBERS
-                + endingWithNewline(packCode) + LumenMainWrapper.wrapPackMain(this.stage);
+        String code = generatedPrelude() + swayTimePrelude() + RESTART_LINE_NUMBERS + endingWithNewline(packCode)
+                + LumenMainWrapper.wrapPackMain(this.stage);
         boolean usesFrameBlock = false;
         boolean usesCustomBlock = false;
         for (Token token : LumenGlslLexer.tokenize(code)) {

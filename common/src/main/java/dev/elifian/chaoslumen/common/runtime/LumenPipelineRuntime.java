@@ -4,9 +4,12 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuFeature;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
 import dev.elifian.chaoslumen.common.api.control.LumenSkyElement;
 import dev.elifian.chaoslumen.common.api.material.LumenEmission;
 import dev.elifian.chaoslumen.common.api.pass.LumenStage;
@@ -285,6 +288,23 @@ public final class LumenPipelineRuntime implements LumenRuntime {
     @Override
     public void releaseVanillaShader() {
         this.vanillaShaderBinding.release();
+    }
+
+    @Override
+    public ChaosGpuPipeline bindRetainedGeometry(ChaosGpuRenderPass pass, ShaderInstance shader) {
+        if (!this.vanillaShaderBinding.canTakeOverDraws()) {
+            return null;
+        }
+        ChaosGpuPipeline pipeline = this.vanillaShaderBinding.bindRetained(pass, shader);
+        if (pipeline != null) {
+            this.profiler.countDraw();
+        }
+        return pipeline;
+    }
+
+    @Override
+    public void releaseRetainedGeometry() {
+        this.vanillaShaderBinding.releaseRetained();
     }
 
     @Override

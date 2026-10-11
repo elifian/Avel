@@ -5,6 +5,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuHostState;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
 import dev.elifian.chaoslumen.common.ChaosLumen;
@@ -112,8 +113,36 @@ final class LumenVanillaShaderBinding {
         return true;
     }
 
-    // Block shaders target the extended terrain format, but plain BLOCK buffers (moving blocks, Sable sub-levels)
-    // are drawn with them too; reading attributes those buffers lack stretches textures, so they get the plain layout.
+    ChaosGpuPipeline bindRetained(ChaosGpuRenderPass pass, ShaderInstance shader) {
+        LumenVanillaShader vanillaShader = cachedShader(shader);
+        Draw draw = drawFor(shader, vanillaShader);
+        if (draw.keepsVanilla()) {
+            return null;
+        }
+        LumenProgram.Variant variant = draw.program().drawVariant(LumenVertexLayouts.chaosEngine(),
+                draw.alphaTest().canDiscard());
+        if (variant.isFailed()) {
+            return null;
+        }
+        this.executor.captureHostState(this.hostStateBeforeDraw, DRAW_HOST_STATE);
+        this.frameState.setBindingVanillaShader(true);
+        try {
+            writeDrawUniforms(shader, vanillaShader, draw);
+            this.gbufferBinding.bindDraw(pass, draw.program(), variant);
+            return variant.pipeline();
+        } catch (RuntimeException exception) {
+            restoreStateAfterDraw();
+            this.problemReporter.accept("Cannot bind " + draw.program().stem() + " for ChaosLib: " + exception);
+            return null;
+        } finally {
+            this.frameState.setBindingVanillaShader(false);
+        }
+    }
+
+    void releaseRetained() {
+        restoreStateAfterDraw();
+    }
+
     boolean matches(VertexFormat drawFormat) {
         return this.boundPass == null || this.boundShaderFormat != DefaultVertexFormat.BLOCK
                 || !isBlockFamily(drawFormat) || drawsPlainBlock(drawFormat) == this.isBoundForPlainBlock;

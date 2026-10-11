@@ -12,7 +12,8 @@ import dev.elifian.chaoslumen.common.api.example.terrain.LumenExampleUnderwaterC
 import dev.elifian.chaoslumen.common.api.example.terrain.LumenExampleWindSway;
 import dev.elifian.chaoslumen.common.api.example.weather.LumenExampleToxicFog;
 import dev.elifian.chaoslumen.common.compat.chaoslib.LumenChaosColoredLight;
-import dev.elifian.chaoslumen.common.compat.distanthorizons.LumenDistantHorizonsCompat;
+import dev.elifian.chaoslumen.common.compat.chaoslib.LumenChaosShaderPackRenderer;
+import dev.elifian.chaoslumen.common.compat.distanthorizons.LumenDistantHorizons;
 import dev.elifian.chaoslumen.common.runtime.LumenExampleSwitch;
 import dev.elifian.chaoslumen.common.runtime.LumenRuntimeManager;
 
@@ -28,9 +29,10 @@ public final class ChaosLumenBootstrap {
         }
         clientInitialised = true;
         ChaosLumen.LOGGER.info("ChaosLumen client bootstrap");
+        LumenDistantHorizons.register(LumenRuntimeManager.get());
         LumenRuntimeManager.get().initialise();
         LumenChaosColoredLight.register(LumenRuntimeManager.get());
-        LumenDistantHorizonsCompat.initialize();
+        LumenChaosShaderPackRenderer.register();
         registerExamples(LumenRuntimeManager.get().examples());
     }
 

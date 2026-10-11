@@ -1,5 +1,7 @@
 package dev.elifian.chaoslumen.common.glsl.layout;
 
+import dev.elifian.chaoslib.common.ChaosLib;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuLayout;
 import dev.elifian.chaoslumen.common.glsl.resource.LumenShaderResources;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -19,7 +21,6 @@ public final class LumenVertexLayouts {
             ATTR_MID_BLOCK);
     public static final String UNIFORM_SODIUM_REGION_OFFSET = "lumen_sodium_regionOffset";
     public static final String UNIFORM_SODIUM_TEX_COORD_SHRINK = "lumen_sodium_texCoordShrink";
-    public static final String DISTANT_HORIZONS_LAYOUT_NAME = "distant_horizons";
     private static final float SODIUM_06_TEXTURE_FUZZ_AMOUNT = 1.0f / 64.0f;
     private static final float SODIUM_TEXTURE_MAX_COORD = 32768.0f;
     private static final boolean SODIUM_TERRAIN = true;
@@ -54,8 +55,6 @@ public final class LumenVertexLayouts {
     private static final String SODIUM_08_ATTRIBUTES_GLSL = "layout/sodium_0.8_attributes.glsl";
     private static final String SODIUM_08_CONSTANTS_GLSL = "layout/sodium_0.8_constants.glsl";
     private static final String SODIUM_08_INIT_GLSL = "layout/sodium_0.8_init.glsl";
-    private static final String DISTANT_HORIZONS_ATTRIBUTES_GLSL = "layout/distant_horizons_attributes.glsl";
-    private static final String DISTANT_HORIZONS_INIT_GLSL = "layout/distant_horizons_init.glsl";
     private static final String SODIUM_05_ATTRIBUTES_GLSL = "layout/sodium_0.5_attributes.glsl";
     private static final String EMBEDDIUM_03_ATTRIBUTES_GLSL = "layout/embeddium_0.3_attributes.glsl";
     private static final String SODIUM_05_CONSTANTS_GLSL = "layout/sodium_0.5_constants.glsl";
@@ -81,12 +80,13 @@ public final class LumenVertexLayouts {
     private static final LumenVertexLayout EMBEDDIUM_03 = sodiumLayout(EMBEDDIUM_03_LAYOUT_NAME,
             EMBEDDIUM_03_UNBOUND_LEADING_LOCATIONS, SODIUM_05_MESHER_ATTRIBUTES,
             sodium05FormatPrelude(EMBEDDIUM_03_ATTRIBUTES_GLSL));
-    private static final LumenVertexLayout DISTANT_HORIZONS = new LumenVertexLayout(DISTANT_HORIZONS_LAYOUT_NAME,
-            List.of("dhPosition", "dhColor", "dhData"),
-            composePrelude(NO_DEFINES, DISTANT_HORIZONS_ATTRIBUTES_GLSL, VERTEX_STATE_GLSL,
-                    DISTANT_HORIZONS_INIT_GLSL),
-            NOT_SODIUM_TERRAIN);
+    private static final LumenVertexLayout CHAOS_ENGINE = chaosEngineLayout();
     private static final Map<String, LumenVertexLayout> DYNAMIC_VANILLA_LAYOUTS = new ConcurrentHashMap<>();
+    private static final Map<String, LumenVertexLayout> ADDON_LAYOUTS = new ConcurrentHashMap<>();
+    private static final String ADDON_INIT_DEFAULTS_GLSL = "layout/addon_init_defaults.glsl";
+    private static final String CHAOS_ENGINE_LAYOUT_NAME = "chaoslib:engine";
+    private static final String CHAOS_ENGINE_GLSL = "shaders/internal/shaderpack_inject/engine.glsl";
+    private static final String CHAOS_ENGINE_INIT_GLSL = "layout/chaoslib_engine_init.glsl";
 
     private LumenVertexLayouts() {
     }
@@ -122,14 +122,14 @@ public final class LumenVertexLayouts {
     public static LumenVertexLayout embeddium03() {
         return EMBEDDIUM_03;
     }
-    public static LumenVertexLayout distantHorizons() {
-        return DISTANT_HORIZONS;
-    }
 
+    public static LumenVertexLayout chaosEngine() {
+        return CHAOS_ENGINE;
+    }
 
     public static List<LumenVertexLayout> all() {
         return List.of(BLOCK, NEW_ENTITY, PARTICLE, POSITION_COLOR, POSITION_TEX, POSITION_TEX_COLOR, POSITION_COLOR_TEX,
-                FULLSCREEN, SODIUM_08, SODIUM_05, EMBEDDIUM_03, DISTANT_HORIZONS);
+                FULLSCREEN, SODIUM_08, SODIUM_05, EMBEDDIUM_03, CHAOS_ENGINE);
     }
 
     public static LumenVertexLayout byName(String name) {
@@ -221,6 +221,33 @@ public final class LumenVertexLayouts {
         attributes.addAll(mesherAttributes);
         attributes.addAll(SODIUM_EXTENDED_NAMES);
         return new LumenVertexLayout(name, List.copyOf(attributes), prelude, SODIUM_TERRAIN);
+    }
+
+    private static LumenVertexLayout chaosEngineLayout() {
+        Map<Integer, String> located = Map.of(
+                ChaosGpuLayout.ATTRIBUTE_PACK_POSITION, "Position",
+                ChaosGpuLayout.ATTRIBUTE_PACK_COLOR, "Color",
+                ChaosGpuLayout.ATTRIBUTE_PACK_UV0, "UV0",
+                ChaosGpuLayout.ATTRIBUTE_PACK_OVERLAY, "UV1",
+                ChaosGpuLayout.ATTRIBUTE_PACK_LIGHTMAP, "UV2",
+                ChaosGpuLayout.ATTRIBUTE_PACK_NORMAL, "Normal",
+                ChaosGpuLayout.ATTRIBUTE_PACK_ENTITY_ID, ATTR_ENTITY,
+                ChaosGpuLayout.ATTRIBUTE_PACK_MID_TEX_COORD, ATTR_MID_TEX,
+                ChaosGpuLayout.ATTRIBUTE_PACK_TANGENT, ATTR_TANGENT,
+                ChaosGpuLayout.ATTRIBUTE_PACK_TANGENT + 1, ATTR_MID_BLOCK);
+        List<String> attributes = new ArrayList<>();
+        Map<String, String> defines = new LinkedHashMap<>();
+        for (int location = 0; location <= ChaosGpuLayout.ATTRIBUTE_PACK_TANGENT + 1; location++) {
+            String attribute = located.getOrDefault(location, UNBOUND_LOCATION);
+            attributes.add(attribute);
+            if (!attribute.equals(UNBOUND_LOCATION)) {
+                defines.put(ATTRIBUTE_LOCATION_DEFINE_PREFIX + attribute, Integer.toString(location));
+            }
+        }
+        String prelude = composePrelude(defines, ATTRIBUTE_LOCATION_GLSL, VANILLA_ATTRIBUTES_GLSL, VERTEX_STATE_GLSL)
+                + LumenShaderResources.load(ChaosLib.id(CHAOS_ENGINE_GLSL))
+                + LumenShaderResources.load(CHAOS_ENGINE_INIT_GLSL);
+        return new LumenVertexLayout(CHAOS_ENGINE_LAYOUT_NAME, List.copyOf(attributes), prelude, NOT_SODIUM_TERRAIN);
     }
 
     private static String composePrelude(Map<String, String> defines, String... resourceNames) {

@@ -2,11 +2,12 @@ package dev.elifian.chaoslumen.common.world;
 
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.shaders.Uniform;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
 import dev.elifian.chaoslumen.common.api.shader.LumenProgramFamily;
 import dev.elifian.chaoslumen.common.pack.properties.LumenParticleOrdering;
 import dev.elifian.chaoslumen.common.world.terrain.LumenTerrainProgram;
 import net.minecraft.client.renderer.ShaderInstance;
-import org.joml.Matrix4fc;
 
 public interface LumenRuntime {
     boolean isActive();
@@ -19,6 +20,13 @@ public interface LumenRuntime {
 
     default boolean vanillaShaderMatches(VertexFormat format) {
         return true;
+    }
+
+    default ChaosGpuPipeline bindRetainedGeometry(ChaosGpuRenderPass pass, ShaderInstance shader) {
+        return null;
+    }
+
+    default void releaseRetainedGeometry() {
     }
 
     boolean isRenderingShadow();

@@ -67,7 +67,7 @@ public final class LumenVanillaShaderMap {
             case GBUFFERS_SKYBASIC -> LumenProgramFamily.SKY_BASIC;
             case GBUFFERS_SKYTEXTURED -> LumenProgramFamily.SKY_TEXTURED;
             case GBUFFERS_CLOUDS -> LumenProgramFamily.CLOUDS;
-            case DH_TERRAIN, DH_SHADOW, GBUFFERS_TERRAIN, GBUFFERS_TERRAIN_SOLID, GBUFFERS_TERRAIN_CUTOUT_MIP,
+            case GBUFFERS_TERRAIN, GBUFFERS_TERRAIN_SOLID, GBUFFERS_TERRAIN_CUTOUT_MIP,
                     GBUFFERS_TERRAIN_CUTOUT, SHADOW_SOLID, SHADOW_CUTOUT -> LumenProgramFamily.TERRAIN;
             case GBUFFERS_DAMAGEDBLOCK -> LumenProgramFamily.DAMAGED_BLOCK;
             case GBUFFERS_BLOCK, SHADOW_BLOCK -> LumenProgramFamily.BLOCK;
@@ -82,7 +82,7 @@ public final class LumenVanillaShaderMap {
             case GBUFFERS_SPIDEREYES -> LumenProgramFamily.EYES;
             case GBUFFERS_HAND, GBUFFERS_HAND_WATER -> LumenProgramFamily.HAND;
             case GBUFFERS_WEATHER -> LumenProgramFamily.WEATHER;
-            case DH_WATER, GBUFFERS_WATER, SHADOW_WATER -> LumenProgramFamily.WATER;
+            case GBUFFERS_WATER, SHADOW_WATER -> LumenProgramFamily.WATER;
             case SETUP, BEGIN, SHADOW, SHADOW_LIGHTNING, SHADOWCOMP, PREPARE, DEFERRED, COMPOSITE, FINAL ->
                     SCREEN_SPACE_OR_UNKNOWN_GEOMETRY;
         };
