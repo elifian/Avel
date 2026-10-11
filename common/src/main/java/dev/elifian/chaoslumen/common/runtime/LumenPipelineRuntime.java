@@ -152,7 +152,7 @@ public final class LumenPipelineRuntime implements LumenRuntime {
                 manager.events(), fullscreenPass, computeDispatch, this.drawUniforms, this.mainTarget, this.screenCopy,
                 new LumenModPassContext(this.targets, this.skyOverride), problemReporter, this.profiler);
         LumenFinalOverlays finalOverlays = new LumenFinalOverlays(this.library, fullscreenPass, this.skyOverride,
-                standardUniforms);
+                standardUniforms, appliesSkyColor);
         this.postStack = new LumenPostStack(executor, this.library, fullscreenPass, modPasses, this.screenCopy,
                 this.uniformBlocks, this.mainTarget, manager.postEffects(), new LumenPostChains(problemReporter),
                 this.profiler);

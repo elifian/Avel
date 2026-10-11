@@ -62,6 +62,10 @@ public final class LumenStandardUniforms {
         return this.scene.exposure();
     }
 
+    public float skyTintCoverage() {
+        return this.scene.skyTintCoverage();
+    }
+
     public void recordCenterDepth(float rawDepth) {
         this.view.recordCenterDepth(rawDepth);
     }

@@ -13,8 +13,10 @@ import java.util.Map;
 
 final class LumenFinalOverlays {
     private static final String SKY_COMPOSITE_SHADER = "runtime/sky_override_composite.fsh";
+    private static final String SKY_TINT_SHADER = "runtime/sky_tint.fsh";
     private static final String EXPOSURE_SHADER = "runtime/exposure.fsh";
     private static final String SKY_COMPOSITE_LABEL = "lumen sky override";
+    private static final String SKY_TINT_LABEL = "lumen sky tint";
     private static final String EXPOSURE_LABEL = "lumen exposure";
     private static final float NEUTRAL_EXPOSURE = 1.0f;
 
@@ -31,18 +33,24 @@ final class LumenFinalOverlays {
     private final LumenFullscreenPass fullscreenPass;
     private final LumenSkyOverride skyOverride;
     private final LumenStandardUniforms standardUniforms;
+    private final boolean appliesSkyColor;
     private LumenProgram skyCompositeProgram;
+    private LumenProgram skyTintProgram;
     private LumenProgram exposureProgram;
 
     LumenFinalOverlays(LumenProgramLibrary library, LumenFullscreenPass fullscreenPass, LumenSkyOverride skyOverride,
-            LumenStandardUniforms standardUniforms) {
+            LumenStandardUniforms standardUniforms, boolean appliesSkyColor) {
         this.library = library;
         this.fullscreenPass = fullscreenPass;
         this.skyOverride = skyOverride;
         this.standardUniforms = standardUniforms;
+        this.appliesSkyColor = appliesSkyColor;
     }
 
     void drawOverMainTarget() {
+        if (!this.appliesSkyColor && this.standardUniforms.skyTintCoverage() > 0.0f) {
+            drawOverlay(skyTintProgram(), this.darkenState, SKY_TINT_LABEL);
+        }
         if (this.skyOverride.isUsedThisFrame()) {
             drawOverlay(skyCompositeProgram(), this.skyOverPackState, SKY_COMPOSITE_LABEL);
         }
@@ -58,6 +66,13 @@ final class LumenFinalOverlays {
             this.skyCompositeProgram = overlayProgram(SKY_COMPOSITE_SHADER);
         }
         return this.skyCompositeProgram;
+    }
+
+    private LumenProgram skyTintProgram() {
+        if (this.skyTintProgram == null) {
+            this.skyTintProgram = overlayProgram(SKY_TINT_SHADER);
+        }
+        return this.skyTintProgram;
     }
 
     private LumenProgram exposureProgram() {
