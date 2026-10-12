@@ -55,7 +55,7 @@ record LumenLoadedPack(String name, LumenPack pack, LumenElementVariantPacks ele
                         supportedFeatures);
             }
             List<LumenPackCompatMapping> mappings = new ArrayList<>();
-            mappings.add(LumenInferredCompat.mapping(LumenPackKey.of(name), loaded.options(), source));
+            mappings.add(LumenInferredCompat.mapping(LumenPackKey.of(name), loaded, source));
             mappings.addAll(packMappings);
             LumenPackSource openSource = source;
             Map<String, String> defaults = LumenPackCompat.section(packPath, loaded, mappings,

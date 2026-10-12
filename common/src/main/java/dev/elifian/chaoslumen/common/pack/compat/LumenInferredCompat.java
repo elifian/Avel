@@ -3,6 +3,7 @@ package dev.elifian.chaoslumen.common.pack.compat;
 import dev.elifian.chaoslumen.common.ChaosLumen;
 import dev.elifian.chaoslumen.common.api.control.LumenElementMode;
 import dev.elifian.chaoslumen.common.api.control.LumenSkyElement;
+import dev.elifian.chaoslumen.common.pack.LumenPack;
 import dev.elifian.chaoslumen.common.pack.option.LumenOptionSet;
 import dev.elifian.chaoslumen.common.pack.option.LumenOptionSet.LumenOption;
 import dev.elifian.chaoslumen.common.pack.source.LumenPackSource;
@@ -11,6 +12,7 @@ import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -25,7 +27,7 @@ public final class LumenInferredCompat {
     private static final String LANG_DIRECTORY = "shaders/lang";
     private static final String ENGLISH_LANG_FILE = "/en_us.lang";
     private static final String VALUE_LABEL_PREFIX = "value.";
-    private static final Pattern FORMATTING_CODE = Pattern.compile("§.");
+    private static final Pattern LABEL_DECORATION = Pattern.compile("§.|\\[[^]]*]|\\([^)]*\\)");
     private static final Pattern WORD_BOUNDARY = Pattern.compile("_|(?<=[a-z0-9])(?=[A-Z])");
     private static final Pattern NUMBER = Pattern.compile("\\d+[A-Z]?");
     private static final String TRUE = "true";
@@ -34,6 +36,8 @@ public final class LumenInferredCompat {
     private static final String ONE = "1";
     private static final String VANILLA = "VANILLA";
     private static final String TAA = "TAA";
+    private static final String MAIN_SCREEN = "";
+    private static final String UNPLACED_OPTIONS = "*";
 
     private static final Map<String, Set<LumenSkyElement>> ELEMENT_WORDS = elementWords();
     private static final Set<String> SWITCH_WORDS = Set.of("ENABLE", "ENABLED", "DRAW", "RENDER", "SHOW", "USE",
@@ -51,15 +55,17 @@ public final class LumenInferredCompat {
     private LumenInferredCompat() {
     }
 
-    public static LumenPackCompatMapping mapping(String packKey, LumenOptionSet options, LumenPackSource source) {
-        return mapping(packKey, options, englishLang(source));
+    public static LumenPackCompatMapping mapping(String packKey, LumenPack pack, LumenPackSource source) {
+        return mapping(packKey, pack.options(), pack.properties().screens(), englishLang(source));
     }
 
-    static LumenPackCompatMapping mapping(String packKey, LumenOptionSet options, Properties lang) {
+    static LumenPackCompatMapping mapping(String packKey, LumenOptionSet options, Map<String, List<String>> screens,
+            Properties lang) {
         Map<LumenSkyElement, Map<String, String>> optionsByElement = new EnumMap<>(LumenSkyElement.class);
         Map<String, String> temporal = new LinkedHashMap<>();
+        Set<String> visibleOptions = visibleOptions(options, screens);
         for (LumenOption option : options.options().values()) {
-            if (option.kind() == LumenOptionSet.Kind.CONSTANT) {
+            if (option.kind() == LumenOptionSet.Kind.CONSTANT || !visibleOptions.contains(option.name())) {
                 continue;
             }
             List<String> words = words(option.name());
@@ -94,6 +100,15 @@ public final class LumenInferredCompat {
         Map<LumenElementMode, Map<String, String>> optionsByMode = new EnumMap<>(LumenElementMode.class);
         REPLACED_MODES.forEach(mode -> optionsByMode.put(mode, overrides));
         return new LumenPackCompatMapping.ElementMapping(element, optionsByMode);
+    }
+
+    private static Set<String> visibleOptions(LumenOptionSet options, Map<String, List<String>> screens) {
+        Set<String> placed = new HashSet<>();
+        screens.values().forEach(placed::addAll);
+        if (!screens.containsKey(MAIN_SCREEN) || placed.contains(UNPLACED_OPTIONS)) {
+            return options.options().keySet();
+        }
+        return placed;
     }
 
     private static Set<LumenSkyElement> elementsNamedBy(List<String> words) {
@@ -144,7 +159,7 @@ public final class LumenInferredCompat {
     private static String labelledValue(LumenOption option, Properties lang, Set<String> labels) {
         for (String value : option.allowed()) {
             String label = lang.getProperty(VALUE_LABEL_PREFIX + option.name() + "." + value);
-            if (label != null && labels.contains(FORMATTING_CODE.matcher(label).replaceAll("").trim()
+            if (label != null && labels.contains(LABEL_DECORATION.matcher(label).replaceAll("").trim()
                     .toUpperCase(Locale.ROOT))) {
                 return value;
             }
