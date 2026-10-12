@@ -35,8 +35,6 @@ final class LumenFrameScheduler {
     private static final String OPAQUE_GBUFFERS_PASS = "gbuffers";
     private static final String TRANSLUCENT_GBUFFERS_PASS = "gbuffers_translucent";
     private static final String SHADOW_PROFILE_SCOPE = "shadow";
-    private static final int DEPTH_WITHOUT_TRANSLUCENTS = 1;
-    private static final int DEPTH_WITHOUT_HAND = 2;
     private static final int MINIMUM_VIEW_SIZE = 1;
     private static final float OPAQUE_ALPHA = 1.0f;
 
@@ -207,7 +205,7 @@ final class LumenFrameScheduler {
         LumenTemporalUpscaler temporal = this.upscaler.activeTemporal();
         if (temporal != null) {
             temporal.beginFrame(frameInput, width, frameInput.width);
-            this.targets.markDepthSampled(DEPTH_WITHOUT_TRANSLUCENTS);
+            this.targets.markDepthSampled(LumenTargets.DEPTH_WITHOUT_TRANSLUCENTS);
             this.targets.markDepthSampled(LumenTargets.DEPTH_OPAQUE_TERRAIN);
             this.drawUniforms.setJitter(2.0F * temporal.jitterX() / width, 2.0F * temporal.jitterY() / height);
         } else {
@@ -379,7 +377,7 @@ final class LumenFrameScheduler {
         this.events.afterPass(OPAQUE_GBUFFERS_PASS, LumenStage.GBUFFERS_OPAQUE);
         this.executor.captureHostState(this.hostStateBeforePasses, ChaosGpuHostState.ALL);
         try {
-            this.targets.copyDepthInto(DEPTH_WITHOUT_TRANSLUCENTS);
+            this.targets.copyDepthInto(LumenTargets.DEPTH_WITHOUT_TRANSLUCENTS);
             this.sceneDepthMerge.merge();
             this.passChains.run(LumenProgramKind.DEFERRED, LumenStage.DEFERRED);
         } finally {
@@ -407,7 +405,7 @@ final class LumenFrameScheduler {
         this.vanillaShaderBinding.release();
         this.executor.captureHostState(this.hostStateBeforePasses, ChaosGpuHostState.ALL);
         try {
-            this.targets.copyDepthInto(DEPTH_WITHOUT_HAND);
+            this.targets.copyDepthInto(LumenTargets.DEPTH_WITHOUT_HAND);
         } finally {
             restoreStateAfterPasses();
         }

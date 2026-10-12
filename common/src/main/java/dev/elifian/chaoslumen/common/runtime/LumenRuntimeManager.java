@@ -145,6 +145,7 @@ public final class LumenRuntimeManager implements LumenApi {
     public <T> void setSetting(LumenSetting<T> setting, T value) {
         if (config().set(setting, value)) {
             saveConfig();
+            this.clock.setOverrideFilter(overridePolicy().toFilter());
         }
     }
 
@@ -160,19 +161,25 @@ public final class LumenRuntimeManager implements LumenApi {
         return this.tier;
     }
 
-    public void applyRendererSettings(boolean enabled, String pack, float renderScale, int shadowCadence,
-            int shadowDistance) {
+    public void applyRendererSettings(String pack, float renderScale, int shadowCadence, int shadowDistance) {
         LumenConfig current = config();
         boolean hasChanged = current.set(LumenConfig.PACK_NAME, pack);
         hasChanged |= current.set(LumenConfig.RENDER_SCALE, renderScale);
         hasChanged |= current.set(LumenConfig.SHADOW_CADENCE, shadowCadence);
         hasChanged |= current.set(LumenConfig.SHADOW_DISTANCE, shadowDistance);
-        hasChanged |= setShadersEnabled(current, enabled);
         if (!hasChanged) {
             return;
         }
         current.save(configDirectory());
         reload();
+    }
+
+    public void applyShadersEnabled(boolean enabled) {
+        LumenConfig current = config();
+        if (setShadersEnabled(current, enabled)) {
+            current.save(configDirectory());
+            reload();
+        }
     }
 
     public LumenPack loadedPack() {

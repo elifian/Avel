@@ -24,7 +24,7 @@ public final class LumenConfig {
     public static final int TIER_DEFAULT_SHADOW_DISTANCE = 0;
     public static final int MONITOR_FRAME_PACING_TARGET = 0;
     public static final int BOOSTED_MONITOR_FRAME_PACING_TARGET = -1;
-    public static final float DEFAULT_RENDER_SCALE = 0.8f;
+    public static final float DEFAULT_RENDER_SCALE = 0.77f;
     public static final int DEFAULT_SHADOW_CADENCE = 2;
     public static final int MIN_FRAME_PACING_TARGET_FPS = 30;
     public static final int MAX_FRAME_PACING_TARGET_FPS = 240;
@@ -36,7 +36,12 @@ public final class LumenConfig {
     public static final int DEFAULT_BACKGROUND_FPS = 10;
     public static final int MIN_UPSCALER_SHARPNESS = 0;
     public static final int MAX_UPSCALER_SHARPNESS = 100;
-    public static final int DEFAULT_UPSCALER_SHARPNESS = 85;
+    public static final int DEFAULT_UPSCALER_SHARPNESS = MAX_UPSCALER_SHARPNESS;
+    public static final int MIN_BRIGHTNESS_LIMIT = 40;
+    public static final int MAX_BRIGHTNESS_LIMIT = 100;
+    public static final int MIN_SHADOW_REUSE_FRAMES = 1;
+    public static final int MAX_SHADOW_REUSE_FRAMES = 30;
+    public static final int DEFAULT_SHADOW_REUSE_FRAMES = 8;
 
     private static final Gson GSON = new Gson();
     private static final String CLIENT_FILE = "chaoslumen-client.json5";
@@ -59,31 +64,50 @@ public final class LumenConfig {
             DEFAULT_SHADOW_CADENCE, "Render shadows every N frames, 1 = every frame. 0 = chosen by GPU tier.");
     public static final LumenSetting<Integer> SHADOW_DISTANCE = LumenSetting.integer("shadowDistance",
             TIER_DEFAULT_SHADOW_DISTANCE, "Shadow distance in chunks. 0 = chosen by GPU tier.");
+    public static final LumenSetting<Boolean> SHADOW_REUSE = LumenSetting.flag("shadowReuse", true,
+            "Keep the shadow map while the camera, the sun and nearby blocks and entities stay still.");
+    public static final LumenSetting<Integer> SHADOW_REUSE_FRAMES = LumenSetting.integer("shadowReuseFrames",
+            DEFAULT_SHADOW_REUSE_FRAMES, MIN_SHADOW_REUSE_FRAMES, MAX_SHADOW_REUSE_FRAMES,
+            "Most frames in a row a kept shadow map is reused, " + MIN_SHADOW_REUSE_FRAMES + ".."
+                    + MAX_SHADOW_REUSE_FRAMES + "; bounds how long swaying leaves and animations cast stale shadows.");
     public static final LumenSetting<String> GPU_TIER = LumenSetting.name("gpuTier",
             "Force a GPU tier (" + tierNames() + "), null = detect automatically.");
     public static final LumenSetting<Boolean> SHOW_LOADING_PROGRESS = LumenSetting.flag("showLoadingProgress", true,
-            "true: compile shaders in short steps between frames, the game stays smooth. false: load the whole pack at once like Iris, a short freeze and no progress bar.");
+            "true: compile shaders in short steps between frames, the game stays smooth. false: load the whole pack at "
+            + "once, a short freeze and no progress bar.");
     public static final LumenSetting<Boolean> WARMUP_ON_WORLD_LOAD = LumenSetting.flag("warmupOnWorldLoad", true,
-            "Compile the pack's shaders while the world-loading screen is shown, so the pack is ready when the world appears.");
+            "Compile the pack's shaders while the world-loading screen is shown, so the pack is ready when the world "
+            + "appears.");
     public static final LumenSetting<Boolean> ADAPTIVE_FRAME_PACING = LumenSetting.flag("adaptiveFramePacing", true,
             "While a pack is active, cap FPS at framePacingTargetFps.");
     public static final LumenSetting<Integer> FRAME_PACING_TARGET_FPS = LumenSetting.integer("framePacingTargetFps",
             BOOSTED_MONITOR_FRAME_PACING_TARGET, "Frame pacing target, " + MIN_FRAME_PACING_TARGET_FPS + ".."
                     + MAX_FRAME_PACING_TARGET_FPS + ". 0 = monitor refresh rate, -1 = monitor refresh rate x1.5.")
             .normalizedBy(LumenConfig::normalizeFramePacingTarget);
-    public static final LumenSetting<Boolean> IDLE_THROTTLING = LumenSetting.flag("throttleInMenusAndBackground", true,
-            "Lower FPS in menus, on pause and while the window is in the background.");
+    public static final LumenSetting<Boolean> MENU_THROTTLING = LumenSetting.flag("throttleInMenus", true,
+            "Limit FPS to menuFps on pause and while loading.");
+    public static final LumenSetting<Boolean> BACKGROUND_THROTTLING = LumenSetting.flag("throttleInBackground", true,
+            "Limit FPS to backgroundFps while the window is unfocused; skip drawing the world while minimized.");
     public static final LumenSetting<Integer> MENU_FPS = LumenSetting.integer("menuFps", DEFAULT_MENU_FPS,
             MIN_MENU_FPS, MAX_MENU_FPS, "FPS in menus and on pause, " + MIN_MENU_FPS + ".." + MAX_MENU_FPS + ".");
     public static final LumenSetting<Integer> BACKGROUND_FPS = LumenSetting.integer("backgroundFps",
-            DEFAULT_BACKGROUND_FPS, MIN_BACKGROUND_FPS, MAX_BACKGROUND_FPS, "FPS while the window is unfocused or minimized, "
+            DEFAULT_BACKGROUND_FPS, MIN_BACKGROUND_FPS, MAX_BACKGROUND_FPS,
+            "FPS while the window is unfocused or minimized, "
                     + MIN_BACKGROUND_FPS + ".." + MAX_BACKGROUND_FPS + ".");
-    public static final LumenSetting<Boolean> DISTANT_HORIZONS_SHADOWS = LumenSetting.flag("distantHorizonsShadows", true,
+    public static final LumenSetting<Boolean> DISTANT_HORIZONS_SHADOWS =
+            LumenSetting.flag("distantHorizonsShadows", true,
             "With a shader pack and Distant Horizons: LODs cast shadows.");
     public static final LumenSetting<Boolean> DISTANT_HORIZONS_TRANSLUCENT = LumenSetting.flag(
-            "distantHorizonsTranslucent", true, "With a shader pack and Distant Horizons: draw translucent LODs (water).");
+            "distantHorizonsTranslucent", true, "With a shader pack and Distant Horizons: draw translucent LODs "
+            + "(water).");
     public static final LumenSetting<Boolean> PROFILER_OVERLAY = LumenSetting.flag("profilerOverlay", false,
             "Show the profiler overlay.");
+    public static final LumenSetting<Boolean> MENU_FOLLOWS_CURSOR = LumenSetting.flag("menuFollowsCursor", true,
+            "Shader pack menu backgrounds react to the mouse cursor.");
+    public static final LumenSetting<Boolean> DUMP_SHADERS = LumenSetting.flag("dumpShaders", false,
+            "Write every shader as compiled to chaoslumen/dump/<pack>/ in the game folder, for pack authors.");
+    public static final LumenSetting<Boolean> WATCH_PACK = LumenSetting.flag("watchPack", true,
+            "Reload the selected pack when its files or its option file change on disk, for pack authors.");
     public static final LumenSetting<Boolean> MOD_OVERRIDES_ENABLED = LumenSetting.flag("modOverrides", true,
             "Allow mods to change the sky, fog, programs and passes through the ChaosLumen API.");
     public static final LumenSetting<Set<String>> BLOCKED_OWNERS = LumenSetting.names("blockedOwners",

@@ -122,7 +122,7 @@ final class LumenModPasses {
         this.screenCopy.copyMainTarget();
         this.fullscreenPass.renderUnblendedToMainTarget(program, compiledVariant(pass, program), pass.id());
         this.screenCopy.stopSampling();
-        this.drawUniforms.writeFullscreenMatrices();
+        this.drawUniforms.writeFullscreenState();
     }
 
     private void dispatchCompute(LumenModPass pass) {

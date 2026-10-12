@@ -25,12 +25,11 @@ public final class LumenTargets implements AutoCloseable {
     private static final List<String> LEGACY_COLOR_BUFFER_NAMES = List.of("gcolor", "gdepth", "gnormal", "composite",
             "gaux1", "gaux2", "gaux3", "gaux4");
     private static final int MAX_BUFFER_INDEX_DIGITS = 2;
-    private static final int MAIN_DEPTH = 0;
-    private static final int DEPTH_WITHOUT_TRANSLUCENTS = 1;
-    private static final int DEPTH_WITHOUT_HAND = 2;
+    public static final int MAIN_DEPTH = 0;
+    public static final int DEPTH_WITHOUT_TRANSLUCENTS = 1;
+    public static final int DEPTH_WITHOUT_HAND = 2;
     public static final int DEPTH_OPAQUE_TERRAIN = 3;
-    public static final int DEPTH_WITHOUT_BLOCK_ENTITIES = 4;
-    private static final int DEPTH_TEXTURE_COUNT = 5;
+    private static final int DEPTH_TEXTURE_COUNT = 4;
     public static final int SCENE_DEPTH_COUNT = 3;
     private static final String IMAGE_PREFIX = "image.";
     private static final int RGBA_PIXEL_BYTES = 4;

@@ -10,7 +10,6 @@ import dev.elifian.chaoslumen.common.runtime.texture.LumenTargets;
 final class LumenModPassContext implements LumenPassContext {
     private static final int DEPTH_TEXTURE_COUNT = 3;
     private static final int NO_TEXTURE = 0;
-    private static final int MAIN_DEPTH = 0;
 
     private final LumenTargets targets;
     private final LumenSkyOverride skyOverride;
@@ -90,7 +89,7 @@ final class LumenModPassContext implements LumenPassContext {
         for (int i = 0; i < indices.length; i++) {
             colors[i] = this.targets.colorBuffer(checkedColorIndex(indices[i])).readTexture();
         }
-        ChaosGpuTexture depthAttachment = depth ? this.targets.depthTexture(MAIN_DEPTH) : null;
+        ChaosGpuTexture depthAttachment = depth ? this.targets.depthTexture(LumenTargets.MAIN_DEPTH) : null;
         return ChaosGlInterop.id(this.targets.framebuffer(colors, depthAttachment));
     }
 

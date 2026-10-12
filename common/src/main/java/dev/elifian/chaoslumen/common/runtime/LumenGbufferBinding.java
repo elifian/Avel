@@ -6,7 +6,6 @@ import dev.elifian.chaoslumen.common.runtime.texture.LumenTargets;
 import org.joml.Matrix4fc;
 
 final class LumenGbufferBinding {
-    private static final int MAIN_DEPTH = 0;
 
     private final LumenTargets targets;
     private final LumenFrameState frameState;
@@ -30,8 +29,9 @@ final class LumenGbufferBinding {
     void bindDraw(ChaosGpuRenderPass pass, LumenProgram program, LumenProgram.Variant variant) {
         pass.setPipeline(variant.pipeline());
         int[] drawBuffers = variant.drawBuffers();
-        ChaosGpuTexture depth = this.frameState.isShadowPass() ? this.targets.shadowDepthTexture(MAIN_DEPTH)
-                : this.depthOverride != null ? this.depthOverride : this.targets.depthTexture(MAIN_DEPTH);
+        ChaosGpuTexture depth = this.frameState.isShadowPass()
+                ? this.targets.shadowDepthTexture(LumenTargets.MAIN_DEPTH)
+                : this.depthOverride != null ? this.depthOverride : this.targets.depthTexture(LumenTargets.MAIN_DEPTH);
         boolean writesSway = variant.writesSwayMotion() && !this.frameState.isShadowPass();
         int attachmentCount = writesSway ? drawBuffers.length + 1 : drawBuffers.length;
         ChaosGpuTexture[] colors = colorAttachments(drawBuffers, attachmentCount);

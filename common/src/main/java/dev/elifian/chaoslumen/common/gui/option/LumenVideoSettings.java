@@ -55,7 +55,6 @@ public final class LumenVideoSettings {
     private LumenPack profilePack;
     private LumenOptionsState profilePackOptions;
 
-    private boolean shadersEnabled;
     private int renderScaleStep;
     private int loadedRenderScaleStep;
     private boolean isRenderScaleAuto;
@@ -72,10 +71,7 @@ public final class LumenVideoSettings {
     }
 
     public static void openPackPicker(Screen parent, Runnable onReturn) {
-        Minecraft.getInstance().setScreen(new LumenPackScreen(parent, () -> {
-            INSTANCE.loadShadersEnabled();
-            onReturn.run();
-        }));
+        Minecraft.getInstance().setScreen(new LumenPackScreen(parent, onReturn));
     }
 
     public static void openPackSettings(Screen parent) {
@@ -86,20 +82,24 @@ public final class LumenVideoSettings {
         Minecraft.getInstance().setScreen(new LumenModOverridesScreen(parent));
     }
 
-    public boolean loadShadersEnabled() {
-        this.shadersEnabled = LumenRuntimeManager.get().setting(LumenConfig.SHADERS_ENABLED);
-        return this.shadersEnabled;
+    public static void openColorCalibration(Screen parent) {
+        Minecraft.getInstance().setScreen(new LumenColorCalibrationScreen(parent));
     }
 
-    public void stageShadersEnabled(boolean value) {
-        this.shadersEnabled = value;
+    public boolean areShadersEnabled() {
+        return LumenRuntimeManager.get().setting(LumenConfig.SHADERS_ENABLED);
+    }
+
+    public void toggleShaders() {
+        LumenRuntimeManager.get().applyShadersEnabled(!areShadersEnabled());
     }
 
     public int loadRenderScaleStep() {
         float configured = LumenRuntimeManager.get().setting(LumenConfig.RENDER_SCALE);
         this.isRenderScaleAuto = configured <= TIER_DEFAULT_RENDER_SCALE;
         float scale = this.isRenderScaleAuto ? LumenRuntimeManager.get().gpuTier().defaultRenderScale() : configured;
-        this.renderScaleStep = Math.max(FIRST_RENDER_SCALE_STEP, Math.min(RENDER_SCALE_STEPS, renderScaleToStep(scale)));
+        this.renderScaleStep = Math.max(FIRST_RENDER_SCALE_STEP,
+                Math.min(RENDER_SCALE_STEPS, renderScaleToStep(scale)));
         this.loadedRenderScaleStep = this.renderScaleStep;
         return this.renderScaleStep;
     }
@@ -168,12 +168,20 @@ public final class LumenVideoSettings {
         LumenRuntimeManager.get().setSetting(LumenConfig.ADAPTIVE_FRAME_PACING, value);
     }
 
-    public boolean loadIdleThrottlingEnabled() {
-        return LumenRuntimeManager.get().setting(LumenConfig.IDLE_THROTTLING);
+    public boolean loadMenuThrottlingEnabled() {
+        return LumenRuntimeManager.get().setting(LumenConfig.MENU_THROTTLING);
     }
 
-    public void applyIdleThrottlingEnabled(boolean value) {
-        LumenRuntimeManager.get().setSetting(LumenConfig.IDLE_THROTTLING, value);
+    public void applyMenuThrottlingEnabled(boolean value) {
+        LumenRuntimeManager.get().setSetting(LumenConfig.MENU_THROTTLING, value);
+    }
+
+    public boolean loadBackgroundThrottlingEnabled() {
+        return LumenRuntimeManager.get().setting(LumenConfig.BACKGROUND_THROTTLING);
+    }
+
+    public void applyBackgroundThrottlingEnabled(boolean value) {
+        LumenRuntimeManager.get().setSetting(LumenConfig.BACKGROUND_THROTTLING, value);
     }
 
     public boolean loadShowLoadingProgress() {
@@ -308,8 +316,8 @@ public final class LumenVideoSettings {
         }
         boolean keepsAuto = this.isRenderScaleAuto && this.renderScaleStep == this.loadedRenderScaleStep;
         float renderScale = keepsAuto ? TIER_DEFAULT_RENDER_SCALE : renderScaleOfStep(this.renderScaleStep);
-        manager.applyRendererSettings(this.shadersEnabled, manager.configuredPackName(), renderScale,
-                this.shadowCadence, shadowDistanceChunks(this.shadowDistanceStep));
+        manager.applyRendererSettings(manager.configuredPackName(), renderScale, this.shadowCadence,
+                shadowDistanceChunks(this.shadowDistanceStep));
     }
 
     private void readProfilesOf(LumenPack pack) {
