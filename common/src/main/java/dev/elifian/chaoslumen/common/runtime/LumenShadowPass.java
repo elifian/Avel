@@ -201,6 +201,9 @@ final class LumenShadowPass {
             LumenShadowEntities.renderEntities(camera, view.modelView(), view.projection(), packEntities,
                     this.entityShadowDistance, casters);
             this.vanillaShaderBinding.release();
+            if (packEntities == PackCasters.ALL) {
+                LumenShadowEntities.renderRetainedEntities(camera, view.modelView(), view.projection());
+            }
             this.profiler.end(scope);
         }
         PackCasters packBlockEntities = packCasters("shadowBlockEntities", "shadowLightBlockEntities");

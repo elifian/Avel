@@ -81,8 +81,8 @@ public final class LumenVanillaShader {
         SHADOW
     }
 
-    record Draw(LumenProgramKind kind, LumenProgram program, LumenAlphaTest alphaTest) {
-        static final Draw KEEP_VANILLA = new Draw(null, null, null);
+    record Draw(LumenProgramKind kind, LumenProgram program, LumenAlphaTest alphaTest, boolean writesShadowDepth) {
+        static final Draw KEEP_VANILLA = new Draw(null, null, null, false);
 
         boolean keepsVanilla() {
             return this.program == null;

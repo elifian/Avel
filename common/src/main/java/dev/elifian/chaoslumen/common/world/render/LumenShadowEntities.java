@@ -3,6 +3,7 @@ package dev.elifian.chaoslumen.common.world.render;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexSorting;
+import dev.elifian.chaoslib.common.engine.ChaosEngine;
 import dev.elifian.chaoslumen.common.api.shadow.LumenShadowControl;
 import dev.elifian.chaoslumen.common.mixin.render.client.LevelRendererInvoker;
 import net.minecraft.client.Camera;
@@ -70,6 +71,11 @@ public final class LumenShadowEntities {
         }
     }
 
+    public static void renderRetainedEntities(Camera camera, Matrix4fc modelView, Matrix4fc projection) {
+        ChaosEngine.renderEntityShadow(camera, SHADOW_PROJECTION.set(projection), SHADOW_MODEL_VIEW.set(modelView),
+                movingEntityPartialTick(Minecraft.getInstance()));
+    }
+
     public static void renderBlockEntities(Camera camera, Matrix4fc modelView, Matrix4fc projection,
             PackCasters packCasters, double distance, LumenShadowControl casters) {
         Minecraft minecraft = Minecraft.getInstance();
@@ -129,6 +135,14 @@ public final class LumenShadowEntities {
 //#if MC >= 1.21.1
         boolean isEntityTicking = !level.tickRateManager().isEntityFrozen(entity);
         return minecraft.getTimer().getGameTimeDeltaPartialTick(isEntityTicking);
+//#else
+        //$$ return minecraft.getFrameTime();
+//#endif
+    }
+
+    private static float movingEntityPartialTick(Minecraft minecraft) {
+//#if MC >= 1.21.1
+        return minecraft.getTimer().getGameTimeDeltaPartialTick(true);
 //#else
         //$$ return minecraft.getFrameTime();
 //#endif

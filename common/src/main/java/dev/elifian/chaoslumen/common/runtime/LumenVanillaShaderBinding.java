@@ -39,6 +39,9 @@ import net.minecraft.client.renderer.ShaderInstance;
 
 final class LumenVanillaShaderBinding {
     private static final String LAYOUT_NAME_SEPARATOR = "_";
+    private static final String UV0_ATTRIBUTE = "UV0";
+    private static final String POSITION_ATTRIBUTE = "Position";
+    private static final char NAMESPACE_SEPARATOR = ':';
     private static final int DRAW_HOST_STATE = ChaosGpuHostState.TEXTURE_UNIT;
     private static final Set<LumenWorldPhase> GBUFFERS_PHASES = gbuffersPhases();
     private static final Set<LumenWorldPhase> SHADOW_PHASES = EnumSet.of(LumenWorldPhase.TERRAIN_OPAQUE,
@@ -205,7 +208,7 @@ final class LumenVanillaShaderBinding {
         try {
             writeDrawUniforms(shader, vanillaShader, draw);
             this.gbufferBinding.bindDraw(pass, program, variant);
-            if (shouldBeaconBeamWriteDepth(draw.kind())) {
+            if (shouldBeaconBeamWriteDepth(draw.kind()) || draw.writesShadowDepth()) {
                 RenderSystem.depthMask(true);
             }
             return true;
@@ -345,7 +348,9 @@ final class LumenVanillaShaderBinding {
         if (alphaTest == null) {
             alphaTest = LumenVanillaShaderMap.alphaTest(shader.getName(), phase, isShadowPass);
         }
-        return new Draw(kind, program, alphaTest);
+        boolean writesShadowDepth = isShadowPass && vanillaShader.providedFamily() == null
+                && LumenVanillaShaderMap.kind(shader.getName(), phase) == null;
+        return new Draw(kind, program, alphaTest, writesShadowDepth);
     }
 
     private LumenProgramKind requestedKind(ShaderInstance shader, LumenVanillaShader vanillaShader,
@@ -354,18 +359,34 @@ final class LumenVanillaShaderBinding {
         LumenProgramKind kind = family != null
                 ? LumenVanillaShaderMap.kind(family, phase)
                 : LumenVanillaShaderMap.kind(shader.getName(), phase);
+        if (kind == null && drawPass == DrawPass.SHADOW && castsModShadow(shader, vanillaShader, phase)) {
+            return LumenProgramKind.GBUFFERS_ENTITIES;
+        }
         boolean isParticleDrawAfterDeferred = kind == LumenProgramKind.GBUFFERS_PARTICLES
                 && drawPass == DrawPass.GBUFFERS_AFTER_DEFERRED;
         return isParticleDrawAfterDeferred ? LumenProgramKind.GBUFFERS_PARTICLES_TRANSLUCENT : kind;
     }
 
+    private static boolean castsModShadow(ShaderInstance shader, LumenVanillaShader vanillaShader,
+            LumenWorldPhase phase) {
+        boolean isEntityPhase = phase == LumenWorldPhase.ENTITIES || phase == LumenWorldPhase.BLOCK_ENTITIES;
+        List<String> attributes = vanillaShader.layout().attributes();
+        return isEntityPhase && shader.getName().indexOf(NAMESPACE_SEPARATOR) >= 0
+                && attributes.contains(POSITION_ATTRIBUTE) && attributes.contains(UV0_ATTRIBUTE);
+    }
+
     private static List<LumenShaderInjection> withShaderInjections(LumenVanillaShader vanillaShader,
             List<LumenShaderInjection> familyInjected) {
-        if (vanillaShader.shaderInjections().isEmpty()) {
-            return familyInjected;
+        return withInjections(vanillaShader.shaderInjections(), familyInjected);
+    }
+
+    private static List<LumenShaderInjection> withInjections(List<LumenShaderInjection> first,
+            List<LumenShaderInjection> second) {
+        if (first.isEmpty()) {
+            return second;
         }
-        List<LumenShaderInjection> combined = new ArrayList<>(vanillaShader.shaderInjections());
-        combined.addAll(familyInjected);
+        List<LumenShaderInjection> combined = new ArrayList<>(first);
+        combined.addAll(second);
         return combined;
     }
 
