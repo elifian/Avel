@@ -109,7 +109,7 @@ public final class LumenPipelineRuntime implements LumenRuntime {
         this.sunPathRotation = pack.constants().number("sunPathRotation", 0.0f);
         this.elementControl = manager.elements();
         LumenStandardUniforms standardUniforms = new LumenStandardUniforms(pack, manager.scene(), this.elementControl,
-                manager.geometrySources()::shadowReach);
+                manager.geometrySources()::shadowReach, !this.voxelizesLightBlocks);
         LumenCustomUniforms customUniforms = new LumenCustomUniforms(this.properties, manager.uniformProviders());
         LumenFamilyInjections familyInjections = new LumenFamilyInjections(manager.injectionProviders());
         this.uniformBlocks = new LumenUniformBlocks(executor, customUniforms);

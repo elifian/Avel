@@ -15,6 +15,7 @@ import dev.elifian.chaoslumen.common.profiler.LumenProfiler;
 import dev.elifian.chaoslumen.common.world.LumenWorldPhase;
 import dev.elifian.chaoslumen.common.world.render.LumenShadowEntities;
 import dev.elifian.chaoslumen.common.world.render.LumenShadowEntities.PackCasters;
+import dev.elifian.chaoslumen.common.world.terrain.LumenShadowCasterBounds;
 import dev.elifian.chaoslumen.common.world.terrain.LumenVanillaTerrain;
 import java.util.List;
 import net.minecraft.client.Camera;
@@ -26,8 +27,11 @@ final class LumenShadowPass {
     private static final String SHADOW_PASS = "shadow";
     private static final int MINIMUM_SHADOW_COLOR_BUFFERS = 2;
     private static final float DEFAULT_SHADOW_DISTANCE = 160.0f;
+    private static final float DEFAULT_VOXEL_DISTANCE = 160.0f;
     private static final float UNSET_RENDER_DISTANCE_MULTIPLIER = -1.0f;
     private static final float NEUTRAL_ENTITY_DISTANCE_MULTIPLIER = 1.0f;
+    private static final String SHADOW_CULLING_FLAG = "shadow.culling";
+    private static final String REVERSED_CULLING = "reversed";
 
     private final LumenPackProperties properties;
     private final LumenStandardUniforms standardUniforms;
@@ -39,7 +43,7 @@ final class LumenShadowPass {
     private final LumenPassChains passChains;
     private final double entityShadowDistance;
     private final LumenProfiler profiler;
-    private final double terrainShadowDistance;
+    private final LumenShadowCasterBounds terrainCasterBounds;
 
     LumenShadowPass(LumenPack pack, LumenStandardUniforms standardUniforms, LumenEvents events, LumenTargets targets,
             LumenFrameState frameState, LumenDrawUniforms drawUniforms, LumenVanillaShaderBinding vanillaShaderBinding,
@@ -54,7 +58,7 @@ final class LumenShadowPass {
         this.vanillaShaderBinding = vanillaShaderBinding;
         this.passChains = passChains;
         this.entityShadowDistance = Math.min(entityShadowDistance(pack), maxCasterDistance);
-        this.terrainShadowDistance = Math.min(terrainShadowDistance(pack), maxCasterDistance);
+        this.terrainCasterBounds = terrainCasterBounds(pack, maxCasterDistance);
     }
 
     void render(Camera camera) {
@@ -142,10 +146,10 @@ final class LumenShadowPass {
         }
         Vec3 camera = view.cameraPosition();
         boolean isSodiumDrawingTerrain = LumenSodiumCompat.beginShadowTerrain(view.modelView(), view.projection(),
-                camera.x, camera.y, camera.z, this.terrainShadowDistance);
+                camera.x, camera.y, camera.z, this.terrainCasterBounds);
         if (!isSodiumDrawingTerrain) {
             LumenVanillaTerrain.beginShadow(view.modelView(), view.projection(), camera.x, camera.y, camera.z,
-                    this.terrainShadowDistance);
+                    this.terrainCasterBounds);
         }
         return isSodiumDrawingTerrain;
     }
@@ -254,6 +258,20 @@ final class LumenShadowPass {
             return Double.POSITIVE_INFINITY;
         }
         return pack.constants().number("shadowDistance", DEFAULT_SHADOW_DISTANCE) * renderDistanceMultiplier;
+    }
+
+    private static LumenShadowCasterBounds terrainCasterBounds(LumenPack pack, double maxCasterDistance) {
+        double shadowDistance = terrainShadowDistance(pack);
+        String culling = pack.properties().flags().get(SHADOW_CULLING_FLAG);
+        if (culling != null && culling.trim().equalsIgnoreCase(REVERSED_CULLING)) {
+            double voxelDistance = pack.constants().number("voxelDistance", DEFAULT_VOXEL_DISTANCE);
+            return new LumenShadowCasterBounds(Math.min(Math.max(shadowDistance, voxelDistance), maxCasterDistance),
+                    voxelDistance);
+        }
+        double maxDistance = Math.min(shadowDistance, maxCasterDistance);
+        boolean isCulled = pack.properties().flag(SHADOW_CULLING_FLAG, true);
+        double unculledDistance = isCulled ? LumenShadowCasterBounds.NEVER_UNCULLED : maxDistance;
+        return new LumenShadowCasterBounds(maxDistance, unculledDistance);
     }
 
     private record ShadowView(Matrix4fc modelView, Matrix4fc projection, Vec3 cameraPosition) {

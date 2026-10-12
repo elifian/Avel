@@ -66,6 +66,7 @@ final class LumenFrameScheduler {
     private final float[] fogClearColor = new float[4];
     private int frameCounter;
     private boolean haveSetupPassesRun;
+    private boolean drawsShadowMap;
     private boolean hasLoggedPhaseFailure;
     private ResourceLocation reportedDimension;
     private int reportedTargetWidth;
@@ -290,11 +291,11 @@ final class LumenFrameScheduler {
     }
 
     private void writeFrameUniforms(LumenFrameInput frameInput, ClientLevel level, int width, int height) {
-        this.standardUniforms.writeFrameUniforms(this.frame, frameInput, this.renderScale(), this.frameCounter, width,
-                height, isShadowFrame());
+        this.drawsShadowMap = this.standardUniforms.writeFrameUniforms(this.frame, frameInput, this.renderScale(),
+                this.frameCounter, width, height, this.frameCounter % this.shadowCadence == 0);
         LumenMaterialIds.beginFrame(this.frame, this.materials, this.mainHandCarriesBrighterLight);
         this.uniformBlocks.writeBiomeUniforms(level, frameInput.camera.getPosition());
-        this.drawUniforms.resetForFrame(blockAtlasTextureId());
+        this.drawUniforms.resetForFrame(blockAtlasTextureId(), frameInput.modelView);
         int customScope = this.profiler.beginCpu(LumenCpuWork.CUSTOM_UNIFORMS);
         this.uniformBlocks.evaluateCustomUniforms();
         this.profiler.end(customScope);
@@ -336,16 +337,12 @@ final class LumenFrameScheduler {
             this.passChains.run(LumenProgramKind.SETUP, LumenStage.SETUP);
         }
         this.passChains.run(LumenProgramKind.BEGIN, LumenStage.BEGIN);
-        if (isShadowFrame() && this.library.hasShadowPass()) {
+        if (this.drawsShadowMap && this.library.hasShadowPass()) {
             int shadowScope = this.profiler.begin(LumenProfileKind.SHADOW, SHADOW_PROFILE_SCOPE);
             this.shadowPass.render(frameInput.camera);
             this.profiler.end(shadowScope);
         }
         this.passChains.run(LumenProgramKind.PREPARE, LumenStage.PREPARE);
-    }
-
-    private boolean isShadowFrame() {
-        return this.frameCounter % this.shadowCadence == 0;
     }
 
     private void enterFoggedGbuffersPhase(LumenWorldPhase phase, LumenRenderStage stage) {

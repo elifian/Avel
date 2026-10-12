@@ -36,12 +36,13 @@ public final class LumenStandardUniforms {
     private boolean isFogWritten;
 
     public LumenStandardUniforms(LumenPack pack, LumenSceneControlImpl sceneControl,
-            LumenElementControlImpl elements, IntSupplier geometryShadowReach) {
+            LumenElementControlImpl elements, IntSupplier geometryShadowReach, boolean reusesShadowMap) {
         LumenPackConstants constants = pack == null ? LumenPackConstants.EMPTY : pack.constants();
         float sunPathRotationDegrees = constants.number("sunPathRotation", 0.0f);
         this.view = new LumenViewUniforms(constants);
         this.celestial = new LumenCelestialUniforms(sceneControl, sunPathRotationDegrees);
-        this.shadow = new LumenShadowMatrices(constants, sunPathRotationDegrees, geometryShadowReach);
+        this.shadow = new LumenShadowMatrices(constants, sunPathRotationDegrees, geometryShadowReach,
+                new LumenShadowReuse(reusesShadowMap));
         this.dimension = new LumenDimensionUniforms(sceneControl);
         this.weather = new LumenWeatherUniforms(sceneControl, constants);
         this.statusEffects = new LumenStatusEffectUniforms(sceneControl);
@@ -70,7 +71,7 @@ public final class LumenStandardUniforms {
         this.view.recordCenterDepth(rawDepth);
     }
 
-    public void writeFrameUniforms(LumenFrameWriter frame, LumenFrameInput input, float renderScale,
+    public boolean writeFrameUniforms(LumenFrameWriter frame, LumenFrameInput input, float renderScale,
             int frameCounter, int viewWidth, int viewHeight, boolean isShadowFrame) {
         Minecraft minecraft = Minecraft.getInstance();
         resetHistoryOnLevelChange(minecraft.level);
@@ -89,7 +90,8 @@ public final class LumenStandardUniforms {
         writeSceneDepthUniforms(frame, null, 0);
         camera.write(frame, activeCamera.getPosition(), history.hasHistory);
         this.celestial.write(frame, this.level, partialTick, viewMatrices);
-        this.shadow.write(frame, this.celestial, viewMatrices, camera.position(), isShadowFrame);
+        boolean drawsShadowMap = this.shadow.write(frame, this.celestial, viewMatrices, camera.position(),
+                isShadowFrame);
         this.dimension.write(frame, this.level);
         this.weather.write(frame, minecraft, this.level, partialTick, frameSeconds, camera.position());
         LumenPlayerUniforms.write(frame, minecraft, activeCamera);
@@ -100,6 +102,7 @@ public final class LumenStandardUniforms {
         this.dynamicLights.write(frame, activeCamera.getPosition(), partialTick);
         this.view.writeCenterDepth(frame, frameSeconds);
         history.hasHistory = true;
+        return drawsShadowMap;
     }
 
     public void writeFogUniforms(LumenFrameWriter frame) {

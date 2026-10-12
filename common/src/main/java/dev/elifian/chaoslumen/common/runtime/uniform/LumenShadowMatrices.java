@@ -21,6 +21,7 @@ final class LumenShadowMatrices {
     private static final int BLOCKS_PER_CHUNK = 16;
     private static final float DEFAULT_SHADOW_INTERVAL_SIZE = 2.0f;
     private static final float POLAR_LIGHT_THRESHOLD = 0.999f;
+    private static final float SUN_DRIFT_TOLERANCE = 0.001f;
     private static final float QUARTER_TURN = 0.25f;
     private static final float THREE_QUARTER_TURN = 0.75f;
     private static final float FULL_TURN_DEGREES = 360.0f;
@@ -35,6 +36,8 @@ final class LumenShadowMatrices {
     private final Matrix4f projectionInverse = new Matrix4f();
     private final Vector3f lightDirection = new Vector3f();
     private final Matrix4f renderedModelView = new Matrix4f();
+    private final Matrix4f renderedProjection = new Matrix4f();
+    private final LumenShadowReuse reuse;
     private double renderedCameraX;
     private double renderedCameraY;
     private double renderedCameraZ;
@@ -45,10 +48,12 @@ final class LumenShadowMatrices {
     private int projectedRenderDistance;
     private int projectedLevelHeight;
 
-    LumenShadowMatrices(LumenPackConstants constants, float sunPathRotationDegrees, IntSupplier geometryShadowReach) {
+    LumenShadowMatrices(LumenPackConstants constants, float sunPathRotationDegrees, IntSupplier geometryShadowReach,
+            LumenShadowReuse reuse) {
         this.sunPathRotationRadians = sunPathRotationDegrees * DEGREES_TO_RADIANS;
         this.shadowIntervalSize = constants.number("shadowIntervalSize", DEFAULT_SHADOW_INTERVAL_SIZE);
         this.geometryShadowReach = geometryShadowReach;
+        this.reuse = reuse;
         setUpProjection(constants);
     }
 
@@ -60,17 +65,25 @@ final class LumenShadowMatrices {
         return this.projection;
     }
 
-    void write(LumenFrameWriter frame, LumenCelestialUniforms celestial, LumenViewMatrices view,
+    boolean write(LumenFrameWriter frame, LumenCelestialUniforms celestial, LumenViewMatrices view,
             Vector3dc cameraPosition, boolean isShadowFrame) {
-        if (isShadowFrame || !this.hasRenderedShadowMap) {
+        boolean drawsShadowMap = isShadowFrame || !this.hasRenderedShadowMap;
+        if (drawsShadowMap) {
             followRenderDistance();
             computeModelView(celestial, view, cameraPosition);
-            this.renderedModelView.set(this.modelView);
-            this.renderedCameraX = cameraPosition.x();
-            this.renderedCameraY = cameraPosition.y();
-            this.renderedCameraZ = cameraPosition.z();
-            this.hasRenderedShadowMap = true;
-        } else {
+            if (this.hasRenderedShadowMap && this.reuse.keeps(Minecraft.getInstance().level,
+                    isSameView(cameraPosition))) {
+                drawsShadowMap = false;
+            } else {
+                this.renderedModelView.set(this.modelView);
+                this.renderedProjection.set(this.projection);
+                this.renderedCameraX = cameraPosition.x();
+                this.renderedCameraY = cameraPosition.y();
+                this.renderedCameraZ = cameraPosition.z();
+                this.hasRenderedShadowMap = true;
+            }
+        }
+        if (!drawsShadowMap) {
             this.modelView.set(this.renderedModelView).translate((float) (cameraPosition.x() - this.renderedCameraX),
                     (float) (cameraPosition.y() - this.renderedCameraY),
                     (float) (cameraPosition.z() - this.renderedCameraZ));
@@ -80,6 +93,13 @@ final class LumenShadowMatrices {
         frame.mat4("shadowModelViewInverse", this.modelViewInverse);
         frame.mat4("shadowProjection", this.projection);
         frame.mat4("shadowProjectionInverse", this.projectionInverse);
+        return drawsShadowMap;
+    }
+
+    private boolean isSameView(Vector3dc cameraPosition) {
+        return cameraPosition.x() == this.renderedCameraX && cameraPosition.y() == this.renderedCameraY
+                && cameraPosition.z() == this.renderedCameraZ && this.modelView.equals(this.renderedModelView, SUN_DRIFT_TOLERANCE)
+                && this.projection.equals(this.renderedProjection);
     }
 
     private void computeModelView(LumenCelestialUniforms celestial, LumenViewMatrices view,

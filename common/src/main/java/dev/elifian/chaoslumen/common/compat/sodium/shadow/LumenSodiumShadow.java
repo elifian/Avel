@@ -2,6 +2,7 @@ package dev.elifian.chaoslumen.common.compat.sodium.shadow;
 
 import dev.elifian.chaoslumen.common.mixin.compat.sodium.RenderSectionManagerAccessor;
 import dev.elifian.chaoslumen.common.mixin.compat.sodium.SodiumWorldRendererAccessor;
+import dev.elifian.chaoslumen.common.world.terrain.LumenShadowCasterBounds;
 //#if MC >= 1.21.1
 import net.caffeinemc.mods.sodium.client.gl.device.CommandList;
 import net.caffeinemc.mods.sodium.client.gl.device.MultiDrawBatch;
@@ -59,7 +60,7 @@ public final class LumenSodiumShadow {
     }
 
     public static boolean beginShadowPass(Matrix4fc modelView, Matrix4fc projection, double cameraX, double cameraY,
-            double cameraZ, double maxDistance) {
+            double cameraZ, LumenShadowCasterBounds bounds) {
         endShadowPass();
         RenderSectionManagerAccessor sectionManager = findSectionManager();
         if (sectionManager == null) {
@@ -70,7 +71,7 @@ public final class LumenSodiumShadow {
             VISIBLE_SECTIONS.forgetCollection();
         }
         VISIBLE_SECTIONS.collectSectionsInShadowFrustum(sectionManager.getRegions().getLoadedRegions(), modelView,
-                projection, cameraX, cameraY, cameraZ, maxDistance);
+                projection, cameraX, cameraY, cameraZ, bounds);
         captureDrawState(sectionManager, modelView, projection, cameraX, cameraY, cameraZ);
         return true;
     }

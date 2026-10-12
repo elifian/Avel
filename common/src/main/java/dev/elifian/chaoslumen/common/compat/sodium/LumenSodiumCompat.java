@@ -29,9 +29,9 @@ public final class LumenSodiumCompat {
     }
 
     public static boolean beginShadowTerrain(Matrix4fc modelView, Matrix4fc projection, double cameraX,
-            double cameraY, double cameraZ, double maxDistance) {
+            double cameraY, double cameraZ, LumenShadowCasterBounds bounds) {
         return IS_SODIUM_PRESENT
-                && LumenSodiumShadow.beginShadowPass(modelView, projection, cameraX, cameraY, cameraZ, maxDistance);
+                && LumenSodiumShadow.beginShadowPass(modelView, projection, cameraX, cameraY, cameraZ, bounds);
     }
 
     public static void renderOpaqueShadowTerrain() {

@@ -13,7 +13,7 @@ import net.caffeinemc.mods.sodium.client.render.chunk.region.RenderRegion;
 //$$ import me.jellysquid.mods.sodium.client.render.chunk.lists.ChunkRenderListIterable;
 //$$ import me.jellysquid.mods.sodium.client.render.chunk.region.RenderRegion;
 //#endif
-import dev.elifian.chaoslumen.common.world.terrain.LumenShadowCasterDistance;
+import dev.elifian.chaoslumen.common.world.terrain.LumenShadowCasterBounds;
 import java.util.ArrayList;
 import java.util.List;
 import org.joml.FrustumIntersection;
@@ -47,7 +47,7 @@ final class LumenShadowSectionCollector {
     private double cameraX;
     private double cameraY;
     private double cameraZ;
-    private double maxDistance;
+    private LumenShadowCasterBounds bounds;
     private boolean isCollectionReusable;
 
     LumenShadowSectionCollector() {
@@ -57,13 +57,13 @@ final class LumenShadowSectionCollector {
     }
 
     void collectSectionsInShadowFrustum(Iterable<RenderRegion> regions, Matrix4fc modelView, Matrix4fc projection,
-            double cameraX, double cameraY, double cameraZ, double maxDistance) {
+            double cameraX, double cameraY, double cameraZ, LumenShadowCasterBounds bounds) {
         projection.mul(modelView, this.shadowClipMatrix);
-        if (canReuseCollection(cameraX, cameraY, cameraZ, maxDistance)) {
+        if (canReuseCollection(cameraX, cameraY, cameraZ, bounds)) {
             return;
         }
         this.shadowFrustum.set(this.shadowClipMatrix);
-        rememberCollectedFrustum(cameraX, cameraY, cameraZ, maxDistance);
+        rememberCollectedFrustum(cameraX, cameraY, cameraZ, bounds);
         this.visibleRenderLists.clear();
         for (RenderRegion region : regions) {
             if (isRegionInShadowFrustum(region)) {
@@ -85,8 +85,8 @@ final class LumenShadowSectionCollector {
         return this.visibleRenderListIterable;
     }
 
-    private boolean canReuseCollection(double cameraX, double cameraY, double cameraZ, double maxDistance) {
-        if (!this.isCollectionReusable || maxDistance != this.maxDistance) {
+    private boolean canReuseCollection(double cameraX, double cameraY, double cameraZ, LumenShadowCasterBounds bounds) {
+        if (!this.isCollectionReusable || !bounds.equals(this.bounds)) {
             return false;
         }
         float offsetX = (float) (cameraX - this.cameraX);
@@ -110,11 +110,12 @@ final class LumenShadowSectionCollector {
         return true;
     }
 
-    private void rememberCollectedFrustum(double cameraX, double cameraY, double cameraZ, double maxDistance) {
+    private void rememberCollectedFrustum(double cameraX, double cameraY, double cameraZ,
+            LumenShadowCasterBounds bounds) {
         this.cameraX = cameraX;
         this.cameraY = cameraY;
         this.cameraZ = cameraZ;
-        this.maxDistance = maxDistance;
+        this.bounds = bounds;
         for (int plane = 0; plane < FRUSTUM_PLANE_COUNT; plane++) {
             Vector4f equation = this.shadowClipMatrix.frustumPlane(plane, this.collectedFrustumPlanes[plane]);
             float normalLength = (float) Math.sqrt(equation.x * equation.x + equation.y * equation.y
@@ -162,9 +163,7 @@ final class LumenShadowSectionCollector {
         float boxMaxX = minX + sizeX + BOX_MARGIN;
         float boxMaxY = minY + sizeY + BOX_MARGIN;
         float boxMaxZ = minZ + sizeZ + BOX_MARGIN;
-        return LumenShadowCasterDistance.isCameraRelativeBoxWithin(this.maxDistance, boxMinX, boxMinY, boxMinZ,
-                boxMaxX, boxMaxY, boxMaxZ)
-                && this.shadowFrustum.testAab(boxMinX, boxMinY, boxMinZ, boxMaxX, boxMaxY, boxMaxZ);
+        return this.bounds.contains(this.shadowFrustum, boxMinX, boxMinY, boxMinZ, boxMaxX, boxMaxY, boxMaxZ);
     }
 
     private ChunkRenderList startShadowRenderList(RenderRegion region) {

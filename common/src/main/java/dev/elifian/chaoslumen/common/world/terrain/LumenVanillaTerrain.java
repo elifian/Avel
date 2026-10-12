@@ -43,13 +43,13 @@ public final class LumenVanillaTerrain {
     //$$ private static Object[] reusedInfos;
 //#endif
     private static boolean isShadowPass;
-    private static double maxShadowDistance;
+    private static LumenShadowCasterBounds shadowCasterBounds;
 
     private LumenVanillaTerrain() {
     }
 
     public static void beginShadow(Matrix4fc modelView, Matrix4fc projection, double camX, double camY,
-            double camZ, double maxDistance) {
+            double camZ, LumenShadowCasterBounds bounds) {
         SHADOW_SECTIONS.clear();
         ViewArea area = renderer().chaoslumen$viewArea();
 //#if MC < 1.21.1
@@ -61,7 +61,7 @@ public final class LumenVanillaTerrain {
         if (area == null) {
             return;
         }
-        maxShadowDistance = maxDistance;
+        shadowCasterBounds = bounds;
         SHADOW_FRUSTUM.set(projection.mul(modelView, SHADOW_CLIP));
         collectShadowSections(area, camX, camY, camZ);
     }
@@ -161,8 +161,7 @@ public final class LumenVanillaTerrain {
         float maxX = x + SECTION_SIZE + MODEL_OVERHANG_PAST_SECTION;
         float maxY = y + SECTION_SIZE + MODEL_OVERHANG_PAST_SECTION;
         float maxZ = z + SECTION_SIZE + MODEL_OVERHANG_PAST_SECTION;
-        return LumenShadowCasterDistance.isCameraRelativeBoxWithin(maxShadowDistance, minX, minY, minZ, maxX, maxY,
-                maxZ) && SHADOW_FRUSTUM.testAab(minX, minY, minZ, maxX, maxY, maxZ);
+        return shadowCasterBounds.contains(SHADOW_FRUSTUM, minX, minY, minZ, maxX, maxY, maxZ);
     }
 
     private static LevelRendererInvoker renderer() {
