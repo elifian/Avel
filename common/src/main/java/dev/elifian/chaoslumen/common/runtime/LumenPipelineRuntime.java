@@ -42,6 +42,7 @@ import dev.elifian.chaoslumen.common.runtime.uniform.LumenFrameLayout;
 import dev.elifian.chaoslumen.common.runtime.uniform.LumenStandardUniforms;
 import dev.elifian.chaoslumen.common.world.LumenFrameInput;
 import dev.elifian.chaoslumen.common.world.LumenRuntime;
+import dev.elifian.chaoslumen.common.world.LumenShaderHooks;
 import dev.elifian.chaoslumen.common.world.LumenWorldPhase;
 import dev.elifian.chaoslumen.common.world.terrain.LumenTerrainProgram;
 import java.util.ArrayList;
@@ -49,6 +50,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
 import org.joml.Matrix4fc;
 
@@ -531,6 +533,24 @@ public final class LumenPipelineRuntime implements LumenRuntime {
     @Override
     public boolean redirectMainTarget() {
         return this.mainTarget.redirectToGbuffers();
+    }
+
+    @Override
+    public int sceneDepthTexture() {
+        return drawsMainView() ? ChaosGlInterop.id(this.targets.depthTexture(LumenTargets.MAIN_DEPTH))
+                : LumenShaderHooks.NO_SCENE_DEPTH;
+    }
+
+    @Override
+    public void fitScreenSizeToTargets(ShaderInstance shader) {
+        if (shader.SCREEN_SIZE != null && drawsMainView()) {
+            ChaosGpuTexture depth = this.targets.depthTexture(LumenTargets.MAIN_DEPTH);
+            shader.SCREEN_SIZE.set((float) depth.width(), (float) depth.height());
+        }
+    }
+
+    private boolean drawsMainView() {
+        return this.frameState.isDrawingGbuffers() && !this.frameState.isShadowPass();
     }
 
     private static LumenTargets createTargets(ChaosGpuExecutor executor, LumenPack pack,

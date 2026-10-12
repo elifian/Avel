@@ -2,6 +2,7 @@ package dev.elifian.chaoslumen.common.glsl.transform;
 
 import dev.elifian.chaoslumen.common.glsl.transform.LumenGlslDeclarations.Declarator;
 import dev.elifian.chaoslumen.common.glsl.transform.LumenGlslDeclarations.ParsedStatement;
+import dev.elifian.chaoslumen.common.pack.program.LumenAddonPrograms;
 import dev.elifian.chaoslumen.common.runtime.uniform.LumenFrameLayout;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -149,8 +150,11 @@ final class LumenDeclarationRewriter {
             readForwardedEntityColor(packType, declarator, keptDeclarators);
             return true;
         }
+        String addonName = this.program.source().id().addonName();
+        String addonMember = addonName == null ? null : LumenAddonPrograms.drawProjectionMember(addonName, name);
         boolean isCustomUniform = this.program.customUniforms().containsKey(name);
-        String overriddenFrameMember = isCustomUniform ? null : frameMemberReadInstead(name);
+        String overriddenFrameMember = addonMember != null ? addonMember
+                : isCustomUniform ? null : frameMemberReadInstead(name);
         if (overriddenFrameMember != null) {
             readFrameMemberInstead(packType, declarator, overriddenFrameMember, keptDeclarators);
             return true;

@@ -1,19 +1,27 @@
 package dev.elifian.chaoslumen.common.api.geometry;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
+
 import java.util.Map;
 import java.util.function.IntSupplier;
 
 /**
- * Foreign geometry drawn through pack programs. {@code opaqueProgram} and {@code translucentProgram} are pack file
- * stems (such as {@code dh_terrain}) that compile like {@code gbuffers_terrain} and {@code gbuffers_water}; a pack
- * without them leaves the source undrawable. {@code macros} (name to value, empty for a bare define) are defined for every
- * pack program and take effect on the next pack load. The source draws into its own depth buffer, readable through
- * {@link LumenGeometry#depthTexture}. {@code reach} is the distance in blocks the drawn geometry extends to; while it is
- * merged into scene depth, fullscreen programs see it as {@code far}. A null {@code shadow} keeps the source out of the
- * shadow map.
+ * Foreign geometry drawn through pack programs into its own depth buffer, see {@link LumenGeometry#depthTexture}.
+ *
+ * @param opaqueProgram pack file stem such as dh_terrain, compiled like gbuffers_terrain; a pack without it leaves
+ *        the source undrawable
+ * @param translucentProgram pack file stem compiled like gbuffers_water
+ * @param projectionUniform uniform the source's programs project with, such as dhProjection; inside those programs it
+ *        and its Inverse twin read the draw projection, which carries the temporal upscaler's jitter. Null for none
+ * @param reach distance in blocks the geometry extends to; fullscreen programs see it as far while the source is
+ *        merged into scene depth
+ * @param shadow null keeps the source out of the shadow map
+ * @param macros defined for every pack program from the next pack load; an empty value is a bare define
  */
+@ChaosApi.Since("0.1.0")
 public record LumenGeometrySource(String id, LumenVertexFormat format, String opaqueProgram,
-        String translucentProgram, IntSupplier reach, LumenGeometryShadow shadow, Map<String, String> macros) {
+        String translucentProgram, String projectionUniform, IntSupplier reach, LumenGeometryShadow shadow,
+        Map<String, String> macros) {
     public LumenGeometrySource {
         macros = Map.copyOf(macros);
     }

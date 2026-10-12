@@ -26,6 +26,7 @@ public final class LumenShaderHooks {
             return false;
         }
         if (!runtime.applyVanillaShader(shader)) {
+            runtime.jitterKeptVanillaShader(shader);
             return false;
         }
         replacedShader = shader;
@@ -89,6 +90,21 @@ public final class LumenShaderHooks {
         }
     }
 
+    public static int sceneDepthFor(RenderTarget target) {
+        boolean isMainTarget = target == Minecraft.getInstance().getMainRenderTarget();
+        return isMainTarget && LumenFrameHooks.isInFrame() ? LumenWorld.runtime().sceneDepthTexture() : NO_SCENE_DEPTH;
+    }
+
+    public static void afterDefaultUniforms(ShaderInstance shader) {
+        if (LumenFrameHooks.isInFrame()) {
+            LumenRuntime runtime = LumenWorld.runtime();
+            if (shader.getClass() != ShaderInstance.class) {
+                runtime.jitterKeptVanillaShader(shader);
+            }
+            runtime.fitScreenSizeToTargets(shader);
+        }
+    }
+
     private static void releaseReplacedShader(LumenRuntime runtime) {
         if (replacedShader != null) {
             replacedShader = null;
@@ -104,12 +120,15 @@ public final class LumenShaderHooks {
         }
     }
 
-    public static boolean syncDefaultSamplers(Map<String, Object> samplerMap) {
+    public static boolean syncDefaultSamplers(ShaderInstance shader, Map<String, Object> samplerMap) {
+        boolean overridesSetSampler = shader.getClass() != ShaderInstance.class;
         boolean changed = false;
         for (int unit = 0; unit < DEFAULT_SAMPLER_NAMES.length; unit++) {
             String name = DEFAULT_SAMPLER_NAMES[unit];
             int texture = RenderSystem.getShaderTexture(unit);
-            if (!(samplerMap.get(name) instanceof Integer bound && bound == texture)) {
+            if (overridesSetSampler) {
+                shader.setSampler(name, texture);
+            } else if (!(samplerMap.get(name) instanceof Integer bound && bound == texture)) {
                 samplerMap.put(name, texture);
                 changed = true;
             }

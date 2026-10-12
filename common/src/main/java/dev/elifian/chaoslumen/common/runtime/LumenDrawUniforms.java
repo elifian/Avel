@@ -118,6 +118,13 @@ final class LumenDrawUniforms {
         return this.jitterNdcX != 0.0F || this.jitterNdcY != 0.0F;
     }
 
+    void jitterProjection(Uniform projection) {
+        Matrix4f unjittered = RenderSystem.getProjectionMatrix();
+        if (!this.isShadowPass && unjittered.m23() != 0.0F && isJittered()) {
+            projection.set(unjittered.translateLocal(this.jitterNdcX, this.jitterNdcY, 0.0F, this.jitteredProjection));
+        }
+    }
+
     void writeShadowPassFlag(boolean isShadowPass) {
         this.isShadowPass = isShadowPass;
         this.frame.integerAt(SHADOW_PASS, isShadowPass ? 1 : 0);

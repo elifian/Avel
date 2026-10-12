@@ -10,10 +10,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //#if MC >= 1.21.1
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import java.util.Map;
 import org.spongepowered.asm.mixin.Final;
-import org.spongepowered.asm.mixin.injection.Constant;
-import org.spongepowered.asm.mixin.injection.ModifyConstant;
 //#endif
 
 @Mixin(ShaderInstance.class)
@@ -50,12 +49,17 @@ public abstract class ShaderInstanceMixin implements LumenVanillaShader.Holder {
     //#if MC >= 1.21.1
     @Inject(method = "setDefaultUniforms", at = @At("HEAD"))
     private void chaoslumen$bindDefaultSamplersWithoutGarbage(CallbackInfo ci) {
-        if (LumenShaderHooks.syncDefaultSamplers(this.samplerMap)) {
+        if (LumenShaderHooks.syncDefaultSamplers((ShaderInstance) (Object) this, this.samplerMap)) {
             this.markDirty();
         }
     }
 
-    @ModifyConstant(method = "setDefaultUniforms", constant = @Constant(intValue = 12))
+    @Inject(method = "setDefaultUniforms", at = @At("TAIL"))
+    private void chaoslumen$fitScreenSizeToPackTargets(CallbackInfo ci) {
+        LumenShaderHooks.afterDefaultUniforms((ShaderInstance) (Object) this);
+    }
+
+    @ModifyExpressionValue(method = "setDefaultUniforms", at = @At(value = "CONSTANT", args = "intValue=12"))
     private int chaoslumen$skipVanillaSamplerLoop(int samplerCount) {
         return 0;
     }

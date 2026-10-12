@@ -99,7 +99,7 @@ public final class LumenDhIntegration {
         LumenDhIntegration integration = new LumenDhIntegration(api);
         instance = integration;
         api.geometry().register(new LumenGeometrySource(SOURCE_ID, FORMAT, "dh_terrain", "dh_water",
-                LumenDhIntegration::renderDistance,
+                "dhProjection", LumenDhIntegration::renderDistance,
                 new LumenGeometryShadow("dh_shadow", "dhShadow.enabled", integration::drawShadow,
                 LumenDhIntegration::shadowRenderDistance), MACROS));
         api.registerUniformProvider(integration.new Uniforms());

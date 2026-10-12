@@ -15,6 +15,7 @@ import dev.elifian.chaoslumen.common.glsl.layout.LumenVertexLayout;
 import dev.elifian.chaoslumen.common.glsl.layout.LumenVertexLayouts;
 import dev.elifian.chaoslumen.common.pack.program.LumenAddonPrograms;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramKind;
+import dev.elifian.chaoslumen.common.pack.properties.LumenPropertyKeys;
 import dev.elifian.chaoslumen.common.profiler.LumenProfileKind;
 import dev.elifian.chaoslumen.common.profiler.LumenProfiler;
 import dev.elifian.chaoslumen.common.world.LumenFrameHooks;
@@ -46,10 +47,13 @@ final class LumenGeometryImpl implements LumenGeometry {
     public void register(LumenGeometrySource source) {
         LumenVertexLayouts.registerAddon(source.format().name(), source.format().attributes(),
                 source.format().declarations(), source.format().init());
-        LumenAddonPrograms.register(source.opaqueProgram(), LumenProgramKind.GBUFFERS_TERRAIN);
-        LumenAddonPrograms.register(source.translucentProgram(), LumenProgramKind.GBUFFERS_WATER);
+        LumenAddonPrograms.register(source.opaqueProgram(), LumenProgramKind.GBUFFERS_TERRAIN,
+                source.projectionUniform());
+        LumenAddonPrograms.register(source.translucentProgram(), LumenProgramKind.GBUFFERS_WATER,
+                source.projectionUniform());
         if (source.shadow() != null) {
-            LumenAddonPrograms.register(source.shadow().program(), LumenProgramKind.SHADOW_SOLID);
+            LumenAddonPrograms.register(source.shadow().program(), LumenProgramKind.SHADOW_SOLID, null);
+            LumenPropertyKeys.registerAddonFlag(source.shadow().enabledFlag());
         }
         source.macros().forEach(LumenAddonPrograms::defineMacro);
         this.failedShadowCasters.remove(source.id());
