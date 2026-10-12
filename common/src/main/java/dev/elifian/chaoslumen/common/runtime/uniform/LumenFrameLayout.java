@@ -317,6 +317,7 @@ public final class LumenFrameLayout {
         layout.intValue("logicalHeightLimit");
         layout.intValue("hasSkylight");
         layout.intValue("hasCeiling");
+        layout.intValue("lumenBakedShade");
         layout.intValue("firstPersonCamera");
     }
 

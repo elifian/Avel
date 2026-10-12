@@ -138,6 +138,9 @@ final class LumenMainWrapper {
     private void appendVertexMain() {
         LumenLegacyVaryings legacyVaryings = this.program.legacyVaryings();
         appendResource("vertex_main_initialise");
+        if (this.program.drawsTerrain()) {
+            appendResource("vertex_main_rotate_baked_shade");
+        }
         if (appliesSceneLightmap()) {
             appendShaderFile(LIGHTMAP_VERTEX, LIGHTMAP_DEFINES);
         }

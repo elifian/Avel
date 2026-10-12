@@ -2,6 +2,7 @@ package dev.elifian.chaoslumen.common.runtime.uniform;
 
 import dev.elifian.chaoslumen.common.api.control.LumenSceneValue;
 import dev.elifian.chaoslumen.common.runtime.control.LumenSceneControlImpl;
+import dev.elifian.chaoslumen.common.world.LumenWorld;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.DimensionType;
@@ -11,6 +12,9 @@ final class LumenDimensionUniforms {
     private static final int OVERWORLD_ID = 0;
     private static final int END_ID = 1;
     private static final int HEIGHT_WITHOUT_LEVEL = 256;
+    private static final int NO_BAKED_SHADE = 0;
+    private static final int DIRECTIONAL_BAKED_SHADE = 1;
+    private static final int CONSTANT_BAKED_SHADE = 2;
 
     private final LumenSceneControlImpl scene;
 
@@ -30,6 +34,8 @@ final class LumenDimensionUniforms {
         frame.flag("hasSkylight", type.hasSkyLight());
         frame.flag("hasCeiling", type.hasCeiling());
         frame.integer("dimension", dimensionId(level));
+        frame.integer("lumenBakedShade", !LumenWorld.hasDirectionalShading() ? NO_BAKED_SHADE
+                : level.effects().constantAmbientLight() ? CONSTANT_BAKED_SHADE : DIRECTIONAL_BAKED_SHADE);
         writeAmbientLight(frame, type.ambientLight());
     }
 
@@ -40,6 +46,7 @@ final class LumenDimensionUniforms {
         frame.flag("hasSkylight", true);
         frame.flag("hasCeiling", false);
         frame.integer("dimension", OVERWORLD_ID);
+        frame.integer("lumenBakedShade", NO_BAKED_SHADE);
         writeAmbientLight(frame, 0.0f);
     }
 
