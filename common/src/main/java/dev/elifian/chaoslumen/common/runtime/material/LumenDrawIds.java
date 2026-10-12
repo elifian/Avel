@@ -10,6 +10,9 @@ final class LumenDrawIds {
     int itemId = NO_ID;
     LumenEmission emission = LumenEmission.NONE;
     LumenObjectDrawEffects objectEffects = LumenObjectDrawEffects.NONE;
+    float motionX;
+    float motionY;
+    float motionZ;
 
     void clear() {
         this.entityId = NO_ID;
@@ -17,6 +20,13 @@ final class LumenDrawIds {
         this.itemId = NO_ID;
         this.emission = LumenEmission.NONE;
         this.objectEffects = LumenObjectDrawEffects.NONE;
+        clearMotion();
+    }
+
+    void clearMotion() {
+        this.motionX = 0.0f;
+        this.motionY = 0.0f;
+        this.motionZ = 0.0f;
     }
 
     void copyFrom(LumenDrawIds other) {
@@ -25,6 +35,9 @@ final class LumenDrawIds {
         this.itemId = other.itemId;
         this.emission = other.emission;
         this.objectEffects = other.objectEffects;
+        this.motionX = other.motionX;
+        this.motionY = other.motionY;
+        this.motionZ = other.motionZ;
     }
 
     void restoreItemIdsFrom(LumenDrawIds saved) {
@@ -38,6 +51,9 @@ final class LumenDrawIds {
                 && this.blockEntityId == other.blockEntityId
                 && this.itemId == other.itemId
                 && this.emission.equals(other.emission)
-                && this.objectEffects == other.objectEffects;
+                && this.objectEffects == other.objectEffects
+                && this.motionX == other.motionX
+                && this.motionY == other.motionY
+                && this.motionZ == other.motionZ;
     }
 }

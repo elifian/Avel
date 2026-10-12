@@ -43,6 +43,7 @@ public final class LumenMaterialIds {
     private static final LumenDrawIds BOUND_IDS = new LumenDrawIds();
     private static final LumenDrawIds IDS_BEFORE_REPLAY = new LumenDrawIds();
     private static final LumenItemIdStack SAVED_ITEM_IDS = new LumenItemIdStack();
+    private static final LumenEntityMotion ENTITY_MOTION = new LumenEntityMotion();
     private static final Reference2IntOpenHashMap<TrimMaterial> TRIM_ITEM_IDS = new Reference2IntOpenHashMap<>();
 
     private static MultiBufferSource.BufferSource queuedSource;
@@ -59,6 +60,7 @@ public final class LumenMaterialIds {
     public static void beginFrame(LumenFrameWriter frame, LumenMaterialRegistryImpl materials,
             boolean mainHandCarriesBrighterLight) {
         invalidateMaterialsOnLevelChange(materials);
+        ENTITY_MOTION.beginFrame();
         packOnlyIds = LumenPackOnlyMaterialIds.resolve(materials);
         LumenRuntimeManager.get().objects().beginFrame();
         renderTypeEmission = LumenEmission.NONE;
@@ -147,8 +149,9 @@ public final class LumenMaterialIds {
         }
     }
 
-    public static void beginEntity(Entity rendered) {
+    public static void beginEntity(Entity rendered, float partialTick) {
         if (LumenWorld.isActive()) {
+            ENTITY_MOTION.writeMotion(rendered, partialTick, EMITTING_IDS);
             EMITTING_IDS.entityId = entityId(rendered);
             EMITTING_IDS.emission = materials().emission(rendered.getType());
             EMITTING_IDS.objectEffects = objects().entityEffects(rendered.getUUID());
@@ -159,6 +162,7 @@ public final class LumenMaterialIds {
         EMITTING_IDS.entityId = NO_ID;
         EMITTING_IDS.emission = LumenEmission.NONE;
         EMITTING_IDS.objectEffects = LumenObjectDrawEffects.NONE;
+        EMITTING_IDS.clearMotion();
     }
 
     public static void beginShadow() {
@@ -264,6 +268,7 @@ public final class LumenMaterialIds {
         if (levelIdentityHash != lastLevelIdentityHash) {
             lastLevelIdentityHash = levelIdentityHash;
             materials.invalidate();
+            ENTITY_MOTION.clear();
         }
     }
 
@@ -304,6 +309,7 @@ public final class LumenMaterialIds {
         pipeline.writeMaterialIds(ids.entityId, ids.blockEntityId, ids.itemId);
         pipeline.writeDrawEmission(ids.emission);
         pipeline.writeObjectEffects(ids.objectEffects);
+        pipeline.writeEntityMotion(ids.motionX, ids.motionY, ids.motionZ);
     }
 
     private static int entityId(Entity rendered) {

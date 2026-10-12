@@ -50,14 +50,29 @@ public interface LumenRuntime {
         return false;
     }
 
-    default void uploadInterceptedUniforms() {
+    default void uploadInterceptedUniforms(VertexBuffer drawnStaticBuffer) {
     }
 
     default boolean redirectMainTarget() {
         return false;
     }
 
+    default int sceneDepthTexture() {
+        return LumenShaderHooks.NO_SCENE_DEPTH;
+    }
+
+    default void fitScreenSizeToTargets(ShaderInstance shader) {
+    }
+
     default boolean shouldDrawWeather() {
+        return true;
+    }
+
+    default boolean shouldSpawnWeatherParticles() {
+        return true;
+    }
+
+    default boolean allowsDynamicHandLight() {
         return true;
     }
 

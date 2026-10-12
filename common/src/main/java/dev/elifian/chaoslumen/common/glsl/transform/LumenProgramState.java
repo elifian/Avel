@@ -132,6 +132,23 @@ final class LumenProgramState {
         return kind != null && kind.isGbuffers();
     }
 
+    boolean drawsTerrain() {
+        for (LumenProgramKind kind = this.context.kind(); kind != null; kind = kind.fallback()) {
+            if (kind == LumenProgramKind.GBUFFERS_TERRAIN || kind.isShadow()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    boolean testsDepthEarly() {
+        return declaresBindings() && !isAlphaTested() && OPAQUE_TERRAIN_KINDS.contains(this.context.kind());
+    }
+
+    boolean drawsVanillaEntities() {
+        return this.context.vertexLayout() == LumenVertexLayouts.vanillaEntity();
+    }
+
     boolean shadesSkyOrScreen() {
         LumenProgramKind kind = this.context.kind();
         return kind != null && (kind.drawsSky() || kind.group().isFullscreen());

@@ -9,6 +9,7 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuShaderSource;
 import dev.elifian.chaoslumen.common.ChaosLumen;
 import dev.elifian.chaoslumen.common.api.surface.LumenGbufferLayout;
 import dev.elifian.chaoslumen.common.glsl.layout.LumenVertexLayout;
+import dev.elifian.chaoslumen.common.glsl.layout.LumenVertexLayouts;
 import dev.elifian.chaoslumen.common.glsl.transform.LumenGlslTransformer;
 import dev.elifian.chaoslumen.common.glsl.transform.LumenTransformContext;
 import dev.elifian.chaoslumen.common.glsl.transform.LumenTransformedProgram;
@@ -115,7 +116,9 @@ final class LumenProgramCompiler {
                 source.directives().drawBuffers(), this.customUniforms.declarations(),
                 program.injections(), coreGlslVersion(source, minimumVersion), this.maxGlslVersion,
                 this.constantOverrides, this.gbuffer, isAlphaTested,
-                this.writesSwayMotion && layout != null && isTerrain(program.kind()));
+                this.writesSwayMotion && layout != null
+                        && (isTerrain(program.kind()) || layout == LumenVertexLayouts.chaosEngine()
+                                || layout == LumenVertexLayouts.vanillaEntity()));
         LumenTransformedProgram transformed = LumenGlslTransformer.transform(source, context);
         for (String warning : transformed.warnings()) {
             ChaosLumen.LOGGER.debug("{}: {}", label, warning);

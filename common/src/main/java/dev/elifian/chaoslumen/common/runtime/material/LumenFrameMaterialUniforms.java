@@ -30,6 +30,7 @@ final class LumenFrameMaterialUniforms {
         frame.integer("blockEntityId", LumenDrawIds.NO_ID);
         frame.integer("currentRenderedItemId", LumenDrawIds.NO_ID);
         frame.vec4("lumenDrawEmission", UNUSED, UNUSED, UNUSED, UNUSED);
+        frame.vec3("lumenEntityMotion", 0.0f, 0.0f, 0.0f);
         frame.vec4("lumenObjectGlow", UNUSED, UNUSED, UNUSED, UNUSED);
         frame.vec4("lumenObjectOutline", UNUSED, UNUSED, UNUSED, UNUSED);
         frame.vec4("lumenObjectDissolve", UNUSED, UNUSED, UNUSED, UNUSED);

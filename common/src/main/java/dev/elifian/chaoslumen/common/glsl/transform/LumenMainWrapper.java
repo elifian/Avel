@@ -160,8 +160,10 @@ final class LumenMainWrapper {
         boolean writesSway = this.program.writesSwayMotion() && this.stage.hasMainDefinition();
         if (writesSway) {
             appendStatement("lumen_swayTime = lumen_previousFrameTimeCounter");
+            appendResource("vertex_main_sway_previous_position");
             callPackMain();
             appendStatement("lumen_swayPrevious = gl_Position");
+            appendResource("vertex_main_sway_current_position");
             appendStatement("lumen_swayTime = frameTimeCounter");
         }
         callPackMain();
@@ -174,6 +176,10 @@ final class LumenMainWrapper {
         } else if (this.program.writesSwayMotion()) {
             appendStatement("lumen_swayPrevious = gl_Position");
             appendStatement("lumen_swayCurrent = gl_Position");
+        }
+        if (this.program.writesSwayMotion()) {
+            appendResource(this.program.drawsVanillaEntities() ? "vertex_main_sway_entity_motion"
+                    : "vertex_main_sway_object_motion");
         }
     }
 

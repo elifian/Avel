@@ -5,15 +5,23 @@ import dev.elifian.chaoslumen.common.api.chunk.LumenChunkSectionTransformProvide
 import dev.elifian.chaoslumen.common.api.chunk.LumenChunkTransform;
 import dev.elifian.chaoslumen.common.api.chunk.LumenChunkTransforms;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.core.SectionPos;
+import org.joml.Matrix4d;
+import org.joml.Matrix4dc;
 
 public final class LumenChunkTransformRegistry implements LumenChunkTransforms {
     private final List<LumenChunkTransform> openScopes = new ArrayList<>();
     private final List<LumenChunkSectionTransformProvider> providers = new CopyOnWriteArrayList<>();
     private int scopeGeneration;
+    private boolean isPushedThisFrame;
+    private boolean wasPushedLastFrame;
+    private Map<Object, Matrix4d> modelsThisFrame = new IdentityHashMap<>();
+    private Map<Object, Matrix4d> modelsLastFrame = new IdentityHashMap<>();
 
     public LumenChunkTransformRegistry() {
         LumenChunkDrawTransform.install(this);
@@ -23,6 +31,7 @@ public final class LumenChunkTransformRegistry implements LumenChunkTransforms {
     public Scope push(LumenChunkTransform transform) {
         Objects.requireNonNull(transform, "transform");
         this.openScopes.add(transform);
+        this.isPushedThisFrame = true;
         LumenChunkDrawTransform.scopeChanged();
         return new OpenScope(this.openScopes.size(), this.scopeGeneration);
     }
@@ -54,6 +63,10 @@ public final class LumenChunkTransformRegistry implements LumenChunkTransforms {
         return !this.providers.isEmpty();
     }
 
+    boolean hasMovingGeometry() {
+        return hasProviders() || this.isPushedThisFrame || this.wasPushedLastFrame;
+    }
+
     LumenChunkTransform sectionTransform(SectionPos section) {
         for (LumenChunkSectionTransformProvider provider : this.providers) {
             LumenChunkTransform transform = provider.transform(section);
@@ -64,7 +77,19 @@ public final class LumenChunkTransformRegistry implements LumenChunkTransforms {
         return null;
     }
 
+    public Matrix4dc previousModel(Object key, Matrix4dc model) {
+        this.modelsThisFrame.computeIfAbsent(key, ignored -> new Matrix4d()).set(model);
+        Matrix4d previous = this.modelsLastFrame.get(key);
+        return previous == null ? model : previous;
+    }
+
     void beginFrame() {
+        Map<Object, Matrix4d> drawnLastFrame = this.modelsThisFrame;
+        this.modelsThisFrame = this.modelsLastFrame;
+        this.modelsThisFrame.clear();
+        this.modelsLastFrame = drawnLastFrame;
+        this.wasPushedLastFrame = this.isPushedThisFrame;
+        this.isPushedThisFrame = false;
         if (this.openScopes.isEmpty()) {
             return;
         }

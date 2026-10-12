@@ -16,7 +16,7 @@ public abstract class EntityRenderDispatcherMixin {
     @Inject(method = "render", at = @At("HEAD"))
     private void chaoslumen$beginEntity(Entity entity, double x, double y, double z, float yaw, float partialTick,
             PoseStack poseStack, MultiBufferSource buffers, int light, CallbackInfo ci) {
-        LumenMaterialIds.beginEntity(entity);
+        LumenMaterialIds.beginEntity(entity, partialTick);
     }
 
     @Inject(method = "render", at = @At("RETURN"))

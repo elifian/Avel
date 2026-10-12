@@ -1,6 +1,7 @@
 package dev.elifian.chaoslumen.common.runtime.uniform;
 
 import dev.elifian.chaoslumen.common.runtime.chunk.LumenChunkDrawTransform;
+import org.joml.Matrix4fc;
 
 public final class LumenChunkTransformUniforms {
     private static final int CHUNK_MODEL = LumenFrameLayout.offset("lumenChunkModel");
@@ -17,6 +18,12 @@ public final class LumenChunkTransformUniforms {
 
     public void forgetWrittenValues() {
         this.writtenRevision = NEVER_WRITTEN;
+    }
+
+    public void writeMotion(Matrix4fc motion) {
+        this.writtenRevision = NEVER_WRITTEN;
+        this.frame.mat4At(CHUNK_MOTION, motion);
+        this.frame.integerAt(CHUNK_TRANSFORMED, 1);
     }
 
     public void writeCurrentTransform() {

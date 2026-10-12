@@ -166,6 +166,7 @@ public final class LumenFrameLayout {
         layout.mat4("lumenChunkModel");
         layout.mat4("lumenChunkMotion");
         layout.intValue("lumenChunkTransformed");
+        layout.vec3("lumenEntityMotion");
         layout.vec4("lumenDrawEmission");
         layout.vec4("lumenObjectGlow");
         layout.vec4("lumenObjectOutline");

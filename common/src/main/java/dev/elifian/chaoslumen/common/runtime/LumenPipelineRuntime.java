@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.runtime;
 
+import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.shaders.Uniform;
@@ -250,6 +251,10 @@ public final class LumenPipelineRuntime implements LumenRuntime {
 
     public void writeObjectEffects(LumenObjectDrawEffects effects) {
         this.drawUniforms.writeObjectEffects(effects);
+    }
+
+    public void writeEntityMotion(float x, float y, float z) {
+        this.drawUniforms.writeEntityMotion(x, y, z);
     }
 
     @Override
@@ -516,7 +521,10 @@ public final class LumenPipelineRuntime implements LumenRuntime {
     }
 
     @Override
-    public void uploadInterceptedUniforms() {
+    public void uploadInterceptedUniforms(VertexBuffer drawnStaticBuffer) {
+        LumenWorldPhase phase = this.frameState.geometryPhase();
+        boolean isTerrain = phase == LumenWorldPhase.TERRAIN_OPAQUE || phase == LumenWorldPhase.TERRAIN_TRANSLUCENT;
+        this.drawUniforms.writeBufferMotion(isTerrain ? drawnStaticBuffer : null);
         this.uniformBlocks.uploadFrameChanges();
     }
 

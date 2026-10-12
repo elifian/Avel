@@ -56,6 +56,10 @@ public final class LumenChunkDrawTransform {
         return revision;
     }
 
+    public static boolean hasMovingGeometry() {
+        return registry != null && registry.hasMovingGeometry();
+    }
+
     public static boolean hasSectionProviders() {
         return registry != null && registry.hasProviders() && registry.current() == null;
     }

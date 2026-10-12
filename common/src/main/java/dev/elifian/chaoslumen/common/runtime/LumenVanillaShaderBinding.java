@@ -237,6 +237,7 @@ final class LumenVanillaShaderBinding {
         this.executor.restoreHostState(this.hostStateBeforeDraw);
         this.gbufferBinding.unbindDraw();
         this.particleDraws.resetDrawState(this.drawUniforms);
+        this.drawUniforms.writeBufferMotion(null);
     }
 
     private LumenVanillaShader cachedShader(ShaderInstance shader) {

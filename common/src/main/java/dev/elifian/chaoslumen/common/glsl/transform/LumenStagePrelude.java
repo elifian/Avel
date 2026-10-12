@@ -15,6 +15,7 @@ final class LumenStagePrelude {
     private static final String MAIN_DEPTH_SAMPLER = "lumen_mainDepth0";
     private static final String ALBEDO_MIPMAP_LOOKUPS_GLSL = "transform/fragment_albedo_mipmap_lookups.glsl";
     private static final String EXTENSION_DIRECTIVE = "#extension ";
+    private static final String ALPHA_TESTED_CONSTANT = "lumen_isAlphaTested";
 
     private final LumenStageContext stage;
     private final LumenProgramState program;
@@ -81,6 +82,11 @@ final class LumenStagePrelude {
     }
 
     private void declareFragmentVariables() {
+        this.prelude.append("const bool ").append(ALPHA_TESTED_CONSTANT).append(" = ")
+                .append(this.program.isAlphaTested()).append(";\n");
+        if (this.program.testsDepthEarly()) {
+            this.prelude.append("layout(early_fragment_tests) in;\n");
+        }
         if (this.program.drawsForeignTranslucentGeometry()) {
             declare("uniform ", "sampler2D", MAIN_DEPTH_SAMPLER);
             this.program.samplerTypes().put(MAIN_DEPTH_SAMPLER, "sampler2D");

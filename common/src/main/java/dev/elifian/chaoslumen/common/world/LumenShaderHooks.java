@@ -4,13 +4,16 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.Map;
 import com.mojang.blaze3d.shaders.Uniform;
+import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
 
 public final class LumenShaderHooks {
+    public static final int NO_SCENE_DEPTH = 0;
     private static ShaderInstance replacedShader;
     private static VertexFormat boundVertexFormat;
+    private static VertexBuffer boundStaticBuffer;
     private static boolean isForeignProgramBound;
 
     private LumenShaderHooks() {
@@ -45,8 +48,13 @@ public final class LumenShaderHooks {
         return replacedShader != null && LumenWorld.runtime().interceptVanillaUniform(uniform);
     }
 
-    public static void onVertexBufferBound(VertexFormat format) {
+    public static void onVertexBufferBound(VertexBuffer buffer, VertexFormat format, boolean isStatic) {
         boundVertexFormat = format;
+        boundStaticBuffer = isStatic ? buffer : null;
+    }
+
+    public static void onVertexBufferUnbound() {
+        boundStaticBuffer = null;
     }
 
     public static VertexFormat boundVertexFormat() {
@@ -71,7 +79,7 @@ public final class LumenShaderHooks {
                 return;
             }
         }
-        runtime.uploadInterceptedUniforms();
+        runtime.uploadInterceptedUniforms(boundStaticBuffer);
     }
 
     public static void onTargetBound(RenderTarget target) {

@@ -2,8 +2,10 @@ package dev.elifian.chaoslumen.common.runtime;
 
 import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.VertexBuffer;
 import dev.elifian.chaoslumen.common.api.material.LumenEmission;
 import dev.elifian.chaoslumen.common.pack.properties.LumenAlphaTest;
+import dev.elifian.chaoslumen.common.runtime.chunk.LumenBufferMotion;
 import dev.elifian.chaoslumen.common.runtime.chunk.LumenChunkDrawTransform;
 import dev.elifian.chaoslumen.common.runtime.material.LumenObjectDrawEffects;
 import dev.elifian.chaoslumen.common.runtime.texture.LumenPbrTextures;
@@ -48,6 +50,7 @@ final class LumenDrawUniforms {
     private static final int IS_INVISIBLE = LumenFrameLayout.offset("is_invisible");
     private static final int DRAW_EMISSION = LumenFrameLayout.offset("lumenDrawEmission");
     private static final int DRAW_FLAGS = LumenFrameLayout.offset("lumenDrawFlags");
+    private static final int ENTITY_MOTION = LumenFrameLayout.offset("lumenEntityMotion");
     private static final int OBJECT_GLOW = LumenFrameLayout.offset("lumenObjectGlow");
     private static final int OBJECT_OUTLINE = LumenFrameLayout.offset("lumenObjectOutline");
     private static final int OBJECT_DISSOLVE = LumenFrameLayout.offset("lumenObjectDissolve");
@@ -61,6 +64,7 @@ final class LumenDrawUniforms {
     private final Matrix4f derivedMatrix = new Matrix4f();
     private final Matrix4f transformedModelView = new Matrix4f();
     private final LumenChunkTransformUniforms chunkTransformUniforms;
+    private final LumenBufferMotion bufferMotion = new LumenBufferMotion();
     private LumenRenderStage renderStage = LumenRenderStage.NONE;
     private ShaderInstance capturedShader;
     private final Matrix4f jitteredProjection = new Matrix4f();
@@ -75,9 +79,9 @@ final class LumenDrawUniforms {
         this.chunkTransformUniforms = new LumenChunkTransformUniforms(this.frame);
     }
 
-    void resetForFrame(int blockAtlasTextureId) {
+    void resetForFrame(int blockAtlasTextureId, Matrix4fc cameraView) {
         this.pbrTextures.beginFrame();
-        beginChunkTransformFrame();
+        beginChunkTransformFrame(cameraView);
         this.frame.integerAt(IS_INVISIBLE, 0);
         writeShadowPassFlag(false);
         resetChunkOffset();
@@ -132,6 +136,10 @@ final class LumenDrawUniforms {
         writeVec4(OBJECT_OUTLINE, effects.outline());
         writeVec4(OBJECT_DISSOLVE, effects.dissolve());
         writeVec4(OBJECT_DISSOLVE_EDGE, effects.dissolveEdge());
+    }
+
+    void writeEntityMotion(float x, float y, float z) {
+        this.frame.vec3At(ENTITY_MOTION, x, y, z);
     }
 
     private void writeVec4(int offset, Vector4fc value) {
@@ -189,21 +197,35 @@ final class LumenDrawUniforms {
         }
     }
 
+    void writeBufferMotion(VertexBuffer drawnStaticBuffer) {
+        Uniform chunkOffset = this.capturedShader == null ? null : this.capturedShader.CHUNK_OFFSET;
+        Matrix4fc motion = drawnStaticBuffer == null || this.isShadowPass || LumenChunkDrawTransform.isTransformed()
+                ? null : this.bufferMotion.motionOf(drawnStaticBuffer, this.drawModelView,
+                        chunkOffset == null ? null : chunkOffset.getFloatBuffer());
+        if (motion == null) {
+            this.chunkTransformUniforms.writeCurrentTransform();
+        } else {
+            this.chunkTransformUniforms.writeMotion(motion);
+        }
+    }
+
     void writeDrawMatrices(Matrix4fc modelView, Matrix4fc projection) {
         writeMatrices(modelView, projection);
         this.uniformBlocks.uploadFrameChanges();
     }
 
-    void writeFullscreenMatrices() {
+    void writeFullscreenState() {
+        writeDrawRenderStage(LumenRenderStage.NONE, LumenFrameLayout.SKY_OBJECT_NONE);
         writeUntransformedModelView(IDENTITY);
         writeProjection(FULLSCREEN_PROJECTION);
         this.frame.mat4At(TEXTURE_MATRIX, IDENTITY);
         this.uniformBlocks.uploadFrameChanges();
     }
 
-    private void beginChunkTransformFrame() {
+    private void beginChunkTransformFrame(Matrix4fc cameraView) {
         Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         LumenChunkDrawTransform.beginFrame(camera.x, camera.y, camera.z);
+        this.bufferMotion.beginFrame(cameraView, camera.x, camera.y, camera.z);
         this.chunkTransformUniforms.forgetWrittenValues();
         this.chunkTransformUniforms.writeCurrentTransform();
     }
