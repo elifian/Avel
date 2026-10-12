@@ -1,17 +1,18 @@
 //#file-if MC >= 1.21.1
 package dev.elifian.chaoslumen.common.mixin.compat.sodium;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import dev.elifian.chaoslumen.common.world.LumenWorld;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline.DefaultFluidRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
 
 @Mixin(value = DefaultFluidRenderer.class, remap = false)
 abstract class DefaultFluidRendererMixin {
-    @ModifyArg(method = "render", at = @At(value = "INVOKE",
-            target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/compile/pipeline/DefaultFluidRenderer;updateQuad",
-            ordinal = 2), require = 0)
+    @ModifyExpressionValue(method = "render", at = {
+            @At(value = "CONSTANT", args = "floatValue=0.8F"),
+            @At(value = "CONSTANT", args = "floatValue=0.6F")
+    }, require = 0)
     private float chaosLumen$dropSideShading(float brightness) {
         return LumenWorld.hasDirectionalShading() ? brightness : 1.0f;
     }

@@ -1,33 +1,27 @@
 package dev.elifian.chaoslumen.common.mixin.scene.client;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import dev.elifian.chaoslumen.common.world.LumenSceneHooks;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.resources.ResourceLocation;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
 
 @Mixin(LevelRenderer.class)
 public abstract class LevelRendererSceneMixin {
-    @Shadow
-    @Final
-    private static ResourceLocation SUN_LOCATION;
-    @Shadow
-    @Final
-    private static ResourceLocation MOON_LOCATION;
+    @ModifyExpressionValue(method = "renderSky", at = @At(value = "FIELD",
+            target = "Lnet/minecraft/client/renderer/LevelRenderer;SUN_LOCATION:"
+            + "Lnet/minecraft/resources/ResourceLocation;"),
+            require = 0)
+    private ResourceLocation chaoslumen$overrideSunTexture(ResourceLocation texture) {
+        return LumenSceneHooks.sunTexture(texture);
+    }
 
-    @ModifyArg(method = "renderSky", at = @At(value = "INVOKE",
-            target = "Lcom/mojang/blaze3d/systems/RenderSystem;setShaderTexture(ILnet/minecraft/resources/ResourceLocation;)V"),
-            index = 1, require = 0)
-    private ResourceLocation chaoslumen$overrideSunAndMoonTextures(ResourceLocation texture) {
-        if (texture == SUN_LOCATION) {
-            return LumenSceneHooks.sunTexture(texture);
-        }
-        if (texture == MOON_LOCATION) {
-            return LumenSceneHooks.moonTexture(texture);
-        }
-        return texture;
+    @ModifyExpressionValue(method = "renderSky", at = @At(value = "FIELD",
+            target = "Lnet/minecraft/client/renderer/LevelRenderer;MOON_LOCATION:"
+            + "Lnet/minecraft/resources/ResourceLocation;"),
+            require = 0)
+    private ResourceLocation chaoslumen$overrideMoonTexture(ResourceLocation texture) {
+        return LumenSceneHooks.moonTexture(texture);
     }
 }

@@ -3,6 +3,7 @@ package dev.elifian.chaoslumen.common.mixin.render.client;
 import dev.elifian.chaoslumen.common.profiler.LumenForeignRenderScopes;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.MultiBufferSource;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -30,7 +31,6 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
 
 @Mixin(value = LevelRenderer.class, priority = 1100)
 public abstract class LevelRendererMixin {
@@ -199,8 +199,8 @@ public abstract class LevelRendererMixin {
         }
     }
 
-    @ModifyArg(method = "renderSnowAndRain", at = @At(value = "INVOKE",
-            target = "Lcom/mojang/blaze3d/systems/RenderSystem;depthMask(Z)V"))
+    @ModifyExpressionValue(method = "renderSnowAndRain", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/Minecraft;useShaderTransparency()Z"))
     private boolean chaoslumen$writeWeatherDepth(boolean writesDepth) {
         return writesDepth || LumenWorld.writesWeatherDepth();
     }

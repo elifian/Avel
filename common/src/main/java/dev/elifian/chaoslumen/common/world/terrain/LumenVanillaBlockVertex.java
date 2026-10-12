@@ -76,32 +76,10 @@ public final class LumenVanillaBlockVertex {
         }
     }
 
-    public static void recordBlockState(BlockState state) {
-        if (!LumenWorld.isInstalled()) {
-            return;
+    public static void beginBlockContext(BlockState state, BlockPos pos) {
+        if (LumenWorld.isInstalled()) {
+            LumenTerrainVertex.beginBlock(state, pos.getX(), pos.getY(), pos.getZ());
         }
-        Mesher mesher = MESHER.get();
-        BlockPos pendingPos = mesher.pendingPos;
-        if (pendingPos == null) {
-            mesher.pendingState = state;
-            return;
-        }
-        mesher.pendingPos = null;
-        beginBlockContext(state, pendingPos);
-    }
-
-    public static void recordBlockPos(BlockPos pos) {
-        if (!LumenWorld.isInstalled()) {
-            return;
-        }
-        Mesher mesher = MESHER.get();
-        BlockState pendingState = mesher.pendingState;
-        if (pendingState == null) {
-            mesher.pendingPos = pos;
-            return;
-        }
-        mesher.pendingState = null;
-        beginBlockContext(pendingState, pos);
     }
 
     public static void stampBlockContext(long vertexAddress) {
@@ -142,10 +120,6 @@ public final class LumenVanillaBlockVertex {
         for (int i = 0; i < brightness.length; i++) {
             scaleAlpha(firstVertexAddress + (long) i * stride + COLOR_ALPHA, brightness[i]);
         }
-    }
-
-    private static void beginBlockContext(BlockState state, BlockPos pos) {
-        LumenTerrainVertex.beginBlock(state, pos.getX(), pos.getY(), pos.getZ());
     }
 
     private static void readCorner(LumenTerrainVertex quad, int corner, long vertexAddress) {
@@ -191,8 +165,6 @@ public final class LumenVanillaBlockVertex {
         private final ByteBuffer scratch =
                 ByteBuffer.allocateDirect(LumenTerrainVertex.CORNER_COUNT * LumenTerrainVertex.EXTRA_BYTES);
         private final long scratchAddress = MemoryUtil.memAddress(this.scratch);
-        private BlockState pendingState;
-        private BlockPos pendingPos;
     }
 
     private static final class ExtendedFormat {
