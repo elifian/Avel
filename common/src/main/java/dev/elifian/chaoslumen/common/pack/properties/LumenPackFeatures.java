@@ -10,7 +10,8 @@ import java.util.regex.Pattern;
 public final class LumenPackFeatures {
     private static final String UNSUPPORTED = "Unsupported: ";
     private static final String LIST_SEPARATOR = ", ";
-    private static final String REQUIRED_IRIS_FEATURES_KEY = "iris.features.required";
+    private static final String REQUIRED_FEATURES_KEY = "iris.features.required";
+    private static final String OPTIONAL_FEATURES_KEY = "iris.features.optional";
     private static final Pattern WHITESPACE = Pattern.compile("\\s+");
 
     private LumenPackFeatures() {
@@ -22,11 +23,11 @@ public final class LumenPackFeatures {
         return List.copyOf(diagnostics);
     }
 
-    public static Set<LumenIrisFeature> missingRequiredFeatures(LumenPackProperties properties,
-            Set<LumenIrisFeature> supportedFeatures) {
-        Set<LumenIrisFeature> missingFeatures = EnumSet.noneOf(LumenIrisFeature.class);
+    public static Set<LumenPackFeature> missingRequiredFeatures(LumenPackProperties properties,
+            Set<LumenPackFeature> supportedFeatures) {
+        Set<LumenPackFeature> missingFeatures = EnumSet.noneOf(LumenPackFeature.class);
         for (String name : requiredFeatureNames(properties)) {
-            LumenIrisFeature feature = LumenIrisFeature.named(name);
+            LumenPackFeature feature = LumenPackFeature.named(name);
             if (feature != null && !supportedFeatures.contains(feature)) {
                 missingFeatures.add(feature);
             }
@@ -34,22 +35,38 @@ public final class LumenPackFeatures {
         return missingFeatures;
     }
 
+    public static List<String> usableOptionalFeatures(LumenPackProperties properties,
+            Set<LumenPackFeature> supportedFeatures) {
+        List<String> usable = new ArrayList<>();
+        for (String name : featureNames(properties, OPTIONAL_FEATURES_KEY)) {
+            LumenPackFeature feature = LumenPackFeature.named(name);
+            if (feature != null && supportedFeatures.contains(feature)) {
+                usable.add(name);
+            }
+        }
+        return usable;
+    }
+
     private static void reportUnknownRequiredFeatures(List<String> diagnostics, LumenPackProperties properties) {
         Set<String> unknownFeatures = new TreeSet<>();
         for (String name : requiredFeatureNames(properties)) {
-            if (LumenIrisFeature.named(name) == null) {
+            if (LumenPackFeature.named(name) == null) {
                 unknownFeatures.add(name);
             }
         }
-        reportIfAny(diagnostics, "required Iris features ", unknownFeatures);
+        reportIfAny(diagnostics, "required features ", unknownFeatures);
     }
 
     private static List<String> requiredFeatureNames(LumenPackProperties properties) {
-        String required = properties.raw().get(REQUIRED_IRIS_FEATURES_KEY);
-        if (required == null || required.isBlank()) {
+        return featureNames(properties, REQUIRED_FEATURES_KEY);
+    }
+
+    private static List<String> featureNames(LumenPackProperties properties, String key) {
+        String names = properties.raw().get(key);
+        if (names == null || names.isBlank()) {
             return List.of();
         }
-        return List.of(WHITESPACE.split(required.trim()));
+        return List.of(WHITESPACE.split(names.trim()));
     }
 
     private static void reportIfAny(List<String> diagnostics, String message, Set<String> subjects) {

@@ -230,7 +230,7 @@ final class LumenProgramCompiler {
         for (String uniform : transformed.unknownUniforms()) {
             boolean isReadByProgram = pipeline.uniform(uniform) >= 0;
             if (isReadByProgram && this.reportedUnknownUniforms.add(uniform)) {
-                ChaosLumen.LOGGER.info("Uniform {} (first read by {}) is not provided; it reads as 0, as under Iris",
+                ChaosLumen.LOGGER.info("Uniform {} (first read by {}) is not provided; it reads as 0",
                         uniform, program.stem());
             }
         }

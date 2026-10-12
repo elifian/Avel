@@ -3,7 +3,7 @@
   "id": "chaoslumen",
   "version": "${version}",
   "name": "ChaosLumen",
-  "description": "Shader pack runtime on the ChaosLib GPU executor: GPU-driven, mod-controllable, Iris-free.",
+  "description": "Shader pack runtime on the ChaosLib GPU executor: GPU-driven and mod-controllable.",
   "authors": [
     "Elifian"
   ],

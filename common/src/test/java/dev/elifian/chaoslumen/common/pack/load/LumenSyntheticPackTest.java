@@ -15,7 +15,7 @@ import dev.elifian.chaoslumen.common.pack.program.LumenComputeChain;
 import dev.elifian.chaoslumen.common.pack.program.LumenDimension;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramId;
 import dev.elifian.chaoslumen.common.pack.program.LumenShaderStage;
-import dev.elifian.chaoslumen.common.pack.properties.LumenIrisFeature;
+import dev.elifian.chaoslumen.common.pack.properties.LumenPackFeature;
 import dev.elifian.chaoslumen.common.pack.source.LumenPackSource;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -222,7 +222,7 @@ class LumenSyntheticPackTest {
         write("shaders.properties", "image.test = test RGBA QUALITY 64\n");
         draw("final", "#version 330 core\n" + SETTINGS + "void main() {}\n");
         try (LumenPackSource source = LumenPackLoader.open(this.root)) {
-            LumenPack pack = LumenPackLoader.load(source, Map.of("QUALITY", "3"), Map.of(), null, Map.of(), LumenIrisFeature.all());
+            LumenPack pack = LumenPackLoader.load(source, Map.of("QUALITY", "3"), Map.of(), null, Map.of(), LumenPackFeature.all());
             assertEquals("3", pack.options().options().get("QUALITY").defaultValue());
             assertEquals("test RGBA 3 64", pack.properties().flags().get("image.test"));
         }
@@ -233,7 +233,7 @@ class LumenSyntheticPackTest {
         write("shaders.properties", "image.test = test RGBA QUALITY 64\n");
         draw("final", "#version 330 core\n" + SETTINGS + "void main() {}\n");
         try (LumenPackSource source = LumenPackLoader.open(this.root)) {
-            LumenPack pack = LumenPackLoader.load(source, Map.of("QUALITY", "3"), Map.of("QUALITY", "1"), null, Map.of(), LumenIrisFeature.all());
+            LumenPack pack = LumenPackLoader.load(source, Map.of("QUALITY", "3"), Map.of("QUALITY", "1"), null, Map.of(), LumenPackFeature.all());
             assertEquals("test RGBA 1 64", pack.properties().flags().get("image.test"));
         }
     }

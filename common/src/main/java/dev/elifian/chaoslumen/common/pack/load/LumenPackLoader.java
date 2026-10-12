@@ -2,7 +2,7 @@ package dev.elifian.chaoslumen.common.pack.load;
 
 import dev.elifian.chaoslumen.common.pack.LumenPack;
 import dev.elifian.chaoslumen.common.pack.LumenPackException;
-import dev.elifian.chaoslumen.common.pack.properties.LumenIrisFeature;
+import dev.elifian.chaoslumen.common.pack.properties.LumenPackFeature;
 import dev.elifian.chaoslumen.common.pack.source.LumenDirectoryPackSource;
 import dev.elifian.chaoslumen.common.pack.source.LumenPackSource;
 import dev.elifian.chaoslumen.common.pack.source.LumenZipPackSource;

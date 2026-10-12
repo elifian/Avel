@@ -28,18 +28,19 @@ import java.util.TreeMap;
 
 final class LumenPackLoading {
     private static final String SHADERS_FOLDER = "shaders";
-    private static final List<String> SHADER_SOURCE_EXTENSIONS = List.of(".vsh", ".tcs", ".tes", ".gsh", ".fsh", ".csh", ".glsl");
+    private static final List<String> SHADER_SOURCE_EXTENSIONS =
+            List.of(".vsh", ".tcs", ".tes", ".gsh", ".fsh", ".csh", ".glsl");
     private static final String GL_VERSION_MACRO = "MC_GL_VERSION";
     private static final int MAJOR_VERSION_DIVISOR = 100;
     private static final int MINOR_VERSION_DIVISOR = 10;
 
     private final LumenPackSource source;
     private final Map<String, String> environment;
-    private final Set<LumenIrisFeature> supportedFeatures;
+    private final Set<LumenPackFeature> supportedFeatures;
     private final List<String> problems = new ArrayList<>();
 
     LumenPackLoading(LumenPackSource source, Map<String, String> environment,
-            Set<LumenIrisFeature> supportedFeatures) {
+            Set<LumenPackFeature> supportedFeatures) {
         this.source = source;
         this.environment = environment;
         this.supportedFeatures = supportedFeatures;

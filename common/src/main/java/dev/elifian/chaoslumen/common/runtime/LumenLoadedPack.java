@@ -13,7 +13,7 @@ import dev.elifian.chaoslumen.common.pack.compat.LumenPatchedPackSource;
 import dev.elifian.chaoslumen.common.pack.compat.LumenSourcePatch;
 import dev.elifian.chaoslumen.common.pack.load.LumenPackLoader;
 import dev.elifian.chaoslumen.common.pack.option.LumenOptionStore;
-import dev.elifian.chaoslumen.common.pack.properties.LumenIrisFeature;
+import dev.elifian.chaoslumen.common.pack.properties.LumenPackFeature;
 import dev.elifian.chaoslumen.common.pack.source.LumenPackSource;
 import dev.elifian.chaoslumen.common.runtime.texture.LumenPackTextures;
 import java.nio.file.Path;

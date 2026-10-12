@@ -7,7 +7,7 @@ modId = "chaoslumen"
 version = "${version}"
 displayName = "ChaosLumen"
 logoFile = "assets/chaoslumen/icon/128.png"
-description = "Shader pack runtime on the ChaosLib GPU executor: GPU-driven, mod-controllable, Iris-free."
+description = "Shader pack runtime on the ChaosLib GPU executor: GPU-driven and mod-controllable."
 authors = "Elifian"
 
 [[accessTransformers]]
@@ -43,7 +43,7 @@ side = "CLIENT"
 [[dependencies.chaoslumen]]
 modId = "iris"
 type = "incompatible"
-reason = "ChaosLumen replaces Iris: both take over world rendering, keep only one of them."
+reason = "Both mods take over world rendering; keep only one of them."
 versionRange = "[0,)"
 ordering = "NONE"
 side = "CLIENT"

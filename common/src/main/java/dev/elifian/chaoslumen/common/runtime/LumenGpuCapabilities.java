@@ -2,7 +2,7 @@ package dev.elifian.chaoslumen.common.runtime;
 
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuFeature;
-import dev.elifian.chaoslumen.common.pack.properties.LumenIrisFeature;
+import dev.elifian.chaoslumen.common.pack.properties.LumenPackFeature;
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -51,18 +51,18 @@ public final class LumenGpuCapabilities {
         return executor.supports(ChaosGpuFeature.SHADER_STORAGE) && executor.supports(ChaosGpuFeature.GLSL_430);
     }
 
-    public static Set<LumenIrisFeature> irisFeatures(ChaosGpuExecutor executor) {
-        Set<LumenIrisFeature> features = EnumSet.copyOf(LumenIrisFeature.independentOfGpu());
-        addIf(features, LumenIrisFeature.COMPUTE_SHADERS, hasComputeShaders(executor));
-        addIf(features, LumenIrisFeature.TESSELLATION_SHADERS, executor.supports(ChaosGpuFeature.TESSELLATION));
-        addIf(features, LumenIrisFeature.SSBO, hasStorageBuffers(executor));
-        addIf(features, LumenIrisFeature.CUSTOM_IMAGES, hasCustomImages(executor));
-        addIf(features, LumenIrisFeature.PER_BUFFER_BLENDING,
+    public static Set<LumenPackFeature> packFeatures(ChaosGpuExecutor executor) {
+        Set<LumenPackFeature> features = EnumSet.copyOf(LumenPackFeature.independentOfGpu());
+        addIf(features, LumenPackFeature.COMPUTE_SHADERS, hasComputeShaders(executor));
+        addIf(features, LumenPackFeature.TESSELLATION_SHADERS, executor.supports(ChaosGpuFeature.TESSELLATION));
+        addIf(features, LumenPackFeature.SSBO, hasStorageBuffers(executor));
+        addIf(features, LumenPackFeature.CUSTOM_IMAGES, hasCustomImages(executor));
+        addIf(features, LumenPackFeature.PER_BUFFER_BLENDING,
                 executor.supports(ChaosGpuFeature.PER_ATTACHMENT_BLEND));
         return features;
     }
 
-    private static void addIf(Set<LumenIrisFeature> features, LumenIrisFeature feature, boolean isSupported) {
+    private static void addIf(Set<LumenPackFeature> features, LumenPackFeature feature, boolean isSupported) {
         if (isSupported) {
             features.add(feature);
         }

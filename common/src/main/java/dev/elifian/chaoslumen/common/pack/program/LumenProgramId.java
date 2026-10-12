@@ -39,7 +39,7 @@ public record LumenProgramId(LumenProgramKind kind, int index, String addonName)
             return of(kind);
         }
         String indexDigits = fileStem.substring(indexStart);
-        if (!kind.group().isNumbered() || !isIrisPassIndex(indexDigits)) {
+        if (!kind.group().isNumbered() || !isPassIndex(indexDigits)) {
             return null;
         }
         return new LumenProgramId(kind, Integer.parseInt(indexDigits));
@@ -65,7 +65,7 @@ public record LumenProgramId(LumenProgramKind kind, int index, String addonName)
         return start;
     }
 
-    private static boolean isIrisPassIndex(String digits) {
+    private static boolean isPassIndex(String digits) {
         boolean hasLeadingZero = digits.charAt(0) == '0';
         return digits.length() <= MAX_INDEX_DIGITS && !hasLeadingZero;
     }

@@ -2,7 +2,7 @@ package dev.elifian.chaoslumen.common.pack.load;
 
 import dev.elifian.chaoslumen.common.api.control.LumenSkyElement;
 import dev.elifian.chaoslumen.common.pack.program.LumenAddonPrograms;
-import dev.elifian.chaoslumen.common.pack.properties.LumenIrisFeature;
+import dev.elifian.chaoslumen.common.pack.properties.LumenPackFeature;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,7 +21,7 @@ final class LumenEnvironmentMacros {
     private static final String OTHER_GL_VENDOR = GL_VENDOR_PREFIX + "OTHER";
     private static final String OTHER_GL_RENDERER = GL_RENDERER_PREFIX + "OTHER";
     private static final String RENDER_STAGE_PREFIX = "MC_RENDER_STAGE_";
-    private static final String IRIS_FEATURE_PREFIX = "IRIS_FEATURE_";
+    private static final String FEATURE_MACRO_PREFIX = "IRIS_FEATURE_";
     private static final String UNKNOWN_OPERATING_SYSTEM = "MC_OS_UNKNOWN";
 
     private static final List<String> RENDER_STAGES = List.of("NONE", "SKY", "SUNSET", "CUSTOM_SKY", "SUN", "MOON",
@@ -53,7 +53,7 @@ final class LumenEnvironmentMacros {
     private LumenEnvironmentMacros() {
     }
 
-    static Map<String, String> standard(Set<LumenIrisFeature> supportedFeatures) {
+    static Map<String, String> standard(Set<LumenPackFeature> supportedFeatures) {
         Map<String, String> macros = new LinkedHashMap<>();
         macros.put("MC_VERSION", Integer.toString(LumenPackLoader.MC_VERSION));
         macros.put("MC_GL_VERSION", DEFAULT_GL_VERSION);
@@ -69,8 +69,8 @@ final class LumenEnvironmentMacros {
         macros.put("MC_GL_ARB_shader_texture_lod", DEFINED_WITHOUT_VALUE);
         macros.put("MC_TEXTURE_FORMAT_LAB_PBR", DEFINED_WITHOUT_VALUE);
         defineRenderStages(macros);
-        defineSupportedIrisFeatures(macros, supportedFeatures);
-        declareIrisCompatibilityWithoutIrisVersion(macros);
+        defineSupportedFeatures(macros, supportedFeatures);
+        declareCompatibilityWithoutVersion(macros);
         macros.put("CHAOSLUMEN", DEFINED_WITHOUT_VALUE);
         for (LumenSkyElement element : LumenSkyElement.values()) {
             macros.put("LUMEN_ELEMENT_" + element.name(), Integer.toString(1 << element.ordinal()));
@@ -90,7 +90,7 @@ final class LumenEnvironmentMacros {
     }
 
     static Map<String, String> standardWithOverrides(Map<String, String> overrides,
-            Set<LumenIrisFeature> supportedFeatures) {
+            Set<LumenPackFeature> supportedFeatures) {
         Map<String, String> macros = standard(supportedFeatures);
         if (namesAnyMacroStartingWith(overrides, GL_VENDOR_PREFIX)) {
             macros.remove(OTHER_GL_VENDOR);
@@ -118,14 +118,14 @@ final class LumenEnvironmentMacros {
         }
     }
 
-    private static void defineSupportedIrisFeatures(Map<String, String> macros,
-            Set<LumenIrisFeature> supportedFeatures) {
-        for (LumenIrisFeature feature : supportedFeatures) {
-            macros.put(IRIS_FEATURE_PREFIX + feature.name(), DEFINED_WITHOUT_VALUE);
+    private static void defineSupportedFeatures(Map<String, String> macros,
+            Set<LumenPackFeature> supportedFeatures) {
+        for (LumenPackFeature feature : supportedFeatures) {
+            macros.put(FEATURE_MACRO_PREFIX + feature.name(), DEFINED_WITHOUT_VALUE);
         }
     }
 
-    private static void declareIrisCompatibilityWithoutIrisVersion(Map<String, String> macros) {
+    private static void declareCompatibilityWithoutVersion(Map<String, String> macros) {
         macros.put("IS_IRIS", DEFINED_WITHOUT_VALUE);
     }
 
