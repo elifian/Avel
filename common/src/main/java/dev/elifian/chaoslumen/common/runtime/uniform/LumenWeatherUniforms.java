@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.runtime.uniform;
 
+import dev.elifian.chaoslib.common.api.tick.ChaosTicks;
 import dev.elifian.chaoslumen.common.api.control.LumenSceneValue;
 import dev.elifian.chaoslumen.common.pack.properties.LumenPackConstants;
 import dev.elifian.chaoslumen.common.runtime.control.LumenSceneControlImpl;
@@ -28,6 +29,9 @@ final class LumenWeatherUniforms {
     private final Vector3d lightningBoltPosition = new Vector3d();
     private long lastBoltScanTick = NO_BOLT_SCAN_YET;
     private boolean hasLightningBolt;
+    private ClientLevel skyColorLevel;
+    private long skyColorTick;
+    private Vec3 skyColor = Vec3.ZERO;
 
     LumenWeatherUniforms(LumenSceneControlImpl scene, LumenPackConstants constants) {
         this.scene = scene;
@@ -40,6 +44,7 @@ final class LumenWeatherUniforms {
         this.puddleWetness.reset();
         this.lastBoltScanTick = NO_BOLT_SCAN_YET;
         this.hasLightningBolt = false;
+        this.skyColorLevel = null;
     }
 
     void write(LumenFrameWriter frame, Minecraft minecraft, ClientLevel level, float partialTick,
@@ -94,19 +99,23 @@ final class LumenWeatherUniforms {
         return (float) ((wrappedGameTime + partialTick) * CLOUD_TIME_PER_TICK);
     }
 
-    private static void writeSkyColor(LumenFrameWriter frame, Entity cameraEntity, ClientLevel level,
-            float partialTick) {
+    private void writeSkyColor(LumenFrameWriter frame, Entity cameraEntity, ClientLevel level, float partialTick) {
         if (cameraEntity == null) {
             frame.vec3("skyColor", 0.0f, 0.0f, 0.0f);
             return;
         }
-        Vec3 cameraPosition = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        Vec3 skyColor = level.getSkyColor(cameraPosition, partialTick);
-        frame.vec3("skyColor", (float) skyColor.x, (float) skyColor.y, (float) skyColor.z);
+        long tick = ChaosTicks.client();
+        if (level != this.skyColorLevel || tick != this.skyColorTick) {
+            this.skyColorLevel = level;
+            this.skyColorTick = tick;
+            Vec3 cameraPosition = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+            this.skyColor = level.getSkyColor(cameraPosition, partialTick);
+        }
+        frame.vec3("skyColor", (float) this.skyColor.x, (float) this.skyColor.y, (float) this.skyColor.z);
     }
 
     private void scanForLightningBoltOncePerTick(ClientLevel level) {
-        long tick = level.getGameTime();
+        long tick = ChaosTicks.client();
         if (tick == this.lastBoltScanTick) {
             return;
         }

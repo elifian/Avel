@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.api.example.sky;
 
+import dev.elifian.chaoslib.common.api.tick.ChaosTicks;
 import dev.elifian.chaoslumen.common.ChaosLumen;
 import dev.elifian.chaoslumen.common.api.LumenApi;
 import dev.elifian.chaoslumen.common.api.control.LumenElementRenderer;
@@ -121,7 +122,7 @@ public final class LumenExampleAurora implements LumenExample, LumenListener {
         if (visibility <= 0.0f) {
             return;
         }
-        float animationSeconds = (level.getGameTime() % ANIMATION_LOOP_TICKS + partialTick) / TICKS_PER_SECOND;
+        float animationSeconds = (float) (ChaosTicks.client(partialTick) % ANIMATION_LOOP_TICKS / TICKS_PER_SECOND);
         placeCameraInNoiseTile(context.camera().getPosition(), context.modelView());
         compiledRenderer().draw(context.projection(), context.modelView(), this.cameraInNoiseTile, animationSeconds,
                 visibility);

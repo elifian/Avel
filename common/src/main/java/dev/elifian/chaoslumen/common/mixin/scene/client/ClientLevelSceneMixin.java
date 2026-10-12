@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.mixin.scene.client;
 
+import dev.elifian.chaoslib.common.api.tick.ChaosTicks;
 import dev.elifian.chaoslumen.common.world.LumenSceneHooks;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.level.LevelTimeAccess;
@@ -68,7 +69,7 @@ public abstract class ClientLevelSceneMixin implements LevelTimeAccess {
 
     @Unique
     private long chaoslumen$gameTime() {
-        return ((ClientLevel) (Object) this).getGameTime();
+        return ChaosTicks.client();
     }
 
     @Inject(method = "getCloudColor", at = @At("RETURN"), cancellable = true)

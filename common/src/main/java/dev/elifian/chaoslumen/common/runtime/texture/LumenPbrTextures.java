@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.runtime.texture;
 
+import dev.elifian.chaoslib.common.api.tick.ChaosTicks;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuSampler;
@@ -197,7 +198,7 @@ public final class LumenPbrTextures implements AutoCloseable {
 
     private static int levelTick() {
         ClientLevel level = Minecraft.getInstance().level;
-        return level != null ? (int) level.getGameTime() : NO_LEVEL_TICK;
+        return level != null ? (int) ChaosTicks.client() : NO_LEVEL_TICK;
     }
 
     private ChaosGpuTexture buildCompanionAtlas(PbrEntry entry, Collection<TextureAtlasSprite> sprites, String suffix,

@@ -6,9 +6,8 @@ import net.minecraft.client.multiplayer.ClientLevel;
 
 final class LumenTimeUniforms {
     static final long TICKS_PER_DAY = 24000L;
-    private static final long NANOS_PER_MILLISECOND = 1_000_000L;
-    private static final float MILLISECONDS_PER_SECOND = 1000.0f;
-    private static final float FRAME_TIME_COUNTER_WRAP_SECONDS = 3600.0f;
+    private static final double NANOS_PER_SECOND = 1.0e9;
+    private static final double FRAME_TIME_COUNTER_WRAP_SECONDS = 3600.0;
     private static final int SECONDS_PER_MINUTE = 60;
     private static final int SECONDS_PER_HOUR = 3600;
     private static final int SECONDS_PER_DAY = 86400;
@@ -16,33 +15,32 @@ final class LumenTimeUniforms {
     private long lastFrameNanos;
     private boolean hasPreviousFrame;
     private float frameSeconds;
-    private float frameTimeCounter;
+    private double frameTimeCounter;
 
     float frameSeconds() {
         return this.frameSeconds;
     }
 
     void write(LumenFrameWriter frame, long frameNanos, int frameCounter, ClientLevel level) {
-        float previousFrameTimeCounter = this.frameTimeCounter;
+        float previousFrameTimeCounter = (float) this.frameTimeCounter;
         advanceFrameTimer(frameNanos);
         frame.scalar("lumen_previousFrameTimeCounter",
-                previousFrameTimeCounter <= this.frameTimeCounter ? previousFrameTimeCounter : this.frameTimeCounter);
+                Math.min(previousFrameTimeCounter, (float) this.frameTimeCounter));
         frame.scalar("frameTime", this.frameSeconds);
-        frame.scalar("frameTimeCounter", this.frameTimeCounter);
+        frame.scalar("frameTimeCounter", (float) this.frameTimeCounter);
         frame.integer("frameCounter", frameCounter);
         frame.integer("worldDay", level == null ? 0 : (int) (level.getDayTime() / TICKS_PER_DAY));
         writeWallClock(frame);
     }
 
     private void advanceFrameTimer(long frameNanos) {
-        long elapsedMilliseconds = this.hasPreviousFrame
-                ? (frameNanos - this.lastFrameNanos) / NANOS_PER_MILLISECOND : 0L;
-        this.frameSeconds = Math.max(0L, elapsedMilliseconds) / MILLISECONDS_PER_SECOND;
+        long elapsedNanos = this.hasPreviousFrame ? frameNanos - this.lastFrameNanos : 0L;
+        this.frameSeconds = (float) (Math.max(0L, elapsedNanos) / NANOS_PER_SECOND);
         if (!Minecraft.getInstance().isPaused()) {
             this.frameTimeCounter += this.frameSeconds;
         }
         if (this.frameTimeCounter >= FRAME_TIME_COUNTER_WRAP_SECONDS) {
-            this.frameTimeCounter = 0.0f;
+            this.frameTimeCounter = 0.0;
         }
         this.lastFrameNanos = frameNanos;
         this.hasPreviousFrame = true;

@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.runtime.control;
 
+import dev.elifian.chaoslib.common.api.tick.ChaosTicks;
 import dev.elifian.chaoslumen.common.api.event.LumenDayPhase;
 import dev.elifian.chaoslumen.common.api.event.LumenWeather;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -20,7 +21,7 @@ public final class LumenWorldStateEvents {
         if (level != this.trackedLevel) {
             startTracking(level);
         }
-        long gameTime = level.getGameTime();
+        long gameTime = ChaosTicks.client();
         if (gameTime == this.lastCheckedGameTime) {
             return;
         }
