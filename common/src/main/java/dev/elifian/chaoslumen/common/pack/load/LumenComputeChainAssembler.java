@@ -17,13 +17,10 @@ import java.util.Map;
 import java.util.TreeMap;
 
 final class LumenComputeChainAssembler {
-    private final LumenProgramNames names;
     private final LumenProgramToggles toggles;
     private final LumenStageSourceReader stageReader;
 
-    LumenComputeChainAssembler(LumenProgramNames names, LumenProgramToggles toggles,
-            LumenStageSourceReader stageReader) {
-        this.names = names;
+    LumenComputeChainAssembler(LumenProgramToggles toggles, LumenStageSourceReader stageReader) {
         this.toggles = toggles;
         this.stageReader = stageReader;
     }
@@ -42,7 +39,7 @@ final class LumenComputeChainAssembler {
         Map<LumenProgramId, List<ComputeStageFile>> stageFilesByProgram = new TreeMap<>(
                 LumenDimensionProgramAssembler.PIPELINE_ORDER);
         for (LumenProgramFileSet files : folder.fileSets()) {
-            ComputeStageFile stageFile = ComputeStageFile.of(files, this.names);
+            ComputeStageFile stageFile = ComputeStageFile.of(files);
             if (stageFile != null && isEnabled(folder.dimension(), stageFile)) {
                 stageFilesByProgram.computeIfAbsent(stageFile.programId(), id -> new ArrayList<>()).add(stageFile);
             }
@@ -75,12 +72,12 @@ final class LumenComputeChainAssembler {
         private static final char FIRST_SUFFIX = 'a';
         private static final char LAST_SUFFIX = 'z';
 
-        static ComputeStageFile of(LumenProgramFileSet files, LumenProgramNames names) {
+        static ComputeStageFile of(LumenProgramFileSet files) {
             String path = files.pathOf(LumenShaderStage.COMPUTE);
             if (path == null) {
                 return null;
             }
-            LumenProgramId id = names.idOf(files.stem());
+            LumenProgramId id = LumenProgramId.parse(files.stem());
             if (id != null) {
                 return isDispatched(id) ? new ComputeStageFile(id, files.stem(), files.stem(), MAIN_STAGE_ORDER, path)
                         : null;
@@ -89,7 +86,7 @@ final class LumenComputeChainAssembler {
                 return null;
             }
             String programStem = files.stemWithoutStageSuffix();
-            LumenProgramId programId = names.idOf(programStem);
+            LumenProgramId programId = LumenProgramId.parse(programStem);
             if (programId == null || !isDispatched(programId)) {
                 return null;
             }

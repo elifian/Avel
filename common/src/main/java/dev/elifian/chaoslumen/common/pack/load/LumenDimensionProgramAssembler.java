@@ -17,10 +17,9 @@ final class LumenDimensionProgramAssembler {
     private final LumenDrawProgramAssembler drawProgramAssembler;
     private final LumenComputeChainAssembler computeChainAssembler;
 
-    LumenDimensionProgramAssembler(LumenProgramNames names, LumenProgramToggles toggles,
-            LumenStageSourceReader stageReader) {
-        this.drawProgramAssembler = new LumenDrawProgramAssembler(names, toggles, stageReader);
-        this.computeChainAssembler = new LumenComputeChainAssembler(names, toggles, stageReader);
+    LumenDimensionProgramAssembler(LumenProgramToggles toggles, LumenStageSourceReader stageReader) {
+        this.drawProgramAssembler = new LumenDrawProgramAssembler(toggles, stageReader);
+        this.computeChainAssembler = new LumenComputeChainAssembler(toggles, stageReader);
     }
 
     LumenDimensionPrograms assemble(LumenDimensionFolder folder) throws IOException {

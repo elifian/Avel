@@ -10,11 +10,12 @@ import dev.elifian.chaoslumen.common.pack.program.LumenComputeChain;
 import dev.elifian.chaoslumen.common.pack.program.LumenDimension;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramId;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramSource;
-import dev.elifian.chaoslumen.common.pack.properties.LumenIrisFeature;
+import dev.elifian.chaoslumen.common.pack.properties.LumenPackFeature;
 import dev.elifian.chaoslumen.common.pack.properties.LumenPackConstants;
 import dev.elifian.chaoslumen.common.pack.properties.LumenPackFeatures;
 import dev.elifian.chaoslumen.common.pack.properties.LumenPackProperties;
 import dev.elifian.chaoslumen.common.pack.properties.LumenPassDirectives;
+import dev.elifian.chaoslumen.common.pack.properties.LumenPropertyKeys;
 import dev.elifian.chaoslumen.common.pack.source.LumenPackSource;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -59,26 +60,29 @@ final class LumenPackLoading {
         List<String> diagnostics = new ArrayList<>();
         LumenPassDirectives passes = LumenPassDirectives.parse(properties, diagnostics);
         LumenIncludeResolver resolver = new LumenIncludeResolver(this.source, selection.options(), selection.values());
-        LumenProgramNames names = LumenProgramNames.of(shaderPaths, properties, this.problems);
-        List<LumenDimensionPrograms> programsByDimension = assemblePrograms(shaderPaths, names, properties, resolver);
+        LumenPropertyKeys.check(properties, diagnostics);
+        Map<String, String> sourceMacros = LumenEnvironmentMacros.withOptionalFeatures(this.environment,
+                LumenPackFeatures.usableOptionalFeatures(properties, this.supportedFeatures));
+        List<LumenDimensionPrograms> programsByDimension = assemblePrograms(shaderPaths, properties, resolver,
+                sourceMacros);
         LumenMaterials materials = LumenMaterialsParser.parse(this.source, propertyMacros, this.problems);
-        throwIfAnyProblem();
+        throwIfAnyProblem(this.source.name(), this.problems);
         Map<LumenDimension, Map<LumenProgramId, LumenComputeChain>> computeChains = computeChainsByDimension(
                 programsByDimension);
         diagnostics.addAll(LumenPackFeatures.diagnose(properties));
         return new LumenPack(this.source.name(), properties, mergePackConstants(programsByDimension),
                 drawProgramsByDimension(programsByDimension), selection.toOptionSet(), materials,
                 dimensionsOf(programsByDimension), Collections.unmodifiableMap(computeChains), passes,
-                List.copyOf(diagnostics), names.isNative());
+                List.copyOf(diagnostics), false, null);
     }
 
     private void rejectIfGpuLacksRequiredFeatures(LumenPackProperties properties) throws LumenPackException {
-        Set<LumenIrisFeature> missingFeatures = LumenPackFeatures.missingRequiredFeatures(properties,
+        Set<LumenPackFeature> missingFeatures = LumenPackFeatures.missingRequiredFeatures(properties,
                 this.supportedFeatures);
         if (missingFeatures.isEmpty()) {
             return;
         }
-        List<String> featureNames = missingFeatures.stream().map(LumenIrisFeature::name).toList();
+        List<String> featureNames = missingFeatures.stream().map(LumenPackFeature::name).toList();
         String message = "Shader pack " + this.source.name() + " requires " + String.join(", ", featureNames)
                 + ", which this GPU (GL " + glVersionLabel() + ") does not support";
         throw new LumenPackException(message, List.of(message));
@@ -113,26 +117,24 @@ final class LumenPackLoading {
         return false;
     }
 
-    private List<LumenDimensionPrograms> assemblePrograms(List<String> shaderPaths, LumenProgramNames names,
-            LumenPackProperties properties, LumenIncludeResolver resolver) throws IOException {
-        LumenStageSourceReader stageReader = new LumenStageSourceReader(resolver, this.environment, this.problems);
-        LumenDimensionProgramAssembler assembler = new LumenDimensionProgramAssembler(names,
+    private List<LumenDimensionPrograms> assemblePrograms(List<String> shaderPaths, LumenPackProperties properties,
+            LumenIncludeResolver resolver, Map<String, String> sourceMacros) throws IOException {
+        LumenStageSourceReader stageReader = new LumenStageSourceReader(resolver, sourceMacros, this.problems);
+        LumenDimensionProgramAssembler assembler = new LumenDimensionProgramAssembler(
                 new LumenProgramToggles(properties), stageReader);
         List<LumenDimensionPrograms> programsByDimension = new ArrayList<>();
-        for (LumenDimensionFolder folder : LumenDimensionFolderScanner.scan(shaderPaths, names)) {
-            names.reportUnlistedPasses(folder.fileSets().stream().map(LumenProgramFileSet::stem).toList(),
-                    this.problems);
+        for (LumenDimensionFolder folder : LumenDimensionFolderScanner.scan(shaderPaths)) {
             programsByDimension.add(assembler.assemble(folder));
         }
         return programsByDimension;
     }
 
-    private void throwIfAnyProblem() throws LumenPackException {
-        if (this.problems.isEmpty()) {
+    static void throwIfAnyProblem(String packName, List<String> problems) throws LumenPackException {
+        if (problems.isEmpty()) {
             return;
         }
-        List<String> uniqueProblems = List.copyOf(new LinkedHashSet<>(this.problems));
-        throw new LumenPackException("Shader pack " + this.source.name() + " has " + uniqueProblems.size()
+        List<String> uniqueProblems = List.copyOf(new LinkedHashSet<>(problems));
+        throw new LumenPackException("Shader pack " + packName + " has " + uniqueProblems.size()
                 + " problem(s): " + uniqueProblems.get(0), uniqueProblems);
     }
 

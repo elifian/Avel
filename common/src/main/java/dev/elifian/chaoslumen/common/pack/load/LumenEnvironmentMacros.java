@@ -102,6 +102,19 @@ final class LumenEnvironmentMacros {
         return Collections.unmodifiableMap(macros);
     }
 
+    static Map<String, String> withOptionalFeatures(Map<String, String> environment, List<String> featureNames) {
+        Map<String, String> macros = new LinkedHashMap<>();
+        environment.forEach((name, value) -> {
+            if (!name.startsWith(FEATURE_MACRO_PREFIX)) {
+                macros.put(name, value);
+            }
+        });
+        for (String feature : featureNames) {
+            macros.put(FEATURE_MACRO_PREFIX + feature, DEFINED_WITHOUT_VALUE);
+        }
+        return Collections.unmodifiableMap(macros);
+    }
+
     private static String operatingSystemMacro(String operatingSystemName) {
         String name = lowerCase(operatingSystemName);
         for (NameRule rule : OPERATING_SYSTEM_RULES) {

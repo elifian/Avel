@@ -11,7 +11,7 @@ import dev.elifian.chaoslumen.common.pack.compat.LumenPackCompat;
 import dev.elifian.chaoslumen.common.pack.compat.LumenPackCompatMapping;
 import dev.elifian.chaoslumen.common.pack.load.LumenPackLoader;
 import dev.elifian.chaoslumen.common.pack.material.LumenMaterials;
-import dev.elifian.chaoslumen.common.pack.properties.LumenIrisFeature;
+import dev.elifian.chaoslumen.common.pack.properties.LumenPackFeature;
 import dev.elifian.chaoslumen.common.world.LumenWorld;
 import java.nio.file.Path;
 import java.util.List;
@@ -238,20 +238,19 @@ final class LumenPackLifecycle {
         int glVersion = LumenGpuCapabilities.glVersion(executor);
         Map<String, String> macros = LumenPackLoader.glMacros(executor.vendor(), executor.renderer(), glVersion,
                 LumenGpuCapabilities.maxGlslVersion(executor));
-        Set<LumenIrisFeature> supportedFeatures = LumenGpuCapabilities.irisFeatures(executor);
-        Path directory = this.manager.shaderpacksDirectory();
+        Set<LumenPackFeature> supportedFeatures = LumenGpuCapabilities.packFeatures(executor);
         List<LumenPackCompatMapping> mappings = LumenPackCompat.readMappings(name);
         this.compatMappings = mappings;
         boolean isUpscaling = !this.isTemporalUpscaleDisabled
                 && this.manager.config().effectiveRenderScale(this.manager.gpuTier()) < 1.0F;
         this.pending = CompletableFuture.supplyAsync(
-                () -> LumenLoadedPack.load(directory, name, macros, supportedFeatures, mappings, isUpscaling),
+                () -> LumenLoadedPack.load(settingsFile, packPath, name, macros, supportedFeatures, mappings, isUpscaling),
                 Util.backgroundExecutor());
     }
 
     private void acceptLoaded(LumenLoadedPack loaded) {
         this.pending = null;
-        if (this.reloadRequested) {
+        if (this.isReloadRequested) {
             loaded.closeSource();
         } else {
             this.loadedAwaitingRuntime = loaded;

@@ -20,10 +20,10 @@ final class LumenDimensionFolderScanner {
     private LumenDimensionFolderScanner() {
     }
 
-    static List<LumenDimensionFolder> scan(List<String> shaderPaths, LumenProgramNames names) {
+    static List<LumenDimensionFolder> scan(List<String> shaderPaths) {
         Map<String, Map<String, Map<LumenShaderStage, String>>> pathsByFolderAndStem = new TreeMap<>();
         for (String path : shaderPaths) {
-            ProgramFile programFile = ProgramFile.parse(path, names.isNative());
+            ProgramFile programFile = ProgramFile.parse(path);
             if (programFile != null) {
                 pathsByFolderAndStem.computeIfAbsent(programFile.folderName(), folderName -> new TreeMap<>())
                         .computeIfAbsent(programFile.stem(), stem -> new EnumMap<>(LumenShaderStage.class))
@@ -33,7 +33,7 @@ final class LumenDimensionFolderScanner {
         List<LumenDimensionFolder> folders = new ArrayList<>();
         for (Map.Entry<String, Map<String, Map<LumenShaderStage, String>>> entry : pathsByFolderAndStem.entrySet()) {
             LumenDimensionFolder folder = toDimensionFolder(entry.getKey(), entry.getValue());
-            if (folder.hasAnyProgram(names)) {
+            if (folder.hasAnyProgram()) {
                 folders.add(folder);
             }
         }
@@ -73,7 +73,7 @@ final class LumenDimensionFolderScanner {
         private static final char EXTENSION_SEPARATOR = '.';
         private static final int NOT_FOUND = -1;
 
-        static ProgramFile parse(String path, boolean hasStageFolders) {
+        static ProgramFile parse(String path) {
             String relativePath = path.substring(SHADERS_PREFIX.length());
             String[] segments = relativePath.split(String.valueOf(FOLDER_SEPARATOR));
             String fileName = segments[segments.length - 1];
@@ -88,12 +88,7 @@ final class LumenDimensionFolderScanner {
             String stem = fileName.substring(0, extensionStart);
             return switch (segments.length) {
                 case 1 -> new ProgramFile(ROOT_FOLDER_NAME, stem, stage);
-                case 2 -> hasStageFolders && LumenProgramNames.isStageFolder(segments[0])
-                        ? new ProgramFile(ROOT_FOLDER_NAME, segments[0] + FOLDER_SEPARATOR + stem, stage)
-                        : new ProgramFile(segments[0], stem, stage);
-                case 3 -> hasStageFolders && LumenProgramNames.isStageFolder(segments[1])
-                        ? new ProgramFile(segments[0], segments[1] + FOLDER_SEPARATOR + stem, stage)
-                        : null;
+                case 2 -> new ProgramFile(segments[0], stem, stage);
                 default -> null;
             };
         }

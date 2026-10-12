@@ -4,9 +4,9 @@ import dev.elifian.chaoslumen.common.pack.program.LumenDimension;
 import java.util.List;
 
 record LumenDimensionFolder(LumenDimension dimension, List<LumenProgramFileSet> fileSets) {
-    boolean hasAnyProgram(LumenProgramNames names) {
+    boolean hasAnyProgram() {
         for (LumenProgramFileSet fileSet : this.fileSets) {
-            if (fileSet.isProgramOrProgramStage(names)) {
+            if (fileSet.isProgramOrProgramStage()) {
                 return true;
             }
         }

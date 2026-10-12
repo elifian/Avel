@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.pack.load;
 
+import dev.elifian.chaoslumen.common.pack.program.LumenProgramId;
 import dev.elifian.chaoslumen.common.pack.program.LumenShaderStage;
 import java.util.Map;
 
@@ -15,11 +16,11 @@ record LumenProgramFileSet(String stem, Map<LumenShaderStage, String> pathsBySta
         return this.pathsByStage.get(stage);
     }
 
-    boolean isProgramOrProgramStage(LumenProgramNames names) {
-        if (names.idOf(this.stem) != null) {
+    boolean isProgramOrProgramStage() {
+        if (LumenProgramId.parse(this.stem) != null) {
             return true;
         }
-        return hasStageSuffix() && names.idOf(stemWithoutStageSuffix()) != null;
+        return hasStageSuffix() && LumenProgramId.parse(stemWithoutStageSuffix()) != null;
     }
 
     boolean hasStageSuffix() {

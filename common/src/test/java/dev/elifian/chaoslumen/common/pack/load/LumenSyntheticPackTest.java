@@ -242,22 +242,24 @@ class LumenSyntheticPackTest {
     void invalidPresetIgnored() throws Exception {
         draw("final", "#version 330 core\n" + SETTINGS + "void main() {}\n");
         try (LumenPackSource source = LumenPackLoader.open(this.root)) {
-            LumenPack pack = LumenPackLoader.load(source, Map.of("QUALITY", "7"), Map.of(), null, Map.of(), LumenIrisFeature.all());
+            LumenPack pack = LumenPackLoader.load(source, Map.of("QUALITY", "7"), Map.of(), null, Map.of(), LumenPackFeature.all());
             assertEquals("2", pack.options().options().get("QUALITY").defaultValue());
         }
     }
 
     @Test
     void storeRoundTrip(@TempDir Path shaderpacks) throws Exception {
+        Path file = LumenOptionStore.settingsFile(shaderpacks, "Pack.zip");
         Map<String, String> values = Map.of("SHADOW_QUALITY", "-1", "CLOUD_STYLE", "a:b=c#d");
-        LumenOptionStore.write(shaderpacks, "Pack.zip", values, "LOW");
-        LumenOptionStore.SavedSettings saved = LumenOptionStore.read(shaderpacks, "Pack.zip");
+        LumenOptionStore.write(file, values, "LOW");
+        LumenOptionStore.SavedSettings saved = LumenOptionStore.read(file);
         assertEquals(values, saved.values());
         assertEquals("LOW", saved.profile());
     }
 
     @Test
     void missingStoreEmpty(@TempDir Path shaderpacks) throws Exception {
-        assertEquals(LumenOptionStore.SavedSettings.EMPTY, LumenOptionStore.read(shaderpacks, "Pack.zip"));
+        Path file = LumenOptionStore.settingsFile(shaderpacks, "Pack.zip");
+        assertEquals(LumenOptionStore.SavedSettings.EMPTY, LumenOptionStore.read(file));
     }
 }

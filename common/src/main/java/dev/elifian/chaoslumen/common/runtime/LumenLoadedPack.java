@@ -33,14 +33,13 @@ record LumenLoadedPack(String name, LumenPack pack, LumenElementVariantPacks ele
                 LumenPackTextures.NONE, List.of(), null, Map.of());
     }
 
-    static LumenLoadedPack load(Path directory, String name, Map<String, String> macros,
-            Set<LumenIrisFeature> supportedFeatures, List<LumenPackCompatMapping> explicitMappings,
+    static LumenLoadedPack load(Path settingsFile, Path packPath, String name, Map<String, String> macros,
+            Set<LumenPackFeature> supportedFeatures, List<LumenPackCompatMapping> explicitMappings,
             boolean isUpscaling) {
         LumenPackSource source = null;
         try {
-            Path packPath = directory.resolve(name);
             source = LumenPackLoader.open(packPath);
-            LumenOptionStore.SavedSettings stored = LumenOptionStore.read(directory, name);
+            LumenOptionStore.SavedSettings stored = LumenOptionStore.read(settingsFile);
             LumenPack loaded = LumenPackLoader.load(source, Map.of(), stored.values(), stored.profile(), macros,
                     supportedFeatures);
             if (loaded.isNative()) {

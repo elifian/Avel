@@ -14,6 +14,7 @@ final class LumenPackPropertiesBuilder {
     private static final String ENABLED_SUFFIX = ".enabled";
     private static final String DISABLED_PROGRAM = "false";
     private static final String TEXTURE_PREFIX = "texture.";
+    private static final String CUSTOM_TEXTURE_PREFIX = "customTexture.";
     private static final String CUSTOM_UNIFORM_PREFIX = "uniform.";
     private static final String VARIABLE_PREFIX = "variable.";
     private static final char KEY_SEPARATOR = '.';
@@ -69,7 +70,7 @@ final class LumenPackPropertiesBuilder {
         String value = untrimmedValue.trim();
         if (isProgramToggleKey(key)) {
             readProgramToggle(key, value);
-        } else if (key.startsWith(TEXTURE_PREFIX)) {
+        } else if (key.startsWith(TEXTURE_PREFIX) || key.startsWith(CUSTOM_TEXTURE_PREFIX)) {
             this.textures.put(key, value);
         } else if (!tryReadExpressionBinding(key, value)) {
             readRenderTargetOrFlag(key, value);

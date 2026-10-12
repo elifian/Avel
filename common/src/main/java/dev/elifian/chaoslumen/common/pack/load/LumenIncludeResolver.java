@@ -14,10 +14,6 @@ public final class LumenIncludeResolver {
         this.files = new LumenOptionAppliedFiles(source, options, values);
     }
 
-    public List<String> fileNames() {
-        return this.lineFileIndex.paths();
-    }
-
     public String resolve(String stagePath, Map<String, String> macros, List<String> problems) throws IOException {
         return new LumenStagePreprocessor(this.files, this.lineFileIndex, problems).preprocess(stagePath, macros);
     }

@@ -16,15 +16,13 @@ import java.util.TreeMap;
 
 final class LumenDrawProgramAssembler {
     private static final List<LumenShaderStage> DRAW_STAGES = List.of(LumenShaderStage.VERTEX,
-            LumenShaderStage.TESS_CONTROL, LumenShaderStage.TESS_EVALUATION, LumenShaderStage.GEOMETRY, LumenShaderStage.FRAGMENT);
+            LumenShaderStage.TESS_CONTROL, LumenShaderStage.TESS_EVALUATION, LumenShaderStage.GEOMETRY,
+            LumenShaderStage.FRAGMENT);
 
-    private final LumenProgramNames names;
     private final LumenProgramToggles toggles;
     private final LumenStageSourceReader stageReader;
 
-    LumenDrawProgramAssembler(LumenProgramNames names, LumenProgramToggles toggles,
-            LumenStageSourceReader stageReader) {
-        this.names = names;
+    LumenDrawProgramAssembler(LumenProgramToggles toggles, LumenStageSourceReader stageReader) {
         this.toggles = toggles;
         this.stageReader = stageReader;
     }
@@ -35,7 +33,7 @@ final class LumenDrawProgramAssembler {
                 LumenDimensionProgramAssembler.PIPELINE_ORDER);
         Map<String, String> disabledProgramConstants = new HashMap<>();
         for (LumenProgramFileSet files : folder.fileSets()) {
-            LumenProgramId id = this.names.idOf(files.stem());
+            LumenProgramId id = LumenProgramId.parse(files.stem());
             if (!isDrawProgram(id, files)) {
                 continue;
             }

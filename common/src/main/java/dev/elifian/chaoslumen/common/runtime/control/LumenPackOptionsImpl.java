@@ -174,7 +174,7 @@ public final class LumenPackOptionsImpl implements LumenPackOptions {
         }
         reset();
         try {
-            LumenOptionStore.write(this.manager.shaderpacksDirectory(), name, this.manager.withoutForcedOptions(values),
+            LumenOptionStore.write(this.manager.packSettingsFile(name), this.manager.withoutForcedOptions(values),
                     profile);
         } catch (IOException exception) {
             ChaosLumen.LOGGER.error("Cannot store options of {}", name, exception);

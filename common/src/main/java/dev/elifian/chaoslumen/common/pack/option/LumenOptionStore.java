@@ -23,8 +23,7 @@ public final class LumenOptionStore {
     private LumenOptionStore() {
     }
 
-    public static SavedSettings read(Path shaderpacksDirectory, String packName) throws IOException {
-        Path file = settingsFile(shaderpacksDirectory, packName);
+    public static SavedSettings read(Path file) throws IOException {
         if (!Files.isRegularFile(file)) {
             return SavedSettings.EMPTY;
         }
@@ -43,16 +42,14 @@ public final class LumenOptionStore {
         return new SavedSettings(Collections.unmodifiableMap(values), profile);
     }
 
-    public static void write(Path shaderpacksDirectory, String packName, Map<String, String> values, String profile)
-            throws IOException {
-        Files.createDirectories(shaderpacksDirectory);
-        Path file = settingsFile(shaderpacksDirectory, packName);
+    public static void write(Path file, Map<String, String> values, String profile) throws IOException {
+        Files.createDirectories(file.getParent());
         Path temporary = file.resolveSibling(file.getFileName() + TEMPORARY_FILE_SUFFIX);
         Files.writeString(temporary, settingsText(values, profile), StandardCharsets.UTF_8);
         replaceAtomically(temporary, file);
     }
 
-    private static Path settingsFile(Path shaderpacksDirectory, String packName) {
+    public static Path settingsFile(Path shaderpacksDirectory, String packName) {
         return shaderpacksDirectory.resolve(packName + SETTINGS_FILE_SUFFIX);
     }
 
