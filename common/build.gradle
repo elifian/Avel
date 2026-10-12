@@ -8,6 +8,9 @@ if (legacy) {
         runConfigs.configureEach {
             ideConfigGenerated = false
         }
+        mixin {
+            useLegacyMixinAp = false
+        }
     }
 } else {
     neoForge {

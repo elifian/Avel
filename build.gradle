@@ -5,8 +5,12 @@ plugins {
     id 'fabric-loom' apply false
 }
 
-// Every node: :<version>:common and :<version>:<loader>. Node build logic lives in <module>/build.gradle.
-configure(mcPreprocess.nodes) {
+chaosPreprocess.api {
+    id = 'chaoslumen'
+    packages 'dev.elifian.chaoslumen.common.api'
+}
+
+configure(chaosPreprocess.nodes) {
     apply plugin: 'java'
 
     group = project.maven_group
@@ -94,9 +98,7 @@ configure(mcPreprocess.nodes) {
     }
 }
 
-// Loader nodes ship: build/libs/<loader>/<archives_name>-<loader>-<mc>-<mod_version>[-sources].jar and one Maven
-// publication <maven_group>:<archives_name>-<loader>-<mc>:<mod_version>.
-configure(mcPreprocess.loaderNodes) {
+configure(chaosPreprocess.loaderNodes) {
     apply plugin: 'maven-publish'
 
     ext.shippedLibs = rootProject.layout.buildDirectory.dir("libs/${chaosNode.loader}")

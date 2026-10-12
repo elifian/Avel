@@ -81,6 +81,9 @@ tasks.register('installCompatMods', Sync) {
     from(fileTree(rootProject.file('libs'))) {
         include '*.jar'
     }
+    from(fileTree(rootProject.file("libs/neoforge-${mc}"))) {
+        include '*.jar'
+    }
     into rootProject.file("run/neoforge-${mc}/mods")
 }
 
