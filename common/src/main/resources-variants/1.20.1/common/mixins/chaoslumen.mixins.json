@@ -29,6 +29,7 @@
     "gui.client.LanguageManagerMixin",
     "render.client.LevelRendererInvoker",
     "render.client.LevelRendererMixin",
+    "render.client.LevelRendererLightChangeMixin",
     "render.client.LevelRendererWeatherMixin",
     "scene.client.LevelRendererSkyMixin",
     "gui.client.MinecraftKeyTickMixin",
