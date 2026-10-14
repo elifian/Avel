@@ -100,6 +100,8 @@ public final class LumenRuntimeManager implements LumenApi {
     private final LumenGeometryImpl geometry = new LumenGeometryImpl();
     private final LumenSettingsPreview settingsPreview = new LumenSettingsPreview();
     private final LumenPackLifecycle lifecycle = new LumenPackLifecycle(this);
+    private final LumenPackWatcher packWatcher = new LumenPackWatcher();
+    private final LumenBuiltinPack builtinPack = new LumenBuiltinPack();
     private final Map<ResourceLocation, ResourceLocation> packDimensionsByLevelDimension = new HashMap<>();
     private final LumenGbuffer gbuffer = () -> this.lifecycle.gbufferLayout();
     private LumenConfig config;
@@ -119,7 +121,16 @@ public final class LumenRuntimeManager implements LumenApi {
 
     public void renderTick() {
         this.examples.setPackActive(isActive());
+        this.packWatcher.setEnabled(setting(LumenConfig.WATCH_PACK));
+        if (this.packWatcher.consumeChange()) {
+            ChaosLumen.LOGGER.info("Pack files changed on disk, reloading {}", selectedPackName());
+            this.lifecycle.reload();
+        }
         this.lifecycle.tick();
+    }
+
+    LumenPackWatcher packWatcher() {
+        return this.packWatcher;
     }
 
     public LumenLoadingStatus loadingStatus() {

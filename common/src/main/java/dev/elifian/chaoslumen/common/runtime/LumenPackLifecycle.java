@@ -261,6 +261,9 @@ final class LumenPackLifecycle {
 
     private void startLoad() {
         String name = this.manager.selectedPackName();
+        Path packPath = name == null ? null : this.manager.packPath(name);
+        Path settingsFile = name == null ? null : this.manager.packSettingsFile(name);
+        this.manager.packWatcher().watch(packPath, settingsFile);
         if (name == null) {
             this.compatMappings = List.of();
             prepareRuntime(LumenLoadedPack.none());

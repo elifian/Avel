@@ -46,13 +46,15 @@ final class LumenProgramCompiler {
     private final int maxGlslVersion;
     private final boolean hasComputeShaders;
     private final boolean writesSwayMotion;
+    private final LumenShaderDump dump;
     private final Set<String> reportedUnknownUniforms = new HashSet<>();
     private boolean isComputeSkipReported;
 
     LumenProgramCompiler(ChaosGpuExecutor executor, LumenCustomUniforms customUniforms,
             Map<String, String> constantOverrides, LumenGbufferLayout gbuffer, Consumer<String> problemReporter,
-            IntConsumer depthSampled, boolean writesSwayMotion) {
+            IntConsumer depthSampled, boolean writesSwayMotion, LumenShaderDump dump) {
         this.writesSwayMotion = writesSwayMotion;
+        this.dump = dump;
         this.executor = executor;
         this.customUniforms = customUniforms;
         this.constantOverrides = Map.copyOf(constantOverrides);
@@ -125,6 +127,9 @@ final class LumenProgramCompiler {
         }
         if (!transformed.errors().isEmpty()) {
             throw new IllegalStateException(String.join("; ", transformed.errors()));
+        }
+        if (this.dump != null) {
+            this.dump.write(label, transformed.stages());
         }
         return transformed;
     }

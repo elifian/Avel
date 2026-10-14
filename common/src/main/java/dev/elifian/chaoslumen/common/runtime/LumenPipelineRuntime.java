@@ -143,7 +143,7 @@ public final class LumenPipelineRuntime implements LumenRuntime {
                 this.drawUniforms, this.mainTarget, resources);
         LumenProgramCompiler compiler = new LumenProgramCompiler(executor, customUniforms,
                 this.targets.packConstantOverrides(), gbufferLayout, problemReporter, this.targets::markDepthSampled,
-                temporalUpscale);
+                temporalUpscale, shaderDump(manager, pack));
         this.variantSelector = new LumenElementVariantSelector(elementVariants, this.elementControl::currentMode);
         this.library = new LumenProgramLibrary(pack, compiler, gbufferBinding, familyInjections, problemReporter,
                 this.variantSelector);
@@ -596,6 +596,13 @@ public final class LumenPipelineRuntime implements LumenRuntime {
             uniformBlocks.close();
             throw exception;
         }
+    }
+
+    private static LumenShaderDump shaderDump(LumenRuntimeManager manager, LumenPack pack) {
+        if (!manager.setting(LumenConfig.DUMP_SHADERS)) {
+            return null;
+        }
+        return LumenShaderDump.open(Minecraft.getInstance().gameDirectory.toPath(), pack.name());
     }
 
     private static List<LumenImage> imagesClearedEachFrame(LumenPackProperties properties, LumenTargets targets) {
