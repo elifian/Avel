@@ -130,7 +130,7 @@ final class LumenPostStack {
             this.screenCopy.copyMainTarget();
         }
         boolean hasRendered = switch (effect.kind()) {
-            case SHADER -> renderShader(effect.shader());
+            case SHADER -> renderShader(effect);
             case POST_CHAIN -> renderPostChain(applied);
         };
         if (hasRendered) {
@@ -145,7 +145,11 @@ final class LumenPostStack {
         return effect.blend() != LumenPostBlend.REPLACE || weight < FULL_WEIGHT;
     }
 
-    private boolean renderShader(LumenModPass shader) {
+    private boolean renderShader(LumenPostEffect effect) {
+        for (LumenModPass pass : effect.passesBefore()) {
+            this.modPasses.runOffscreen(pass);
+        }
+        LumenModPass shader = effect.shader();
         LumenProgram program = this.modPasses.compiledProgram(shader);
         if (program == null) {
             return false;

@@ -1,6 +1,9 @@
 package dev.elifian.chaoslumen.common.api.pass;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import dev.elifian.chaoslumen.common.glsl.resource.LumenShaderResources;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import net.minecraft.resources.ResourceLocation;
 
@@ -38,9 +41,10 @@ public final class LumenModPass {
     private final int[] workGroups;
     private final int[] localSize;
     private final LumenPassCallback callback;
+    private final List<LumenModTarget> targets;
 
     private LumenModPass(String id, Kind kind, String vertexSource, String source, int[] drawBuffers,
-            int[] workGroups, int[] localSize, LumenPassCallback callback) {
+            int[] workGroups, int[] localSize, LumenPassCallback callback, List<LumenModTarget> targets) {
         Objects.requireNonNull(id, "id");
         if (id.isEmpty()) {
             throw new IllegalArgumentException("Mod pass id must not be empty");
@@ -53,6 +57,7 @@ public final class LumenModPass {
         this.workGroups = workGroups;
         this.localSize = localSize;
         this.callback = callback;
+        this.targets = targets;
     }
 
     /**
@@ -72,7 +77,32 @@ public final class LumenModPass {
                 throw new IllegalArgumentException("colortex index out of range: " + buffer);
             }
         }
-        return new LumenModPass(id, Kind.FULLSCREEN, DEFAULT_VERTEX, fragment, drawBuffers.clone(), null, null, null);
+        return new LumenModPass(id, Kind.FULLSCREEN, DEFAULT_VERTEX, fragment, drawBuffers.clone(), null, null, null,
+                List.of());
+    }
+
+    /**
+     * Fullscreen fragment pass that writes the mod's own targets instead of the pack's: output location i goes to
+     * targets[i], drawn at the first target's size. All targets must have the same scale.
+     *
+     * @param id       unique pass id
+     * @param fragment fragment stage source
+     */
+    public static LumenModPass intoTargets(String id, String fragment, LumenModTarget first, LumenModTarget... rest) {
+        Objects.requireNonNull(fragment, "fragment");
+        List<LumenModTarget> targets = new ArrayList<>(rest.length + 1);
+        targets.add(Objects.requireNonNull(first, "first"));
+        for (LumenModTarget target : rest) {
+            if (target.scale() != first.scale()) {
+                throw new IllegalArgumentException("Targets of one pass must have the same scale");
+            }
+            targets.add(target);
+        }
+        if (targets.size() > COLOR_TARGET_COUNT) {
+            throw new IllegalArgumentException("A pass writes at most " + COLOR_TARGET_COUNT + " targets");
+        }
+        return new LumenModPass(id, Kind.FULLSCREEN, DEFAULT_VERTEX, fragment, null, null, null, null,
+                List.copyOf(targets));
     }
 
     /**
@@ -87,7 +117,7 @@ public final class LumenModPass {
      */
     public static LumenModPass screen(String id, String fragment) {
         return new LumenModPass(id, Kind.SCREEN, DEFAULT_VERTEX, Objects.requireNonNull(fragment, "fragment"), null,
-                null, null, null);
+                null, null, null, List.of());
     }
 
     /**
@@ -105,7 +135,7 @@ public final class LumenModPass {
             throw new IllegalStateException("Only fullscreen and screen passes have a vertex stage");
         }
         return new LumenModPass(this.id, this.kind, Objects.requireNonNull(vertexSource, "vertexSource"), this.source,
-                this.drawBuffers, null, null, null);
+                this.drawBuffers, null, null, null, this.targets);
     }
 
     /** Compute pass dispatched with a fixed number of work groups. */
@@ -114,7 +144,7 @@ public final class LumenModPass {
             throw new IllegalArgumentException("Work group counts must be positive");
         }
         return new LumenModPass(id, Kind.COMPUTE, null, Objects.requireNonNull(source, "source"), null,
-                new int[] {groupsX, groupsY, groupsZ}, null, null);
+                new int[] {groupsX, groupsY, groupsZ}, null, null, List.of());
     }
 
     /**
@@ -126,13 +156,13 @@ public final class LumenModPass {
             throw new IllegalArgumentException("Local sizes must be positive");
         }
         return new LumenModPass(id, Kind.COMPUTE, null, Objects.requireNonNull(source, "source"), null, null,
-                new int[] {localX, localY}, null);
+                new int[] {localX, localY}, null, List.of());
     }
 
     /** Pass that runs callback with the pack's render targets. */
     public static LumenModPass callback(String id, LumenPassCallback callback) {
         return new LumenModPass(id, Kind.CALLBACK, null, null, null, null, null,
-                Objects.requireNonNull(callback, "callback"));
+                Objects.requireNonNull(callback, "callback"), List.of());
     }
 
     /** Unique pass id, also the pass name in events and diagnostics. */
@@ -153,6 +183,11 @@ public final class LumenModPass {
     /** Fragment (fullscreen, screen) or compute source, null for callbacks. */
     public String source() {
         return this.source;
+    }
+
+    /** Mod targets a fullscreen pass writes, empty when it writes the pack's colortex targets. */
+    public List<LumenModTarget> targets() {
+        return this.targets;
     }
 
     /** Copy of the draw buffers of a fullscreen pass, null otherwise. */

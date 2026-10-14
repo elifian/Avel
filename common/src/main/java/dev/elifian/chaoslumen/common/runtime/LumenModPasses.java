@@ -3,26 +3,30 @@ package dev.elifian.chaoslumen.common.runtime;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuHostState;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.chaoslumen.common.ChaosLumen;
 import dev.elifian.chaoslumen.common.api.pass.LumenModPass;
+import dev.elifian.chaoslumen.common.api.pass.LumenModTarget;
 import dev.elifian.chaoslumen.common.api.pass.LumenPassPoint;
 import dev.elifian.chaoslumen.common.api.pass.LumenStage;
 import dev.elifian.chaoslumen.common.glsl.layout.LumenVertexLayouts;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramKind;
 import dev.elifian.chaoslumen.common.pack.program.LumenShaderStage;
+import dev.elifian.chaoslumen.common.profiler.LumenProfileKind;
+import dev.elifian.chaoslumen.common.profiler.LumenProfiler;
 import dev.elifian.chaoslumen.common.runtime.control.LumenEvents;
 import dev.elifian.chaoslumen.common.runtime.control.LumenProgramControlImpl;
 import dev.elifian.chaoslumen.common.runtime.control.LumenProgramControlImpl.ActiveModPass;
-import dev.elifian.chaoslumen.common.profiler.LumenProfileKind;
-import dev.elifian.chaoslumen.common.profiler.LumenProfiler;
 import dev.elifian.chaoslumen.common.runtime.texture.LumenTargets;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.StringJoiner;
 import java.util.function.Consumer;
+import java.util.stream.IntStream;
 
 final class LumenModPasses {
     private final ChaosGpuExecutor executor;
@@ -89,6 +93,14 @@ final class LumenModPasses {
         this.profiler.end(modPassScope);
     }
 
+    void runOffscreen(LumenModPass pass) {
+        if (pass.kind() == LumenModPass.Kind.COMPUTE) {
+            dispatchCompute(pass);
+        } else {
+            renderFullscreen(pass);
+        }
+    }
+
     LumenProgram compiledProgram(LumenModPass pass) {
         if (!this.library.hasDimension() || this.failedPassIds.contains(pass.id())) {
             return null;
@@ -110,8 +122,17 @@ final class LumenModPasses {
         if (program == null) {
             return;
         }
-        this.fullscreenPass.render(program, false);
-        this.drawUniforms.writeFullscreenMatrices();
+        List<LumenModTarget> modTargets = pass.targets();
+        if (modTargets.isEmpty()) {
+            this.fullscreenPass.render(program, false);
+        } else {
+            ChaosGpuTexture[] colors = new ChaosGpuTexture[modTargets.size()];
+            for (int i = 0; i < colors.length; i++) {
+                colors[i] = this.targets.modTarget(modTargets.get(i).name());
+            }
+            this.fullscreenPass.renderToTextures(program, compiledVariant(pass, program), colors, pass.id());
+        }
+        this.drawUniforms.writeFullscreenState();
     }
 
     private void renderOverScreen(LumenModPass pass) {
@@ -179,7 +200,9 @@ final class LumenModPasses {
         stages.put(LumenShaderStage.VERTEX, pass.vertexSource());
         String fragment = pass.source();
         if (pass.kind() == LumenModPass.Kind.FULLSCREEN) {
-            fragment += renderTargetsDirective(pass.drawBuffers());
+            int[] drawBuffers = pass.targets().isEmpty() ? pass.drawBuffers()
+                    : IntStream.range(0, pass.targets().size()).toArray();
+            fragment += renderTargetsDirective(drawBuffers);
         }
         stages.put(LumenShaderStage.FRAGMENT, fragment);
         return stages;

@@ -5,6 +5,7 @@ import dev.elifian.chaoslumen.common.api.control.LumenOverrideInfo;
 import dev.elifian.chaoslumen.common.api.post.LumenPostEffect;
 import dev.elifian.chaoslumen.common.api.post.LumenPostEffectInfo;
 import dev.elifian.chaoslumen.common.api.post.LumenPostEffects;
+import dev.elifian.chaoslumen.common.runtime.texture.LumenModTargets;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Iterator;
@@ -33,6 +34,7 @@ public final class LumenPostEffectsImpl implements LumenPostEffects {
     public void add(LumenOverride override, LumenPostEffect effect) {
         Objects.requireNonNull(override, "override");
         Objects.requireNonNull(effect, "effect");
+        effect.passesBefore().forEach(LumenModTargets::declare);
         LumenOverrideTarget target = new LumenOverrideTarget(LumenOverrideInfo.Kind.POST, effect.id());
         LumenOverrideStack<LumenPostEffect> stack = new LumenOverrideStack<>(target);
         long nowMillis = this.clock.liveMillis();

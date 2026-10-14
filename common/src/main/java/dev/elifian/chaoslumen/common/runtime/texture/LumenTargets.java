@@ -42,6 +42,7 @@ public final class LumenTargets implements AutoCloseable {
     private final LumenPack pack;
     private final List<String> problems = new ArrayList<>();
     private final LumenFramebuffers framebuffers;
+    private final LumenModTargets modTargets;
     private final LumenShadowTargets shadow;
     private final LumenColorBuffer[] colorBuffers = new LumenColorBuffer[MAX_COLOR_BUFFERS];
     private final LumenColorBufferSpec[] colorBufferSpecs = new LumenColorBufferSpec[MAX_COLOR_BUFFERS];
@@ -73,6 +74,7 @@ public final class LumenTargets implements AutoCloseable {
             this.colorBufferSpecs[i] = LumenColorBufferSpec.fromConstants(pack.constants(), i, renderableFormats);
         }
         this.framebuffers = new LumenFramebuffers(executor);
+        this.modTargets = new LumenModTargets(executor, this.framebuffers);
         this.shadow = new LumenShadowTargets(executor, pack, this.framebuffers, maxShadowMapResolution,
                 renderableFormats, this.problems::add);
         this.blackTexture = createSolidTexture("lumen black", 0, 0, 0, 0);
@@ -132,7 +134,12 @@ public final class LumenTargets implements AutoCloseable {
         releaseColorBuffers();
         recreateDepthTextures();
         reallocateRenderSizedImages();
+        this.modTargets.closeAll();
         this.framebuffers.closeAll();
+    }
+
+    public ChaosGpuTexture modTarget(String name) {
+        return this.modTargets.texture(name, this.width, this.height);
     }
 
     public LumenColorBuffer colorBuffer(int index) {
@@ -435,6 +442,7 @@ public final class LumenTargets implements AutoCloseable {
 
     @Override
     public void close() {
+        this.modTargets.closeAll();
         this.framebuffers.closeAll();
         releaseColorBuffers();
         for (ChaosGpuTexture depth : this.depthTextures) {

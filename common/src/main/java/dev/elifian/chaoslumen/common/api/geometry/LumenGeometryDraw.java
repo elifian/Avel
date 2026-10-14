@@ -16,6 +16,12 @@ public interface LumenGeometryDraw extends AutoCloseable {
 
     void uniform3f(int location, float x, float y, float z);
 
+    void uniform4f(int location, float x, float y, float z, float w);
+
+    void uniform1i(int location, int value);
+
+    void uniformMatrix4(int location, Matrix4fc matrix);
+
     @Override
     void close();
 }

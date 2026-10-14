@@ -2,20 +2,24 @@ package dev.elifian.chaoslumen.common.runtime;
 
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramKind;
+import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.CallerBound;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.ColorBuffer;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.CustomTexture;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.DepthBuffer;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.Fixed;
+import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.ModTarget;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.ProviderBuffer;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.ProviderTexture;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.SampledImage;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.SceneDepth;
+import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.ShaderTexture;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.ShadowColor;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.ShadowDepth;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.ShadowHardwareDepth;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.TextureShape;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.WritableImage;
 import dev.elifian.chaoslumen.common.runtime.texture.LumenImage;
+import dev.elifian.chaoslumen.common.runtime.texture.LumenModTargets;
 import dev.elifian.chaoslumen.common.runtime.texture.LumenTargets;
 import dev.elifian.chaoslumen.common.runtime.uniform.LumenCustomUniforms;
 import java.util.ArrayList;
@@ -27,6 +31,9 @@ final class LumenSamplerResolver {
     private static final int SHADOW_COLOR_SAMPLER_COUNT = 8;
     private static final String SHADOW_COLOR_PREFIX = "shadowcolor";
     private static final String COLOR_TEXTURE_PREFIX = "colortex";
+    private static final String SHADER_TEXTURE_PREFIX = "lumen_shaderTexture";
+    private static final String CHAOSLIB_SAMPLER_PREFIX = "chaos_";
+    private static final int SHADER_TEXTURE_COUNT = 12;
     private static final String WATER_SHADOW_SAMPLER = "watershadow";
     private static final int NOT_A_TEXTURE_SAMPLER = 0;
     private static final int ONE_DIMENSIONAL = 1;
@@ -79,6 +86,9 @@ final class LumenSamplerResolver {
     private LumenSamplerSource declaredSource(LumenProgram.SamplerUniform sampler, String textureStage,
             int hiddenOverrides) {
         String name = sampler.name();
+        if (LumenModTargets.isDeclared(name)) {
+            return new ModTarget(name);
+        }
         int dimensions = samplerDimensions(sampler.type());
         ChaosGpuTexture typedTexture = dimensions == NOT_A_TEXTURE_SAMPLER ? null
                 : this.targets.typedCustomTexture(textureStage, name, dimensions);
@@ -145,6 +155,13 @@ final class LumenSamplerResolver {
         if (name.startsWith(COLOR_TEXTURE_PREFIX)) {
             int index = LumenTargets.parseBufferIndex(name.substring(COLOR_TEXTURE_PREFIX.length()));
             return isIndexBelow(index, LumenTargets.MAX_COLOR_BUFFERS) ? new ColorBuffer(index) : Fixed.BLACK;
+        }
+        if (name.startsWith(CHAOSLIB_SAMPLER_PREFIX)) {
+            return CallerBound.CHAOSLIB;
+        }
+        if (name.startsWith(SHADER_TEXTURE_PREFIX)) {
+            int index = LumenTargets.parseBufferIndex(name.substring(SHADER_TEXTURE_PREFIX.length()));
+            return isIndexBelow(index, SHADER_TEXTURE_COUNT) ? new ShaderTexture(index) : Fixed.BLACK;
         }
         int legacyIndex = LumenTargets.legacyColorBufferIndex(name);
         return legacyIndex >= 0 ? new ColorBuffer(legacyIndex) : Fixed.BLACK;

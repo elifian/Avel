@@ -308,6 +308,30 @@ final class LumenGeometryImpl implements LumenGeometry {
         }
 
         @Override
+        public void uniform4f(int location, float x, float y, float z, float w) {
+            restore();
+            if (location >= 0) {
+                this.pass.uniformFloat4(location, x, y, z, w);
+            }
+        }
+
+        @Override
+        public void uniform1i(int location, int value) {
+            restore();
+            if (location >= 0) {
+                this.pass.uniformInt(location, value);
+            }
+        }
+
+        @Override
+        public void uniformMatrix4(int location, Matrix4fc matrix) {
+            restore();
+            if (location >= 0) {
+                this.pass.uniformMatrix4(location, matrix);
+            }
+        }
+
+        @Override
         public void close() {
             ChaosGpuRenderPass openPass = this.pass;
             if (openPass == null) {

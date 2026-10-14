@@ -6,14 +6,17 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPass;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.chaoslumen.common.mixin.render.client.LightTextureAccessor;
+import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.CallerBound;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.ColorBuffer;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.CustomTexture;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.DepthBuffer;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.Fixed;
+import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.ModTarget;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.ProviderBuffer;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.ProviderTexture;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.SampledImage;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.SceneDepth;
+import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.ShaderTexture;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.ShadowColor;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.ShadowDepth;
 import dev.elifian.chaoslumen.common.runtime.LumenSamplerSource.ShadowHardwareDepth;
@@ -191,6 +194,9 @@ final class LumenProgramResources {
         if (source instanceof ShadowColor shadow) {
             return this.targets.shadowColorTexture(shadow.index());
         }
+        if (source instanceof ShaderTexture shaderTexture) {
+            return this.targets.minecraftTexture(RenderSystem.getShaderTexture(shaderTexture.index()));
+        }
         return declaredTexture(source);
     }
 
@@ -203,6 +209,9 @@ final class LumenProgramResources {
         }
         if (source instanceof ProviderTexture provider) {
             return this.targets.minecraftTexture(this.customUniforms.samplerTexture(provider.samplerName()));
+        }
+        if (source instanceof ModTarget modTarget) {
+            return this.targets.modTarget(modTarget.name());
         }
         return this.targets.blackTexture();
     }

@@ -82,8 +82,8 @@ final class LumenFullscreenPass {
 
     void renderToTextures(LumenProgram program, LumenProgram.Variant variant, ChaosGpuTexture[] colors,
             String label) {
-        int width = this.targets.width();
-        int height = this.targets.height();
+        int width = colors[0].width();
+        int height = colors[0].height();
         renderToTarget(program, variant, this.targets.framebuffer(colors, null),
                 this.passStates.unblendedFullscreenState(width, height), colors.length, label);
     }

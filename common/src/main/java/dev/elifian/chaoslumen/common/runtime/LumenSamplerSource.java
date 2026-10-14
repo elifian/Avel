@@ -41,6 +41,13 @@ sealed interface LumenSamplerSource {
     record ShadowColor(int index) implements LumenSamplerSource {
     }
 
+    record ShaderTexture(int index) implements LumenSamplerSource {
+    }
+
+    enum CallerBound implements LumenSamplerSource {
+        CHAOSLIB
+    }
+
     record WritableImage(LumenImage image) implements LumenSamplerSource {
     }
 
@@ -51,6 +58,9 @@ sealed interface LumenSamplerSource {
     }
 
     record ProviderTexture(String samplerName) implements LumenSamplerSource {
+    }
+
+    record ModTarget(String name) implements LumenSamplerSource {
     }
 
     record ProviderBuffer(String samplerName) implements LumenSamplerSource {

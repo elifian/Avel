@@ -5,6 +5,7 @@ import dev.elifian.chaoslumen.common.api.control.LumenOverrideInfo;
 import dev.elifian.chaoslumen.common.api.control.LumenProgramControl;
 import dev.elifian.chaoslumen.common.api.pass.LumenModPass;
 import dev.elifian.chaoslumen.common.api.pass.LumenPassPoint;
+import dev.elifian.chaoslumen.common.runtime.texture.LumenModTargets;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -47,6 +48,7 @@ public final class LumenProgramControlImpl implements LumenProgramControl {
     @Override
     public void replace(LumenOverride override, String program, LumenModPass replacement) {
         Objects.requireNonNull(replacement, "replacement");
+        LumenModTargets.declare(replacement);
         String programName = requireProgramName(program);
         LumenOverrideStack<LumenModPass> stack =
                 this.replacementsByProgram.computeIfAbsent(programName, LumenProgramControlImpl::programStack);
@@ -57,6 +59,7 @@ public final class LumenProgramControlImpl implements LumenProgramControl {
     public void insert(LumenOverride override, LumenPassPoint point, LumenModPass pass) {
         Objects.requireNonNull(point, "point");
         Objects.requireNonNull(pass, "pass");
+        LumenModTargets.declare(pass);
         LumenOverrideStack<PassInsertion> stack =
                 new LumenOverrideStack<>(new LumenOverrideTarget(LumenOverrideInfo.Kind.PASS, pass.id()));
         putOverride(stack, override, new PassInsertion(point, pass));
@@ -123,19 +126,6 @@ public final class LumenProgramControlImpl implements LumenProgramControl {
 
     public long generation() {
         return this.stateGeneration;
-    }
-
-    public Set<LumenModPass> activePasses() {
-        Set<LumenModPass> passes = new HashSet<>();
-        for (ActiveModPass active : this.activeReplacements.values()) {
-            passes.add(active.pass);
-        }
-        for (List<ActiveModPass> passesAtPoint : this.activeInsertionsByPoint.values()) {
-            for (ActiveModPass active : passesAtPoint) {
-                passes.add(active.pass);
-            }
-        }
-        return passes;
     }
 
     public void beginFrame() {
