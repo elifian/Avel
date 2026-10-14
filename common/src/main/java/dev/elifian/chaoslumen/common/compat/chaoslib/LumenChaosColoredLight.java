@@ -7,6 +7,7 @@ import dev.elifian.chaoslumen.common.api.shader.LumenProgramFamily;
 import dev.elifian.chaoslumen.common.api.shader.LumenShaderHook;
 import dev.elifian.chaoslumen.common.api.shader.LumenShaderInjection;
 import dev.elifian.chaoslumen.common.api.shader.LumenVaryingType;
+import dev.elifian.chaoslumen.common.runtime.LumenRuntimeManager;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import net.minecraft.client.Minecraft;
@@ -40,6 +41,7 @@ public final class LumenChaosColoredLight implements LumenInjectionProvider {
                 LumenChaosColorVolume::isSupported, () -> api.lights().count() > 0);
         api.registerUniformProvider(coloredLight.blockLightTint.uniformProvider());
         api.registerInjectionProvider(coloredLight);
+        LumenRuntimeManager.get().lights().addFrameRefresh(new LumenChaosMovedLights());
     }
 
     @Override
@@ -67,7 +69,7 @@ public final class LumenChaosColoredLight implements LumenInjectionProvider {
                         || hasDynamicLights.getAsBoolean())
                 .uniformVec3("ColorVolumeCamera", colorVolume::cameraOffset)
                 .uniformVec3("ColorVolumeSize", colorVolume::size)
-                .uniformVec3("ColorVolumeRing", colorVolume::ringOffset)
+                .uniformVec3("ColorVolumeOrigin", colorVolume::origin)
                 .samplerBuffer("ColorVolume", colorVolume::textureId)
                 .uniformFloat("SkyBrightness", LumenChaosColoredLight::skyBrightness)
                 .uniformInt("HasColorVoxels", colorVolume::hasColorVoxelsFlag)

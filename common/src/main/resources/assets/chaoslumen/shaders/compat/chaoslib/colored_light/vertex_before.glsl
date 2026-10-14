@@ -1,4 +1,5 @@
-    chaoslib_position = lumen_position;
+    chaoslib_position = lumenChunkTransformed != 0
+            ? (gbufferModelViewInverse * (modelViewMatrix * vec4(lumen_position, 1.0))).xyz : lumen_position;
     chaoslib_lightmapCoord = vec2(lumen_staticBlockLightmap, lumen_uv2.y);
     vec3 chaoslib_staticLight = chaoslib_lightmapAt(chaoslib_lightmapCoord);
     vec3 chaoslib_litLight = max(chaoslib_staticLight, vec3(CHAOSLIB_MIN_TOTAL_LIGHT));

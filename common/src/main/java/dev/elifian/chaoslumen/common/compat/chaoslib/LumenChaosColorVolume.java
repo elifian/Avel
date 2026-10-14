@@ -15,7 +15,7 @@ final class LumenChaosColorVolume {
 
     private final Vector3f cameraOffset = new Vector3f();
     private final Vector3f size = new Vector3f();
-    private final Vector3f ringOffset = new Vector3f();
+    private final Vector3f origin = new Vector3f();
     private int textureId = NO_TEXTURE;
     private boolean hasColorVoxels;
 
@@ -40,7 +40,7 @@ final class LumenChaosColorVolume {
         Vec3 camera = ChaosGpuWorldLightVolumeStorage.getLastCameraPos();
         this.cameraOffset.set(camera.x - originX, camera.y - originY, camera.z - originZ);
         this.size.set(sizeX, sizeY, sizeZ);
-        this.ringOffset.set(Math.floorMod(originX, sizeX), Math.floorMod(originY, sizeY), Math.floorMod(originZ, sizeZ));
+        this.origin.set(originX, originY, originZ);
         this.hasColorVoxels = ChaosGpuWorldLightVolumeStorage.hasColorVoxels();
     }
 
@@ -52,8 +52,8 @@ final class LumenChaosColorVolume {
         return this.size;
     }
 
-    Vector3fc ringOffset() {
-        return this.ringOffset;
+    Vector3fc origin() {
+        return this.origin;
     }
 
     int textureId() {

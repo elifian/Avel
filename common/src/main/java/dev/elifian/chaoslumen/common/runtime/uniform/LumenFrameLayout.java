@@ -352,8 +352,11 @@ public final class LumenFrameLayout {
         layout.intValue("lumenPackElements");
         layout.intValue("lumenSkyOverride");
         layout.intValue("lumenDynamicLightCount");
+        layout.intValue("lumenDynamicLightFirstOccluded");
         layout.vec4Array("lumenDynamicLightPositions", MAX_DYNAMIC_LIGHTS);
         layout.vec4Array("lumenDynamicLightColors", MAX_DYNAMIC_LIGHTS);
+        layout.vec4Array("lumenDynamicLightCones", MAX_DYNAMIC_LIGHTS);
+        layout.vec4Array("lumenDynamicLightExtents", MAX_DYNAMIC_LIGHTS);
         layout.vec4Array("lumenEmissionPalette", EMISSION_PALETTE_SIZE);
     }
 

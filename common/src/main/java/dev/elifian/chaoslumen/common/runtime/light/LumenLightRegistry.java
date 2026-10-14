@@ -2,17 +2,20 @@ package dev.elifian.chaoslumen.common.runtime.light;
 
 import dev.elifian.chaoslumen.common.api.light.LumenLight;
 import dev.elifian.chaoslumen.common.api.light.LumenLightHandle;
+import dev.elifian.chaoslumen.common.api.light.LumenLightShape;
 import dev.elifian.chaoslumen.common.api.light.LumenLights;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 public final class LumenLightRegistry implements LumenLights {
     private final List<RegisteredLight> lights = new ArrayList<>();
     private final List<RegisteredLight> nearestLights = new ArrayList<>();
+    private final List<FrameRefresh> frameRefreshes = new ArrayList<>();
     private final Comparator<RegisteredLight> byCameraDistance =
             Comparator.comparingDouble(RegisteredLight::cameraDistanceSquared);
 
@@ -42,8 +45,15 @@ public final class LumenLightRegistry implements LumenLights {
         return this.lights.size();
     }
 
+    public void addFrameRefresh(FrameRefresh refresh) {
+        this.frameRefreshes.add(refresh);
+    }
+
     public List<VisibleLight> nearestLights(Vec3 camera, float partialTick, int maxLights, List<VisibleLight> out) {
         out.clear();
+        for (FrameRefresh refresh : this.frameRefreshes) {
+            refresh.refresh(this, partialTick);
+        }
         this.lights.removeIf(RegisteredLight::shouldBeDropped);
         List<RegisteredLight> candidates = this.nearestLights;
         candidates.clear();
@@ -56,7 +66,7 @@ public final class LumenLightRegistry implements LumenLights {
         candidates.sort(this.byCameraDistance);
         int visibleCount = Math.min(maxLights, candidates.size());
         for (int i = 0; i < visibleCount; i++) {
-            out.add(candidates.get(i).visibleLight());
+            out.add(candidates.get(i));
         }
         return out;
     }
@@ -68,10 +78,21 @@ public final class LumenLightRegistry implements LumenLights {
         return registered;
     }
 
-    public record VisibleLight(double relativeX, double relativeY, double relativeZ, LumenLight light) {
+    public interface FrameRefresh {
+        void refresh(LumenLights lights, float partialTick);
     }
 
-    private final class RegisteredLight implements LumenLightHandle {
+    public interface VisibleLight {
+        double relativeX();
+
+        double relativeY();
+
+        double relativeZ();
+
+        LumenLight light();
+    }
+
+    private final class RegisteredLight implements LumenLightHandle, VisibleLight {
         private static final double SURROUNDINGS_DISTANCE = 256.0;
 
         private final String owner;
@@ -117,23 +138,44 @@ public final class LumenLightRegistry implements LumenLights {
 
         void locate(Vec3 camera, float partialTick) {
             Vec3 offset = this.light.position();
-            Vec3 anchor = this.entity == null ? Vec3.ZERO : this.entity.getPosition(partialTick);
-            this.relativeX = anchor.x + offset.x - camera.x;
-            this.relativeY = anchor.y + offset.y - camera.y;
-            this.relativeZ = anchor.z + offset.z - camera.z;
+            this.relativeX = offset.x - camera.x;
+            this.relativeY = offset.y - camera.y;
+            this.relativeZ = offset.z - camera.z;
+            if (this.entity != null) {
+                this.relativeX += Mth.lerp(partialTick, this.entity.xo, this.entity.getX());
+                this.relativeY += Mth.lerp(partialTick, this.entity.yo, this.entity.getY());
+                this.relativeZ += Mth.lerp(partialTick, this.entity.zo, this.entity.getZ());
+            }
         }
 
         boolean reachesCameraSurroundings() {
-            double reach = SURROUNDINGS_DISTANCE + this.light.radius();
+            double reach = SURROUNDINGS_DISTANCE + this.light.radius() + shapeReach(this.light.shape());
             return this.light.intensity() > 0.0f && cameraDistanceSquared() < reach * reach;
+        }
+
+        private static double shapeReach(LumenLightShape shape) {
+            return shape instanceof LumenLightShape.Box box
+                    ? Math.sqrt(box.halfX() * box.halfX() + box.halfY() * box.halfY() + box.halfZ() * box.halfZ())
+                    : 0.0;
         }
 
         double cameraDistanceSquared() {
             return this.relativeX * this.relativeX + this.relativeY * this.relativeY + this.relativeZ * this.relativeZ;
         }
 
-        VisibleLight visibleLight() {
-            return new VisibleLight(this.relativeX, this.relativeY, this.relativeZ, this.light);
+        @Override
+        public double relativeX() {
+            return this.relativeX;
+        }
+
+        @Override
+        public double relativeY() {
+            return this.relativeY;
+        }
+
+        @Override
+        public double relativeZ() {
+            return this.relativeZ;
         }
     }
 }

@@ -1,18 +1,8 @@
     if (lumenBlockLightTint > 0.0) {
         vec4 chaoslib_levels = vec4(0.0);
         if (chaoslib_HasColorVoxels != 0) {
-            vec3 chaoslib_voxelPosition = chaoslib_position + chaoslib_ColorVolumeCamera - vec3(0.5);
-            vec3 chaoslib_faceNormal = cross(dFdx(chaoslib_position), dFdy(chaoslib_position));
-            if (all(greaterThan(chaoslib_voxelPosition, vec3(-1.0)))
-                    && all(lessThan(chaoslib_voxelPosition, chaoslib_ColorVolumeSize))) {
-                float chaoslib_faceNormalLength = length(chaoslib_faceNormal);
-                if (chaoslib_faceNormalLength > 0.0) {
-                    chaoslib_faceNormal /= chaoslib_faceNormalLength;
-                    chaoslib_faceNormal *= dot(chaoslib_faceNormal, chaoslib_position) > 0.0 ? -1.0 : 1.0;
-                }
-                chaoslib_levels = chaoslib_trilinearColorAt(chaoslib_voxelPosition
-                        + chaoslib_faceNormal * CHAOSLIB_FACE_SAMPLE_DISTANCE);
-            }
+            chaoslib_levels = chaoslib_colorLevels(chaoslib_position, chaos_facingViewer(
+                    cross(dFdx(chaoslib_position), dFdy(chaoslib_position)), -chaoslib_position));
         }
         if (chaoslib_levels.a > 0.0 || chaoslib_heldLightTint != vec3(0.0)) {
 #ifdef LUMEN_GCOLOR_LINEAR
