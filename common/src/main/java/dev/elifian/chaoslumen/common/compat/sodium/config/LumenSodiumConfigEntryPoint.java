@@ -1,14 +1,23 @@
 //#if MC >= 1.21.1
 package dev.elifian.chaoslumen.common.compat.sodium.config;
 
+import dev.elifian.chaoslib.common.compat.sodium.ChaosSodiumDefaults;
+import dev.elifian.chaoslib.common.compat.sodium.ChaosSodiumHighlightedRow;
 import dev.elifian.chaoslumen.common.ChaosLumen;
+import dev.elifian.chaoslumen.common.config.LumenConfig;
+import dev.elifian.chaoslumen.common.config.LumenSetting;
 import dev.elifian.chaoslumen.common.gui.option.LumenVideoSettings;
+import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
-import java.util.function.Supplier;
 import net.caffeinemc.mods.sodium.api.config.ConfigEntryPoint;
 import net.caffeinemc.mods.sodium.api.config.ConfigEntryPointForge;
 import net.caffeinemc.mods.sodium.api.config.ConfigState;
+import net.caffeinemc.mods.sodium.client.config.ConfigManager;
+import net.caffeinemc.mods.sodium.client.config.structure.ModOptions;
+import net.caffeinemc.mods.sodium.client.config.structure.OptionPage;
+import net.caffeinemc.mods.sodium.client.gui.VideoSettingsScreen;
 import net.caffeinemc.mods.sodium.api.config.StorageEventHandler;
 import net.caffeinemc.mods.sodium.api.config.option.OptionImpact;
 import net.caffeinemc.mods.sodium.api.config.option.SteppedValidator;
@@ -21,30 +30,70 @@ import net.caffeinemc.mods.sodium.api.config.structure.OptionGroupBuilder;
 import net.caffeinemc.mods.sodium.api.config.structure.OptionPageBuilder;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 
 @ConfigEntryPointForge(ChaosLumen.MOD_ID)
 public final class LumenSodiumConfigEntryPoint implements ConfigEntryPoint {
+    public static final Consumer<Screen> SHOW_VIDEO_MEMORY = parent -> {
+    };
     public static final Consumer<Screen> OPEN_PACK_PICKER = parent -> LumenVideoSettings.openPackPicker(parent,
             LumenSodiumConfigEntryPoint::doNothingOnReturn);
+    public static final Consumer<Screen> OPEN_COLOR_CALIBRATION = LumenVideoSettings::openColorCalibration;
 
     public static final ResourceLocation ICON = ChaosLumen.id("icon/38.png");
     public static final ResourceLocation HEADER_ICON = ChaosLumen.id("icon/20.png");
+    public static final ResourceLocation PROFILE_ID = ChaosLumen.id("profile");
+    public static final ResourceLocation PACK_ID = ChaosLumen.id("pack");
     public static final ResourceLocation RENDER_SCALE_ID = ChaosLumen.id("render_scale");
     public static final ResourceLocation UPSCALER_SHARPNESS_ID = ChaosLumen.id("upscaler_sharpness");
 
     private static final String MOD_NAME = "ChaosLumen";
+    private static final int THEME_RGB = 0xFFB030;
     private static final int SLIDER_MIN = 0;
     private static final int SLIDER_STEP = 1;
     private static final int MIN_PROFILE_SLIDER_MAX = 1;
     private static final int FIRST_PROFILE = 0;
     private static final int TIER_DEFAULT_STEP = 0;
-    private static final ResourceLocation ADAPTIVE_FRAME_PACING_ID = ChaosLumen.id("adaptive_frame_pacing");
-    private static final ResourceLocation IDLE_THROTTLING_ID = ChaosLumen.id("idle_throttling");
+    private static final ResourceLocation FRAME_PACING_TARGET_ID = ChaosLumen.id("frame_pacing_target");
+    private static final String PAGE_KEY_PREFIX = "chaoslumen.video.page.";
+    private static final Set<String> INTEGRATION_PAGE_KEYS = Set.of(PAGE_KEY_PREFIX + "distant_horizons");
+    public static final Component INTEGRATIONS_TITLE = pageTitle("integrations");
+    private static final String OPEN_BUTTON_KEY = "sodium.options.open_external_page_button";
+    private static final Component CALIBRATION_BUTTON_TEXT = text("color_calibration.button");
+
+    public static Screen createShadersScreen(Screen parent) {
+        for (ModOptions options : ConfigManager.CONFIG.getModOptions()) {
+            if (options.configId().equals(ChaosLumen.MOD_ID) && options.pages().get(0) instanceof OptionPage page) {
+                return VideoSettingsScreen.createScreen(parent, page);
+            }
+        }
+        return VideoSettingsScreen.createScreen(parent);
+    }
 
     @Override
     public void registerConfigLate(ConfigBuilder builder) {
+        ChaosSodiumDefaults.markOptionsOf(ChaosLumen.MOD_ID);
+        ChaosSodiumHighlightedRow.highlight(PACK_ID);
         new PageBuilder(builder, LumenVideoSettings.get()).register();
+    }
+
+    public static boolean isIntegrationPage(Component pageName) {
+        return pageName.getContents() instanceof TranslatableContents translatable
+                && INTEGRATION_PAGE_KEYS.contains(translatable.getKey());
+    }
+
+    public static Component calibrationButtonText(Component sodiumButtonText) {
+        boolean isOpenLabel = sodiumButtonText.getContents() instanceof TranslatableContents translatable
+                && translatable.getKey().equals(OPEN_BUTTON_KEY);
+        MutableComponent relabeled = isOpenLabel ? CALIBRATION_BUTTON_TEXT.copy()
+                : MutableComponent.create(sodiumButtonText.getContents());
+        relabeled.setStyle(sodiumButtonText.getStyle());
+        for (Component sibling : sodiumButtonText.getSiblings()) {
+            relabeled.append(calibrationButtonText(sibling));
+        }
+        return relabeled;
     }
 
     private static void doNothingOnReturn() {
@@ -55,7 +104,7 @@ public final class LumenSodiumConfigEntryPoint implements ConfigEntryPoint {
     }
 
     private static Component pageTitle(String key) {
-        return Component.translatable("chaoslumen.video.page." + key);
+        return Component.translatable(PAGE_KEY_PREFIX + key);
     }
 
     private static Component tooltip(String key) {
@@ -77,65 +126,85 @@ public final class LumenSodiumConfigEntryPoint implements ConfigEntryPoint {
             ModOptionsBuilder mod = this.builder.registerOwnModOptions()
                     .setName(MOD_NAME)
                     .setNonTintedIcon(ICON)
+                    .setColorTheme(this.builder.createColorTheme().setBaseThemeRGB(THEME_RGB))
                     .addPage(createShadersPage())
-                    .addPage(createRenderingPage());
+                    .addPage(createRenderingPage())
+                    .addPage(createToolsPage())
+                    .addPage(createSpecialPage());
             if (this.settings.hasDistantHorizons()) {
                 mod.addPage(createDistantHorizonsPage());
             }
-            mod.addPage(createToolsPage());
         }
 
         private OptionPageBuilder createShadersPage() {
             OptionGroupBuilder shaderPack = this.builder.createOptionGroup()
-                    .addOption(shadersToggle())
                     .addOption(packPickerButton())
                     .addOption(profileSlider())
-                    .addOption(packSettingsButton())
+                    .addOption(packSettingsButton());
+            OptionGroupBuilder loading = this.builder.createOptionGroup()
                     .addOption(showLoadingProgressToggle());
-            OptionGroupBuilder modOverrides = this.builder.createOptionGroup()
-                    .addOption(modOverridesButton());
-            return page("shaders", shaderPack, modOverrides);
+            return page("shaders", shaderPack, loading);
         }
 
         private OptionPageBuilder createRenderingPage() {
             OptionGroupBuilder rendering = this.builder.createOptionGroup()
                     .addOption(renderScaleSlider())
-                    .addOption(upscalerSharpnessSlider())
+                    .addOption(upscalerSharpnessSlider());
+            OptionGroupBuilder shadows = this.builder.createOptionGroup()
                     .addOption(shadowCadenceSlider())
+                    .addOption(shadowReuseSlider())
                     .addOption(shadowDistanceSlider());
             OptionGroupBuilder framePacing = this.builder.createOptionGroup()
-                    .addOption(adaptiveFramePacingToggle())
                     .addOption(framePacingTargetSlider())
-                    .addOption(idleThrottlingToggle())
                     .addOption(menuFpsSlider())
                     .addOption(backgroundFpsSlider());
-            return page("rendering", rendering, framePacing);
+            return page("rendering", rendering, shadows, framePacing);
         }
 
         private OptionPageBuilder createDistantHorizonsPage() {
             OptionGroupBuilder distantHorizons = this.builder.createOptionGroup()
-                    .addOption(toggle("distant_horizons_shadows", this.settings::applyDistantHorizonsShadows,
-                            this.settings::loadDistantHorizonsShadows))
-                    .addOption(toggle("distant_horizons_translucent", this.settings::applyDistantHorizonsTranslucent,
-                            this.settings::loadDistantHorizonsTranslucent));
+                    .addOption(toggle("distant_horizons_shadows", LumenConfig.DISTANT_HORIZONS_SHADOWS,
+                            OptionImpact.HIGH)
+                            .setBinding(this.settings::applyDistantHorizonsShadows,
+                                    this.settings::loadDistantHorizonsShadows))
+                    .addOption(toggle("distant_horizons_translucent", LumenConfig.DISTANT_HORIZONS_TRANSLUCENT,
+                            OptionImpact.HIGH)
+                            .setBinding(this.settings::applyDistantHorizonsTranslucent,
+                                    this.settings::loadDistantHorizonsTranslucent));
             return page("distant_horizons", distantHorizons);
         }
 
-        private BooleanOptionBuilder toggle(String key, Consumer<Boolean> apply, Supplier<Boolean> load) {
+        private BooleanOptionBuilder toggle(String key, LumenSetting<Boolean> setting, OptionImpact impact) {
+            return toggle(key, setting.defaultValue(), impact);
+        }
+
+        private BooleanOptionBuilder toggle(String key, boolean defaultValue, OptionImpact impact) {
             return this.builder.createBooleanOption(ChaosLumen.id(key))
                     .setName(text(key))
                     .setTooltip(tooltip(key))
-                    .setDefaultValue(true)
-                    .setBinding(apply, load)
+                    .setDefaultValue(defaultValue)
                     .setStorageHandler(this.commitSettingsOnce)
-                    .setImpact(OptionImpact.HIGH);
+                    .setImpact(impact);
         }
 
         private OptionPageBuilder createToolsPage() {
             OptionGroupBuilder profiler = this.builder.createOptionGroup()
                     .addOption(profilerOverlayToggle())
                     .addOption(profilerRecordingToggle());
-            return page("tools", profiler);
+            OptionGroupBuilder modOverrides = this.builder.createOptionGroup()
+                    .addOption(modOverridesButton());
+            return page("tools", profiler, modOverrides);
+        }
+
+        private OptionPageBuilder createSpecialPage() {
+            OptionGroupBuilder special = this.builder.createOptionGroup()
+                    .addOption(menuFollowsCursorToggle())
+                    .addOption(screenButton("color_calibration")
+                            .setScreenConsumer(OPEN_COLOR_CALIBRATION))
+                    .addOption(toggle("flash_protection", LumenConfig.FLASH_PROTECTION, OptionImpact.LOW)
+                            .setBinding(this.settings::applyFlashProtection, this.settings::loadFlashProtection))
+                    .addOption(brightnessLimitSlider());
+            return page("special", special);
         }
 
         private OptionPageBuilder page(String key, OptionGroupBuilder... groups) {
@@ -146,23 +215,13 @@ public final class LumenSodiumConfigEntryPoint implements ConfigEntryPoint {
             return page;
         }
 
-        private BooleanOptionBuilder shadersToggle() {
-            return this.builder.createBooleanOption(ChaosLumen.id("shaders"))
-                    .setName(text("shaders"))
-                    .setTooltip(tooltip("shaders"))
-                    .setDefaultValue(true)
-                    .setBinding(this.settings::stageShadersEnabled, this.settings::loadShadersEnabled)
-                    .setStorageHandler(this.commitSettingsOnce)
-                    .setImpact(OptionImpact.HIGH);
-        }
-
         private ExternalButtonOptionBuilder packPickerButton() {
             return screenButton("pack")
                     .setScreenConsumer(OPEN_PACK_PICKER);
         }
 
         private IntegerOptionBuilder profileSlider() {
-            return this.builder.createIntegerOption(ChaosLumen.id("profile"))
+            return this.builder.createIntegerOption(PROFILE_ID)
                     .setName(text("profile"))
                     .setTooltip(tooltip("profile"))
                     .setEnabledProvider(state -> this.settings.profileCount() > 0, ConfigState.UPDATE_ON_REBUILD)
@@ -222,6 +281,17 @@ public final class LumenSodiumConfigEntryPoint implements ConfigEntryPoint {
                     .setImpact(OptionImpact.MEDIUM);
         }
 
+        private IntegerOptionBuilder shadowReuseSlider() {
+            return checkedSlider(ChaosLumen.id("shadow_reuse"), "shadow_reuse", "shadow_reuse",
+                    this.settings::loadShadowReuse, this.settings::applyShadowReuse)
+                    .setDefaultValue(LumenVideoSettings.DEFAULT_SHADOW_REUSE_FRAMES)
+                    .setRange(LumenVideoSettings.MIN_SHADOW_REUSE_FRAMES, LumenVideoSettings.MAX_SHADOW_REUSE_FRAMES,
+                            SLIDER_STEP)
+                    .setValueFormatter(this.settings::shadowReuseFramesLabel)
+                    .setBinding(this.settings::applyShadowReuseFrames, this.settings::loadShadowReuseFrames)
+                    .setImpact(OptionImpact.MEDIUM);
+        }
+
         private IntegerOptionBuilder shadowDistanceSlider() {
             return this.builder.createIntegerOption(ChaosLumen.id("shadow_distance"))
                     .setName(text("shadow_distance"))
@@ -234,96 +304,80 @@ public final class LumenSodiumConfigEntryPoint implements ConfigEntryPoint {
                     .setImpact(OptionImpact.HIGH);
         }
 
-        private BooleanOptionBuilder adaptiveFramePacingToggle() {
-            return this.builder.createBooleanOption(ADAPTIVE_FRAME_PACING_ID)
-                    .setName(text("adaptive_frame_pacing"))
-                    .setTooltip(tooltip("adaptive_frame_pacing"))
-                    .setDefaultValue(true)
-                    .setBinding(this.settings::applyAdaptiveFramePacingEnabled,
-                            this.settings::loadAdaptiveFramePacingEnabled)
-                    .setStorageHandler(this.commitSettingsOnce)
-                    .setImpact(OptionImpact.LOW);
-        }
-
         private BooleanOptionBuilder showLoadingProgressToggle() {
-            return this.builder.createBooleanOption(ChaosLumen.id("show_loading_progress"))
-                    .setName(text("show_loading_progress"))
-                    .setTooltip(tooltip("show_loading_progress"))
-                    .setDefaultValue(true)
-                    .setBinding(this.settings::applyShowLoadingProgress, this.settings::loadShowLoadingProgress)
-                    .setStorageHandler(this.commitSettingsOnce)
-                    .setImpact(OptionImpact.LOW);
-        }
-
-        private BooleanOptionBuilder idleThrottlingToggle() {
-            return this.builder.createBooleanOption(IDLE_THROTTLING_ID)
-                    .setName(text("idle_throttling"))
-                    .setTooltip(tooltip("idle_throttling"))
-                    .setDefaultValue(true)
-                    .setBinding(this.settings::applyIdleThrottlingEnabled, this.settings::loadIdleThrottlingEnabled)
-                    .setStorageHandler(this.commitSettingsOnce)
-                    .setImpact(OptionImpact.LOW);
+            return toggle("show_loading_progress", LumenConfig.SHOW_LOADING_PROGRESS, OptionImpact.LOW)
+                    .setBinding(this.settings::applyShowLoadingProgress, this.settings::loadShowLoadingProgress);
         }
 
         private IntegerOptionBuilder framePacingTargetSlider() {
-            return this.builder.createIntegerOption(ChaosLumen.id("frame_pacing_target"))
-                    .setName(text("frame_pacing_target"))
-                    .setTooltip(tooltip("frame_pacing_target"))
-                    .setEnabledProvider(state -> state.readBooleanOption(ADAPTIVE_FRAME_PACING_ID),
-                            ADAPTIVE_FRAME_PACING_ID)
+            return checkedSlider(FRAME_PACING_TARGET_ID, "adaptive_frame_pacing", "frame_pacing",
+                    this.settings::loadAdaptiveFramePacingEnabled, this.settings::applyAdaptiveFramePacingEnabled)
                     .setDefaultValue(LumenVideoSettings.BOOSTED_MONITOR_FRAME_PACING_STEP)
                     .setRange(LumenVideoSettings.BOOSTED_MONITOR_FRAME_PACING_STEP,
                             LumenVideoSettings.FRAME_PACING_TARGET_STEPS, SLIDER_STEP)
                     .setValueFormatter(this.settings::framePacingTargetLabel)
                     .setBinding(this.settings::applyFramePacingTargetStep, this.settings::loadFramePacingTargetStep)
-                    .setStorageHandler(this.commitSettingsOnce)
                     .setImpact(OptionImpact.LOW);
         }
 
         private IntegerOptionBuilder menuFpsSlider() {
-            return idleFpsSlider("menu_fps")
+            return checkedSlider(ChaosLumen.id("menu_fps"), "menu_fps", "menu_fps_limit",
+                    this.settings::loadMenuThrottlingEnabled, this.settings::applyMenuThrottlingEnabled)
+                    .setValueFormatter(this.settings::menuFpsLabel)
                     .setDefaultValue(LumenVideoSettings.DEFAULT_MENU_FPS)
                     .setRange(LumenVideoSettings.MIN_MENU_FPS, LumenVideoSettings.MAX_MENU_FPS,
                             LumenVideoSettings.IDLE_FPS_STEP)
-                    .setBinding(this.settings::applyMenuFps, this.settings::loadMenuFps);
-        }
-
-        private IntegerOptionBuilder backgroundFpsSlider() {
-            return idleFpsSlider("background_fps")
-                    .setDefaultValue(LumenVideoSettings.DEFAULT_BACKGROUND_FPS)
-                    .setRange(LumenVideoSettings.MIN_BACKGROUND_FPS, LumenVideoSettings.MAX_BACKGROUND_FPS,
-                            LumenVideoSettings.IDLE_FPS_STEP)
-                    .setBinding(this.settings::applyBackgroundFps, this.settings::loadBackgroundFps);
-        }
-
-        private IntegerOptionBuilder idleFpsSlider(String key) {
-            return this.builder.createIntegerOption(ChaosLumen.id(key))
-                    .setName(text(key))
-                    .setTooltip(tooltip(key))
-                    .setEnabledProvider(state -> state.readBooleanOption(IDLE_THROTTLING_ID), IDLE_THROTTLING_ID)
-                    .setValueFormatter(this.settings::fpsLabel)
-                    .setStorageHandler(this.commitSettingsOnce)
+                    .setBinding(this.settings::applyMenuFps, this.settings::loadMenuFps)
                     .setImpact(OptionImpact.LOW);
         }
 
+        private IntegerOptionBuilder backgroundFpsSlider() {
+            return checkedSlider(ChaosLumen.id("background_fps"), "background_fps", "background_fps_limit",
+                    this.settings::loadBackgroundThrottlingEnabled, this.settings::applyBackgroundThrottlingEnabled)
+                    .setValueFormatter(this.settings::backgroundFpsLabel)
+                    .setDefaultValue(LumenVideoSettings.DEFAULT_BACKGROUND_FPS)
+                    .setRange(LumenVideoSettings.MIN_BACKGROUND_FPS, LumenVideoSettings.MAX_BACKGROUND_FPS,
+                            LumenVideoSettings.IDLE_FPS_STEP)
+                    .setBinding(this.settings::applyBackgroundFps, this.settings::loadBackgroundFps)
+                    .setImpact(OptionImpact.LOW);
+        }
+
+        private IntegerOptionBuilder checkedSlider(ResourceLocation id, String nameKey, String tooltipKey,
+                BooleanSupplier isOn, Consumer<Boolean> set) {
+            LumenRowCheckbox.Toggle toggle = LumenRowCheckbox.addToSlider(id, isOn, set);
+            return this.builder.createIntegerOption(id)
+                    .setName(text(nameKey))
+                    .setTooltip(tooltip(tooltipKey))
+                    .setEnabledProvider(state -> toggle.isChecked(), ConfigState.UPDATE_ON_REBUILD)
+                    .setStorageHandler(this.commitSettingsOnce);
+        }
+
         private BooleanOptionBuilder profilerOverlayToggle() {
-            return this.builder.createBooleanOption(ChaosLumen.id("profiler_overlay"))
-                    .setName(text("profiler_overlay"))
-                    .setTooltip(tooltip("profiler_overlay"))
-                    .setDefaultValue(false)
-                    .setBinding(this.settings::applyProfilerOverlayEnabled, this.settings::loadProfilerOverlayEnabled)
+            return toggle("profiler_overlay", LumenConfig.PROFILER_OVERLAY, OptionImpact.LOW)
+                    .setBinding(this.settings::applyProfilerOverlayEnabled, this.settings::loadProfilerOverlayEnabled);
+        }
+
+        private BooleanOptionBuilder menuFollowsCursorToggle() {
+            return toggle("menu_follows_cursor", LumenConfig.MENU_FOLLOWS_CURSOR, OptionImpact.LOW)
+                    .setBinding(this.settings::applyMenuFollowsCursor, this.settings::loadMenuFollowsCursor);
+        }
+
+        private IntegerOptionBuilder brightnessLimitSlider() {
+            return this.builder.createIntegerOption(ChaosLumen.id("brightness_limit"))
+                    .setName(text("brightness_limit"))
+                    .setTooltip(tooltip("brightness_limit"))
+                    .setDefaultValue(LumenVideoSettings.MAX_BRIGHTNESS_LIMIT)
+                    .setRange(LumenVideoSettings.MIN_BRIGHTNESS_LIMIT, LumenVideoSettings.MAX_BRIGHTNESS_LIMIT,
+                            LumenVideoSettings.BRIGHTNESS_LIMIT_STEP)
+                    .setValueFormatter(this.settings::brightnessLimitLabel)
+                    .setBinding(this.settings::applyBrightnessLimit, this.settings::loadBrightnessLimit)
                     .setStorageHandler(this.commitSettingsOnce)
                     .setImpact(OptionImpact.LOW);
         }
 
         private BooleanOptionBuilder profilerRecordingToggle() {
-            return this.builder.createBooleanOption(ChaosLumen.id("profiler_recording"))
-                    .setName(text("profiler_recording"))
-                    .setTooltip(tooltip("profiler_recording"))
-                    .setDefaultValue(false)
-                    .setBinding(this.settings::applyProfilerRecording, this.settings::loadProfilerRecording)
-                    .setStorageHandler(this.commitSettingsOnce)
-                    .setImpact(OptionImpact.LOW);
+            return toggle("profiler_recording", false, OptionImpact.LOW)
+                    .setBinding(this.settings::applyProfilerRecording, this.settings::loadProfilerRecording);
         }
 
         private ExternalButtonOptionBuilder screenButton(String key) {

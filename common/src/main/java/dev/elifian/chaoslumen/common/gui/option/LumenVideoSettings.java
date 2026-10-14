@@ -38,6 +38,12 @@ public final class LumenVideoSettings {
     public static final int DEFAULT_MENU_FPS = LumenConfig.DEFAULT_MENU_FPS;
     public static final int DEFAULT_BACKGROUND_FPS = LumenConfig.DEFAULT_BACKGROUND_FPS;
     public static final int IDLE_FPS_STEP = 5;
+    public static final int MIN_BRIGHTNESS_LIMIT = LumenConfig.MIN_BRIGHTNESS_LIMIT;
+    public static final int MAX_BRIGHTNESS_LIMIT = LumenConfig.MAX_BRIGHTNESS_LIMIT;
+    public static final int BRIGHTNESS_LIMIT_STEP = 5;
+    public static final int MIN_SHADOW_REUSE_FRAMES = LumenConfig.MIN_SHADOW_REUSE_FRAMES;
+    public static final int MAX_SHADOW_REUSE_FRAMES = LumenConfig.MAX_SHADOW_REUSE_FRAMES;
+    public static final int DEFAULT_SHADOW_REUSE_FRAMES = LumenConfig.DEFAULT_SHADOW_REUSE_FRAMES;
 
     private static final int TIER_DEFAULT_STEP = 0;
     private static final int CUSTOM_PROFILE_INDEX = 0;
@@ -110,7 +116,13 @@ public final class LumenVideoSettings {
     }
 
     public Component renderScaleLabel(int step) {
-        return percentLabel(stepToRenderScalePercent(Math.max(FIRST_RENDER_SCALE_STEP, step)));
+        int clampedStep = Math.max(FIRST_RENDER_SCALE_STEP, step);
+        int percent = stepToRenderScalePercent(clampedStep);
+        String preset = renderScalePreset(percent);
+        Component label = preset == null ? percentLabel(percent) : Component.translatable(
+                "chaoslumen.video.render_scale.preset", percentLabel(percent),
+                Component.translatable("chaoslumen.video.render_scale.preset." + preset));
+        return markDefault(label, clampedStep == DEFAULT_RENDER_SCALE_STEP);
     }
 
     public int loadUpscalerSharpness() {
@@ -122,7 +134,7 @@ public final class LumenVideoSettings {
     }
 
     public Component upscalerSharpnessLabel(int percent) {
-        return percentLabel(percent);
+        return markDefault(percentLabel(percent), percent == DEFAULT_UPSCALER_SHARPNESS);
     }
 
     public int loadShadowCadence() {
@@ -140,7 +152,7 @@ public final class LumenVideoSettings {
             int tierCadence = LumenRuntimeManager.get().gpuTier().defaultShadowCadence();
             return Component.translatable("chaoslumen.video.auto", shadowCadenceFramesLabel(tierCadence));
         }
-        return shadowCadenceFramesLabel(cadence);
+        return markDefault(shadowCadenceFramesLabel(cadence), cadence == DEFAULT_SHADOW_CADENCE);
     }
 
     public int loadShadowDistanceStep() {
@@ -211,7 +223,7 @@ public final class LumenVideoSettings {
 
     public Component framePacingTargetLabel(int step) {
         if (step <= BOOSTED_MONITOR_FRAME_PACING_STEP) {
-            return Component.translatable("chaoslumen.video.frame_pacing_target.monitor_boosted");
+            return markDefault(Component.translatable("chaoslumen.video.frame_pacing_target.monitor_boosted"), true);
         }
         if (step == MONITOR_FRAME_PACING_STEP) {
             return Component.translatable("chaoslumen.video.frame_pacing_target.monitor");
@@ -235,8 +247,12 @@ public final class LumenVideoSettings {
         LumenRuntimeManager.get().setSetting(LumenConfig.BACKGROUND_FPS, framesPerSecond);
     }
 
-    public Component fpsLabel(int framesPerSecond) {
-        return Component.translatable("chaoslumen.video.fps", framesPerSecond);
+    public Component menuFpsLabel(int framesPerSecond) {
+        return markDefault(fpsLabel(framesPerSecond), framesPerSecond == DEFAULT_MENU_FPS);
+    }
+
+    public Component backgroundFpsLabel(int framesPerSecond) {
+        return markDefault(fpsLabel(framesPerSecond), framesPerSecond == DEFAULT_BACKGROUND_FPS);
     }
 
     public boolean hasDistantHorizons() {
@@ -257,6 +273,57 @@ public final class LumenVideoSettings {
 
     public void applyDistantHorizonsTranslucent(boolean value) {
         LumenRuntimeManager.get().setSetting(LumenConfig.DISTANT_HORIZONS_TRANSLUCENT, value);
+    }
+
+    public boolean loadMenuFollowsCursor() {
+        return LumenRuntimeManager.get().setting(LumenConfig.MENU_FOLLOWS_CURSOR);
+    }
+
+    public void applyMenuFollowsCursor(boolean value) {
+        LumenRuntimeManager.get().setSetting(LumenConfig.MENU_FOLLOWS_CURSOR, value);
+    }
+
+    public boolean loadShadowReuse() {
+        return LumenRuntimeManager.get().setting(LumenConfig.SHADOW_REUSE);
+    }
+
+    public void applyShadowReuse(boolean value) {
+        LumenRuntimeManager.get().setSetting(LumenConfig.SHADOW_REUSE, value);
+    }
+
+    public int loadShadowReuseFrames() {
+        return LumenRuntimeManager.get().setting(LumenConfig.SHADOW_REUSE_FRAMES);
+    }
+
+    public void applyShadowReuseFrames(int frames) {
+        LumenRuntimeManager.get().setSetting(LumenConfig.SHADOW_REUSE_FRAMES, frames);
+    }
+
+    public Component shadowReuseFramesLabel(int frames) {
+        return markDefault(Component.translatable("chaoslumen.video.shadow_reuse_frames.frames", frames),
+                frames == DEFAULT_SHADOW_REUSE_FRAMES);
+    }
+
+    public boolean loadFlashProtection() {
+        return LumenRuntimeManager.get().setting(LumenConfig.FLASH_PROTECTION);
+    }
+
+    public void applyFlashProtection(boolean value) {
+        LumenRuntimeManager.get().setSetting(LumenConfig.FLASH_PROTECTION, value);
+    }
+
+    public int loadBrightnessLimit() {
+        return LumenRuntimeManager.get().setting(LumenConfig.BRIGHTNESS_LIMIT);
+    }
+
+    public void applyBrightnessLimit(int percent) {
+        LumenRuntimeManager.get().setSetting(LumenConfig.BRIGHTNESS_LIMIT, percent);
+    }
+
+    public Component brightnessLimitLabel(int percent) {
+        return percent >= MAX_BRIGHTNESS_LIMIT
+                ? markDefault(Component.translatable("chaoslumen.video.brightness_limit.off"), true)
+                : percentLabel(percent);
     }
 
     public boolean loadProfilerOverlayEnabled() {
@@ -364,6 +431,17 @@ public final class LumenVideoSettings {
         return RENDER_SCALE_PERCENT_BEFORE_FIRST_STEP + step * RENDER_SCALE_PERCENT_PER_STEP;
     }
 
+    private static String renderScalePreset(int percent) {
+        return switch (percent) {
+            case 50 -> "performance";
+            case 58 -> "balanced";
+            case 67 -> "quality";
+            case 77 -> "ultra_quality";
+            case 100 -> "native";
+            default -> null;
+        };
+    }
+
     private static int stepToFramePacingTargetFps(int step) {
         if (step <= BOOSTED_MONITOR_FRAME_PACING_STEP) {
             return LumenConfig.BOOSTED_MONITOR_FRAME_PACING_TARGET;
@@ -373,6 +451,18 @@ public final class LumenVideoSettings {
         }
         return LumenConfig.MIN_FRAME_PACING_TARGET_FPS
                 + (step - FIRST_FIXED_FRAME_PACING_STEP) * FRAME_PACING_TARGET_FPS_PER_STEP;
+    }
+
+    private static Component markDefault(Component label, boolean isDefault) {
+//#if MC >= 1.21.1
+        return label;
+//#else
+        //$$ return isDefault ? Component.translatable("chaoslumen.video.default", label) : label;
+//#endif
+    }
+
+    private static Component fpsLabel(int framesPerSecond) {
+        return Component.translatable("chaoslumen.video.fps", framesPerSecond);
     }
 
     private static Component percentLabel(int percent) {
