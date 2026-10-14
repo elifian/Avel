@@ -33,6 +33,7 @@ final class LumenOptionRows {
     private static final int NO_CONTROL_WIDTH = 0;
     private static final int NEXT = 1;
     private static final int PREVIOUS = -1;
+    private static final Component PROFILE_HINT = Component.translatable("chaoslumen.options.profile.hint");
 
     private LumenOptionRows() {
     }
@@ -379,7 +380,12 @@ final class LumenOptionRows {
         @Override
         int renderControl(GuiGraphics graphics, int right, int y, int maxValueWidth, boolean isHovered) {
             Component profileName = this.state.profileName(this.state.profile());
-            return this.screen.renderValue(graphics, right, y, profileName, maxValueWidth, TEXT_COLOR);
+            int valueWidth = this.screen.renderValue(graphics, right, y, profileName, maxValueWidth, color(TEXT));
+            if (!isHovered) {
+                return valueWidth;
+            }
+            return valueWidth + this.screen.renderValue(graphics, right - valueWidth, y, PROFILE_HINT,
+                    maxValueWidth - valueWidth, color(MUTED));
         }
 
         @Override

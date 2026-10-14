@@ -221,6 +221,12 @@ public abstract class LumenStyledScreen extends Screen {
     }
 
     int renderValue(GuiGraphics graphics, int right, int y, Component value, int maxWidth, int color) {
+        if (LumenTextEffects.isShaking(value)) {
+            int shakingWidth = this.font.width(value);
+            LumenTextEffects.drawShaking(graphics, this.font, value, right - TEXT_PADDING - shakingWidth,
+                    y + TEXT_TOP, color);
+            return TEXT_PADDING + shakingWidth;
+        }
         FormattedCharSequence text = this.fitToWidth(value, maxWidth);
         int textWidth = this.font.width(text);
         graphics.drawString(this.font, text, right - TEXT_PADDING - textWidth, y + TEXT_TOP, color);

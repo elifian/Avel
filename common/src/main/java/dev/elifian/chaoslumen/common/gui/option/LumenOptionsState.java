@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.gui.option;
 
+import dev.elifian.chaoslumen.common.gui.LumenTextEffects;
 import dev.elifian.chaoslumen.common.gui.lang.LumenPackLang;
 import dev.elifian.chaoslumen.common.pack.LumenPack;
 import dev.elifian.chaoslumen.common.pack.option.LumenOptionSet;
@@ -9,8 +10,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.Mth;
 
 public final class LumenOptionsState {
     public static final String TOGGLE_ON_VALUE = "true";
@@ -26,6 +30,9 @@ public final class LumenOptionsState {
     private static final String KEY_SEPARATOR = ".";
     private static final String CUSTOM_PROFILE_KEY = "chaoslumen.options.profile.custom";
     private static final int CURRENT_VALUE_FIRST = 0;
+    private static final float[] PROFILE_QUALITY_STOPS = {0.0f, 0.5f, 0.75f, 1.0f};
+    private static final int[] PROFILE_COLOR_STOPS = {0xFFE04A, 0x5EE85E, 0xFF9A3A, 0xFF3B30};
+    private static final float BOLD_QUALITY = 0.75f;
 
     public final LumenPack pack;
     private final Map<String, String> pendingValues = new LinkedHashMap<>();
@@ -169,7 +176,38 @@ public final class LumenOptionsState {
         if (name == null) {
             return Component.translatable(CUSTOM_PROFILE_KEY);
         }
-        return this.labelOrFallback(PROFILE_KEY_PREFIX + name, name);
+        Set<String> profiles = this.pack.properties().profiles().keySet();
+        int rank = 0;
+        for (String profile : profiles) {
+            if (profile.equals(name)) {
+                break;
+            }
+            rank++;
+        }
+        Component label = this.labelOrFallback(PROFILE_KEY_PREFIX + name, name);
+        if (rank == profiles.size()) {
+            return label;
+        }
+        float quality = profiles.size() > 1 ? rank / (float) (profiles.size() - 1) : 1.0f;
+        int rgb = profileColor(quality);
+        boolean isBold = quality >= BOLD_QUALITY;
+        MutableComponent styled = label.copy().withStyle(style -> style.withColor(rgb).withBold(isBold));
+        return rank == profiles.size() - 1 ? LumenTextEffects.shaking(styled) : styled;
+    }
+
+    private static int profileColor(float quality) {
+        int stop = 1;
+        while (stop < PROFILE_QUALITY_STOPS.length - 1 && quality > PROFILE_QUALITY_STOPS[stop]) {
+            stop++;
+        }
+        float from = PROFILE_QUALITY_STOPS[stop - 1];
+        float blend = (quality - from) / (PROFILE_QUALITY_STOPS[stop] - from);
+        int low = PROFILE_COLOR_STOPS[stop - 1];
+        int high = PROFILE_COLOR_STOPS[stop];
+        int red = Mth.lerpInt(blend, low >> 16 & 0xFF, high >> 16 & 0xFF);
+        int green = Mth.lerpInt(blend, low >> 8 & 0xFF, high >> 8 & 0xFF);
+        int blue = Mth.lerpInt(blend, low & 0xFF, high & 0xFF);
+        return red << 16 | green << 8 | blue;
     }
 
     public Component comment(String key) {
