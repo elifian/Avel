@@ -447,6 +447,16 @@ public final class LumenPipelineRuntime implements LumenRuntime {
     }
 
     @Override
+    public boolean shouldSpawnWeatherParticles() {
+        return this.properties.flag("weatherParticles", true);
+    }
+
+    @Override
+    public boolean allowsDynamicHandLight() {
+        return this.properties.flag("dynamicHandLight", true);
+    }
+
+    @Override
     public LumenParticleOrdering particleOrdering() {
         return this.frameState.isFrameActive() ? this.library.particleOrdering() : null;
     }

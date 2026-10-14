@@ -4,6 +4,7 @@ import dev.elifian.chaoslib.common.api.block.ChaosRetainedBlock;
 import dev.elifian.chaoslib.common.api.light.ChaosLightEmitter;
 import dev.elifian.chaoslib.common.api.light.ChaosLightRegistry;
 import dev.elifian.chaoslumen.common.runtime.material.LumenHeldBlocks;
+import dev.elifian.chaoslumen.common.world.LumenWorld;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -24,7 +25,7 @@ final class LumenChaosHeldLight {
 
     void refresh() {
         LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null) {
+        if (player == null || !LumenWorld.runtime().allowsDynamicHandLight()) {
             this.mainHand.zero();
             this.offHand.zero();
             return;

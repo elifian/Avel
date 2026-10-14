@@ -48,6 +48,10 @@ public final class LumenSkyHooks {
         return shouldDrawVanillaElement(LumenSkyElement.WEATHER, LumenWorld.runtime().shouldDrawWeather());
     }
 
+    public static boolean shouldSpawnWeatherParticles() {
+        return LumenWorld.runtime().shouldSpawnWeatherParticles();
+    }
+
     public static boolean beginWeatherMaskOverSkyOverride() {
         return LumenFrameHooks.isInFrame() && LumenWorld.runtime().beginWeatherMaskOverSkyOverride();
     }

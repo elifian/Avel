@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.elifian.chaoslumen.common.runtime.LumenRuntimeManager;
+import dev.elifian.chaoslumen.common.world.LumenSkyHooks;
 import dev.elifian.chaoslumen.common.world.render.LumenWeatherColumns;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -105,9 +106,11 @@ abstract class LevelRendererWeatherMixin {
     }
 
     @WrapWithCondition(method = "tickRain", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/multiplayer/ClientLevel;addParticle(Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)V"))
+            target = "Lnet/minecraft/client/multiplayer/ClientLevel;"
+            + "addParticle(Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)V"))
     private boolean chaoslumen$askRainSplash(ClientLevel level, ParticleOptions particle, double x, double y,
             double z, double xSpeed, double ySpeed, double zSpeed) {
-        return LumenRuntimeManager.get().events().rainSplash(level, particle, x, y, z);
+        return LumenSkyHooks.shouldSpawnWeatherParticles()
+                && LumenRuntimeManager.get().events().rainSplash(level, particle, x, y, z);
     }
 }

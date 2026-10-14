@@ -27,6 +27,8 @@ final class LumenPackPropertiesBuilder {
     private static final String SCREEN_PREFIX = "screen.";
     private static final String COLUMNS_SUFFIX = ".columns";
     private static final String DIMENSION_PREFIX = "dimension.";
+    private static final String WEATHER_KEY = "weather";
+    private static final String WEATHER_PARTICLES_KEY = "weatherParticles";
 
     private final Predicate<String> isProgramEnabled;
     private Map<String, String> toggleConditions = Map.of();
@@ -127,6 +129,12 @@ final class LumenPackPropertiesBuilder {
     private void readRenderTargetOrFlag(String key, String value) {
         if (isRenderTargetKey(key)) {
             this.renderTargets.put(key, value);
+        } else if (key.equals(WEATHER_KEY)) {
+            List<String> weather = LumenPropertiesReader.splitWords(value);
+            this.flags.put(WEATHER_KEY, weather.isEmpty() ? value : weather.get(0));
+            if (weather.size() > 1) {
+                this.flags.put(WEATHER_PARTICLES_KEY, weather.get(1));
+            }
         } else {
             this.flags.put(key, value);
         }
