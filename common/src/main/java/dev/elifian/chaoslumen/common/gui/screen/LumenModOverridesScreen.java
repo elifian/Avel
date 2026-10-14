@@ -1,8 +1,16 @@
 package dev.elifian.chaoslumen.common.gui.screen;
 
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.ERROR;
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.MUTED;
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.TEXT;
+
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.elifian.chaoslib.common.platform.Services;
+import dev.elifian.chaoslumen.common.ChaosLumen;
 import dev.elifian.chaoslumen.common.api.control.LumenOverrideInfo;
 import dev.elifian.chaoslumen.common.api.example.LumenExample;
+import dev.elifian.chaoslumen.common.api.menu.LumenMenuScreen;
+import dev.elifian.chaoslumen.common.config.LumenConfig;
 import dev.elifian.chaoslumen.common.gui.widget.LumenFlatButton;
 import dev.elifian.chaoslumen.common.runtime.LumenExampleSwitch;
 import dev.elifian.chaoslumen.common.runtime.LumenRuntimeManager;
@@ -34,11 +42,15 @@ public final class LumenModOverridesScreen extends LumenStyledScreen {
     private static final Component EXPANDED_MARKER = Component.literal("\u25BE ");
     private static final Component COLLAPSED_MARKER = Component.literal("\u25B8 ");
     private static final int TARGET_ROW_INDENT = 12;
+    private static final String EXAMPLE_OWNER_PREFIX = ChaosLumen.MOD_ID + ":example_";
+    private static final String EXAMPLE_SECTION = "example_api";
+    private static final char OWNER_NAMESPACE_SEPARATOR = ':';
 
     private final Component heading;
     private final Set<String> blockedOwners = new TreeSet<>();
     private final Map<String, Set<LumenOverrideTarget>> blockedTargetsByOwner = new TreeMap<>();
     private final Set<String> expandedOwners = new HashSet<>();
+    private final Set<String> collapsedSections;
     private final List<Row> rows = new ArrayList<>();
     private boolean areModOverridesEnabled;
     private Component summary;
@@ -55,6 +67,8 @@ public final class LumenModOverridesScreen extends LumenStyledScreen {
         this.blockedOwners.addAll(policy.blockedOwners());
         policy.blockedTargetsByOwner().forEach((owner, targets) -> this.blockedTargetsByOwner.put(owner,
                 new TreeSet<>(targets)));
+        this.collapsedSections = new TreeSet<>(LumenRuntimeManager.get()
+                .setting(LumenConfig.COLLAPSED_OVERRIDE_SECTIONS));
     }
 
     @Override
@@ -76,9 +90,9 @@ public final class LumenModOverridesScreen extends LumenStyledScreen {
         this.rows.clear();
         int y = this.addRow(new TitleRow(), 0);
         y = this.addRow(new MasterSwitchRow(), y + GROUP_GAP);
-        y = this.addOwnerSection(y);
-        y = this.addOverrideSection(overrides, y);
-        y = this.addExampleSection(y);
+        Set<String> owners = this.knownOrBlockedOwners();
+        y = this.addModSections(owners, overrides, y);
+        y = this.addExampleSection(owners, overrides, y);
         this.contentHeight = y;
         this.scroll = Mth.clamp(this.scroll, 0.0, this.maxScroll());
         this.summary = this.areModOverridesEnabled
@@ -95,59 +109,92 @@ public final class LumenModOverridesScreen extends LumenStyledScreen {
         return count;
     }
 
-    private int addOwnerSection(int y) {
-        LumenRuntimeManager manager = LumenRuntimeManager.get();
-        Set<String> knownOrBlockedOwners = manager.knownOwners();
-        knownOrBlockedOwners.addAll(this.blockedOwners);
-        knownOrBlockedOwners.addAll(this.blockedTargetsByOwner.keySet());
-        if (knownOrBlockedOwners.isEmpty()) {
-            return y;
+    private Set<String> knownOrBlockedOwners() {
+        Set<String> owners = LumenRuntimeManager.get().knownOwners();
+        owners.addAll(this.blockedOwners);
+        owners.addAll(this.blockedTargetsByOwner.keySet());
+        return owners;
+    }
+
+    private int addModSections(Set<String> owners, List<LumenOverrideInfo> overrides, int y) {
+        Map<String, Set<String>> ownersByMod = new TreeMap<>();
+        for (String owner : owners) {
+            if (!owner.startsWith(EXAMPLE_OWNER_PREFIX)) {
+                ownersByMod.computeIfAbsent(modId(owner), key -> new TreeSet<>()).add(owner);
+            }
         }
-        int rowY = this.addSectionHeader(Component.translatable("chaoslumen.overrides.mods"), y);
-        for (String owner : knownOrBlockedOwners) {
-            Set<LumenOverrideTarget> targets = manager.knownTargets(owner);
-            targets.addAll(this.blockedTargetsOf(owner));
-            rowY = this.addRow(new OwnerRow(owner, targets.size()), rowY);
-            if (this.expandedOwners.contains(owner)) {
-                rowY = this.addTargetRows(owner, targets, rowY);
+        if (ownersByMod.isEmpty()) {
+            Component title = Component.translatable("chaoslumen.overrides.mods");
+            int rowY = this.addRow(new SectionRow(title), y + SECTION_GAP);
+            return this.addRow(new NoteRow(Component.translatable("chaoslumen.overrides.no_mods")), rowY + GROUP_GAP);
+        }
+        int rowY = y;
+        for (Map.Entry<String, Set<String>> mod : ownersByMod.entrySet()) {
+            Component modName = Component.literal(Services.PLATFORM.modName(mod.getKey()));
+            rowY = this.addRow(new CollapsibleSectionRow(mod.getKey(), modName), rowY + SECTION_GAP) + GROUP_GAP;
+            if (this.collapsedSections.contains(mod.getKey())) {
+                continue;
+            }
+            for (String owner : mod.getValue()) {
+                rowY = this.addOwnerRows(owner, 0, rowY);
+            }
+            rowY = this.addOverrideRows(overrides, mod.getValue(), 0, rowY);
+        }
+        return rowY;
+    }
+
+    private int addExampleSection(Set<String> owners, List<LumenOverrideInfo> overrides, int y) {
+        Component title = Component.translatable("chaoslumen.overrides.examples");
+        int rowY = this.addRow(new CollapsibleSectionRow(EXAMPLE_SECTION, title), y + SECTION_GAP) + GROUP_GAP;
+        if (this.collapsedSections.contains(EXAMPLE_SECTION)) {
+            return rowY;
+        }
+        LumenExampleSwitch examples = LumenRuntimeManager.get().examples();
+        for (LumenExample example : examples.examples()) {
+            rowY = this.addRow(new ExampleRow(example), rowY);
+            String owner = EXAMPLE_OWNER_PREFIX + example.id();
+            if (examples.isEnabled(example) && owners.contains(owner)) {
+                rowY = this.addOwnerRows(owner, TARGET_ROW_INDENT, rowY);
+                rowY = this.addOverrideRows(overrides, Set.of(owner), TARGET_ROW_INDENT, rowY);
             }
         }
         return rowY;
     }
 
-    private int addTargetRows(String owner, Set<LumenOverrideTarget> targets, int y) {
+    private int addOwnerRows(String owner, int indent, int y) {
+        Set<LumenOverrideTarget> targets = LumenRuntimeManager.get().knownTargets(owner);
+        targets.addAll(this.blockedTargetsOf(owner));
+        int rowY = this.addRow(new OwnerRow(owner, targets.size()), indent, y);
+        if (this.expandedOwners.contains(owner)) {
+            for (LumenOverrideTarget target : targets) {
+                rowY = this.addRow(new TargetRow(owner, target), indent + TARGET_ROW_INDENT, rowY);
+            }
+        }
+        return rowY;
+    }
+
+    private int addOverrideRows(List<LumenOverrideInfo> overrides, Set<String> owners, int indent, int y) {
         int rowY = y;
-        for (LumenOverrideTarget target : targets) {
-            rowY = this.addRow(new TargetRow(owner, target), rowY);
-        }
-        return rowY;
-    }
-
-    private int addOverrideSection(List<LumenOverrideInfo> overrides, int y) {
-        int rowY = this.addSectionHeader(Component.translatable("chaoslumen.overrides.active"), y);
-        if (overrides.isEmpty()) {
-            rowY = this.addRow(new NoteRow(Component.translatable("chaoslumen.overrides.none")), rowY);
-        }
         for (LumenOverrideInfo info : overrides) {
-            rowY = this.addRow(new OverrideRow(info), rowY);
+            if (owners.contains(info.owner())) {
+                rowY = this.addRow(new OverrideRow(info), indent, rowY);
+            }
         }
         return rowY;
     }
 
-    private int addExampleSection(int y) {
-        int rowY = this.addSectionHeader(Component.translatable("chaoslumen.overrides.examples"), y);
-        for (LumenExample example : LumenRuntimeManager.get().examples().examples()) {
-            rowY = this.addRow(new ExampleRow(example), rowY);
-        }
-        return rowY;
-    }
-
-    private int addSectionHeader(Component title, int y) {
-        return this.addRow(new SectionRow(title), y + SECTION_GAP) + GROUP_GAP;
+    private static String modId(String owner) {
+        int separator = owner.indexOf(OWNER_NAMESPACE_SEPARATOR);
+        return separator < 0 ? owner : owner.substring(0, separator);
     }
 
     private int addRow(Row row, int contentY) {
+        return this.addRow(row, 0, contentY);
+    }
+
+    private int addRow(Row row, int indent, int contentY) {
         row.contentTop = contentY;
+        row.indent = indent;
         this.rows.add(row);
         return contentY + row.height();
     }
@@ -265,9 +312,10 @@ public final class LumenModOverridesScreen extends LumenStyledScreen {
 
     private abstract static class Row {
         int contentTop;
+        int indent;
 
         int inset() {
-            return ROW_INSET;
+            return ROW_INSET + this.indent;
         }
 
         int height() {
@@ -316,6 +364,41 @@ public final class LumenModOverridesScreen extends LumenStyledScreen {
         @Override
         void render(GuiGraphics graphics, int x, int y, int width, boolean isHovered) {
             LumenModOverridesScreen.this.renderSectionHeader(graphics, x, y, width, this.title, false);
+        }
+    }
+
+    private final class CollapsibleSectionRow extends Row {
+        private final String key;
+        private final Component title;
+
+        CollapsibleSectionRow(String key, Component title) {
+            this.key = key;
+            boolean isCollapsed = LumenModOverridesScreen.this.collapsedSections.contains(key);
+            this.title = Component.empty().append(isCollapsed ? COLLAPSED_MARKER : EXPANDED_MARKER).append(title);
+        }
+
+        @Override
+        int inset() {
+            return HEADER_INSET;
+        }
+
+        @Override
+        boolean isClickable() {
+            return true;
+        }
+
+        @Override
+        void onClick(double mouseX) {
+            LumenModOverridesScreen screen = LumenModOverridesScreen.this;
+            toggle(screen.collapsedSections, this.key);
+            LumenRuntimeManager.get().setSetting(LumenConfig.COLLAPSED_OVERRIDE_SECTIONS,
+                    new TreeSet<>(screen.collapsedSections));
+            screen.rebuildRows();
+        }
+
+        @Override
+        void render(GuiGraphics graphics, int x, int y, int width, boolean isHovered) {
+            LumenModOverridesScreen.this.renderSectionHeader(graphics, x, y, width, this.title, isHovered);
         }
     }
 
@@ -468,11 +551,6 @@ public final class LumenModOverridesScreen extends LumenStyledScreen {
             this.owner = owner;
             this.target = target;
             this.label = targetLabel(target);
-        }
-
-        @Override
-        int inset() {
-            return ROW_INSET + TARGET_ROW_INDENT;
         }
 
         @Override
