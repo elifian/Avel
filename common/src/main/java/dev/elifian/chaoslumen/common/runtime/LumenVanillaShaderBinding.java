@@ -9,6 +9,7 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuHostState;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
 import dev.elifian.chaoslumen.common.ChaosLumen;
+import dev.elifian.chaoslumen.common.api.shader.LumenModProgram;
 import dev.elifian.chaoslumen.common.api.shader.LumenProgramFamily;
 import dev.elifian.chaoslumen.common.api.shader.LumenProgramProvider;
 import dev.elifian.chaoslumen.common.api.shader.LumenShaderInjection;
@@ -263,7 +264,8 @@ final class LumenVanillaShaderBinding {
         LumenVanillaShader cached = holder.chaoslumen$vanillaShader();
         LumenDimension dimension = this.library.dimension();
         if (cached == null || !cached.isCurrentFor(this, dimension)) {
-            cached = new LumenVanillaShader(this, dimension, providedFamily(shader), shaderInjections(shader),
+            cached = new LumenVanillaShader(this, dimension, providedFamily(shader), modProgram(shader),
+                    shaderInjections(shader),
                     LumenRenderStage.forVanillaShader(shader.getName(), LumenVanillaShader.PHASE_RENDER_STAGE),
                     layoutFor(shader.getVertexFormat()));
             holder.chaoslumen$setVanillaShader(cached);
@@ -277,7 +279,7 @@ final class LumenVanillaShaderBinding {
         LumenVanillaShader cached = byFamily.get(family);
         LumenDimension dimension = this.library.dimension();
         if (cached == null || !cached.isCurrentFor(this, dimension)) {
-            cached = new LumenVanillaShader(this, dimension, family, shaderInjections(shader),
+            cached = new LumenVanillaShader(this, dimension, family, null, shaderInjections(shader),
                     LumenRenderStage.forVanillaShader(shader.getName(), LumenVanillaShader.PHASE_RENDER_STAGE),
                     layoutFor(shader.getVertexFormat()));
             byFamily.put(family, cached);
@@ -355,7 +357,13 @@ final class LumenVanillaShaderBinding {
         }
         LumenProgramFamily family = LumenVanillaShaderMap.family(requestedKind);
         List<LumenShaderInjection> familyInjected = this.familyInjections.get(family, isShadowPass);
-        LumenProgram program = this.library.program(kind, withShaderInjections(vanillaShader, familyInjected));
+        List<LumenShaderInjection> injections = withShaderInjections(vanillaShader, familyInjected);
+        LumenModProgram modProgram = vanillaShader.modProgram();
+        LumenProgram program = modProgram == null || isShadowPass ? null
+                : this.library.packAddonProgram(modProgram.stem(), injections);
+        if (program == null) {
+            program = this.library.program(kind, injections);
+        }
         if (program == null) {
             return Draw.KEEP_VANILLA;
         }
@@ -410,6 +418,16 @@ final class LumenVanillaShaderBinding {
             LumenProgramFamily family = provider.familyFor(shader);
             if (family != null) {
                 return family;
+            }
+        }
+        return null;
+    }
+
+    private LumenModProgram modProgram(ShaderInstance shader) {
+        for (LumenProgramProvider provider : this.programProviders.get()) {
+            LumenModProgram program = provider.programFor(shader);
+            if (program != null) {
+                return program;
             }
         }
         return null;

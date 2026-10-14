@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.runtime;
 
+import dev.elifian.chaoslumen.common.api.shader.LumenModProgram;
 import dev.elifian.chaoslumen.common.api.shader.LumenProgramFamily;
 import dev.elifian.chaoslumen.common.api.shader.LumenShaderInjection;
 import dev.elifian.chaoslumen.common.glsl.layout.LumenVertexLayout;
@@ -17,6 +18,7 @@ public final class LumenVanillaShader {
     private final LumenVanillaShaderBinding owner;
     private final LumenDimension dimension;
     private final LumenProgramFamily providedFamily;
+    private final LumenModProgram modProgram;
     private final List<LumenShaderInjection> shaderInjections;
     private final LumenRenderStage fixedRenderStage;
     private final LumenVertexLayout layout;
@@ -24,10 +26,12 @@ public final class LumenVanillaShader {
     private int injectionSelectionVersion;
 
     LumenVanillaShader(LumenVanillaShaderBinding owner, LumenDimension dimension, LumenProgramFamily providedFamily,
-            List<LumenShaderInjection> shaderInjections, LumenRenderStage fixedRenderStage, LumenVertexLayout layout) {
+            LumenModProgram modProgram, List<LumenShaderInjection> shaderInjections,
+            LumenRenderStage fixedRenderStage, LumenVertexLayout layout) {
         this.owner = owner;
         this.dimension = dimension;
         this.providedFamily = providedFamily;
+        this.modProgram = modProgram;
         this.shaderInjections = shaderInjections;
         this.fixedRenderStage = fixedRenderStage;
         this.layout = layout;
@@ -39,6 +43,10 @@ public final class LumenVanillaShader {
 
     LumenProgramFamily providedFamily() {
         return this.providedFamily;
+    }
+
+    LumenModProgram modProgram() {
+        return this.modProgram;
     }
 
     List<LumenShaderInjection> shaderInjections() {

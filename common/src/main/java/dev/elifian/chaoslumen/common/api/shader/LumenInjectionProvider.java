@@ -1,11 +1,14 @@
 package dev.elifian.chaoslumen.common.api.shader;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
+
 import java.util.Set;
 
 /**
  * Selects shader injections by program family. Providers run by priority, and changing the returned injection requires
- * a pack reload.
+ * LumenApi.reload() (or registering the provider again).
  */
+@ChaosApi.Since("0.1.0")
 public interface LumenInjectionProvider {
     /** Unique id used in diagnostics. */
     String id();

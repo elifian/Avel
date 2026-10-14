@@ -26,7 +26,8 @@ final class LumenPackLifecycle {
 
     private final LumenRuntimeManager manager;
     private final List<String> problems = new CopyOnWriteArrayList<>();
-    private volatile boolean reloadRequested;
+    private volatile boolean isReloadRequested;
+    private volatile boolean isRebuildRequested;
     private CompletableFuture<LumenLoadedPack> pending;
     private LumenLoadedPack loadedAwaitingRuntime;
     private Preparation preparation;
@@ -71,10 +72,20 @@ final class LumenPackLifecycle {
     }
 
     void tick() {
-        if (this.reloadRequested && this.pending == null) {
-            this.reloadRequested = false;
+        if (this.runtime != null && this.pending == null && this.loadedAwaitingRuntime == null
+                && this.preparation == null && !this.runtime.runsOn(ChaosGpu.executor())) {
+            this.isReloadRequested = true;
+        }
+        if (this.isReloadRequested && this.pending == null) {
+            this.isReloadRequested = false;
+            this.isRebuildRequested = false;
             abandonPreparation();
             startLoad();
+        }
+        if (this.isRebuildRequested && !this.isReloadRequested && this.pending == null
+                && this.loadedAwaitingRuntime == null) {
+            this.isRebuildRequested = false;
+            rebuildFromLoadedPack();
         }
         if (this.manager.setting(LumenConfig.SHOW_LOADING_PROGRESS)) {
             advanceLoadingStep();
@@ -130,7 +141,7 @@ final class LumenPackLifecycle {
         if (this.loadedAwaitingRuntime != null) {
             return LumenLoadingStatus.CREATING_RESOURCES;
         }
-        if (this.pending != null || this.reloadRequested && this.manager.selectedPackName() != null) {
+        if (this.pending != null || this.isReloadRequested && this.manager.selectedPackName() != null) {
             return LumenLoadingStatus.LOADING_PACK;
         }
         return this.runtime == null ? null : this.runtime.loadingStatus();
@@ -156,14 +167,35 @@ final class LumenPackLifecycle {
     }
 
     private boolean isBeingReplaced(LumenPipelineRuntime pipeline) {
-        boolean isNewerLoadComing = this.reloadRequested || this.pending != null || this.loadedAwaitingRuntime != null;
+        boolean isNewerLoadComing = this.isReloadRequested || this.pending != null || this.loadedAwaitingRuntime != null;
         boolean isActiveWhileSuccessorPrepares = pipeline == this.runtime && this.preparation != null;
         return isNewerLoadComing || isActiveWhileSuccessorPrepares;
     }
 
     void reload() {
         discardParked();
-        this.reloadRequested = true;
+        this.isReloadRequested = true;
+    }
+
+    void rebuild() {
+        discardParked();
+        this.isRebuildRequested = true;
+    }
+
+    private void rebuildFromLoadedPack() {
+        LumenLoadedPack loaded = this.preparation != null ? this.preparation.loaded() : this.activeLoaded;
+        if (loaded == null || loaded.pack() == null) {
+            return;
+        }
+        if (this.preparation != null) {
+            this.preparation.runtime().close();
+            this.preparation = null;
+        }
+        try {
+            this.preparation = new Preparation(loaded, createRuntime(loaded));
+        } catch (RuntimeException exception) {
+            failPipelineSetup(loaded.name(), exception);
+        }
     }
 
     void disableTemporalUpscale() {
@@ -174,7 +206,7 @@ final class LumenPackLifecycle {
     }
 
     void packSelected(String name) {
-        boolean isIdle = !this.reloadRequested && this.pending == null && this.loadedAwaitingRuntime == null
+        boolean isIdle = !this.isReloadRequested && this.pending == null && this.loadedAwaitingRuntime == null
                 && this.preparation == null;
         if (isIdle && name == null && this.runtime != null) {
             park();

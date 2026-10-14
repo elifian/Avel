@@ -399,6 +399,12 @@ final class LumenProgramLibrary {
         return program;
     }
 
+    LumenProgram packAddonProgram(String name, List<LumenShaderInjection> injections) {
+        LumenProgramId id = LumenProgramId.addon(name);
+        return this.dimension == null || id == null ? null
+                : drawProgram(this.pack.program(this.dimension, id), injections);
+    }
+
     boolean isPackAddonProgram(String name) {
         LumenProgramId id = LumenProgramId.addon(name);
         return this.dimension != null && id != null && this.pack.program(this.dimension, id) != null;

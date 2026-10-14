@@ -120,22 +120,28 @@ public interface LumenApi {
     /** G-buffer semantics of the active pack: which target and components hold normals, specular data, emission. */
     LumenGbuffer gbuffer();
 
-    /** Adds a provider that maps a mod's render types and core shaders to pack program families; reloads the pack. */
+    /**
+     * Adds a provider that maps a mod's render types and core shaders to pack program families. The pack's programs
+     * are rebuilt in the background while the old ones keep drawing; a provider with mod programs reloads the pack.
+     */
     void registerProgramProvider(LumenProgramProvider provider);
 
-    /** Unregisters a program provider and reloads the pack when it was registered. */
+    /** Unregisters a program provider and rebuilds the pack's programs when it was registered. */
     void unregisterProgramProvider(LumenProgramProvider provider);
 
-    /** Adds a provider of GLSL injected into every pack program of its families; reloads the pack. */
+    /**
+     * Adds a provider of GLSL injected into every pack program of its families. The programs are rebuilt in the
+     * background from the already loaded pack while the old ones keep drawing, then swapped in one frame.
+     */
     void registerInjectionProvider(LumenInjectionProvider provider);
 
-    /** Unregisters an injection provider and reloads the pack when it was registered. */
+    /** Unregisters an injection provider and rebuilds the pack's programs when it was registered. */
     void unregisterInjectionProvider(LumenInjectionProvider provider);
 
-    /** Adds a provider of uniforms and samplers visible to every pack program; reloads the pack. */
+    /** Adds a provider of uniforms and samplers visible to every pack program; rebuilds programs like injections. */
     void registerUniformProvider(LumenUniformProvider provider);
 
-    /** Unregisters a uniform provider and reloads the pack when it was registered. */
+    /** Unregisters a uniform provider and rebuilds the pack's programs when it was registered. */
     void unregisterUniformProvider(LumenUniformProvider provider);
 
     void registerListener(LumenListener listener);

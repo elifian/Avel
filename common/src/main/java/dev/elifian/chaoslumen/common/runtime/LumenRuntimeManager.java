@@ -506,14 +506,21 @@ public final class LumenRuntimeManager implements LumenApi {
 
     @Override
     public void registerProgramProvider(LumenProgramProvider provider) {
+        for (LumenModProgram program : provider.programs()) {
+            LumenAddonPrograms.register(program.stem(), LumenVanillaShaderMap.kind(program.family(), null), null);
+        }
         insert(this.programProviders, provider, LumenProgramProvider::priority);
-        reload();
+        if (provider.programs().isEmpty()) {
+            this.lifecycle.rebuild();
+        } else {
+            reload();
+        }
     }
 
     @Override
     public void registerInjectionProvider(LumenInjectionProvider provider) {
         insert(this.injectionProviders, provider, LumenInjectionProvider::priority);
-        reload();
+        this.lifecycle.rebuild();
     }
 
     private static <T> void insert(List<T> list, T element, ToIntFunction<T> priority) {
@@ -528,27 +535,27 @@ public final class LumenRuntimeManager implements LumenApi {
     @Override
     public void registerUniformProvider(LumenUniformProvider provider) {
         this.uniformProviders.add(provider);
-        reload();
+        this.lifecycle.rebuild();
     }
 
     @Override
     public void unregisterProgramProvider(LumenProgramProvider provider) {
         if (this.programProviders.remove(provider)) {
-            reload();
+            this.lifecycle.rebuild();
         }
     }
 
     @Override
     public void unregisterInjectionProvider(LumenInjectionProvider provider) {
         if (this.injectionProviders.remove(provider)) {
-            reload();
+            this.lifecycle.rebuild();
         }
     }
 
     @Override
     public void unregisterUniformProvider(LumenUniformProvider provider) {
         if (this.uniformProviders.remove(provider)) {
-            reload();
+            this.lifecycle.rebuild();
         }
     }
 

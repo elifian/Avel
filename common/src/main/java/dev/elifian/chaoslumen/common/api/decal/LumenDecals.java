@@ -1,9 +1,12 @@
 package dev.elifian.chaoslumen.common.api.decal;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
+
 /**
- * Terrain decals supported by every pack. The first decal reloads the pack; later changes update the camera-local
- * decal grid without another reload.
+ * Terrain decals supported by every pack. The first decal rebuilds the pack's programs in the background; later
+ * changes update the camera-local decal grid without another rebuild.
  */
+@ChaosApi.Since("0.1.0")
 public interface LumenDecals {
     /** Decals that can exist at once. */
     int MAX_DECALS = 4096;
