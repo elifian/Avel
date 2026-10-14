@@ -57,6 +57,17 @@ public final class LumenKeyActions {
         announce(Component.translatable("chaoslumen.key.toggle.on", pack));
     }
 
+    private static void reloadPack() {
+        LumenRuntimeManager manager = LumenRuntimeManager.get();
+        String pack = manager.selectedPackName();
+        if (pack == null) {
+            announce(Component.translatable("chaoslumen.key.toggle.off"));
+            return;
+        }
+        manager.reload();
+        announce(Component.translatable("chaoslumen.key.reload.done", pack));
+    }
+
     private static void switchPack(int direction) {
         LumenRuntimeManager manager = LumenRuntimeManager.get();
         List<String> packs = manager.availablePacks();
