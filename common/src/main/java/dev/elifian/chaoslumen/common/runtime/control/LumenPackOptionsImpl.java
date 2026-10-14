@@ -1,6 +1,7 @@
 package dev.elifian.chaoslumen.common.runtime.control;
 
 import dev.elifian.chaoslumen.common.ChaosLumen;
+import dev.elifian.chaoslumen.common.api.pack.LumenOptionRole;
 import dev.elifian.chaoslumen.common.api.pack.LumenPackOptions;
 import dev.elifian.chaoslumen.common.pack.LumenPack;
 import dev.elifian.chaoslumen.common.pack.option.LumenOptionSet;
@@ -14,6 +15,7 @@ import java.util.Objects;
 
 public final class LumenPackOptionsImpl implements LumenPackOptions {
     private static final List<String> TOGGLE_VALUES = List.of("true", "false");
+    private static final String ROLE_PREFIX = "role.";
 
     private final LumenRuntimeManager manager;
     private final Map<String, String> stagedValues = new LinkedHashMap<>();
@@ -42,6 +44,17 @@ public final class LumenPackOptionsImpl implements LumenPackOptions {
         }
         String stagedValue = this.stagedValues.get(option);
         return stagedValue != null ? stagedValue : pack.options().value(option);
+    }
+
+    @Override
+    public String option(LumenOptionRole role) {
+        LumenPack pack = pack();
+        if (pack == null) {
+            return null;
+        }
+        String declared = pack.properties().raw().get(ROLE_PREFIX + role.key());
+        String name = declared != null ? declared : role.standardOption();
+        return name != null && pack.options().options().containsKey(name) ? name : null;
     }
 
     @Override

@@ -39,6 +39,7 @@ import dev.elifian.chaoslumen.common.glsl.resource.LumenShaderResources;
 import dev.elifian.chaoslumen.common.runtime.LumenRuntimeManager;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -286,7 +287,7 @@ public final class LumenDhIntegration {
             this.draw.setMatrices(modelView, projection);
             this.modelOffset = this.draw.uniform(MODEL_OFFSET);
             for (int material = 0; material < MATERIAL_BLOCKS.size(); material++) {
-                this.draw.uniform1f(this.draw.uniform(MATERIAL_BLOCK_UNIFORM.formatted(material)),
+                this.draw.uniform1f(this.draw.uniform(MATERIAL_BLOCK_UNIFORMS[material]),
                         this.api.materials().blockId(MATERIAL_BLOCKS.get(material)));
             }
         }

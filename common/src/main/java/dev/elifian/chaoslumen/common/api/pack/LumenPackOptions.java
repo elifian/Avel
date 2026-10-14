@@ -12,6 +12,12 @@ public interface LumenPackOptions {
     /** Current value (staged if changed, else applied); "true"/"false" for toggles; null if unknown. */
     String value(String option);
 
+    /**
+     * Option of the loaded pack that plays role (see LumenOptionRole), null when the pack has none or no pack is
+     * loaded. Use it with allowedValues and set to change a setting of any pack, e.g. pick a smaller shadow resolution.
+     */
+    String option(LumenOptionRole role);
+
     /** Value the pack declares for option; null if unknown. */
     String defaultValue(String option);
 
