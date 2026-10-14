@@ -297,6 +297,10 @@ public final class LumenFrameLayout {
         layout.floatValue("lumenEyeBrightnessM");
         layout.floatValue("lumenPuddleWetness");
         layout.floatValue("lumenPostWeight");
+        layout.floatValue("lumenColorVisionSeverity");
+        layout.floatValue("lumenBrightnessLimit");
+        layout.floatValue("lumenScreenEffectScale");
+        layout.floatValue("lumenFovEffectScale");
     }
 
     private static void declareTimeAndHeldItemInts(MemberLayout layout) {
@@ -312,6 +316,9 @@ public final class LumenFrameLayout {
         layout.intValue("fogMode");
         layout.intValue("fogShape");
         layout.intValue("hideGUI");
+        layout.intValue("lumenColorVision");
+        layout.intValue("lumenColorCorrection");
+        layout.intValue("lumenFlashProtection");
     }
 
     private static void declareRenderAndDimensionInts(MemberLayout layout) {

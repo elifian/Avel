@@ -2,6 +2,7 @@ package dev.elifian.chaoslumen.common.gui.option;
 
 import dev.elifian.chaoslumen.common.compat.distanthorizons.LumenDistantHorizons;
 import dev.elifian.chaoslumen.common.config.LumenConfig;
+import dev.elifian.chaoslumen.common.gui.screen.LumenColorCalibrationScreen;
 import dev.elifian.chaoslumen.common.gui.screen.LumenModOverridesScreen;
 import dev.elifian.chaoslumen.common.gui.screen.LumenOptionsScreen;
 import dev.elifian.chaoslumen.common.gui.screen.LumenPackScreen;

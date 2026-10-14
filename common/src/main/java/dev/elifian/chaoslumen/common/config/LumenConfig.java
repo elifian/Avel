@@ -7,6 +7,7 @@ import com.google.gson.JsonParser;
 import com.google.gson.stream.JsonReader;
 import dev.elifian.chaoslumen.common.ChaosLumen;
 import dev.elifian.chaoslumen.common.runtime.LumenGpuTier;
+import dev.elifian.chaoslumen.common.vision.LumenColorProfile;
 import java.io.IOException;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
@@ -115,15 +116,39 @@ public final class LumenConfig {
     public static final LumenSetting<Map<String, Set<String>>> BLOCKED_TARGET_KEYS_BY_OWNER = LumenSetting.namesByOwner(
             "blockedOverrides", "Single overrides ignored per mod id: {\"modid\": [\"target\", ...]}.");
     public static final LumenSetting<Set<String>> ENABLED_EXAMPLES = LumenSetting.names("examples",
-            "Enabled API examples by id (Mod Overrides -> API Examples).");
+            "Enabled API examples by id (Mod Overrides -> Example API).");
+    public static final LumenSetting<Set<String>> COLLAPSED_OVERRIDE_SECTIONS = LumenSetting.names(
+            "collapsedOverrideSections", "Mod Overrides sections the user collapsed: mod ids and example_api.");
+    public static final LumenSetting<String> COLOR_VISION = LumenSetting.name("colorVision",
+            "Color vision measured by the calibration (Special Features): protan, deutan, tritan or null.");
+    public static final LumenSetting<Float> COLOR_VISION_SEVERITY = LumenSetting.decimal("colorVisionSeverity", 0.0f,
+            "Measured severity of colorVision, 0..1 (1 = dichromacy).")
+            .normalizedBy(value -> Math.max(0.0f, Math.min(1.0f, value)));
+    public static final LumenSetting<String> COLOR_CORRECTION = LumenSetting.name("colorCorrection",
+            "How lost color contrast is shown: lightness, color or both.");
+    public static final LumenSetting<Float> COLOR_CORRECTION_STRENGTH = LumenSetting.decimal(
+            "colorCorrectionStrength", LumenColorProfile.DEFAULT_STRENGTH, "Color correction strength, 0..2.")
+            .normalizedBy(value -> Math.max(0.0f, Math.min(LumenColorProfile.MAX_STRENGTH, value)));
+    public static final LumenSetting<Boolean> COLOR_CORRECTION_ENABLED = LumenSetting.flag("colorCorrectionEnabled",
+            true, "Apply the calibrated color correction to the whole screen.");
+    public static final LumenSetting<Boolean> FLASH_PROTECTION = LumenSetting.flag("flashProtection", false,
+            "Limit how fast parts of the world view may brighten, so flashes and strobing stay soft.");
+    public static final LumenSetting<Integer> BRIGHTNESS_LIMIT = LumenSetting.integer("brightnessLimit",
+            MAX_BRIGHTNESS_LIMIT, MIN_BRIGHTNESS_LIMIT, MAX_BRIGHTNESS_LIMIT,
+            "Brightest the world view may get, " + MIN_BRIGHTNESS_LIMIT + ".." + MAX_BRIGHTNESS_LIMIT
+                    + " percent; " + MAX_BRIGHTNESS_LIMIT + " = no limit.");
 
     private static final List<LumenSetting<?>> SETTINGS = List.of(SHADERS_ENABLED, PACK_NAME, RENDER_SCALE,
             UPSCALER_SHARPNESS,
-            SHADOW_CADENCE, SHADOW_DISTANCE, GPU_TIER, SHOW_LOADING_PROGRESS, WARMUP_ON_WORLD_LOAD,
-            ADAPTIVE_FRAME_PACING, FRAME_PACING_TARGET_FPS, IDLE_THROTTLING, MENU_FPS, BACKGROUND_FPS,
-            DISTANT_HORIZONS_SHADOWS, DISTANT_HORIZONS_TRANSLUCENT, PROFILER_OVERLAY,
-            MOD_OVERRIDES_ENABLED, BLOCKED_OWNERS,
-            BLOCKED_TARGET_KEYS_BY_OWNER, ENABLED_EXAMPLES);
+            SHADOW_CADENCE, SHADOW_DISTANCE, SHADOW_REUSE, SHADOW_REUSE_FRAMES, GPU_TIER, SHOW_LOADING_PROGRESS,
+            WARMUP_ON_WORLD_LOAD,
+            ADAPTIVE_FRAME_PACING, FRAME_PACING_TARGET_FPS, MENU_THROTTLING, MENU_FPS, BACKGROUND_THROTTLING,
+            BACKGROUND_FPS,
+            DISTANT_HORIZONS_SHADOWS, DISTANT_HORIZONS_TRANSLUCENT, PROFILER_OVERLAY, MENU_FOLLOWS_CURSOR,
+            DUMP_SHADERS, WATCH_PACK, MOD_OVERRIDES_ENABLED, BLOCKED_OWNERS,
+            BLOCKED_TARGET_KEYS_BY_OWNER, ENABLED_EXAMPLES, COLLAPSED_OVERRIDE_SECTIONS, COLOR_VISION,
+            COLOR_VISION_SEVERITY, COLOR_CORRECTION, COLOR_CORRECTION_STRENGTH, COLOR_CORRECTION_ENABLED,
+            FLASH_PROTECTION, BRIGHTNESS_LIMIT);
 
     private final Map<LumenSetting<?>, Object> values = new HashMap<>();
 

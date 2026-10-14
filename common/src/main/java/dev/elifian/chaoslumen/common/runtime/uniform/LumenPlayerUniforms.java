@@ -1,8 +1,12 @@
 package dev.elifian.chaoslumen.common.runtime.uniform;
 
+import dev.elifian.chaoslumen.common.config.LumenConfig;
 import dev.elifian.chaoslumen.common.runtime.LumenRuntimeManager;
 import dev.elifian.chaoslumen.common.runtime.control.LumenScopeCamera;
 import dev.elifian.chaoslumen.common.runtime.material.LumenMaterialRegistryImpl;
+import dev.elifian.chaoslumen.common.vision.LumenColorCorrection;
+import dev.elifian.chaoslumen.common.vision.LumenColorProfile;
+import dev.elifian.chaoslumen.common.vision.LumenComfortFilter;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
@@ -86,6 +90,18 @@ final class LumenPlayerUniforms {
         frame.flag("firstPersonCamera", options.getCameraType().isFirstPerson());
         frame.flag("isSpectator", isSpectator);
         frame.scalar("screenBrightness", options.gamma().get().floatValue());
+        frame.scalar("lumenScreenEffectScale", options.screenEffectScale().get().floatValue());
+        frame.scalar("lumenFovEffectScale", options.fovEffectScale().get().floatValue());
+        writeAccessibility(frame);
+    }
+
+    private static void writeAccessibility(LumenFrameWriter frame) {
+        LumenColorProfile colorVision = LumenColorCorrection.get().savedProfile();
+        frame.integer("lumenColorVision", colorVision.deficiency().ordinal());
+        frame.scalar("lumenColorVisionSeverity", colorVision.severity());
+        frame.flag("lumenColorCorrection", colorVision.corrects());
+        frame.flag("lumenFlashProtection", LumenRuntimeManager.get().setting(LumenConfig.FLASH_PROTECTION));
+        frame.scalar("lumenBrightnessLimit", LumenComfortFilter.brightnessLimit());
     }
 
     private static boolean isSurvivalPlayer(Minecraft minecraft, LocalPlayer player) {
