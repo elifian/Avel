@@ -33,24 +33,25 @@ import dev.elifian.chaoslumen.common.runtime.control.LumenElementControlImpl;
 import dev.elifian.chaoslumen.common.runtime.control.LumenEvents;
 import dev.elifian.chaoslumen.common.runtime.control.LumenHandControlImpl;
 import dev.elifian.chaoslumen.common.runtime.control.LumenLightmapImpl;
+import dev.elifian.chaoslumen.common.runtime.control.LumenMenuStylesImpl;
 import dev.elifian.chaoslumen.common.runtime.control.LumenObjectEffectsImpl;
 import dev.elifian.chaoslumen.common.runtime.control.LumenOverrideClock;
 import dev.elifian.chaoslumen.common.runtime.control.LumenOverridePolicy;
 import dev.elifian.chaoslumen.common.runtime.control.LumenOverrideTarget;
 import dev.elifian.chaoslumen.common.runtime.control.LumenPackOptionsImpl;
+import dev.elifian.chaoslumen.common.runtime.control.LumenParticleControlImpl;
 import dev.elifian.chaoslumen.common.runtime.control.LumenPostEffectsImpl;
 import dev.elifian.chaoslumen.common.runtime.control.LumenProgramControlImpl;
-import dev.elifian.chaoslumen.common.runtime.control.LumenParticleControlImpl;
 import dev.elifian.chaoslumen.common.runtime.control.LumenSceneControlImpl;
 import dev.elifian.chaoslumen.common.runtime.control.LumenShadowControlImpl;
 import dev.elifian.chaoslumen.common.runtime.decal.LumenDecalRegistry;
 import dev.elifian.chaoslumen.common.runtime.light.LumenLightRegistry;
 import dev.elifian.chaoslumen.common.runtime.material.LumenMaterialRegistryImpl;
+import dev.elifian.chaoslumen.common.runtime.material.LumenVanillaShaderMap;
 import dev.elifian.chaoslumen.common.runtime.view.LumenViewsImpl;
 import dev.elifian.chaoslumen.common.world.LumenWorld;
 import dev.elifian.chaoslumen.common.world.render.LumenParticleShadowCasters;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -581,6 +582,7 @@ public final class LumenRuntimeManager implements LumenApi {
     }
 
     public void clientResourcesReloaded() {
+        this.materials.loadDefaults(Minecraft.getInstance().getResourceManager());
         this.lifecycle.clientResourcesReloaded();
     }
 

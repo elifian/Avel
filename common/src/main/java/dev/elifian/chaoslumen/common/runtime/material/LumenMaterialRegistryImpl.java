@@ -11,6 +11,7 @@ import java.util.Objects;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -35,6 +36,7 @@ public final class LumenMaterialRegistryImpl implements LumenMaterialRegistry {
     private volatile Map<Fluid, Fluid> fluidLikeReferences = Map.of();
     private volatile Map<Fluid, Integer> fluidIdOverrides = Map.of();
     private LumenPackMaterialMatchers packMatchers = LumenPackMaterialMatchers.EMPTY;
+    private volatile LumenMaterialDefaults defaults = LumenMaterialDefaults.EMPTY;
     private volatile ResolvedIds resolvedIds;
     private volatile int changeCount;
 
@@ -44,6 +46,19 @@ public final class LumenMaterialRegistryImpl implements LumenMaterialRegistry {
 
     public synchronized void install(LumenMaterials materials) {
         this.packMatchers = LumenPackMaterialMatchers.parse(materials);
+        markChanged();
+    }
+
+    public void loadDefaults(ResourceManager resources) {
+        installDefaults(LumenMaterialDefaults.load(resources));
+    }
+
+    synchronized void installDefaults(LumenMaterialDefaults defaults) {
+        if (defaults.equals(this.defaults)) {
+            return;
+        }
+        this.defaults = defaults;
+        this.emissions.setDefaults(defaults);
         markChanged();
     }
 
@@ -134,11 +149,11 @@ public final class LumenMaterialRegistryImpl implements LumenMaterialRegistry {
     public int fluidId(FluidState state) {
         FluidState current = state;
         for (int hop = LIKE_CHAIN_START; hop < MAX_LIKE_CHAIN_LENGTH; hop++) {
-            Integer pinned = this.fluidIdOverrides.get(current.getType());
+            Integer pinned = fluidPin(current.getType());
             if (pinned != null) {
                 return pinned;
             }
-            Fluid reference = this.fluidLikeReferences.get(current.getType());
+            Fluid reference = fluidReference(current.getType());
             if (reference == null) {
                 break;
             }
@@ -150,7 +165,7 @@ public final class LumenMaterialRegistryImpl implements LumenMaterialRegistry {
     public Fluid fluidFamily(Fluid fluid) {
         Fluid current = fluid;
         for (int hop = LIKE_CHAIN_START; hop < MAX_LIKE_CHAIN_LENGTH; hop++) {
-            Fluid reference = this.fluidLikeReferences.get(current);
+            Fluid reference = fluidReference(current);
             if (reference == null) {
                 return current;
             }
@@ -160,7 +175,19 @@ public final class LumenMaterialRegistryImpl implements LumenMaterialRegistry {
     }
 
     public boolean hasFluidReferences() {
-        return !this.fluidLikeReferences.isEmpty();
+        return !this.fluidLikeReferences.isEmpty() || !this.defaults.fluidLike().isEmpty();
+    }
+
+    private Integer fluidPin(Fluid fluid) {
+        Integer pinned = this.fluidIdOverrides.get(fluid);
+        return pinned != null || this.fluidLikeReferences.containsKey(fluid) ? pinned
+                : this.defaults.fluidIds().get(fluid);
+    }
+
+    private Fluid fluidReference(Fluid fluid) {
+        Fluid reference = this.fluidLikeReferences.get(fluid);
+        return reference != null || this.fluidIdOverrides.containsKey(fluid) ? reference
+                : this.defaults.fluidLike().get(fluid);
     }
 
     @Override
@@ -352,6 +379,13 @@ public final class LumenMaterialRegistryImpl implements LumenMaterialRegistry {
             return overrideId;
         }
         Block reference = this.blockLikeReferences.get(block);
+        if (reference == null) {
+            overrideId = this.defaults.blockIds().get(block);
+            if (overrideId != null) {
+                return overrideId;
+            }
+            reference = this.defaults.blockLike().get(block);
+        }
         if (shouldFollowLike(block, reference, likeChainLength)) {
             return resolveState(LumenBlockStates.copyMatchingProperties(state, reference), likeChainLength + 1);
         }
@@ -364,6 +398,13 @@ public final class LumenMaterialRegistryImpl implements LumenMaterialRegistry {
             return overrideId;
         }
         Item reference = this.itemLikeReferences.get(item);
+        if (reference == null) {
+            overrideId = this.defaults.itemIds().get(item);
+            if (overrideId != null) {
+                return overrideId;
+            }
+            reference = this.defaults.itemLike().get(item);
+        }
         if (shouldFollowLike(item, reference, likeChainLength)) {
             return resolveItem(reference, likeChainLength + 1);
         }
@@ -376,6 +417,13 @@ public final class LumenMaterialRegistryImpl implements LumenMaterialRegistry {
             return overrideId;
         }
         EntityType<?> reference = this.entityLikeReferences.get(type);
+        if (reference == null) {
+            overrideId = this.defaults.entityIds().get(type);
+            if (overrideId != null) {
+                return overrideId;
+            }
+            reference = this.defaults.entityLike().get(type);
+        }
         if (shouldFollowLike(type, reference, likeChainLength)) {
             return resolveEntity(reference, likeChainLength + 1);
         }

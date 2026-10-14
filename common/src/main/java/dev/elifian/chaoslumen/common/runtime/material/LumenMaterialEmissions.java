@@ -10,6 +10,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 
 final class LumenMaterialEmissions {
+    private volatile Map<Block, LumenEmission> codeBlocks = Map.of();
+    private volatile Map<Item, LumenEmission> codeItems = Map.of();
+    private volatile Map<EntityType<?>, LumenEmission> codeEntities = Map.of();
+    private volatile LumenMaterialDefaults defaults = LumenMaterialDefaults.EMPTY;
     private volatile Map<Block, LumenEmission> blocks = Map.of();
     private volatile Map<Item, LumenEmission> items = Map.of();
     private volatile Map<EntityType<?>, LumenEmission> entities = Map.of();
@@ -17,26 +21,27 @@ final class LumenMaterialEmissions {
     private volatile LumenEmissionPalette blockPalette = LumenEmissionPalette.EMPTY;
 
     boolean setBlock(Block block, LumenEmission emission) {
-        Map<Block, LumenEmission> updated = withEmission(this.blocks, block, emission);
+        Map<Block, LumenEmission> updated = withEmission(this.codeBlocks, block, emission);
         if (updated == null) {
             return false;
         }
-        this.blocks = updated;
-        this.blockPalette = LumenEmissionPalette.of(updated.values());
-        return true;
+        this.codeBlocks = updated;
+        return mergeBlocks();
     }
 
     void setItem(Item item, LumenEmission emission) {
-        Map<Item, LumenEmission> updated = withEmission(this.items, item, emission);
+        Map<Item, LumenEmission> updated = withEmission(this.codeItems, item, emission);
         if (updated != null) {
-            this.items = updated;
+            this.codeItems = updated;
+            this.items = merged(this.defaults.itemEmissions(), updated);
         }
     }
 
     void setEntity(EntityType<?> type, LumenEmission emission) {
-        Map<EntityType<?>, LumenEmission> updated = withEmission(this.entities, type, emission);
+        Map<EntityType<?>, LumenEmission> updated = withEmission(this.codeEntities, type, emission);
         if (updated != null) {
-            this.entities = updated;
+            this.codeEntities = updated;
+            this.entities = merged(this.defaults.entityEmissions(), updated);
         }
     }
 
@@ -45,6 +50,13 @@ final class LumenMaterialEmissions {
         if (updated != null) {
             this.renderTypes = updated;
         }
+    }
+
+    boolean setDefaults(LumenMaterialDefaults defaults) {
+        this.defaults = defaults;
+        this.items = merged(defaults.itemEmissions(), this.codeItems);
+        this.entities = merged(defaults.entityEmissions(), this.codeEntities);
+        return mergeBlocks();
     }
 
     boolean hasAny() {
@@ -79,6 +91,23 @@ final class LumenMaterialEmissions {
 
     LumenEmissionPalette blockPalette() {
         return this.blockPalette;
+    }
+
+    private boolean mergeBlocks() {
+        Map<Block, LumenEmission> updated = merged(this.defaults.blockEmissions(), this.codeBlocks);
+        boolean hasChanged = !updated.equals(this.blocks);
+        this.blocks = updated;
+        this.blockPalette = LumenEmissionPalette.of(updated.values());
+        return hasChanged;
+    }
+
+    private static <K> Map<K, LumenEmission> merged(Map<K, LumenEmission> defaults, Map<K, LumenEmission> code) {
+        if (defaults.isEmpty()) {
+            return code;
+        }
+        Map<K, LumenEmission> merged = new IdentityHashMap<>(defaults);
+        merged.putAll(code);
+        return merged;
     }
 
     private static <K> Map<K, LumenEmission> withEmission(Map<K, LumenEmission> current, K key,
