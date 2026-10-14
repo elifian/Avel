@@ -247,7 +247,8 @@ final class LumenProgramResources {
 
     private ChaosGpuTexture albedoTexture() {
         if (this.frameState.isBindingVanillaShader()) {
-            return this.targets.minecraftTexture(RenderSystem.getShaderTexture(0));
+            return this.frameState.isVanillaShaderTextured()
+                    ? this.targets.minecraftTexture(RenderSystem.getShaderTexture(0)) : this.targets.whiteTexture();
         }
         if (this.frameState.isBindingForeignGeometry()) {
             return this.frameState.isForeignSurfaceDetail() ? this.targets.surfaceDetailTexture()

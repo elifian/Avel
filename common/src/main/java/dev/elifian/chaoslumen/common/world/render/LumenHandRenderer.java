@@ -7,6 +7,7 @@ import dev.elifian.chaoslumen.common.api.hand.LumenHandValue;
 import dev.elifian.chaoslumen.common.mixin.render.client.GameRendererAccessor;
 import dev.elifian.chaoslumen.common.runtime.LumenRuntimeManager;
 import dev.elifian.chaoslumen.common.runtime.control.LumenHandControlImpl;
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -33,12 +34,17 @@ public final class LumenHandRenderer {
     private static final float MIN_SCALE = 0.01f;
 //#if MC >= 1.21.1
     private static final int HAND_BUFFER_BYTES = 1536;
-    private static final MultiBufferSource.BufferSource HAND_BUFFERS =
-            MultiBufferSource.immediate(new ByteBufferBuilder(HAND_BUFFER_BYTES));
+    private static final MultiBufferSource.BufferSource HAND_BUFFERS = MultiBufferSource.immediateWithBuffers(
+            glintBuffers(RenderType.armorEntityGlint(), RenderType.glint(), RenderType.glintTranslucent(),
+                    RenderType.entityGlint(), RenderType.entityGlintDirect()),
+            new ByteBufferBuilder(HAND_BUFFER_BYTES));
 //#else
     //$$ private static final int HAND_BUFFER_BYTES = 256;
-    //$$ private static final MultiBufferSource.BufferSource HAND_BUFFERS =
-            //$$ MultiBufferSource.immediate(new BufferBuilder(HAND_BUFFER_BYTES));
+    //$$ private static final MultiBufferSource.BufferSource HAND_BUFFERS = MultiBufferSource.immediateWithBuffers(
+            //$$ glintBuffers(RenderType.armorGlint(), RenderType.armorEntityGlint(), RenderType.glint(),
+                    //$$ RenderType.glintDirect(), RenderType.glintTranslucent(), RenderType.entityGlint(),
+                    //$$ RenderType.entityGlintDirect()),
+            //$$ new BufferBuilder(HAND_BUFFER_BYTES));
 //#endif
     private static final PoseStack VIEW_BOBBING = new PoseStack();
     private static final PoseStack ARM_POSE = new PoseStack();
@@ -142,6 +148,24 @@ public final class LumenHandRenderer {
         stack.last().normal().identity();
         return stack;
     }
+
+//#if MC >= 1.21.1
+    private static Object2ObjectLinkedOpenHashMap<RenderType, ByteBufferBuilder> glintBuffers(RenderType... types) {
+        Object2ObjectLinkedOpenHashMap<RenderType, ByteBufferBuilder> buffers = new Object2ObjectLinkedOpenHashMap<>();
+        for (RenderType type : types) {
+            buffers.put(type, new ByteBufferBuilder(type.bufferSize()));
+        }
+        return buffers;
+    }
+//#else
+    //$$ private static Object2ObjectLinkedOpenHashMap<RenderType, BufferBuilder> glintBuffers(RenderType... types) {
+        //$$ Object2ObjectLinkedOpenHashMap<RenderType, BufferBuilder> buffers = new Object2ObjectLinkedOpenHashMap<>();
+        //$$ for (RenderType type : types) {
+            //$$ buffers.put(type, new BufferBuilder(type.bufferSize()));
+        //$$ }
+        //$$ return buffers;
+    //$$ }
+//#endif
 
     private static void drawHandsWithItems(PoseStack armPose, float partialTick) {
         Minecraft minecraft = Minecraft.getInstance();

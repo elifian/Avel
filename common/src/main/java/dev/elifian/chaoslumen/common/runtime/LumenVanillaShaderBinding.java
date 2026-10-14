@@ -240,6 +240,7 @@ final class LumenVanillaShaderBinding {
     }
 
     private void writeDrawUniforms(ShaderInstance shader, LumenVanillaShader vanillaShader, Draw draw) {
+        this.frameState.setVanillaShaderTextured(vanillaShader.layout().attributes().contains(UV0_ATTRIBUTE));
         this.drawUniforms.writeVanillaShaderUniforms(shader);
         this.bindMaterialIds.run();
         this.drawUniforms.writeAlphaTest(draw.alphaTest());

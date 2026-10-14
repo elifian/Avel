@@ -326,8 +326,14 @@ final class LumenProgramLibrary {
         if (fullscreenProgram == null && computePrograms.isEmpty()) {
             return null;
         }
-        String name = fullscreenSource != null ? fullscreenSource.name() : id.fileStem();
-        return new LumenPassStep(name, fullscreenProgram, computePrograms);
+        return new LumenPassStep(stepName(id, fullscreenSource, chain), fullscreenProgram, computePrograms);
+    }
+
+    private static String stepName(LumenProgramId id, LumenProgramSource fullscreenSource, LumenComputeChain chain) {
+        if (fullscreenSource != null) {
+            return fullscreenSource.name();
+        }
+        return chain != null && chain.stages().size() == 1 ? chain.stages().get(0).name() : id.fileStem();
     }
 
     private List<LumenProgram> collectShadowComputePrograms() {
@@ -359,7 +365,9 @@ final class LumenProgramLibrary {
             for (LumenProgram compute : step.computePrograms()) {
                 passes.put(compute.stem(), stage);
             }
-            passes.put(step.name(), stage);
+            if (step.hasFullscreenProgram()) {
+                passes.put(step.name(), stage);
+            }
         }
     }
 

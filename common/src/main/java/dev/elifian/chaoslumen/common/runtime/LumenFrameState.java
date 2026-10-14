@@ -10,6 +10,7 @@ final class LumenFrameState {
     private boolean isShadowPass;
     private boolean haveDeferredPassesRun;
     private boolean isBindingVanillaShader;
+    private boolean isVanillaShaderTextured;
     private boolean isBindingForeignGeometry;
     private boolean isForeignSurfaceDetail;
 
@@ -79,6 +80,14 @@ final class LumenFrameState {
 
     void setBindingVanillaShader(boolean isBindingVanillaShader) {
         this.isBindingVanillaShader = isBindingVanillaShader;
+    }
+
+    boolean isVanillaShaderTextured() {
+        return this.isVanillaShaderTextured;
+    }
+
+    void setVanillaShaderTextured(boolean isVanillaShaderTextured) {
+        this.isVanillaShaderTextured = isVanillaShaderTextured;
     }
 
     boolean isBindingForeignGeometry() {
