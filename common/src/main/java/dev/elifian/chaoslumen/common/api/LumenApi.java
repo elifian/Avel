@@ -13,6 +13,7 @@ import dev.elifian.chaoslumen.common.api.hand.LumenHandControl;
 import dev.elifian.chaoslumen.common.api.lightmap.LumenLightmap;
 import dev.elifian.chaoslumen.common.api.light.LumenLights;
 import dev.elifian.chaoslumen.common.api.material.LumenMaterialRegistry;
+import dev.elifian.chaoslumen.common.api.menu.LumenMenuStyles;
 import dev.elifian.chaoslumen.common.api.object.LumenObjectEffects;
 import dev.elifian.chaoslumen.common.api.pack.LumenPackInfo;
 import dev.elifian.chaoslumen.common.api.pack.LumenPackOptions;
@@ -150,6 +151,9 @@ public interface LumenApi {
 
     /** Ordered post-effect stack applied to the finished frame (mod shaders and vanilla post chains). */
     LumenPostEffects postEffects();
+
+    /** Colours and background or overlay layers of the ChaosLumen menus, with or without a pack. */
+    LumenMenuStyles menuStyles();
 
     /**
      * Model transforms of moving geometry (ships, contraptions, moved level sections): position in every pack program

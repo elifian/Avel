@@ -1,5 +1,12 @@
 package dev.elifian.chaoslumen.common.gui.widget;
 
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.FOCUS;
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.HEADER;
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.HOVER;
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.MUTED;
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.ROW;
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.TEXT;
+
 import dev.elifian.chaoslumen.common.gui.screen.LumenStyledScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -39,18 +46,18 @@ public final class LumenFlatButton extends AbstractButton {
         int textTop = top + (this.getHeight() - GLYPH_HEIGHT) / 2;
         graphics.drawCenteredString(font, this.getMessage(), left + this.getWidth() / 2, textTop, this.textColor());
         if (this.active && this.isFocused()) {
-            LumenStyledScreen.renderBorder(graphics, left, top, right, bottom, LumenStyledScreen.FOCUS_BORDER_COLOR);
+            LumenStyledScreen.renderBorder(graphics, left, top, right, bottom, LumenStyledScreen.color(FOCUS));
         }
     }
 
     private int backgroundColor() {
         if (!this.active) {
-            return LumenStyledScreen.ROW_COLOR;
+            return LumenStyledScreen.color(ROW);
         }
-        return this.isHovered() ? LumenStyledScreen.HOVER_COLOR : LumenStyledScreen.HEADER_COLOR;
+        return this.isHovered() ? LumenStyledScreen.color(HOVER) : LumenStyledScreen.color(HEADER);
     }
 
     private int textColor() {
-        return this.active ? LumenStyledScreen.TEXT_COLOR : LumenStyledScreen.DISABLED_COLOR;
+        return this.active ? LumenStyledScreen.color(TEXT) : LumenStyledScreen.color(MUTED);
     }
 }

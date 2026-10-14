@@ -1,9 +1,11 @@
 package dev.elifian.chaoslumen.common.gui.screen;
 
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.MUTED;
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.TEXT;
 import static dev.elifian.chaoslumen.common.gui.screen.LumenStyledScreen.ROW_HEIGHT;
 import static dev.elifian.chaoslumen.common.gui.screen.LumenStyledScreen.ROW_INSET;
-import static dev.elifian.chaoslumen.common.gui.screen.LumenStyledScreen.TEXT_COLOR;
 import static dev.elifian.chaoslumen.common.gui.screen.LumenStyledScreen.TICK_BOX_CONTROL_WIDTH;
+import static dev.elifian.chaoslumen.common.gui.screen.LumenStyledScreen.color;
 import static dev.elifian.chaoslumen.common.gui.screen.LumenStyledScreen.isOverSlider;
 import static dev.elifian.chaoslumen.common.gui.screen.LumenStyledScreen.renderRowBackground;
 import static dev.elifian.chaoslumen.common.gui.screen.LumenStyledScreen.renderRowMarker;
@@ -187,7 +189,7 @@ final class LumenOptionRows {
             int maxValueWidth = width / 2;
             int controlWidth = this.renderControl(graphics, x + width, y, maxValueWidth, isHovered);
             Component shownLabel = this.isModified() ? this.editedLabel : this.label;
-            this.screen.renderLabel(graphics, x, y, width, shownLabel, TEXT_COLOR, controlWidth);
+            this.screen.renderLabel(graphics, x, y, width, shownLabel, color(TEXT), controlWidth);
         }
 
         boolean isModified() {
@@ -310,7 +312,7 @@ final class LumenOptionRows {
 
         @Override
         int renderControl(GuiGraphics graphics, int right, int y, int maxValueWidth, boolean isHovered) {
-            return this.screen.renderValue(graphics, right, y, this.currentValueName(), maxValueWidth, TEXT_COLOR);
+            return this.screen.renderValue(graphics, right, y, this.currentValueName(), maxValueWidth, color(TEXT));
         }
 
         @Override
@@ -432,7 +434,7 @@ final class LumenOptionRows {
 
         @Override
         int renderControl(GuiGraphics graphics, int right, int y, int maxValueWidth, boolean isHovered) {
-            return this.screen.renderValue(graphics, right, y, LINK_ARROW, maxValueWidth, TEXT_COLOR);
+            return this.screen.renderValue(graphics, right, y, LINK_ARROW, maxValueWidth, color(TEXT));
         }
 
         @Override

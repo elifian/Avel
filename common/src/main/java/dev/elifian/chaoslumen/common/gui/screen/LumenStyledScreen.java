@@ -1,7 +1,25 @@
 package dev.elifian.chaoslumen.common.gui.screen;
 
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.ACCENT;
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.ACCENT_LIGHT;
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.HEADER;
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.HOVER;
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.MUTED;
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.ROW;
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.SCROLL_THUMB;
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.SCROLL_TRACK;
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.TEXT;
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.TITLE;
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.TOOLTIP;
+
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.elifian.chaoslumen.common.api.menu.LumenMenuColor;
+import dev.elifian.chaoslumen.common.api.menu.LumenMenuLayer;
+import dev.elifian.chaoslumen.common.api.menu.LumenMenuScreen;
+import dev.elifian.chaoslumen.common.gui.LumenTextEffects;
+import dev.elifian.chaoslumen.common.gui.menu.LumenMenuPainter;
 import java.util.List;
+import java.util.function.UnaryOperator;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -14,22 +32,6 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 
 public abstract class LumenStyledScreen extends Screen {
-    public static final int THEME_COLOR = 0xFF94E4D3;
-    static final int THEME_LIGHTER_COLOR = 0xFFCCFDEE;
-    static final int THEME_DARKER_COLOR = 0xFF7A9E9E;
-    public static final int TEXT_COLOR = 0xFFFFFFFF;
-    public static final int DISABLED_COLOR = 0xFFAAAAAA;
-    static final int ERROR_COLOR = 0xFFFF5555;
-    public static final int ROW_COLOR = 0x40000000;
-    public static final int HEADER_COLOR = 0x90000000;
-    public static final int HOVER_COLOR = 0xE0000000;
-    static final int HIGHLIGHT_COLOR = 0x08FFFFFF;
-    public static final int FOCUS_BORDER_COLOR = 0x8000FFEE;
-    private static final int TITLE_HEADER_COLOR = 0xB0000000;
-    private static final int TOOLTIP_COLOR = 0xEA000000;
-    private static final int SCROLLBAR_TRACK_COLOR = 0x96323232;
-    private static final int SCROLLBAR_THUMB_COLOR = 0x96646464;
-
     static final int MARGIN = 5;
     static final int ROW_HEIGHT = 18;
     static final int DETAIL_LINE_HEIGHT = 11;
@@ -66,6 +68,7 @@ public abstract class LumenStyledScreen extends Screen {
     private static final Component PREVIEW_HINT = Component.translatable("chaoslumen.screen.preview.hint");
 
     final Screen parent;
+    private final UnaryOperator<String> menuOptionValues = this::menuOptionValue;
     private boolean shouldCloseOnEscapeRelease;
     private boolean isPreviewing;
 
@@ -75,18 +78,25 @@ public abstract class LumenStyledScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public final void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        LumenMenuPainter painter = LumenMenuPainter.get();
+        painter.begin(this.menuScreen(), this.menuPage(), this.menuOptionValues);
         if (this.isPreviewing) {
             graphics.drawCenteredString(this.font, PREVIEW_HINT, this.width / 2,
-                    this.height - MARGIN - this.font.lineHeight, DISABLED_COLOR);
+                    this.height - MARGIN - this.font.lineHeight, color(MUTED));
             return;
         }
 //#if MC < 1.21.1
         //$$ if (!this.showsWorld()) {
             //$$ this.renderBackground(graphics);
+            //$$ painter.paint(graphics, LumenMenuLayer.Placement.BACKGROUND, mouseX, mouseY);
         //$$ }
 //#endif
         super.render(graphics, mouseX, mouseY, partialTick);
+        this.renderContents(graphics, mouseX, mouseY, partialTick);
+        if (!this.showsWorld()) {
+            painter.paint(graphics, LumenMenuLayer.Placement.OVERLAY, mouseX, mouseY);
+        }
     }
 
 //#if MC >= 1.21.1
@@ -94,9 +104,27 @@ public abstract class LumenStyledScreen extends Screen {
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         if (!this.showsWorld()) {
             super.renderBackground(graphics, mouseX, mouseY, partialTick);
+            LumenMenuPainter.get().paint(graphics, LumenMenuLayer.Placement.BACKGROUND, mouseX, mouseY);
         }
     }
 //#endif
+
+    abstract LumenMenuScreen menuScreen();
+
+    String menuPage() {
+        return null;
+    }
+
+    String menuOptionValue(String name) {
+        return null;
+    }
+
+    void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    }
+
+    public static int color(LumenMenuColor color) {
+        return LumenMenuPainter.get().color(color);
+    }
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
@@ -168,23 +196,23 @@ public abstract class LumenStyledScreen extends Screen {
     }
 
     static void renderRowBackground(GuiGraphics graphics, int x, int y, int width, int height, boolean isHovered) {
-        graphics.fill(x, y, x + width, y + height, isHovered ? HOVER_COLOR : ROW_COLOR);
+        graphics.fill(x, y, x + width, y + height, isHovered ? color(HOVER) : color(ROW));
     }
 
     static void renderRowMarker(GuiGraphics graphics, int rowLeft, int y, int height) {
-        graphics.fill(rowLeft - ROW_INSET, y, rowLeft - LINE_THICKNESS, y + height, THEME_COLOR);
+        graphics.fill(rowLeft - ROW_INSET, y, rowLeft - LINE_THICKNESS, y + height, color(ACCENT));
     }
 
     void renderTitleHeader(GuiGraphics graphics, int x, int y, int width, Component title, Component detail) {
-        graphics.fill(x, y, x + width, y + ROW_HEIGHT, TITLE_HEADER_COLOR);
+        graphics.fill(x, y, x + width, y + ROW_HEIGHT, color(TITLE));
         int detailWidth = detail == null ? 0
-                : this.renderValue(graphics, x + width, y, detail, width / 2, DISABLED_COLOR);
-        this.renderLabel(graphics, x, y, width, title, THEME_LIGHTER_COLOR, detailWidth);
+                : this.renderValue(graphics, x + width, y, detail, width / 2, color(MUTED));
+        this.renderLabel(graphics, x, y, width, title, color(ACCENT_LIGHT), detailWidth);
     }
 
     void renderSectionHeader(GuiGraphics graphics, int x, int y, int width, Component title, boolean isHovered) {
-        graphics.fill(x, y, x + width, y + ROW_HEIGHT, isHovered ? HOVER_COLOR : HEADER_COLOR);
-        this.renderLabel(graphics, x, y, width, title, isHovered ? THEME_LIGHTER_COLOR : THEME_COLOR, 0);
+        graphics.fill(x, y, x + width, y + ROW_HEIGHT, isHovered ? color(HOVER) : color(HEADER));
+        this.renderLabel(graphics, x, y, width, title, isHovered ? color(ACCENT_LIGHT) : color(ACCENT), 0);
     }
 
     void renderLabel(GuiGraphics graphics, int x, int y, int width, Component label, int color, int controlWidth) {
@@ -201,7 +229,7 @@ public abstract class LumenStyledScreen extends Screen {
 
     void renderDetailLine(GuiGraphics graphics, int x, int y, int width, Component text) {
         graphics.drawString(this.font, this.fitToWidth(text, width - 2 * TEXT_PADDING), x + TEXT_PADDING,
-                y + DETAIL_TEXT_TOP, DISABLED_COLOR);
+                y + DETAIL_TEXT_TOP, color(MUTED));
     }
 
     static int renderTickBox(GuiGraphics graphics, int right, int y, boolean isChecked, boolean isEnabled) {
@@ -224,9 +252,9 @@ public abstract class LumenStyledScreen extends Screen {
 
     private static int tickBoxColor(boolean isChecked, boolean isEnabled) {
         if (!isEnabled) {
-            return DISABLED_COLOR;
+            return color(MUTED);
         }
-        return isChecked ? THEME_COLOR : TEXT_COLOR;
+        return isChecked ? color(ACCENT) : color(TEXT);
     }
 
     public static void renderBorder(GuiGraphics graphics, int left, int top, int right, int bottom, int color) {
@@ -253,15 +281,15 @@ public abstract class LumenStyledScreen extends Screen {
             boolean isActive) {
         int sliderControlWidth = TEXT_PADDING + SLIDER_WIDTH;
         if (!isActive) {
-            return this.renderValue(graphics, right, y, value, maxWidth, TEXT_COLOR) + sliderControlWidth;
+            return this.renderValue(graphics, right, y, value, maxWidth, color(TEXT)) + sliderControlWidth;
         }
         int sliderLeft = sliderLeft(right);
         int top = y + (ROW_HEIGHT - SLIDER_HEIGHT) / 2;
         int trackY = top + (SLIDER_HEIGHT - LINE_THICKNESS) / 2;
-        graphics.fill(sliderLeft, trackY, sliderLeft + SLIDER_WIDTH, trackY + LINE_THICKNESS, THEME_LIGHTER_COLOR);
+        graphics.fill(sliderLeft, trackY, sliderLeft + SLIDER_WIDTH, trackY + LINE_THICKNESS, color(ACCENT_LIGHT));
         int thumbLeft = sliderLeft + (int) (position * SLIDER_WIDTH) - SLIDER_THUMB_WIDTH / 2;
-        graphics.fill(thumbLeft, top, thumbLeft + SLIDER_THUMB_WIDTH, top + SLIDER_HEIGHT, TEXT_COLOR);
-        return this.renderValue(graphics, sliderLeft, y, value, maxWidth, TEXT_COLOR) + sliderControlWidth;
+        graphics.fill(thumbLeft, top, thumbLeft + SLIDER_THUMB_WIDTH, top + SLIDER_HEIGHT, color(TEXT));
+        return this.renderValue(graphics, sliderLeft, y, value, maxWidth, color(TEXT)) + sliderControlWidth;
     }
 
     static double sliderPosition(double mouseX, int right) {
@@ -285,8 +313,8 @@ public abstract class LumenStyledScreen extends Screen {
         int thumbHeight = Math.max(ROW_HEIGHT, visibleHeight * visibleHeight / contentHeight);
         double scrolledFraction = scroll / (contentHeight - visibleHeight);
         int thumbTop = top + (int) ((visibleHeight - thumbHeight) * scrolledFraction);
-        graphics.fill(x, top, x + SCROLLBAR_WIDTH, bottom, SCROLLBAR_TRACK_COLOR);
-        graphics.fill(x, thumbTop, x + SCROLLBAR_WIDTH, thumbTop + thumbHeight, SCROLLBAR_THUMB_COLOR);
+        graphics.fill(x, top, x + SCROLLBAR_WIDTH, bottom, color(SCROLL_TRACK));
+        graphics.fill(x, thumbTop, x + SCROLLBAR_WIDTH, thumbTop + thumbHeight, color(SCROLL_THUMB));
     }
 
     void renderTooltip(GuiGraphics graphics, int rowX, int rowY, int rowWidth, int rowHeight, int listTop,
@@ -305,10 +333,10 @@ public abstract class LumenStyledScreen extends Screen {
         graphics.pose().pushPose();
         graphics.pose().translate(0.0F, 0.0F, TOOLTIP_Z_OFFSET);
         graphics.enableScissor(boxLeft, boxTop, boxLeft + boxWidth, boxBottom);
-        graphics.fill(boxLeft, boxTop, boxLeft + boxWidth, boxBottom, TOOLTIP_COLOR);
+        graphics.fill(boxLeft, boxTop, boxLeft + boxWidth, boxBottom, color(TOOLTIP));
         int textLeft = boxLeft + TOOLTIP_PADDING;
-        int textY = this.renderLines(graphics, descriptionLines, textLeft, boxTop + TOOLTIP_PADDING, TEXT_COLOR);
-        this.renderLines(graphics, footerLines, textLeft, textY + paragraphGap, DISABLED_COLOR);
+        int textY = this.renderLines(graphics, descriptionLines, textLeft, boxTop + TOOLTIP_PADDING, color(TEXT));
+        this.renderLines(graphics, footerLines, textLeft, textY + paragraphGap, color(MUTED));
         graphics.disableScissor();
         graphics.pose().popPose();
     }

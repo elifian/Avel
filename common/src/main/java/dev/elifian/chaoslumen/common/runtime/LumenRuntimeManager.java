@@ -76,6 +76,7 @@ public final class LumenRuntimeManager implements LumenApi {
     private final LumenElementControlImpl elements = new LumenElementControlImpl(this.clock, this.scene, this::problem);
     private final LumenProgramControlImpl programs = new LumenProgramControlImpl(this.clock);
     private final LumenPostEffectsImpl postEffects = new LumenPostEffectsImpl(this.clock);
+    private final LumenMenuStylesImpl menuStyles = new LumenMenuStylesImpl(this.clock);
     private final LumenChunkTransformRegistry chunkTransforms = new LumenChunkTransformRegistry();
     private final LumenEvents events = new LumenEvents(this::problem);
     private final LumenPackOptionsImpl options = new LumenPackOptionsImpl(this);
@@ -458,6 +459,7 @@ public final class LumenRuntimeManager implements LumenApi {
         this.elements.clearAll(owner);
         this.programs.clearAll(owner);
         this.postEffects.clearAll(owner);
+        this.menuStyles.clearAll(owner);
         this.shadows.clear(owner);
         this.hands.clear(owner);
         this.lightmap.clear(owner);
@@ -473,6 +475,7 @@ public final class LumenRuntimeManager implements LumenApi {
         this.elements.collect(overrides);
         this.programs.collect(overrides);
         this.postEffects.collect(overrides);
+        this.menuStyles.collect(overrides);
         this.hands.collect(overrides);
         this.lightmap.collect(overrides);
         this.objects.collect(overrides);

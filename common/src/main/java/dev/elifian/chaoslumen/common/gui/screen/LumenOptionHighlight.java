@@ -1,5 +1,7 @@
 package dev.elifian.chaoslumen.common.gui.screen;
 
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.ACCENT;
+
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 
@@ -32,6 +34,6 @@ final class LumenOptionHighlight {
     private static int fadedThemeColor(long ageMillis) {
         double remainingFraction = 1.0 - (double) ageMillis / FADE_DURATION_MILLIS;
         int alpha = (int) (START_ALPHA * remainingFraction);
-        return alpha << ALPHA_SHIFT | LumenStyledScreen.THEME_COLOR & RGB_MASK;
+        return alpha << ALPHA_SHIFT | LumenStyledScreen.color(ACCENT) & RGB_MASK;
     }
 }

@@ -159,8 +159,12 @@ public final class LumenModOverridesScreen extends LumenStyledScreen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
+    LumenMenuScreen menuScreen() {
+        return LumenMenuScreen.OVERRIDES;
+    }
+
+    @Override
+    void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         int right = this.rowsRight();
         graphics.enableScissor(MARGIN, LIST_TOP, right, this.rowsBottom);
         for (Row row : this.rows) {
@@ -335,7 +339,7 @@ public final class LumenModOverridesScreen extends LumenStyledScreen {
             LumenModOverridesScreen screen = LumenModOverridesScreen.this;
             renderRowBackground(graphics, x, y, width, ROW_HEIGHT, isHovered);
             renderTickBox(graphics, x + width, y, screen.areModOverridesEnabled, true);
-            screen.renderLabel(graphics, x, y, width, this.label, TEXT_COLOR, TICK_BOX_CONTROL_WIDTH);
+            screen.renderLabel(graphics, x, y, width, this.label, color(TEXT), TICK_BOX_CONTROL_WIDTH);
         }
     }
 
@@ -374,7 +378,7 @@ public final class LumenModOverridesScreen extends LumenStyledScreen {
             boolean isEnabled = LumenRuntimeManager.get().examples().isEnabled(this.example);
             renderRowBackground(graphics, x, y, width, this.height(), isHovered);
             renderTickBox(graphics, x + width, y, isEnabled, true);
-            screen.renderLabel(graphics, x, y, width, this.label, TEXT_COLOR, TICK_BOX_CONTROL_WIDTH);
+            screen.renderLabel(graphics, x, y, width, this.label, color(TEXT), TICK_BOX_CONTROL_WIDTH);
             screen.renderDetailLine(graphics, x, y + ROW_HEIGHT - DESCRIPTION_RAISE, width, this.description);
         }
     }
@@ -389,7 +393,7 @@ public final class LumenModOverridesScreen extends LumenStyledScreen {
         @Override
         void render(GuiGraphics graphics, int x, int y, int width, boolean isHovered) {
             graphics.drawCenteredString(LumenModOverridesScreen.this.font, this.text, x + width / 2,
-                    y + NOTE_TEXT_TOP, DISABLED_COLOR);
+                    y + NOTE_TEXT_TOP, color(MUTED));
         }
     }
 
@@ -448,9 +452,9 @@ public final class LumenModOverridesScreen extends LumenStyledScreen {
             int right = x + width;
             int tickBoxLeft = renderTickBox(graphics, right, y, this.isAllowed, screen.areModOverridesEnabled);
             int stateWidth = screen.renderValue(graphics, tickBoxLeft, y, this.state, width / 2,
-                    this.isAllowed ? DISABLED_COLOR : ERROR_COLOR);
+                    this.isAllowed ? color(MUTED) : color(ERROR));
             int controlWidth = right - tickBoxLeft + stateWidth;
-            int labelColor = screen.areModOverridesEnabled ? TEXT_COLOR : DISABLED_COLOR;
+            int labelColor = screen.areModOverridesEnabled ? color(TEXT) : color(MUTED);
             screen.renderLabel(graphics, x, y, width, this.label, labelColor, controlWidth);
         }
     }
@@ -503,9 +507,9 @@ public final class LumenModOverridesScreen extends LumenStyledScreen {
             int tickBoxLeft = renderTickBox(graphics, right, y, isAllowed, isEditable);
             Component state = isAllowed ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF;
             int stateWidth = screen.renderValue(graphics, tickBoxLeft, y, state, width / 2,
-                    isAllowed ? DISABLED_COLOR : ERROR_COLOR);
+                    isAllowed ? color(MUTED) : color(ERROR));
             int controlWidth = right - tickBoxLeft + stateWidth;
-            screen.renderLabel(graphics, x, y, width, this.label, isEditable ? TEXT_COLOR : DISABLED_COLOR,
+            screen.renderLabel(graphics, x, y, width, this.label, isEditable ? color(TEXT) : color(MUTED),
                     controlWidth);
         }
     }
@@ -519,7 +523,7 @@ public final class LumenModOverridesScreen extends LumenStyledScreen {
         OverrideRow(LumenOverrideInfo info) {
             this.label = targetLabel(LumenOverrideTarget.of(info));
             this.value = info.value();
-            this.color = info.isEffective() ? TEXT_COLOR : DISABLED_COLOR;
+            this.color = info.isEffective() ? color(TEXT) : color(MUTED);
             this.details = this.describe(info);
         }
 

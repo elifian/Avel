@@ -1,6 +1,18 @@
 package dev.elifian.chaoslumen.common.gui.screen;
 
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.ACCENT;
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.ACCENT_DARK;
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.ACCENT_LIGHT;
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.HEADER;
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.HIGHLIGHT;
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.HOVER;
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.MUTED;
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.ROW;
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.TEXT;
+
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.elifian.chaoslumen.common.api.menu.LumenMenuScreen;
+import dev.elifian.chaoslumen.common.gui.menu.LumenMenuPainter;
 import dev.elifian.chaoslumen.common.gui.option.LumenOptionSearch;
 import dev.elifian.chaoslumen.common.gui.option.LumenOptionsState;
 import dev.elifian.chaoslumen.common.gui.screen.LumenOptionRows.Row;
@@ -30,6 +42,7 @@ public class LumenOptionsScreen extends LumenStyledScreen {
     private static final String RESET_KEY = "chaoslumen.options.reset";
     private static final String PREVIEW_KEY = "chaoslumen.screen.preview";
     private static final String PREVIEW_CLOSE_KEY = "chaoslumen.options.preview.close";
+    private static final String MAIN_PAGE = "main";
     private static final Component CLEAR_SEARCH_LABEL = Component.literal("\u00D7");
 
     private static final int FONT_GLYPH_HEIGHT = 8;
@@ -111,8 +124,7 @@ public class LumenOptionsScreen extends LumenStyledScreen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
+    void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         if (!this.hasPack()) {
             this.renderNoPackMessage(graphics);
             return;
@@ -120,7 +132,7 @@ public class LumenOptionsScreen extends LumenStyledScreen {
         this.renderSearchBar(graphics, mouseX, mouseY, partialTick);
         this.renderPageList(graphics, mouseX, mouseY);
         if (this.isLivePreview) {
-            graphics.fill(this.pageListWidth, CONTENT_TOP, this.panelRight, this.height, HEADER_COLOR);
+            graphics.fill(this.pageListWidth, CONTENT_TOP, this.panelRight, this.height, color(HEADER));
         }
         this.renderRowList(graphics, mouseX, mouseY);
     }
@@ -156,6 +168,25 @@ public class LumenOptionsScreen extends LumenStyledScreen {
     @Override
     public boolean isPauseScreen() {
         return !this.isLivePreview;
+    }
+
+    @Override
+    LumenMenuScreen menuScreen() {
+        return LumenMenuScreen.OPTIONS;
+    }
+
+    @Override
+    String menuOptionValue(String name) {
+        return this.hasPack() ? this.state.value(name) : null;
+    }
+
+    @Override
+    String menuPage() {
+        if (this.openPage == null) {
+            return null;
+        }
+        String screenKey = this.openPage.screenKey();
+        return screenKey.equals(LumenOptionPageTree.MAIN_SCREEN_KEY) ? MAIN_PAGE : screenKey;
     }
 
     @Override
@@ -484,11 +515,11 @@ public class LumenOptionsScreen extends LumenStyledScreen {
     private void renderNoPackMessage(GuiGraphics graphics) {
         Component message = Component.translatable(NO_PACK_KEY).withStyle(ChatFormatting.RED);
         int textTop = this.height / 2 - FONT_GLYPH_HEIGHT / 2;
-        graphics.drawCenteredString(this.font, message, this.width / 2, textTop, TEXT_COLOR);
+        graphics.drawCenteredString(this.font, message, this.width / 2, textTop, color(TEXT));
     }
 
     private void renderSearchBar(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        graphics.fill(0, 0, this.panelRight, SEARCH_BAR_HEIGHT, HEADER_COLOR);
+        graphics.fill(0, 0, this.panelRight, SEARCH_BAR_HEIGHT, color(HEADER));
         this.searchBox.render(graphics, mouseX, mouseY, partialTick);
         if (this.hasSearchText()) {
             this.renderClearSearchButton(graphics, mouseX, mouseY);
@@ -501,19 +532,19 @@ public class LumenOptionsScreen extends LumenStyledScreen {
     private void renderClearSearchButton(GuiGraphics graphics, int mouseX, int mouseY) {
         int left = this.clearSearchButtonLeft();
         if (this.isOverClearSearchButton(mouseX, mouseY)) {
-            graphics.fill(left, 0, left + CLEAR_SEARCH_BUTTON_WIDTH, SEARCH_BAR_HEIGHT, HOVER_COLOR);
+            graphics.fill(left, 0, left + CLEAR_SEARCH_BUTTON_WIDTH, SEARCH_BAR_HEIGHT, color(HOVER));
         }
         int centerX = left + CLEAR_SEARCH_BUTTON_WIDTH / 2;
-        graphics.drawCenteredString(this.font, CLEAR_SEARCH_LABEL, centerX, SEARCH_TEXT_TOP, TEXT_COLOR);
+        graphics.drawCenteredString(this.font, CLEAR_SEARCH_LABEL, centerX, SEARCH_TEXT_TOP, color(TEXT));
     }
 
     private void renderPreviewToggle(GuiGraphics graphics, int mouseX, int mouseY) {
         int left = this.previewToggleLeft();
         boolean isHovered = this.isOverPreviewToggle(mouseX, mouseY);
-        if (this.isLivePreview || isHovered) {
-            graphics.fill(left, 0, this.panelRight, SEARCH_BAR_HEIGHT, HOVER_COLOR);
+        if (isHovered) {
+            graphics.fill(left, 0, this.panelRight, SEARCH_BAR_HEIGHT, color(HOVER));
         }
-        int textColor = this.isLivePreview || isHovered ? THEME_LIGHTER_COLOR : THEME_COLOR;
+        int textColor = this.isLivePreview || isHovered ? color(ACCENT_LIGHT) : color(ACCENT);
         graphics.drawString(this.font, this.previewToggleLabel(), left + PAGE_TEXT_PADDING, SEARCH_TEXT_TOP, textColor);
     }
 
@@ -543,7 +574,7 @@ public class LumenOptionsScreen extends LumenStyledScreen {
     }
 
     private void renderPageList(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.fillGradient(0, CONTENT_TOP, this.pageListWidth, this.height, ROW_COLOR, HEADER_COLOR);
+        graphics.fillGradient(0, CONTENT_TOP, this.pageListWidth, this.height, color(ROW), color(HEADER));
         graphics.enableScissor(0, CONTENT_TOP, this.pageListWidth, this.height);
         int headerTop = CONTENT_TOP + PAGE_HEADER_TOP - (int) this.pageListScroll;
         this.renderPageListHeader(graphics, headerTop);
@@ -560,9 +591,9 @@ public class LumenOptionsScreen extends LumenStyledScreen {
     private void renderPageListHeader(GuiGraphics graphics, int headerTop) {
         int textWidth = this.pageListWidth - PAGE_TEXT_PADDING - PAGE_END_PADDING;
         graphics.drawString(this.font, this.fitToWidth(this.packName, textWidth), PAGE_TEXT_PADDING,
-                headerTop + PACK_NAME_TEXT_TOP, THEME_LIGHTER_COLOR);
+                headerTop + PACK_NAME_TEXT_TOP, color(ACCENT_LIGHT));
         graphics.drawString(this.font, this.fitToWidth(this.title, textWidth), PAGE_TEXT_PADDING,
-                headerTop + SCREEN_TITLE_TEXT_TOP, THEME_LIGHTER_COLOR);
+                headerTop + SCREEN_TITLE_TEXT_TOP, color(ACCENT_LIGHT));
     }
 
     private boolean isPageEntryVisible(int entryTop) {
@@ -577,7 +608,7 @@ public class LumenOptionsScreen extends LumenStyledScreen {
                 && mouseY < entryBottom;
         graphics.fill(0, entryTop, right, entryBottom, pageEntryBackgroundColor(isOpen, isHovered));
         if (isOpen) {
-            graphics.fill(right - SELECTION_BAR_WIDTH, entryTop, right, entryBottom, THEME_LIGHTER_COLOR);
+            graphics.fill(right - SELECTION_BAR_WIDTH, entryTop, right, entryBottom, color(ACCENT_LIGHT));
         }
         int indent = pageTitleIndent(page);
         graphics.drawString(this.font, this.fitToWidth(page.title(), right - indent - PAGE_END_PADDING), indent,
@@ -586,20 +617,21 @@ public class LumenOptionsScreen extends LumenStyledScreen {
 
     private static int pageEntryBackgroundColor(boolean isOpen, boolean isHovered) {
         if (isHovered) {
-            return HIGHLIGHT_COLOR;
+            return color(HIGHLIGHT);
         }
-        return isOpen ? HEADER_COLOR : ROW_COLOR;
+        return isOpen ? color(HEADER) : color(ROW);
     }
 
     private static int pageTitleColor(boolean isOpen, boolean isHovered) {
         if (isOpen) {
-            return THEME_LIGHTER_COLOR;
+            return color(ACCENT_LIGHT);
         }
-        return isHovered ? THEME_COLOR : THEME_DARKER_COLOR;
+        return isHovered ? color(ACCENT) : color(ACCENT_DARK);
     }
 
     private void renderRowList(GuiGraphics graphics, int mouseX, int mouseY) {
         HoveredRow hoveredRow = this.renderVisibleRows(graphics, mouseX, mouseY);
+        LumenMenuPainter.get().hoverOption(hoveredRow == null ? null : hoveredRow.row().optionName());
         if (this.rowList.hasNoSearchResults()) {
             this.renderNoResultsMessage(graphics);
         }
@@ -642,7 +674,7 @@ public class LumenOptionsScreen extends LumenStyledScreen {
     private void renderNoResultsMessage(GuiGraphics graphics) {
         int centerX = this.rowArea.left() + this.rowArea.width() / 2;
         graphics.drawCenteredString(this.font, Component.translatable(NO_RESULTS_KEY), centerX,
-                this.rowArea.top() + NO_RESULTS_TEXT_TOP, DISABLED_COLOR);
+                this.rowArea.top() + NO_RESULTS_TEXT_TOP, color(MUTED));
     }
 
     private void renderRowTooltip(GuiGraphics graphics, HoveredRow hoveredRow) {

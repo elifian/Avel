@@ -27,6 +27,7 @@ public record LumenOverrideInfo(String owner, Kind kind, String target, Componen
         POST,
         HAND,
         LIGHTMAP,
-        OBJECT
+        OBJECT,
+        MENU
     }
 }

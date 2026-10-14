@@ -1,7 +1,13 @@
 package dev.elifian.chaoslumen.common.gui.screen;
 
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.ACCENT;
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.ERROR;
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.MUTED;
+import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.TEXT;
+
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.elifian.chaoslumen.common.ChaosLumen;
+import dev.elifian.chaoslumen.common.api.menu.LumenMenuScreen;
 import dev.elifian.chaoslumen.common.gui.widget.LumenFlatButton;
 import dev.elifian.chaoslumen.common.pack.LumenPack;
 import dev.elifian.chaoslumen.common.runtime.LumenRuntimeManager;
@@ -106,11 +112,12 @@ public class LumenPackScreen extends LumenStyledScreen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
-        if (this.isPreviewing()) {
-            return;
-        }
+    LumenMenuScreen menuScreen() {
+        return LumenMenuScreen.PACKS;
+    }
+
+    @Override
+    void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         this.renderTitleHeader(graphics, MARGIN, MARGIN, this.listWidth, this.heading,
                 Component.translatable("chaoslumen.packs.subtitle"));
         this.renderPackRows(graphics, mouseX, mouseY);
@@ -118,7 +125,7 @@ public class LumenPackScreen extends LumenStyledScreen {
                 this.contentHeight());
         if (this.rows.size() == OFF_ROW_ONLY) {
             graphics.drawCenteredString(this.font, Component.translatable("chaoslumen.packs.none"),
-                    MARGIN + this.listWidth / 2, LIST_TOP + ROW_HEIGHT + NO_PACKS_NOTE_GAP, DISABLED_COLOR);
+                    MARGIN + this.listWidth / 2, LIST_TOP + ROW_HEIGHT + NO_PACKS_NOTE_GAP, color(MUTED));
         }
         this.renderProblems(graphics);
     }
@@ -148,8 +155,8 @@ public class LumenPackScreen extends LumenStyledScreen {
         }
         Component status = isSelected ? this.loadStatus(row) : null;
         int statusWidth = status == null ? 0
-                : this.renderValue(graphics, rowX + rowWidth, y, status, rowWidth / 2, DISABLED_COLOR);
-        this.renderLabel(graphics, rowX, y, rowWidth, row.label(), isSelected ? THEME_COLOR : TEXT_COLOR,
+                : this.renderValue(graphics, rowX + rowWidth, y, status, rowWidth / 2, color(MUTED));
+        this.renderLabel(graphics, rowX, y, rowWidth, row.label(), isSelected ? color(ACCENT) : color(TEXT),
                 statusWidth);
     }
 
@@ -163,7 +170,7 @@ public class LumenPackScreen extends LumenStyledScreen {
         if (this.seenProblems.isEmpty()) {
             return Component.translatable("chaoslumen.packs.loading");
         }
-        return Component.translatable("chaoslumen.packs.failed").withStyle(style -> style.withColor(ERROR_COLOR));
+        return Component.translatable("chaoslumen.packs.failed").withStyle(style -> style.withColor(color(ERROR)));
     }
 
     private void renderProblems(GuiGraphics graphics) {
@@ -172,11 +179,11 @@ public class LumenPackScreen extends LumenStyledScreen {
             return;
         }
         int top = this.packListBottom + MARGIN;
-        graphics.drawString(this.font, Component.translatable("chaoslumen.packs.problems"), MARGIN, top, ERROR_COLOR);
+        graphics.drawString(this.font, Component.translatable("chaoslumen.packs.problems"), MARGIN, top, color(ERROR));
         for (int i = 0; i < lineCount; i++) {
             Component problem = Component.literal(this.seenProblems.get(i));
             int lineY = top + (i + 1) * PROBLEM_LINE_HEIGHT;
-            graphics.drawString(this.font, this.fitToWidth(problem, this.listWidth), MARGIN, lineY, ERROR_COLOR);
+            graphics.drawString(this.font, this.fitToWidth(problem, this.listWidth), MARGIN, lineY, color(ERROR));
         }
     }
 
