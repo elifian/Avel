@@ -2,7 +2,6 @@ package dev.elifian.chaoslumen.common.gui;
 
 import dev.elifian.chaoslumen.common.config.LumenConfig;
 import dev.elifian.chaoslumen.common.gui.screen.LumenPackScreen;
-import dev.elifian.chaoslumen.common.profiler.LumenProfiler;
 import dev.elifian.chaoslumen.common.runtime.LumenRuntimeManager;
 import java.util.List;
 import net.minecraft.client.KeyMapping;
@@ -22,13 +21,13 @@ public final class LumenKeyActions {
             manager.setSetting(LumenConfig.PROFILER_OVERLAY, !manager.setting(LumenConfig.PROFILER_OVERLAY));
         }
         if (consumePresses(LumenKeys.RECORD_PROFILE)) {
-            LumenProfiler profiler = LumenRuntimeManager.get().profiler();
-            String file = profiler.toggleRecordingToFile().getFileName().toString();
-            announce(Component.translatable(profiler.isRecordingToFile() ? "chaoslumen.key.profiler_record.started"
-                    : "chaoslumen.key.profiler_record.stopped", file));
+            LumenRuntimeManager.get().profiler().toggleRecordingToFile();
         }
         if (consumePresses(LumenKeys.TOGGLE_SHADERS)) {
             toggleShaders();
+        }
+        if (consumePresses(LumenKeys.RELOAD_PACK)) {
+            reloadPack();
         }
         if (consumePresses(LumenKeys.NEXT_PACK)) {
             switchPack(1);

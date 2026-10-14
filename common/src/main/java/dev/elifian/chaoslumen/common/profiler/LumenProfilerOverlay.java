@@ -37,6 +37,10 @@ public final class LumenProfilerOverlay {
     private static final int SCROLL_TRACK_COLOR = 0x30FFFFFF;
     private static final int SCROLL_THUMB_COLOR = 0xA0FFFFFF;
     private static final int WAITING_COLOR = 0xFFFFE080;
+    private static final int RECORDING_COLOR = 0xFFFF3B30;
+    private static final int RECORDING_DOT_SIZE = 4;
+    private static final int RECORDING_SPACE = RECORDING_DOT_SIZE + PADDING;
+    private static final long RECORDING_BLINK_MILLIS = 500L;
     private static final FormattedCharSequence WAITING_TEXT =
             Component.literal("ChaosLumen profiler: waiting for shader pack frames").getVisualOrderText();
     private static final Matrix4f TEXT_MATRIX = new Matrix4f();
@@ -62,6 +66,12 @@ public final class LumenProfilerOverlay {
         }
         Font font = minecraft.font;
         int top = MARGIN + LumenChlorideFpsOverlay.occupiedTopHeight(minecraft);
+        if (!LumenRuntimeManager.get().setting(LumenConfig.PROFILER_OVERLAY)) {
+            drawPanel(graphics, top, RECORDING_DOT_SIZE, LINE_HEIGHT - 2, HUD_Z);
+            drawRecordingDot(graphics, MARGIN + PADDING, top + PADDING + 1, HUD_Z);
+            graphics.flush();
+            return;
+        }
         LumenProfileReport report = LumenRuntimeManager.get().profiler().overlayReport();
         if (report == null) {
             drawWaitingText(graphics, font, top);
@@ -156,7 +166,9 @@ public final class LumenProfilerOverlay {
 
     private static boolean isShown(Minecraft minecraft) {
         boolean isHiddenByScreen = minecraft.screen != null && !(minecraft.screen instanceof ChatScreen);
-        return !isHiddenByScreen && LumenRuntimeManager.get().setting(LumenConfig.PROFILER_OVERLAY) && !minecraft.options.hideGui
+        boolean isEnabled = LumenRuntimeManager.get().setting(LumenConfig.PROFILER_OVERLAY)
+                || LumenRuntimeManager.get().profiler().isRecordingToFile();
+        return !isHiddenByScreen && isEnabled && !minecraft.options.hideGui
                 && !isDebugScreenShown(minecraft);
     }
 
@@ -215,8 +227,12 @@ public final class LumenProfilerOverlay {
     }
 
     private static void drawTable(GuiGraphics graphics, Font font, int top, int hoveredRow, int z) {
-        drawPanel(graphics, top, table.width(), table.height(), z);
+        boolean isRecording = LumenRuntimeManager.get().profiler().isRecordingToFile();
+        drawPanel(graphics, top, table.width() + (isRecording ? RECORDING_SPACE : 0), table.height(), z);
         int contentTop = top + PADDING;
+        if (isRecording) {
+            drawRecordingDot(graphics, panelRight(table.width()), contentTop + 1, z);
+        }
         if (hoveredRow != LumenProfilerTable.NO_ROW) {
             int rowTop = contentTop + table.rowY(hoveredRow, firstRow) - 1;
             graphics.fill(MARGIN, rowTop, panelRight(table.width()), rowTop + table.rowHeight(), z, HOVER_COLOR);
@@ -227,6 +243,12 @@ public final class LumenProfilerOverlay {
         TEXT_MATRIX.set(graphics.pose().last().pose()).translate(0.0F, 0.0F, z);
         table.drawText(font, TEXT_MATRIX, graphics.bufferSource(), MARGIN + PADDING, contentTop, firstRow);
         graphics.flush();
+    }
+
+    private static void drawRecordingDot(GuiGraphics graphics, int left, int top, int z) {
+        if (System.currentTimeMillis() / RECORDING_BLINK_MILLIS % 2 == 0) {
+            graphics.fill(left, top, left + RECORDING_DOT_SIZE, top + RECORDING_DOT_SIZE, z, RECORDING_COLOR);
+        }
     }
 
     private static boolean hasScrollBar() {

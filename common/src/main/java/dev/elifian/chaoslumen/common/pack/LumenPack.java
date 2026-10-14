@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.pack;
 
+import dev.elifian.chaoslumen.common.api.menu.LumenMenuStyle;
 import dev.elifian.chaoslumen.common.pack.material.LumenMaterials;
 import dev.elifian.chaoslumen.common.pack.option.LumenOptionSet;
 import dev.elifian.chaoslumen.common.pack.program.LumenComputeChain;
@@ -18,7 +19,7 @@ public record LumenPack(String name, LumenPackProperties properties, LumenPackCo
         Map<LumenDimension, Map<LumenProgramId, LumenProgramSource>> programs, LumenOptionSet options,
         LumenMaterials materials, List<LumenDimension> dimensions,
         Map<LumenDimension, Map<LumenProgramId, LumenComputeChain>> computeChains, LumenPassDirectives passes,
-        List<String> diagnostics, boolean isNative) {
+        List<String> diagnostics, boolean isNative, LumenMenuStyle menu) {
 
     private static final String ANY_DIMENSION = "*";
     private static final String VANILLA_NAMESPACE = "minecraft:";
