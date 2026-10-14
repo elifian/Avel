@@ -116,14 +116,29 @@ final class LumenVanillaShaderBinding {
         return true;
     }
 
-    ChaosGpuPipeline bindRetained(ChaosGpuRenderPass pass, ShaderInstance shader) {
+    ChaosGpuPipeline bindRetained(ChaosGpuRenderPass pass, ShaderInstance shader,
+            List<LumenShaderInjection> injections) {
+        return bindChaosGeometry(pass, shader, injections, LumenVertexLayouts.chaosEngine());
+    }
+
+    ChaosGpuPipeline bindEffect(ChaosGpuRenderPass pass, ShaderInstance shader,
+            List<LumenShaderInjection> injections) {
+        return bindChaosGeometry(pass, shader, injections, cachedShader(shader).layout());
+    }
+
+    private ChaosGpuPipeline bindChaosGeometry(ChaosGpuRenderPass pass, ShaderInstance shader,
+            List<LumenShaderInjection> injections, LumenVertexLayout layout) {
         LumenVanillaShader vanillaShader = cachedShader(shader);
         Draw draw = drawFor(shader, vanillaShader);
         if (draw.keepsVanilla()) {
             return null;
         }
-        LumenProgram.Variant variant = draw.program().drawVariant(LumenVertexLayouts.chaosEngine(),
-                draw.alphaTest().canDiscard());
+        LumenProgram program = injections.isEmpty() ? draw.program()
+                : this.library.program(draw.kind(), withInjections(draw.program().injections(), injections));
+        if (program == null) {
+            return null;
+        }
+        LumenProgram.Variant variant = program.drawVariant(layout, draw.alphaTest().canDiscard());
         if (variant.isFailed()) {
             return null;
         }
@@ -131,11 +146,11 @@ final class LumenVanillaShaderBinding {
         this.frameState.setBindingVanillaShader(true);
         try {
             writeDrawUniforms(shader, vanillaShader, draw);
-            this.gbufferBinding.bindDraw(pass, draw.program(), variant);
+            this.gbufferBinding.bindDraw(pass, program, variant);
             return variant.pipeline();
         } catch (RuntimeException exception) {
             restoreStateAfterDraw();
-            this.problemReporter.accept("Cannot bind " + draw.program().stem() + " for ChaosLib: " + exception);
+            this.problemReporter.accept("Cannot bind " + program.stem() + " for ChaosLib: " + exception);
             return null;
         } finally {
             this.frameState.setBindingVanillaShader(false);

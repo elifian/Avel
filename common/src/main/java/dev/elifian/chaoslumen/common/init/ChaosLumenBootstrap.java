@@ -18,21 +18,21 @@ import dev.elifian.chaoslumen.common.runtime.LumenExampleSwitch;
 import dev.elifian.chaoslumen.common.runtime.LumenRuntimeManager;
 
 public final class ChaosLumenBootstrap {
-    private static boolean clientInitialised;
+    private static boolean isClientInitialised;
 
     private ChaosLumenBootstrap() {
     }
 
     public static void initClient() {
-        if (clientInitialised) {
+        if (isClientInitialised) {
             return;
         }
-        clientInitialised = true;
+        isClientInitialised = true;
         ChaosLumen.LOGGER.info("ChaosLumen client bootstrap");
         LumenDistantHorizons.register(LumenRuntimeManager.get());
         LumenRuntimeManager.get().initialise();
         LumenChaosColoredLight.register(LumenRuntimeManager.get());
-        LumenChaosShaderPackRenderer.register();
+        LumenChaosShaderPackRenderer.register(LumenRuntimeManager.get().gbuffer());
         registerExamples(LumenRuntimeManager.get().examples());
     }
 

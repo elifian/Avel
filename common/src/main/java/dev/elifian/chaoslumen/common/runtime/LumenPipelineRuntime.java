@@ -318,16 +318,33 @@ public final class LumenPipelineRuntime implements LumenRuntime {
     }
 
     @Override
+    public void jitterKeptVanillaShader(ShaderInstance shader) {
+        if (shader.PROJECTION_MATRIX != null && this.frameState.isDrawingGeometry()
+                && !this.frameState.isShadowPass()) {
+            this.drawUniforms.jitterProjection(shader.PROJECTION_MATRIX);
+        }
+    }
+
+    @Override
     public void releaseVanillaShader() {
         this.vanillaShaderBinding.release();
     }
 
     @Override
-    public ChaosGpuPipeline bindRetainedGeometry(ChaosGpuRenderPass pass, ShaderInstance shader) {
-        if (!this.vanillaShaderBinding.canTakeOverDraws()) {
-            return null;
-        }
-        ChaosGpuPipeline pipeline = this.vanillaShaderBinding.bindRetained(pass, shader);
+    public ChaosGpuPipeline bindRetainedGeometry(ChaosGpuRenderPass pass, ShaderInstance shader,
+            List<LumenShaderInjection> injections) {
+        return countDraw(this.vanillaShaderBinding.canTakeOverDraws()
+                ? this.vanillaShaderBinding.bindRetained(pass, shader, injections) : null);
+    }
+
+    @Override
+    public ChaosGpuPipeline bindEffectGeometry(ChaosGpuRenderPass pass, ShaderInstance shader,
+            List<LumenShaderInjection> injections) {
+        return countDraw(this.vanillaShaderBinding.canTakeOverDraws()
+                ? this.vanillaShaderBinding.bindEffect(pass, shader, injections) : null);
+    }
+
+    private ChaosGpuPipeline countDraw(ChaosGpuPipeline pipeline) {
         if (pipeline != null) {
             this.profiler.countDraw();
         }
@@ -335,7 +352,7 @@ public final class LumenPipelineRuntime implements LumenRuntime {
     }
 
     @Override
-    public void releaseRetainedGeometry() {
+    public void releaseChaosGeometry() {
         this.vanillaShaderBinding.releaseRetained();
     }
 

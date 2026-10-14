@@ -1,12 +1,15 @@
 package dev.elifian.chaoslumen.common.world;
 
+import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.shaders.Uniform;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
 import dev.elifian.chaoslumen.common.api.shader.LumenProgramFamily;
+import dev.elifian.chaoslumen.common.api.shader.LumenShaderInjection;
 import dev.elifian.chaoslumen.common.pack.properties.LumenParticleOrdering;
 import dev.elifian.chaoslumen.common.world.terrain.LumenTerrainProgram;
+import java.util.List;
 import net.minecraft.client.renderer.ShaderInstance;
 
 public interface LumenRuntime {
@@ -16,17 +19,26 @@ public interface LumenRuntime {
 
     boolean applyVanillaShader(ShaderInstance shader);
 
+    default void jitterKeptVanillaShader(ShaderInstance shader) {
+    }
+
     void releaseVanillaShader();
 
     default boolean vanillaShaderMatches(VertexFormat format) {
         return true;
     }
 
-    default ChaosGpuPipeline bindRetainedGeometry(ChaosGpuRenderPass pass, ShaderInstance shader) {
+    default ChaosGpuPipeline bindRetainedGeometry(ChaosGpuRenderPass pass, ShaderInstance shader,
+            List<LumenShaderInjection> injections) {
         return null;
     }
 
-    default void releaseRetainedGeometry() {
+    default ChaosGpuPipeline bindEffectGeometry(ChaosGpuRenderPass pass, ShaderInstance shader,
+            List<LumenShaderInjection> injections) {
+        return null;
+    }
+
+    default void releaseChaosGeometry() {
     }
 
     boolean isRenderingShadow();
