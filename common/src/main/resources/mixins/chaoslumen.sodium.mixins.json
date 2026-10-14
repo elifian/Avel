@@ -9,6 +9,8 @@
     "compat.distanthorizons.LWJGL3ServiceMixin",
     "compat.distanthorizons.LodRendererMixin",
     "compat.indigo.AbstractBlockRenderContextMixin",
+    "compat.sable.VanillaSingleSubLevelRenderDataMixin",
+    "compat.sodium.CenteredFlatWidgetAccessor",
     "compat.sodium.ChunkBuilderMeshingTaskMixin",
     "compat.sodium.ChunkMeshBufferBuilderMixin",
     "compat.sodium.ChunkVertexEncoderVertexMixin",

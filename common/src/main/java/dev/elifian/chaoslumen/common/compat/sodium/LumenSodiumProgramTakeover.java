@@ -4,6 +4,8 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
 import dev.elifian.chaoslumen.common.ChaosLumen;
+import dev.elifian.chaoslumen.common.api.chunk.LumenChunkTransform;
+import dev.elifian.chaoslumen.common.runtime.chunk.LumenChunkDrawTransform;
 import dev.elifian.chaoslumen.common.glsl.layout.LumenVertexLayout;
 import dev.elifian.chaoslumen.common.glsl.layout.LumenVertexLayouts;
 import dev.elifian.chaoslumen.common.world.LumenRuntime;
@@ -121,7 +123,14 @@ public final class LumenSodiumProgramTakeover {
         texCoordShrinkV = v;
     }
 
-    private static boolean isPackProgramBound() {
+    static void selectSectionTransform(LumenChunkTransform transform) {
+        if (LumenChunkDrawTransform.selectSection(transform)) {
+            activeRenderPass.restorePipeline();
+            uploadMatricesOnceBothAreKnown();
+        }
+    }
+
+    static boolean isPackProgramBound() {
         return activeRenderPass != null;
     }
 
