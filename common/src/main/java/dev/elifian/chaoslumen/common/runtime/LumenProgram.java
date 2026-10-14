@@ -239,7 +239,9 @@ final class LumenProgram {
     record DrawDirectives(LumenAlphaTest alphaTest, ChaosGpuBlend blend, LumenPassDirectives.Scale viewportScale) {
     }
 
-    record SamplerUniform(String name, String type, int location) {
+    record SamplerUniform(String name, String type, int location, int binding) {
+        static final int NO_BINDING = -1;
+
         boolean isActive() {
             return this.location >= 0;
         }

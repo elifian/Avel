@@ -14,7 +14,12 @@ uniform mat4 lumen_distantInverseProjection;
 uniform vec2 lumen_inputSize;
 uniform vec2 lumen_jitter;
 
+#ifdef LUMEN_COMPUTE
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(rgba16f, binding = 0) writeonly uniform image2D lumen_output;
+#else
 out vec4 lumen_fragColor;
+#endif
 
 const float HAND_DEPTH = 0.56;
 const float SKY_DEPTH = 1.0;
@@ -40,8 +45,23 @@ vec3 clipToBox(vec3 history, vec3 center, vec3 extent) {
     return largest > 1.0 ? center + offset / largest : history;
 }
 
+void store(ivec2 texel, vec4 color) {
+#ifdef LUMEN_COMPUTE
+    imageStore(lumen_output, texel, color);
+#else
+    lumen_fragColor = color;
+#endif
+}
+
 void main() {
+#ifdef LUMEN_COMPUTE
+    ivec2 texel = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(texel, ivec2(lumen_inputSize)))) {
+        return;
+    }
+#else
     ivec2 texel = ivec2(gl_FragCoord.xy);
+#endif
     ivec2 maxTexel = ivec2(lumen_inputSize) - 1;
     vec3 current = texelFetch(lumen_color, texel, 0).rgb;
     vec3 sum = vec3(0.0);
@@ -62,7 +82,7 @@ void main() {
         }
     }
     if (lumen_hasHistory < 0.5 || nearestDepth < HAND_DEPTH) {
-        lumen_fragColor = vec4(current, 1.0);
+        store(texel, vec4(current, 1.0));
         return;
     }
     bool isDistant = false;
@@ -86,7 +106,7 @@ void main() {
     }
     vec2 historyUv = (vec2(texel) + 0.5) / lumen_inputSize + motion;
     if (any(lessThan(historyUv, vec2(0.0))) || any(greaterThan(historyUv, vec2(1.0)))) {
-        lumen_fragColor = vec4(current, 1.0);
+        store(texel, vec4(current, 1.0));
         return;
     }
 
@@ -95,5 +115,5 @@ void main() {
     vec3 history = toYCoCg(texture(lumen_history, historyUv).rgb);
     history = fromYCoCg(clipToBox(history, mean, deviation * CLIP_GAMMA));
     float blend = mix(BLEND_STILL, BLEND_MOVING, clamp(length(motion * lumen_inputSize) / MOVING_PIXELS, 0.0, 1.0));
-    lumen_fragColor = vec4(mix(history, current, blend), 1.0);
+    store(texel, vec4(mix(history, current, blend), 1.0));
 }

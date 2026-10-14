@@ -11,12 +11,15 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuFeature;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
+import dev.elifian.chaoslib.common.engine.gpu.gl.ChaosGlInterop;
 import dev.elifian.chaoslumen.common.api.control.LumenSkyElement;
 import dev.elifian.chaoslumen.common.api.material.LumenEmission;
 import dev.elifian.chaoslumen.common.api.pass.LumenStage;
 import dev.elifian.chaoslumen.common.api.pass.LumenTargetInfo;
 import dev.elifian.chaoslumen.common.api.shader.LumenProgramFamily;
+import dev.elifian.chaoslumen.common.api.shader.LumenShaderInjection;
 import dev.elifian.chaoslumen.common.api.surface.LumenGbufferLayout;
+import dev.elifian.chaoslumen.common.config.LumenConfig;
 import dev.elifian.chaoslumen.common.pack.LumenPack;
 import dev.elifian.chaoslumen.common.pack.compat.LumenElementVariantPacks;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramKind;
@@ -93,12 +96,16 @@ public final class LumenPipelineRuntime implements LumenRuntime {
     private final LumenProfiler profiler;
     private final LumenPostStack postStack;
     private final LumenGbufferBinding gbufferBinding;
+    private final LumenSceneDepthMerge sceneDepthMerge;
+    private final LumenCenterDepth centerDepth;
+    private final ChaosGpuExecutor executor;
 
     LumenPipelineRuntime(LumenRuntimeManager manager, LumenPack pack, LumenElementVariantPacks elementVariants,
             LumenGbufferLayout gbufferLayout, boolean appliesSkyColor, LumenPackTextures packTextures,
             float renderScale, int shadowCadence, LumenShadowLimits shadowLimits, boolean temporalUpscale) {
         Consumer<String> problemReporter = message -> manager.runtimeProblem(this, message);
         ChaosGpuExecutor executor = ChaosGpu.executor();
+        this.executor = executor;
         this.profiler = manager.profiler();
         LumenPassDirectives passDirectives = pack.passes();
         this.properties = pack.properties();
@@ -162,6 +169,10 @@ public final class LumenPipelineRuntime implements LumenRuntime {
         LumenPassChains passChains = new LumenPassChains(this.library, manager.programs(), manager.events(),
                 this.targets, this.drawUniforms, computeDispatch, fullscreenPass, modPasses, finalOverlays,
                 this.postStack, passDirectives, this.profiler);
+        this.sceneDepthMerge = new LumenSceneDepthMerge(executor, this.library, fullscreenPass, standardUniforms,
+                this.uniformBlocks, this.drawUniforms, this.targets, manager.geometrySources()::sceneReach);
+        this.centerDepth = LumenCenterDepth.createIfRead(executor, pack, this.targets, standardUniforms,
+                problemReporter);
         LumenShadowPass shadowPass = new LumenShadowPass(pack, standardUniforms, manager.events(), this.targets,
                 this.frameState, this.drawUniforms, this.vanillaShaderBinding, passChains,
                 shadowLimits.maxCasterDistanceBlocks(), this.profiler);
@@ -171,10 +182,13 @@ public final class LumenPipelineRuntime implements LumenRuntime {
                 manager.materials(), this.library, this.frameState, this.uniformBlocks, this.drawUniforms,
                 standardUniforms, this.targets, this.storageBuffers, this.imageClears, this.skyOverride,
                 this.mainTarget, this.vanillaShaderBinding, passChains,
-                new LumenSceneDepthMerge(this.library, fullscreenPass, standardUniforms, this.uniformBlocks,
-                        this.drawUniforms, this.targets, manager.geometrySources()::sceneReach),
+                this.sceneDepthMerge, this.centerDepth,
                 shadowPass, this.upscaler, problemReporter,
                 this.profiler);
+    }
+
+    boolean runsOn(ChaosGpuExecutor current) {
+        return this.executor == current;
     }
 
     void close() {
@@ -187,6 +201,10 @@ public final class LumenPipelineRuntime implements LumenRuntime {
         this.postStack.close();
         this.screenCopy.close();
         this.upscaler.close();
+        this.sceneDepthMerge.close();
+        if (this.centerDepth != null) {
+            this.centerDepth.close();
+        }
         if (this.storageBuffers != null) {
             this.storageBuffers.close();
         }

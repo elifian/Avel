@@ -217,7 +217,8 @@ final class LumenProgramCompiler {
         for (Map.Entry<String, String> declared : transformed.samplerTypes().entrySet()) {
             String sampler = declared.getKey();
             int location = pipeline.uniform(sampler);
-            samplers.add(new LumenProgram.SamplerUniform(sampler, declared.getValue(), location));
+            samplers.add(new LumenProgram.SamplerUniform(sampler, declared.getValue(), location,
+                    transformed.bindings().getOrDefault(sampler, LumenProgram.SamplerUniform.NO_BINDING)));
             if (location >= 0 && sampler.equals("depthtex1")) {
                 this.depthSampled.accept(1);
             } else if (location >= 0 && sampler.equals("depthtex2")) {

@@ -19,8 +19,14 @@ uniform float lumen_frameScale;
 uniform float lumen_clipGamma;
 uniform float lumen_clampFloor;
 uniform float lumen_projectionScale;
+uniform float lumen_relight;
 
+#ifdef LUMEN_COMPUTE
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(rgba16f, binding = 0) writeonly uniform image2D lumen_output;
+#else
 out vec4 lumen_fragColor;
+#endif
 
 const float PI = 3.14159265;
 const float MIN_WEIGHT = 0.05;
@@ -44,6 +50,7 @@ const float SUBPIXEL_FULL_PIXELS = 1.0;
 const float SUBPIXEL_START_PIXELS = 3.0;
 const float SUBPIXEL_BOX_SIGMA = 2.0;
 const float SUBPIXEL_ACCUMULATION_BOOST = 3.0;
+const float RELIGHT_ACCUMULATION = 2.0;
 
 vec3 toYCoCg(vec3 rgb) {
     return vec3(dot(rgb, vec3(0.25, 0.5, 0.25)), dot(rgb, vec3(0.5, 0.0, -0.5)), dot(rgb, vec3(-0.25, 0.5, -0.25)));
@@ -118,8 +125,24 @@ vec3 clipTowardsCentre(vec3 color, vec3 centre, vec3 extents) {
     return farthest > 1.0 ? centre + offset / farthest : color;
 }
 
+void store(ivec2 texel, vec4 color) {
+#ifdef LUMEN_COMPUTE
+    imageStore(lumen_output, texel, color);
+#else
+    lumen_fragColor = color;
+#endif
+}
+
 void main() {
-    vec2 uv = gl_FragCoord.xy / lumen_outputSize;
+#ifdef LUMEN_COMPUTE
+    ivec2 texel = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(texel, ivec2(lumen_outputSize)))) {
+        return;
+    }
+#else
+    ivec2 texel = ivec2(gl_FragCoord.xy);
+#endif
+    vec2 uv = (vec2(texel) + 0.5) / lumen_outputSize;
     vec2 position = uv * lumen_inputSize + lumen_jitter;
     ivec2 nearest = clamp(ivec2(floor(position)), ivec2(0), ivec2(lumen_inputSize) - 1);
 
@@ -192,16 +215,18 @@ void main() {
         float rejected = smoothstep(REACTIVE_START_SIGMA, REACTIVE_FULL_SIGMA, max(sigmas.x, max(sigmas.y, sigmas.z)))
                 * (1.0 - subpixel);
         reactive = max(reactive, rejected);
-        float clampStrength = isEntity ? 1.0 : mix(lumen_clampFloor, 1.0, max(max(motionRamp, reactive), disocclusion));
+        float clampStrength = isEntity ? 1.0
+                : mix(lumen_clampFloor, 1.0, max(max(motionRamp, reactive), max(disocclusion, lumen_relight)));
         clampStrength *= 1.0 - staticSubpixel * (1.0 - disocclusion);
         history = mix(raw, clipped, clampStrength);
         maxAccumulation = mix(maxAccumulation, max(maxAccumulation * MOTION_ACCUMULATION_SCALE, REACTIVE_ACCUMULATION),
                 motionRamp);
         maxAccumulation *= 1.0 + SUBPIXEL_ACCUMULATION_BOOST * staticSubpixel;
         maxAccumulation = isEntity ? ENTITY_ACCUMULATION : mix(maxAccumulation, REACTIVE_ACCUMULATION, reactive);
+        maxAccumulation = min(maxAccumulation, mix(maxAccumulation, RELIGHT_ACCUMULATION, lumen_relight));
         historyCount = min(texture(lumen_history, previousUv).a, maxAccumulation) * (1.0 - disocclusion);
     }
     float count = min(historyCount + currentWeight, maxAccumulation);
     vec3 resolved = mix(history, current, currentWeight / max(count, currentWeight));
-    lumen_fragColor = vec4(clamp(toRgb(resolved), 0.0, 1.0), count);
+    store(texel, vec4(clamp(toRgb(resolved), 0.0, 1.0), count));
 }

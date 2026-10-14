@@ -11,6 +11,7 @@ import dev.elifian.chaoslumen.common.pack.program.LumenProgramSource;
 import dev.elifian.chaoslumen.common.pack.program.LumenShaderStage;
 import dev.elifian.chaoslumen.common.runtime.uniform.LumenFrameLayout;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -18,7 +19,12 @@ import java.util.Map;
 import java.util.Set;
 
 final class LumenProgramState {
+    private static final Set<LumenProgramKind> OPAQUE_TERRAIN_KINDS = Set.of(LumenProgramKind.GBUFFERS_TERRAIN,
+            LumenProgramKind.GBUFFERS_TERRAIN_SOLID, LumenProgramKind.GBUFFERS_TERRAIN_CUTOUT_MIP,
+            LumenProgramKind.GBUFFERS_TERRAIN_CUTOUT);
     static final int COMPUTE_AND_STORAGE_GLSL_VERSION = 430;
+    private static final int FIRST_SAMPLER_BINDING = 2;
+    private static final int FIRST_IMAGE_BINDING = 0;
 
     private final LumenProgramSource source;
     private final LumenTransformContext context;
@@ -28,6 +34,8 @@ final class LumenProgramState {
     private final Map<String, String> samplerTypes = new LinkedHashMap<>();
     private final Set<String> unknownUniforms = new LinkedHashSet<>();
     private final Map<String, Integer> outputs = new LinkedHashMap<>();
+    private final Map<String, Integer> samplerBindings = new LinkedHashMap<>();
+    private final Map<String, Integer> imageBindings = new LinkedHashMap<>();
     private final boolean hasIntermediateStage;
     private final List<LumenShaderInjection> injections;
     private final boolean replacesAlbedo;
@@ -44,6 +52,12 @@ final class LumenProgramState {
         this.replacesAlbedo = this.injections.stream().anyMatch(LumenShaderInjection::replacesAlbedo);
         this.usesSurface = this.injections.stream().anyMatch(injection -> injection.hasHook(LumenShaderHook.SURFACE));
         collectCustomUniforms(context.customUniforms());
+        if (source.directives().declaresBindings()) {
+            source.directives().boundResources().values().forEach(resource -> {
+                this.samplerTypes.put(resource.uniform(), resource.type());
+                binding(resource.uniform(), resource.type());
+            });
+        }
         this.legacyVaryings = LumenLegacyVaryings.find(tokensByStage);
         if (this.hasIntermediateStage && this.legacyVaryings.isReadByFragmentStage()) {
             this.warnings.add("legacy varyings (gl_Color/gl_FogFragCoord/gl_TexCoord) are not forwarded through "
@@ -93,6 +107,25 @@ final class LumenProgramState {
 
     Map<String, String> samplerTypes() {
         return this.samplerTypes;
+    }
+
+    boolean declaresBindings() {
+        return this.source.directives().declaresBindings();
+    }
+
+    Map<String, Integer> bindings() {
+        Map<String, Integer> bindings = new LinkedHashMap<>(this.samplerBindings);
+        bindings.putAll(this.imageBindings);
+        return Collections.unmodifiableMap(bindings);
+    }
+
+    int binding(String uniform, String type) {
+        if (LumenGlslTypes.isImage(type)) {
+            return this.imageBindings.computeIfAbsent(uniform,
+                    unbound -> FIRST_IMAGE_BINDING + this.imageBindings.size());
+        }
+        return this.samplerBindings.computeIfAbsent(uniform,
+                unbound -> FIRST_SAMPLER_BINDING + this.samplerBindings.size());
     }
 
     Set<String> unknownUniforms() {

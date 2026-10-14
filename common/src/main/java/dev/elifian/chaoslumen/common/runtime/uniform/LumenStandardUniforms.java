@@ -13,6 +13,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import org.joml.Matrix4fc;
+import org.joml.Vector4fc;
 
 public final class LumenStandardUniforms {
     private final LumenTimeUniforms time = new LumenTimeUniforms();
@@ -110,13 +111,13 @@ public final class LumenStandardUniforms {
         this.isFogWritten = true;
     }
 
-    /**
-     * Extends the fullscreen-pass projection to cover geometry merged into scene depth and {@code far} to its
-     * {@code reach} in blocks; a null range restores the camera.
-     */
     public void writeSceneDepthUniforms(LumenFrameWriter frame, float[] geometryDepthRange, int reach) {
         this.viewMatrices.writeScene(frame, geometryDepthRange);
         frame.scalar("lumenSceneFar", Math.max(this.view.far(), reach));
+    }
+
+    public Vector4fc sceneDepthPlanes() {
+        return this.viewMatrices.sceneDepthPlanes();
     }
 
     private void resetHistoryOnLevelChange(ClientLevel currentLevel) {

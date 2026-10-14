@@ -64,17 +64,36 @@ final class LumenProgramResources {
     }
 
     void bind(ChaosGpuPass pass, LumenProgram program, LumenProgram.Variant variant) {
+        bindSamplersAndStorage(pass, program, variant);
+        this.uniformBlocks.bindTo(pass, variant.usesCustomBlock());
+    }
+
+    void bindForAsync(ChaosGpuPass pass, LumenProgram program, LumenProgram.Variant variant) {
+        bindSamplersAndStorage(pass, program, variant);
+        this.uniformBlocks.bindCopiesTo(pass, program.stem(), variant.usesCustomBlock());
+    }
+
+    boolean bindsOnlyImages(LumenProgram program, LumenProgram.Variant variant) {
+        List<LumenSamplerSource> sources = this.samplerResolver.sources(program, variant,
+                this.colorBuffersWrittenInChain, this.frameState.isBindingForeignGeometry());
+        List<LumenProgram.SamplerUniform> samplers = variant.samplerUniforms();
+        for (int i = 0; i < samplers.size(); i++) {
+            LumenSamplerSource source = sources.get(i);
+            boolean isImage = source instanceof WritableImage || source instanceof SampledImage;
+            if (samplers.get(i).isActive() && !isImage) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void bindSamplersAndStorage(ChaosGpuPass pass, LumenProgram program, LumenProgram.Variant variant) {
         bindSamplers(pass, variant, this.samplerResolver.sources(program, variant, this.colorBuffersWrittenInChain,
                 this.frameState.isBindingForeignGeometry()));
         if (this.storageBuffers != null) {
             this.storageBuffers.bind(this.bindings);
         }
         pass.bind(this.bindings);
-        this.uniformBlocks.bindTo(pass, variant.usesCustomBlock());
-    }
-
-    void forgetResolvedSamplers() {
-        this.samplerResolver.clear();
     }
 
     void markColorBufferWritten(int buffer) {
@@ -92,24 +111,25 @@ final class LumenProgramResources {
         List<LumenProgram.SamplerUniform> samplers = variant.samplerUniforms();
         for (int i = 0; i < samplers.size(); i++) {
             LumenProgram.SamplerUniform sampler = samplers.get(i);
-            if (!sampler.isActive()) {
+            LumenSamplerSource source = sources.get(i);
+            if (!sampler.isActive() || source == CallerBound.CHAOSLIB) {
                 continue;
             }
-            int unit = bindSampler(sources.get(i));
+            int unit = bindSampler(source, sampler.binding());
             if (variant.replaceSamplerUnit(i, unit)) {
                 pass.uniformInt(sampler.location(), unit);
             }
         }
     }
 
-    private int bindSampler(LumenSamplerSource source) {
+    private int bindSampler(LumenSamplerSource source, int binding) {
         if (source instanceof WritableImage writable) {
-            return bindWritableImage(writable.image());
+            return bindWritableImage(writable.image(), binding);
         }
         if (source instanceof ProviderBuffer providerBuffer) {
-            return bindProviderBuffer(providerBuffer.samplerName());
+            return bindProviderBuffer(providerBuffer.samplerName(), binding);
         }
-        int unit = this.nextTextureUnit++;
+        int unit = textureUnit(binding);
         ChaosGpuTexture texture = sampledTexture(source);
         switch (textureShape(source)) {
             case ONE_DIMENSIONAL -> this.bindings.texture1D(unit, texture);
@@ -119,14 +139,18 @@ final class LumenProgramResources {
         return unit;
     }
 
-    private int bindWritableImage(LumenImage image) {
-        int imageUnit = this.nextImageUnit++;
+    private int textureUnit(int binding) {
+        return binding == LumenProgram.SamplerUniform.NO_BINDING ? this.nextTextureUnit++ : binding;
+    }
+
+    private int bindWritableImage(LumenImage image, int binding) {
+        int imageUnit = binding == LumenProgram.SamplerUniform.NO_BINDING ? this.nextImageUnit++ : binding;
         this.bindings.image(imageUnit, image.texture(), FIRST_MIP_LEVEL, IS_WRITABLE, image.format());
         return imageUnit;
     }
 
-    private int bindProviderBuffer(String samplerName) {
-        int unit = this.nextTextureUnit++;
+    private int bindProviderBuffer(String samplerName, int binding) {
+        int unit = textureUnit(binding);
         int textureId = this.customUniforms.samplerTexture(samplerName);
         if (textureId > 0) {
             this.bindings.textureBuffer(unit, this.targets.minecraftTexture(textureId));

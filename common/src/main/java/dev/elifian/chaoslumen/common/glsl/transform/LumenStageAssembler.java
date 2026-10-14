@@ -4,6 +4,7 @@ import dev.elifian.chaoslumen.common.glsl.resource.LumenShaderResources;
 import dev.elifian.chaoslumen.common.glsl.transform.LumenGlslLexer.Kind;
 import dev.elifian.chaoslumen.common.glsl.transform.LumenGlslLexer.Token;
 import dev.elifian.chaoslumen.common.runtime.uniform.LumenFrameLayout;
+import java.util.List;
 import java.util.Map;
 
 final class LumenStageAssembler {
@@ -32,18 +33,23 @@ final class LumenStageAssembler {
                 + LumenMainWrapper.wrapPackMain(this.stage);
         boolean usesFrameBlock = false;
         boolean usesCustomBlock = false;
-        for (Token token : LumenGlslLexer.tokenize(code)) {
+        List<Token> tokens = LumenGlslLexer.tokenize(code);
+        for (Token token : tokens) {
             if (token.kind() == Kind.IDENTIFIER) {
                 usesFrameBlock |= LumenFrameLayout.contains(token.text());
                 usesCustomBlock |= this.program.customUniforms().containsKey(token.text());
             }
+        }
+        if (this.program.declaresBindings()) {
+            code = LumenSamplerBindings.bind(this.stage, tokens);
         }
         String source = header(version) + code;
         return new AssembledStage(source, usesFrameBlock, usesCustomBlock);
     }
 
     private String swayTimePrelude() {
-        return this.stage.isVertex() && this.program.writesSwayMotion() ? LumenShaderResources.load(LumenMainWrapper.SWAY_TIME_PRELUDE) : "";
+        return this.stage.isVertex() && this.program.writesSwayMotion()
+                ? LumenShaderResources.load(LumenMainWrapper.SWAY_TIME_PRELUDE) : "";
     }
 
     private String generatedPrelude() {
@@ -64,22 +70,42 @@ final class LumenStageAssembler {
         for (String error : this.stage.errors()) {
             header.append("#error lumen: ").append(error).append('\n');
         }
-        header.append(LumenFrameLayout.glsl());
-        appendCustomUniformBlock(header);
+        boolean declaresBindings = this.program.declaresBindings();
+        header.append(declaresBindings ? LumenFrameLayout.boundGlsl() : LumenFrameLayout.glsl());
+        appendCustomUniformBlock(header, declaresBindings);
+        if (declaresBindings) {
+            appendBoundResources(header);
+        }
         return header.toString();
     }
 
-    private void appendCustomUniformBlock(StringBuilder header) {
+    private void appendCustomUniformBlock(StringBuilder header, boolean declaresBinding) {
         Map<String, String> customUniforms = this.program.customUniforms();
         if (customUniforms.isEmpty()) {
             return;
         }
-        header.append("layout(std140) uniform ").append(LumenGlslTransformer.CUSTOM_BLOCK_NAME).append(" {\n");
-        customUniforms.forEach((name, type) -> header.append("    ").append(type).append(' ').append(name).append(";\n"));
+        header.append(declaresBinding ? "layout(std140, binding = " + LumenGlslTransformer.CUSTOM_BLOCK_BINDING + ")"
+                : "layout(std140)").append(" uniform ").append(LumenGlslTransformer.CUSTOM_BLOCK_NAME).append(" {\n");
+        customUniforms.forEach((name, type) -> header.append("    ").append(type).append(' ').append(name)
+                .append(";\n"));
         header.append("};\n");
     }
 
+    private void appendBoundResources(StringBuilder header) {
+        this.program.source().directives().boundResources().forEach((name, resource) -> {
+            header.append("layout(binding = ").append(this.program.binding(resource.uniform(), resource.type()));
+            if (resource.isImage()) {
+                header.append(", ").append(resource.imageFormat());
+            }
+            header.append(") uniform ").append(resource.type()).append(' ').append(resource.uniform())
+                    .append(";\n#define ").append(name).append(' ').append(resource.uniform()).append('\n');
+        });
+    }
+
     private String selectVersion() {
+        if (this.program.declaresBindings()) {
+            return nativeVersion();
+        }
         String requested = requestedVersion();
         int requestedNumber = LumenDirectiveScanner.leadingNumber(requested);
         int version = requestedNumber;
@@ -99,6 +125,15 @@ final class LumenStageAssembler {
             version = maxVersion;
         }
         return version == requestedNumber ? requested : version + CORE_PROFILE_SUFFIX;
+    }
+
+    private String nativeVersion() {
+        int maxVersion = this.program.maxGlslVersion();
+        if (maxVersion < LumenGlslTransformer.NATIVE_GLSL_VERSION) {
+            this.stage.fail("native packs need GLSL " + LumenGlslTransformer.NATIVE_GLSL_VERSION
+                    + "; this GPU supports GLSL " + maxVersion);
+        }
+        return LumenGlslTransformer.NATIVE_GLSL_VERSION + CORE_PROFILE_SUFFIX;
     }
 
     private int raiseToVersion430(int version, String requested) {

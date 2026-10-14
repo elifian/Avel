@@ -4,6 +4,8 @@ import dev.elifian.chaoslumen.common.world.LumenFrameInput;
 import org.joml.Matrix4d;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
+import org.joml.Vector4f;
+import org.joml.Vector4fc;
 
 final class LumenViewMatrices {
     private final Matrix4f modelView = new Matrix4f();
@@ -16,6 +18,11 @@ final class LumenViewMatrices {
     private final Matrix4f sceneProjectionInverse = new Matrix4f();
     private final Matrix4f previousSceneProjection = new Matrix4f();
     private final Matrix4d sceneProjectionInverseExact = new Matrix4d();
+    private final Vector4f sceneDepthPlanes = new Vector4f();
+
+    Vector4fc sceneDepthPlanes() {
+        return this.sceneDepthPlanes;
+    }
 
     Matrix4fc modelView() {
         return this.modelView;
@@ -52,6 +59,7 @@ final class LumenViewMatrices {
             float sceneFar = Math.max(far, geometryDepthRange[1]);
             this.sceneProjection.m22((sceneFar + near) / (near - sceneFar))
                     .m32(2.0f * sceneFar * near / (near - sceneFar));
+            this.sceneDepthPlanes.set(near, far, geometryDepthRange[0], geometryDepthRange[1]);
             frame.vec4("lumenSceneDepthPlanes", near, far, geometryDepthRange[0], geometryDepthRange[1]);
         }
         this.sceneProjectionInverse.set(this.sceneProjectionInverseExact.set(this.sceneProjection).invert());

@@ -58,6 +58,7 @@ final class LumenFrameScheduler {
     private final LumenVanillaShaderBinding vanillaShaderBinding;
     private final LumenPassChains passChains;
     private final LumenSceneDepthMerge sceneDepthMerge;
+    private final LumenCenterDepth centerDepth;
     private final LumenShadowPass shadowPass;
     private final LumenFsrUpscaler upscaler;
     private final Consumer<String> problemReporter;
@@ -79,7 +80,7 @@ final class LumenFrameScheduler {
             LumenStandardUniforms standardUniforms, LumenTargets targets, LumenStorageBuffers storageBuffers,
             LumenImageClears imageClears, LumenSkyOverride skyOverride, LumenMainTargetRedirect mainTarget,
             LumenVanillaShaderBinding vanillaShaderBinding, LumenPassChains passChains,
-            LumenSceneDepthMerge sceneDepthMerge, LumenShadowPass shadowPass,
+            LumenSceneDepthMerge sceneDepthMerge, LumenCenterDepth centerDepth, LumenShadowPass shadowPass,
             LumenFsrUpscaler upscaler, Consumer<String> problemReporter, LumenProfiler profiler) {
         this.upscaler = upscaler;
         this.renderScale = renderScale;
@@ -102,6 +103,7 @@ final class LumenFrameScheduler {
         this.vanillaShaderBinding = vanillaShaderBinding;
         this.passChains = passChains;
         this.sceneDepthMerge = sceneDepthMerge;
+        this.centerDepth = centerDepth;
         this.shadowPass = shadowPass;
         this.problemReporter = problemReporter;
         this.profiler = profiler;
@@ -436,6 +438,9 @@ final class LumenFrameScheduler {
         this.frameState.setWorldPhase(LumenWorldPhase.FINAL);
         this.executor.captureHostState(this.hostStateBeforePasses, ChaosGpuHostState.ALL);
         try {
+            if (this.centerDepth != null) {
+                this.centerDepth.sample();
+            }
             this.sceneDepthMerge.merge();
             this.passChains.run(LumenProgramKind.COMPOSITE, LumenStage.COMPOSITE);
             this.passChains.runFinal();

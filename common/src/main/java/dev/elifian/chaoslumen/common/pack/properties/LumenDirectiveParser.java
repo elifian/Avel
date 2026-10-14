@@ -22,7 +22,7 @@ public final class LumenDirectiveParser {
         }
         LumenComputeLayout layout = LumenComputeLayout.parse(compute);
         return new LumenProgramDirectives(drawBuffers, layout.workGroups(), layout.workGroupsRender(),
-                layout.localSize(), mipmappedBuffers);
+                layout.localSize(), mipmappedBuffers, null, null, false);
     }
 
     public static void collectConstants(String text, Map<String, String> into) {
@@ -46,7 +46,7 @@ public final class LumenDirectiveParser {
         if (drawBuffers == null && mipmappedBuffers == null) {
             return LumenProgramDirectives.NONE;
         }
-        return new LumenProgramDirectives(drawBuffers, null, null, null, mipmappedBuffers);
+        return new LumenProgramDirectives(drawBuffers, null, null, null, mipmappedBuffers, null, null, false);
     }
 
     private static int mipmapEnabledBuffer(String constantName, String value) {

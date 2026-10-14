@@ -19,7 +19,6 @@ import net.minecraft.world.phys.Vec3;
 import org.lwjgl.system.MemoryUtil;
 
 final class LumenUniformBlocks {
-    private static final int CUSTOM_BLOCK_BINDING = 1;
     private static final String FRAME_BUFFER_LABEL = "lumen frame";
     private static final String CUSTOM_BUFFER_LABEL = "lumen custom";
     private static final int FRAME_TIME_OFFSET = LumenFrameLayout.offset("frameTime");
@@ -36,6 +35,7 @@ final class LumenUniformBlocks {
     private final LumenBiomeScope biomes = new LumenBiomeScope();
     private final LumenExpression.Scope expressionScope = this::readExpressionInput;
     private final Map<String, float[]> frameInputsByName = new HashMap<>();
+    private final Map<String, BlockCopies> copiesByOwner = new HashMap<>();
 
     LumenUniformBlocks(ChaosGpuExecutor executor, LumenCustomUniforms customUniforms) {
         this.executor = executor;
@@ -116,11 +116,33 @@ final class LumenUniformBlocks {
         uploadFrameChanges();
         pass.uniformBlock(LumenFrameLayout.BLOCK_NAME, LumenFrameLayout.BINDING, this.frameBuffer);
         if (usesCustomBlock && this.customBuffer != null) {
-            pass.uniformBlock(LumenGlslTransformer.CUSTOM_BLOCK_NAME, CUSTOM_BLOCK_BINDING, this.customBuffer);
+            pass.uniformBlock(LumenGlslTransformer.CUSTOM_BLOCK_NAME, LumenGlslTransformer.CUSTOM_BLOCK_BINDING,
+                    this.customBuffer);
         }
     }
 
+    void bindCopiesTo(ChaosGpuPass pass, String owner, boolean usesCustomBlock) {
+        uploadFrameChanges();
+        BlockCopies copies = this.copiesByOwner.computeIfAbsent(owner, this::createCopies);
+        this.executor.copyBuffer(this.frameBuffer, copies.frame(), 0L, 0L, LumenFrameLayout.SIZE);
+        pass.uniformBlock(LumenFrameLayout.BLOCK_NAME, LumenFrameLayout.BINDING, copies.frame());
+        if (usesCustomBlock && copies.custom() != null) {
+            this.executor.copyBuffer(this.customBuffer, copies.custom(), 0L, 0L, this.customBuffer.size());
+            pass.uniformBlock(LumenGlslTransformer.CUSTOM_BLOCK_NAME, LumenGlslTransformer.CUSTOM_BLOCK_BINDING,
+                    copies.custom());
+        }
+    }
+
+    private BlockCopies createCopies(String owner) {
+        ChaosGpuBuffer frame = this.executor.createBuffer(FRAME_BUFFER_LABEL + " for " + owner, LumenFrameLayout.SIZE,
+                ChaosGpuBufferUsage.DYNAMIC);
+        ChaosGpuBuffer custom = this.customBuffer == null ? null : this.executor.createBuffer(
+                CUSTOM_BUFFER_LABEL + " for " + owner, this.customBuffer.size(), ChaosGpuBufferUsage.DYNAMIC);
+        return new BlockCopies(frame, custom);
+    }
+
     void close() {
+        this.copiesByOwner.values().forEach(BlockCopies::close);
         this.frameBuffer.close();
         if (this.customBuffer != null) {
             this.customBuffer.close();
@@ -157,5 +179,14 @@ final class LumenUniformBlocks {
             MemoryUtil.memFree(createdCustomBlock);
         }
         this.frame.close();
+    }
+
+    private record BlockCopies(ChaosGpuBuffer frame, ChaosGpuBuffer custom) {
+        void close() {
+            this.frame.close();
+            if (this.custom != null) {
+                this.custom.close();
+            }
+        }
     }
 }

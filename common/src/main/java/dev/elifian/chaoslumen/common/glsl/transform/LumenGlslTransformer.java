@@ -16,6 +16,8 @@ public final class LumenGlslTransformer {
     public static final String OUTPUT_PREFIX = "lumen_out_";
     public static final String COLOR_ALIAS = "lumen_gcolor";
     public static final String CUSTOM_BLOCK_NAME = "LumenCustom";
+    public static final int CUSTOM_BLOCK_BINDING = 1;
+    public static final int NATIVE_GLSL_VERSION = 450;
     public static final String RENAMED_PREFIX = "lumen_pack_";
     public static final int CORE_GLSL_VERSION = 330;
     public static final int MINIMUM_GLSL_VERSION = 150;
@@ -43,7 +45,7 @@ public final class LumenGlslTransformer {
             hooks.addAll(hooksRunBy(stage));
         }
         return new LumenTransformedProgram(Collections.unmodifiableMap(stageSources),
-                Collections.unmodifiableMap(program.samplerTypes()),
+                Collections.unmodifiableMap(program.samplerTypes()), program.bindings(),
                 Collections.unmodifiableMap(program.outputs()), usesFrameBlock, usesCustomBlock, List.copyOf(hooks),
                 List.copyOf(program.warnings()), List.copyOf(program.errors()),
                 List.copyOf(program.unknownUniforms()), program.writesSwayMotion());

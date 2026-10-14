@@ -217,7 +217,7 @@ class LumenGlslTransformerTest {
                 """);
         LumenProgramKind kind = LumenProgramKind.GBUFFERS_TERRAIN;
         LumenProgramSource program = new LumenProgramSource(LumenDimension.OVERWORLD, LumenProgramId.of(kind), kind.fileName(), stages,
-                new LumenProgramDirectives(new int[] {0}, null, null, null, null));
+                new LumenProgramDirectives(new int[] {0}, null, null, null, null, null, null, false));
         LumenTransformedProgram result = LumenGlslTransformer.transform(program, context(kind, new int[] {0}, LumenVertexLayouts.vanillaBlock(),
                 MODERN_GLSL, Map.of(), Map.of(), List.of()));
         assertEquals(List.of(), result.errors());
@@ -291,6 +291,23 @@ class LumenGlslTransformerTest {
         assertEquals(List.of("fragment: gl_FrontMaterial (fixed-function state) is not supported"), result.errors());
     }
 
+    @Test
+    void storageBufferBindings() {
+        String compute = """
+                #version 450 core
+                layout(local_size_x = 1) in;
+                buffer exposure { float average; } exposureData;
+                layout(std140) restrict buffer tiles { vec4 values[]; };
+                void main() { exposureData.average = values[0].x; }
+                """;
+        LumenTransformedProgram result = transformCompute(compute, Map.of("exposure", 0, "tiles", 3));
+        String text = result.stages().get(LumenShaderStage.COMPUTE);
+        assertEquals("#version 450 core", line(text, "#version"));
+        assertEquals("layout(std430, binding = 0) buffer exposure { float average; } exposureData;", line(text, "buffer exposure"));
+        assertEquals("layout(std140, binding = 3) restrict buffer tiles { vec4 values[]; };", line(text, "buffer tiles"));
+        assertEquals(List.of("compute: buffer tiles is not in this pass's reads or writes"), transformCompute(compute, Map.of("exposure", 0)).errors());
+    }
+
     static String line(String text, String needle) {
         int at = text.indexOf(needle);
         if (at < 0) {
@@ -321,8 +338,16 @@ class LumenGlslTransformerTest {
         stages.put(LumenShaderStage.VERTEX, VERTEX);
         stages.put(LumenShaderStage.FRAGMENT, fragment);
         LumenProgramSource program = new LumenProgramSource(LumenDimension.OVERWORLD, LumenProgramId.of(kind), kind.fileName(), stages,
-                new LumenProgramDirectives(drawBuffers, null, null, null, null));
+                new LumenProgramDirectives(drawBuffers, null, null, null, null, null, null, false));
         return LumenGlslTransformer.transform(program, context(kind, drawBuffers, layout, maxGlsl, customUniforms, constantOverrides, injections));
+    }
+
+    private static LumenTransformedProgram transformCompute(String compute, Map<String, Integer> storageBuffers) {
+        Map<LumenShaderStage, String> stages = new EnumMap<>(LumenShaderStage.class);
+        stages.put(LumenShaderStage.COMPUTE, compute);
+        LumenProgramSource program = new LumenProgramSource(LumenDimension.ROOT, new LumenProgramId(LumenProgramKind.COMPOSITE, 0), "measure", stages,
+                new LumenProgramDirectives(null, new int[] {1, 1, 1}, null, new int[] {1, 1, 1}, null, Map.of(), storageBuffers, false));
+        return LumenGlslTransformer.transform(program, context(LumenProgramKind.COMPOSITE, null, null, MODERN_GLSL, Map.of(), Map.of(), List.of()));
     }
 
     private static LumenTransformContext context(LumenProgramKind kind, int[] drawBuffers, LumenVertexLayout layout, int maxGlsl,

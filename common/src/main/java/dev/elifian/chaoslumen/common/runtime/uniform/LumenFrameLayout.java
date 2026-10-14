@@ -25,7 +25,8 @@ public final class LumenFrameLayout {
     private static final List<Member> ORDERED_MEMBERS = LAYOUT.members;
     private static final Map<String, Member> MEMBERS_BY_NAME = indexByName(ORDERED_MEMBERS);
     public static final int SIZE = roundUp(LAYOUT.nextOffset, STD140_VEC4_ALIGNMENT);
-    private static final String GLSL = blockDeclaration(ORDERED_MEMBERS);
+    private static final String GLSL = blockDeclaration(ORDERED_MEMBERS, "std140");
+    private static final String BOUND_GLSL = blockDeclaration(ORDERED_MEMBERS, "std140, binding = " + BINDING);
 
     public enum Type {
         MAT4(64, 16, "mat4"),
@@ -120,6 +121,10 @@ public final class LumenFrameLayout {
 
     public static String glsl() {
         return GLSL;
+    }
+
+    public static String boundGlsl() {
+        return BOUND_GLSL;
     }
 
     private static MemberLayout declareMembers() {
@@ -360,9 +365,9 @@ public final class LumenFrameLayout {
         return byName;
     }
 
-    private static String blockDeclaration(List<Member> members) {
+    private static String blockDeclaration(List<Member> members, String layout) {
         StringBuilder text = new StringBuilder();
-        text.append("layout(std140) uniform ").append(BLOCK_NAME).append(" {\n");
+        text.append("layout(").append(layout).append(") uniform ").append(BLOCK_NAME).append(" {\n");
         for (Member member : members) {
             text.append("    ").append(member.type().glsl()).append(' ').append(member.name());
             if (member.isArray()) {
