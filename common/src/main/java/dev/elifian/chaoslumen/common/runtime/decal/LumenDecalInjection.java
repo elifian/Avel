@@ -50,6 +50,7 @@ final class LumenDecalInjection implements LumenInjectionProvider {
                 .define("CHAOSLUMEN_DECAL_MAX_PER_CELL", MAX_DECALS_PER_CELL)
                 .beforeUniformUpdate(this.registry::refreshForFrame)
                 .samplerBuffer("decals", this.registry::dataTextureId)
+                .sampler("decalImages", this.registry::imageTextureId)
                 .uniformVec3("decalGridOrigin", this.registry::gridOriginFromCamera)
                 .uniformInt("decalCount", this.registry::visibleDecalCount)
                 .declarations(ChaosLumen.id("shaders/decal/decal_functions.glsl"))

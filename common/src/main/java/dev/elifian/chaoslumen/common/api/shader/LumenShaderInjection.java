@@ -37,7 +37,8 @@ public final class LumenShaderInjection {
                 List.copyOf(builder.uniforms));
         this.hookSources = Collections.unmodifiableMap(loadHookSources(builder.hookFiles));
         this.declarationSource = LumenShaderResources.withDefines(
-                this.uniformProvider.samplerDeclarations() + loadDeclarations(builder.declarationFiles), builder.defines);
+                this.uniformProvider.samplerDeclarations() + joinDeclarations(builder.declarationSources),
+                builder.defines);
         this.varyings = Collections.unmodifiableMap(new LinkedHashMap<>(builder.varyings));
         this.replacesAlbedo = builder.replacesAlbedo;
         this.activeCondition = builder.activeCondition;
@@ -127,13 +128,13 @@ public final class LumenShaderInjection {
         return sources;
     }
 
-    private static String loadDeclarations(List<ResourceLocation> declarationFiles) {
+    private static String joinDeclarations(List<Supplier<String>> declarationSources) {
         StringBuilder declarations = new StringBuilder();
-        for (ResourceLocation file : declarationFiles) {
+        for (Supplier<String> source : declarationSources) {
             if (!isAtLineStart(declarations)) {
                 declarations.append('\n');
             }
-            declarations.append(LumenShaderResources.load(file));
+            declarations.append(source.get());
         }
         return declarations.toString();
     }
@@ -154,7 +155,7 @@ public final class LumenShaderInjection {
     public static final class Builder {
         private final String modId;
         private final Map<LumenShaderHook, ResourceLocation> hookFiles = new EnumMap<>(LumenShaderHook.class);
-        private final List<ResourceLocation> declarationFiles = new ArrayList<>();
+        private final List<Supplier<String>> declarationSources = new ArrayList<>();
         private final Map<String, String> defines = new LinkedHashMap<>();
         private final Map<String, LumenVaryingType> varyings = new LinkedHashMap<>();
         private final List<LumenInjectionUniforms.Uniform> uniforms = new ArrayList<>();
@@ -179,10 +180,19 @@ public final class LumenShaderInjection {
         }
 
         /**
-         * Adds top-level GLSL shared by every stage that uses this injection. The file must compile in each stage.
+         * Adds top-level GLSL shared by every stage that uses this injection. The file must compile in each stage. A
+         * declared uniform sampler2D lumen_shaderTextureN samples RenderSystem shader texture N of the draw.
          */
         public Builder declarations(ResourceLocation glslFile) {
-            this.declarationFiles.add(Objects.requireNonNull(glslFile, "glslFile"));
+            Objects.requireNonNull(glslFile, "glslFile");
+            this.declarationSources.add(() -> LumenShaderResources.load(glslFile));
+            return this;
+        }
+
+        /** Adds top-level GLSL text, placed like a declaration file. */
+        public Builder declarationSource(String glsl) {
+            Objects.requireNonNull(glsl, "glsl");
+            this.declarationSources.add(() -> glsl);
             return this;
         }
 

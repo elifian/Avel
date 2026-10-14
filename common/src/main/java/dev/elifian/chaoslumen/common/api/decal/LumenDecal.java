@@ -9,9 +9,8 @@ import org.joml.Vector3fc;
 
 /**
  * A texture projected onto the terrain inside an oriented box: blood, scorch marks, footprints, graffiti, puddles of
- * oil. The texture is a sprite of the block atlas, so mods add decal textures like block textures (a resource in
- * textures/block/ or an atlas source). Decals are drawn through LumenShaderHook.SURFACE, so they are
- * lit, fogged and shadowed by every pack like the terrain they lie on.
+ * oil. The picture is a block atlas sprite or any texture file (LumenDecalTexture). Decals are drawn through
+ * LumenShaderHook.SURFACE, so every pack lights, fogs and shadows them like the terrain they lie on.
  *
  * @param center         box centre in absolute level coordinates
  * @param normal         unit direction the decal faces (out of the surface it covers)
@@ -19,14 +18,15 @@ import org.joml.Vector3fc;
  * @param width          box size along the texture's horizontal axis, in blocks
  * @param height         box size along up, in blocks
  * @param depth          box size along normal, in blocks; surfaces outside it are not covered
- * @param sprite         block atlas sprite, e.g. minecraft:block/redstone_block
+ * @param texture        block atlas sprite or texture file the decal shows
  * @param argb           tint multiplied with the sprite; alpha is the opacity
  * @param emission       emissive strength 0..1 written where the decal covers the surface
  * @param durationMillis time until the decal starts fading out, -1 for permanent decals
  * @param fadeOutMillis  fade-out time after the duration or after removal
  */
+@ChaosApi.Since("0.1.0")
 public record LumenDecal(Vec3 center, Vector3fc normal, Vector3fc up, float width, float height, float depth,
-        ResourceLocation sprite, int argb, float emission, long durationMillis, long fadeOutMillis) {
+        LumenDecalTexture texture, int argb, float emission, long durationMillis, long fadeOutMillis) {
     /** Duration of decals that stay until removed. */
     public static final long PERMANENT = -1L;
 
@@ -40,7 +40,7 @@ public record LumenDecal(Vec3 center, Vector3fc normal, Vector3fc up, float widt
 
     public LumenDecal {
         Objects.requireNonNull(center, "center");
-        Objects.requireNonNull(sprite, "sprite");
+        Objects.requireNonNull(texture, "texture");
         if (normal.lengthSquared() < MIN_LENGTH_SQUARED) {
             throw new IllegalArgumentException("Decal normal must not be zero");
         }
@@ -51,9 +51,14 @@ public record LumenDecal(Vec3 center, Vector3fc normal, Vector3fc up, float widt
         }
     }
 
-    /** Starts a decal showing sprite. */
+    /** Starts a decal showing a block atlas sprite. */
     public static Builder builder(ResourceLocation sprite) {
-        return new Builder(Objects.requireNonNull(sprite, "sprite"));
+        return new Builder(LumenDecalTexture.sprite(sprite));
+    }
+
+    /** Starts a decal showing texture. */
+    public static Builder builder(LumenDecalTexture texture) {
+        return new Builder(Objects.requireNonNull(texture, "texture"));
     }
 
     /** Unit direction of the texture's right edge: up x normal. */
@@ -80,7 +85,7 @@ public record LumenDecal(Vec3 center, Vector3fc normal, Vector3fc up, float widt
 
     /** Collects the placement and look of a decal. */
     public static final class Builder {
-        private final ResourceLocation sprite;
+        private final LumenDecalTexture texture;
         private Vec3 center = Vec3.ZERO;
         private Vector3fc normal = new Vector3f(0.0f, 1.0f, 0.0f);
         private Vector3fc up = new Vector3f(0.0f, 0.0f, -1.0f);
@@ -92,8 +97,8 @@ public record LumenDecal(Vec3 center, Vector3fc normal, Vector3fc up, float widt
         private long durationMillis = PERMANENT;
         private long fadeOutMillis = DEFAULT_FADE_OUT_MILLIS;
 
-        private Builder(ResourceLocation sprite) {
-            this.sprite = sprite;
+        private Builder(LumenDecalTexture texture) {
+            this.texture = texture;
         }
 
         /** Centre of the decal box in absolute level coordinates. */
@@ -152,7 +157,7 @@ public record LumenDecal(Vec3 center, Vector3fc normal, Vector3fc up, float widt
         }
 
         public LumenDecal build() {
-            return new LumenDecal(this.center, this.normal, this.up, this.width, this.height, this.depth, this.sprite,
+            return new LumenDecal(this.center, this.normal, this.up, this.width, this.height, this.depth, this.texture,
                     this.argb, this.emission, this.durationMillis, this.fadeOutMillis);
         }
     }

@@ -93,18 +93,22 @@ public final class LumenPackTextures {
 
     private static Decoded decodePng(byte[] bytes, ChaosGpuSampler sampler) throws IOException {
         try (NativeImage image = NativeImage.read(new ByteArrayInputStream(bytes))) {
-            int width = image.getWidth();
-            int height = image.getHeight();
-            ByteBuffer pixels = ByteBuffer.allocateDirect(width * height * BYTES_PER_RGBA_PIXEL)
-                    .order(ByteOrder.nativeOrder());
-            for (int y = 0; y < height; y++) {
-                for (int x = 0; x < width; x++) {
-                    int abgr = image.getPixelRGBA(x, y);
-                    pixels.put((byte) abgr).put((byte) (abgr >> 8)).put((byte) (abgr >> 16)).put((byte) (abgr >>> 24));
-                }
-            }
-            return new Decoded(null, width, height, pixels.flip(), sampler);
+            return new Decoded(null, image.getWidth(), image.getHeight(), rgbaPixels(image), sampler);
         }
+    }
+
+    public static ByteBuffer rgbaPixels(NativeImage image) {
+        int width = image.getWidth();
+        int height = image.getHeight();
+        ByteBuffer pixels = ByteBuffer.allocateDirect(width * height * BYTES_PER_RGBA_PIXEL)
+                .order(ByteOrder.nativeOrder());
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int abgr = image.getPixelRGBA(x, y);
+                pixels.put((byte) abgr).put((byte) (abgr >> 8)).put((byte) (abgr >> 16)).put((byte) (abgr >>> 24));
+            }
+        }
+        return pixels.flip();
     }
 
     record Decoded(LumenRawTexture raw, int width, int height, ByteBuffer pixels, ChaosGpuSampler sampler) {

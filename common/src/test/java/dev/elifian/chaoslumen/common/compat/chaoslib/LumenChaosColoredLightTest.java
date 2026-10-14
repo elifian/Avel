@@ -52,7 +52,7 @@ class LumenChaosColoredLightTest {
 
     @Test
     void providerOrder() {
-        LumenShaderInjection other = LumenShaderInjection.builder("othermod").define("OTHER_VALUE").build();
+        LumenShaderInjection other = LumenShaderInjection.builder("othermod").declarationSource("float other_value;").build();
         LumenInjectionProvider linesAndTerrain = new LumenInjectionProvider() {
             @Override
             public String id() {

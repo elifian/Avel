@@ -2,6 +2,8 @@ const float CHAOSLUMEN_DECAL_MIN_FACING = 0.1;
 const float CHAOSLUMEN_DECAL_FULL_FACING = 0.4;
 const float CHAOSLUMEN_DECAL_MIN_BASE_LUMINANCE = 0.02;
 const vec3 CHAOSLUMEN_DECAL_LUMINANCE = vec3(0.2126, 0.7152, 0.0722);
+const float CHAOSLUMEN_DECAL_IMAGE_SOURCE = 0.5;
+const float CHAOSLUMEN_DECAL_MISSING_SOURCE = 1.5;
 
 float chaoslumen_decalLightFactor(vec4 litAlbedo, vec4 baseColor) {
     float baseLuminance = max(dot(baseColor.rgb, CHAOSLUMEN_DECAL_LUMINANCE), CHAOSLUMEN_DECAL_MIN_BASE_LUMINANCE);
@@ -27,8 +29,12 @@ void chaoslumen_applyDecal(int decalIndex, vec3 gridPosition, inout LumenSurface
     }
     vec4 uvRect = texelFetch(chaoslumen_decals, firstTexel + 3);
     vec4 tint = texelFetch(chaoslumen_decals, firstTexel + 4);
+    if (tint.w > CHAOSLUMEN_DECAL_MISSING_SOURCE) {
+        return;
+    }
     vec2 spriteUv = mix(uvRect.xy, uvRect.zw, vec2(local.x * 0.5 + 0.5, 0.5 - local.y * 0.5));
-    vec4 texel = textureLod(lumen_surfaceTexture, spriteUv, 0.0);
+    vec4 texel = tint.w > CHAOSLUMEN_DECAL_IMAGE_SOURCE ? textureLod(chaoslumen_decalImages, spriteUv, 0.0)
+            : textureLod(lumen_surfaceTexture, spriteUv, 0.0);
     float coverage = texel.a * rightAndOpacity.w * facing;
     if (coverage <= 0.0) {
         return;

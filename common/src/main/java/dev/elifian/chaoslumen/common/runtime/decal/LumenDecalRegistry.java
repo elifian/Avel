@@ -2,6 +2,7 @@ package dev.elifian.chaoslumen.common.runtime.decal;
 
 import dev.elifian.chaoslumen.common.api.decal.LumenDecal;
 import dev.elifian.chaoslumen.common.api.decal.LumenDecalHandle;
+import dev.elifian.chaoslumen.common.api.decal.LumenDecalTexture;
 import dev.elifian.chaoslumen.common.api.decal.LumenDecals;
 import dev.elifian.chaoslumen.common.api.shader.LumenInjectionProvider;
 import java.util.ArrayDeque;
@@ -26,12 +27,16 @@ public final class LumenDecalRegistry implements LumenDecals {
     private static final int ALPHA_SHIFT = 24;
     private static final int RED_SHIFT = 16;
     private static final int GREEN_SHIFT = 8;
+    private static final float ATLAS_SOURCE = 0.0f;
+    private static final float IMAGE_SOURCE = 1.0f;
+    private static final float MISSING_SOURCE = 2.0f;
 
     private final Consumer<LumenInjectionProvider> injectionRegistrar;
     private final LongSupplier clockMillis;
     private final ArrayDeque<LiveDecal> decals = new ArrayDeque<>();
     private final LumenDecalGrid grid = new LumenDecalGrid();
     private final LumenDecalGpuBuffer gpuBuffer = new LumenDecalGpuBuffer();
+    private final LumenDecalImages images = new LumenDecalImages();
     private final Vector3f gridOriginFromCamera = new Vector3f();
     private LumenDecalInjection injection;
     private boolean hasChanged;
@@ -82,6 +87,10 @@ public final class LumenDecalRegistry implements LumenDecals {
         return this.gpuBuffer.textureId();
     }
 
+    int imageTextureId() {
+        return this.images.textureId();
+    }
+
     Vector3f gridOriginFromCamera() {
         return this.gridOriginFromCamera;
     }
@@ -93,8 +102,12 @@ public final class LumenDecalRegistry implements LumenDecals {
         boolean hasGridMoved = moveGridTo(camera);
         TextureAtlasSprite missingSprite = blockAtlas().getSprite(MissingTextureAtlasSprite.getLocation());
         boolean hasAtlasReloaded = missingSprite != this.builtWithMissingSprite;
+        if (hasAtlasReloaded) {
+            this.images.clear();
+        }
         if (this.hasChanged || hasFadingDecals || hasGridMoved || hasAtlasReloaded) {
             rebuild(nowMillis, camera);
+            this.images.uploadChanges();
             this.builtWithMissingSprite = missingSprite;
             this.hasChanged = false;
         }
@@ -166,7 +179,26 @@ public final class LumenDecalRegistry implements LumenDecals {
     private LumenDecalGrid.GridDecal toGridDecal(LiveDecal live, TextureAtlas atlas, float weight) {
         LumenDecal decal = live.decal;
         Vector3f right = decal.right();
-        TextureAtlasSprite sprite = atlas.getSprite(decal.sprite());
+        float minU;
+        float minV;
+        float maxU;
+        float maxV;
+        float textureSource;
+        if (decal.texture() instanceof LumenDecalTexture.Image image) {
+            LumenDecalImages.Placement placement = this.images.placement(image.texture());
+            minU = placement.u() + image.minU() * placement.width();
+            minV = placement.v() + image.minV() * placement.height();
+            maxU = placement.u() + image.maxU() * placement.width();
+            maxV = placement.v() + image.maxV() * placement.height();
+            textureSource = placement.isMissing() ? MISSING_SOURCE : IMAGE_SOURCE;
+        } else {
+            TextureAtlasSprite sprite = atlas.getSprite(((LumenDecalTexture.Sprite) decal.texture()).sprite());
+            minU = sprite.getU0();
+            minV = sprite.getV0();
+            maxU = sprite.getU1();
+            maxV = sprite.getV1();
+            textureSource = ATLAS_SOURCE;
+        }
         int argb = decal.argb();
         return new LumenDecalGrid.GridDecal(
                 (float) (decal.center().x - this.gridOriginCellX * (double) LumenDecalGrid.CELL_SIZE),
@@ -175,9 +207,9 @@ public final class LumenDecalRegistry implements LumenDecals {
                 right.x, right.y, right.z, decal.up().x(), decal.up().y(), decal.up().z(),
                 decal.normal().x(), decal.normal().y(), decal.normal().z(),
                 decal.width() / 2.0f, decal.height() / 2.0f, decal.depth() / 2.0f,
-                sprite.getU0(), sprite.getV0(), sprite.getU1(), sprite.getV1(),
+                minU, minV, maxU, maxV,
                 channel(argb, RED_SHIFT), channel(argb, GREEN_SHIFT), channel(argb, 0),
-                channel(argb, ALPHA_SHIFT) * weight, Mth.clamp(decal.emission(), 0.0f, 1.0f));
+                channel(argb, ALPHA_SHIFT) * weight, Mth.clamp(decal.emission(), 0.0f, 1.0f), textureSource);
     }
 
     private static float channel(int argb, int shift) {

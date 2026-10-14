@@ -15,8 +15,6 @@ final class LumenDecalGrid {
     static final int REFERENCE_BASE_TEXEL = CELL_COUNT;
     static final int DECAL_BASE_TEXEL = REFERENCE_BASE_TEXEL + MAX_CELL_REFERENCES;
     static final int TOTAL_TEXELS = DECAL_BASE_TEXEL + LumenDecals.MAX_VISIBLE_DECALS * TEXELS_PER_DECAL;
-    static final int GRID_SPAN_BLOCKS = GRID_WIDTH * CELL_SIZE;
-    static final int GRID_HEIGHT_BLOCKS = GRID_HEIGHT * CELL_SIZE;
 
     private final float[] texels = new float[TOTAL_TEXELS * FLOATS_PER_TEXEL];
     private final int[] referencesPerCell = new int[CELL_COUNT];
@@ -89,7 +87,7 @@ final class LumenDecalGrid {
         writeTexel(first + 2, decal.upX() / decal.halfHeight(), decal.upY() / decal.halfHeight(),
                 decal.upZ() / decal.halfHeight(), decal.emission());
         writeTexel(first + 3, decal.minU(), decal.minV(), decal.maxU(), decal.maxV());
-        writeTexel(first + 4, decal.red(), decal.green(), decal.blue(), 0.0f);
+        writeTexel(first + 4, decal.red(), decal.green(), decal.blue(), decal.textureSource());
     }
 
     private void writeTexel(int texel, float x, float y, float z, float w) {
@@ -107,7 +105,7 @@ final class LumenDecalGrid {
     record GridDecal(float centerX, float centerY, float centerZ, float rightX, float rightY, float rightZ, float upX,
             float upY, float upZ, float normalX, float normalY, float normalZ, float halfWidth, float halfHeight,
             float halfDepth, float minU, float minV, float maxU, float maxV, float red, float green, float blue,
-            float opacity, float emission) {
+            float opacity, float emission, float textureSource) {
         float extentX() {
             return Math.abs(this.rightX) * this.halfWidth + Math.abs(this.upX) * this.halfHeight
                     + Math.abs(this.normalX) * this.halfDepth;
