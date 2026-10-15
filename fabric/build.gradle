@@ -1,7 +1,7 @@
 apply plugin: 'fabric-loom'
 
-def legacy = project.minecraft_version == '1.20.1'
 def mc = project.minecraft_version
+def legacy = mc == '1.20.1'
 
 loom {
     accessWidenerPath = project.rootProject.file('common/src/main/resources/chaoslumen.accesswidener')
@@ -35,25 +35,27 @@ dependencies {
     minecraft "com.mojang:minecraft:${mc}"
     mappings loom.layered {
         officialMojangMappings()
-        parchment("org.parchmentmc.data:parchment-${project.parchment_minecraft_version}:${project.parchment_mappings_version}@zip")
+        parchment "org.parchmentmc.data:parchment-${project.parchment_minecraft_version}:" +
+                "${project.parchment_mappings_version}@zip"
     }
 
     modImplementation "net.fabricmc:fabric-loader:${project.fabric_loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
     modCompileOnly(chaosLibArtifact) { transitive = false }
+    modCompileOnly(chaosLibCore) { transitive = false }
+    include(chaosLibCore) { transitive = false }
     compileOnly "org.ow2.asm:asm:9.7"
 
+    compileOnly distantHorizonsMod
     if (legacy) {
         compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.3.6"))
         modCompileOnly "maven.modrinth:sodium:${project.sodium_fabric_version}"
-        compileOnly distantHorizonsMod
     } else {
         compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.4.1"))
         compileOnly sodiumModJar
-        compileOnly distantHorizonsMod
     }
 
-    compatMods(chaosLibArtifact) { transitive = false }
+    compatMods(chaosLibRunMod) { transitive = false }
     compatMods "maven.modrinth:sodium:${project.sodium_fabric_version}"
     compatMods distantHorizonsMod
 }
@@ -66,16 +68,18 @@ tasks.register('installCompatMods', Sync) {
     into rootProject.file("run/fabric-${mc}/mods")
 }
 
-tasks.matching { it.name in ['runClient'] }.configureEach {
+tasks.matching { it.name == 'runClient' }.configureEach {
     dependsOn 'installCompatMods'
 }
 
-tasks.named('remapJar') {
-    destinationDirectory = shippedLibs
-}
-
-tasks.named('remapSourcesJar') {
-    destinationDirectory = shippedLibs
+// Loom remaps into the existing archive, so entries removed from the dev jar would otherwise stay in it.
+['remapJar', 'remapSourcesJar'].each { name ->
+    tasks.named(name) { task ->
+        destinationDirectory = shippedLibs
+        doFirst {
+            delete task.archiveFile
+        }
+    }
 }
 
 processResources {

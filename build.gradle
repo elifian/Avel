@@ -71,6 +71,13 @@ configure(chaosPreprocess.nodes) {
         options.addStringOption('Xdoclint:none', '-quiet')
     }
 
+    // The common node compiles against the loader its Minecraft version builds on: Fabric for 1.20.1, NeoForge after.
+    def chaosLibLoader = chaosNode.loader != 'common' ? chaosNode.loader
+            : project.minecraft_version == '1.20.1' ? 'fabric' : 'neoforge'
+    def chaosLibCoordinates = "${chaosLibLoader}-${project.minecraft_version}:${project.chaoslib_version}"
+    ext.chaosLibArtifact = "dev.elifian.chaoslib:chaoslib-${chaosLibCoordinates}"
+    ext.chaosLibCore = "dev.elifian.chaoslib:chaoslib-core-${chaosLibCoordinates}"
+
     // Sodium's CurseForge jar nests the Mojang-mapped mod jar the common code compiles against.
     if (project.hasProperty('sodium_file')) {
         def sodiumArchive = configurations.create('sodiumArchive') {
@@ -124,7 +131,8 @@ configure(chaosPreprocess.loaderNodes) {
             expand version: project.version
         }
     }
-    ext.chaosLibArtifact = "dev.elifian.chaoslib:chaoslib-${chaosNode.loader}-${project.minecraft_version}:${project.chaoslib_version}"
+    // -PwithoutChaosLib runs the client with only the nested ChaosLib Core, as players without ChaosLib have it.
+    ext.chaosLibRunMod = project.hasProperty('withoutChaosLib') ? chaosLibCore : chaosLibArtifact
 
     java {
         withSourcesJar()

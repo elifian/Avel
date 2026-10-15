@@ -34,8 +34,15 @@ ordering = "NONE"
 side = "CLIENT"
 
 [[dependencies.chaoslumen]]
-modId = "chaoslib"
+modId = "chaoslib_core"
 type = "required"
+versionRange = "[2.2.0,)"
+ordering = "AFTER"
+side = "CLIENT"
+
+[[dependencies.chaoslumen]]
+modId = "chaoslib"
+type = "optional"
 versionRange = "[2.2.0,)"
 ordering = "AFTER"
 side = "CLIENT"

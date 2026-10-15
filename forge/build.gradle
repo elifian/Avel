@@ -62,10 +62,17 @@ dependencies {
     annotationProcessor "com.google.guava:guava:31.1-jre"
 
     modImplementation(chaosLibArtifact) { transitive = false }
+    modCompileOnly(chaosLibCore) { transitive = false }
+    jarJar(chaosLibCore) {
+        transitive = false
+        version {
+            strictly "[${project.chaoslib_version},)"
+            prefer project.chaoslib_version
+        }
+    }
     // Forge 1.20.1 has Embeddium instead of Sodium.
     modImplementation "curse.maven:embeddium-908741:${project.embeddium_file}"
-    modCompileOnly distantHorizonsMod
-    modRuntimeOnly distantHorizonsMod
+    modImplementation distantHorizonsMod
 }
 
 tasks.register('installCompatMods', Sync) {
@@ -76,7 +83,7 @@ tasks.register('installCompatMods', Sync) {
     into rootProject.file("run/forge-${mc}/mods")
 }
 
-tasks.matching { it.name in ['runClient'] }.configureEach {
+tasks.matching { it.name == 'runClient' }.configureEach {
     dependsOn 'installCompatMods'
 }
 

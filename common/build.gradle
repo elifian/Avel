@@ -30,18 +30,23 @@ dependencies {
         minecraft "com.mojang:minecraft:${project.minecraft_version}"
         mappings loom.layered {
             officialMojangMappings()
-            parchment("org.parchmentmc.data:parchment-${project.parchment_minecraft_version}:${project.parchment_mappings_version}@zip")
+            parchment "org.parchmentmc.data:parchment-${project.parchment_minecraft_version}:" +
+                    "${project.parchment_mappings_version}@zip"
         }
         modImplementation "net.fabricmc:fabric-loader:${project.fabric_loader_version}"
-        modCompileOnly("dev.elifian.chaoslib:chaoslib-fabric-${project.minecraft_version}:${project.chaoslib_version}") { transitive = false }
-        modLocalRuntime("dev.elifian.chaoslib:chaoslib-fabric-${project.minecraft_version}:${project.chaoslib_version}") { transitive = false }
+        modCompileOnly(chaosLibArtifact) { transitive = false }
+        modCompileOnly(chaosLibCore) { transitive = false }
+        modLocalRuntime(chaosLibArtifact) { transitive = false }
+        modLocalRuntime(chaosLibCore) { transitive = false }
         modCompileOnly "maven.modrinth:sodium:${project.sodium_fabric_version}"
         compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.3.6"))
         compileOnly distantHorizonsMod
     } else {
         compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.4.1"))
-        compileOnly("dev.elifian.chaoslib:chaoslib-neoforge-${project.minecraft_version}:${project.chaoslib_version}") { transitive = false }
-        testImplementation("dev.elifian.chaoslib:chaoslib-neoforge-${project.minecraft_version}:${project.chaoslib_version}") { transitive = false }
+        compileOnly(chaosLibArtifact) { transitive = false }
+        compileOnly(chaosLibCore) { transitive = false }
+        testImplementation(chaosLibArtifact) { transitive = false }
+        testImplementation(chaosLibCore) { transitive = false }
         compileOnly sodiumModJar
         compileOnly distantHorizonsMod
     }

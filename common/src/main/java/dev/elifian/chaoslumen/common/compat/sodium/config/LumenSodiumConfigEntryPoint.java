@@ -1,8 +1,8 @@
 //#if MC >= 1.21.1
 package dev.elifian.chaoslumen.common.compat.sodium.config;
 
-import dev.elifian.chaoslib.common.compat.sodium.ChaosSodiumDefaults;
-import dev.elifian.chaoslib.common.compat.sodium.ChaosSodiumHighlightedRow;
+import dev.elifian.chaoslib.core.sodium.ChaosSodiumDefaults;
+import dev.elifian.chaoslib.core.sodium.ChaosSodiumHighlightedRow;
 import dev.elifian.chaoslumen.common.ChaosLumen;
 import dev.elifian.chaoslumen.common.config.LumenConfig;
 import dev.elifian.chaoslumen.common.config.LumenSetting;

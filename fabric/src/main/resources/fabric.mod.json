@@ -33,9 +33,10 @@
     "minecraft": "~1.21.1",
     "java": ">=21",
     "fabric-api": "*",
-    "chaoslib": ">=2.2.0"
+    "chaoslib_core": ">=2.2.0"
   },
   "breaks": {
-    "iris": "*"
+    "iris": "*",
+    "chaoslib": "<2.2.0"
   }
 }
