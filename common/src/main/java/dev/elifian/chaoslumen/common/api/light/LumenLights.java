@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.api.light;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import dev.elifian.chaoslumen.common.ChaosLumen;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
@@ -8,6 +9,7 @@ import net.minecraft.world.entity.Entity;
  * Dynamic point lights that tint block light without remeshing chunks. Each frame, the nearest MAX_VISIBLE_LIGHTS are
  * uploaded for terrain, entities, items, and particles.
  */
+@ChaosApi.Since("0.1.0")
 public interface LumenLights {
     /** Brightest block light level. */
     int MAX_LIGHT_LEVEL = 15;

@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.api.pass;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import dev.elifian.chaoslumen.common.api.control.LumenElementControl;
 import dev.elifian.chaoslumen.common.api.control.LumenOverride;
 
@@ -7,11 +8,10 @@ import dev.elifian.chaoslumen.common.api.control.LumenOverride;
  * Pack targets exposed to a callback for the current frame. Colour targets are double-buffered; call flip() after
  * writing the alternate texture.
  */
+@ChaosApi.Since("0.1.0")
 public interface LumenPassContext {
-    /** Mod pass id. */
     String pass();
 
-    /** Stage the pass runs in. */
     LumenStage stage();
 
     /** Weight 0..1 of the override that inserted the pass (see LumenOverride). */

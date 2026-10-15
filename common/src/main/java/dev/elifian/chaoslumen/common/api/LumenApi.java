@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.api;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import dev.elifian.chaoslumen.common.api.chunk.LumenChunkTransforms;
 import dev.elifian.chaoslumen.common.api.control.LumenElementControl;
 import dev.elifian.chaoslumen.common.api.control.LumenOverride;
@@ -38,6 +39,7 @@ import net.minecraft.world.level.Level;
  * Client API for shader packs, render controls, and frame events. Calls run on the render thread unless stated
  * otherwise; registrations and overrides survive pack reloads.
  */
+@ChaosApi.Since("0.1.0")
 public interface LumenApi {
     /** Whether a pack is loaded and rendering. */
     boolean isActive();

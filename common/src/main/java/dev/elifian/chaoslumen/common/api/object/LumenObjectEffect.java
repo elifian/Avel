@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.api.object;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import dev.elifian.chaoslumen.common.api.control.LumenOverride;
 
 /**
@@ -9,6 +10,7 @@ import dev.elifian.chaoslumen.common.api.control.LumenOverride;
  * the effect: glow strength, outline width and dissolve progress grow during the fade-in and shrink during the
  * fade-out, so LumenOverride.fading(in, out) animates a dissolve.
  */
+@ChaosApi.Since("0.1.0")
 public sealed interface LumenObjectEffect permits LumenObjectEffect.Glow, LumenObjectEffect.Outline,
         LumenObjectEffect.Dissolve {
     /** Which effect slot an effect occupies; an object shows at most one effect per kind. */

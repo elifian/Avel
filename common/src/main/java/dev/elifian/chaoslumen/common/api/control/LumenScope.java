@@ -3,6 +3,7 @@ package dev.elifian.chaoslumen.common.api.control;
 import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
@@ -18,6 +19,7 @@ import net.minecraft.world.phys.Vec3;
  * Limits an override by dimension, biome, region, or camera fluid. Scope weight multiplies the override fade, and
  * custom scopes need stable equality.
  */
+@ChaosApi.Since("0.1.0")
 public interface LumenScope {
     /** Scope that always matches: plain overrides use it. */
     LumenScope EVERYWHERE = new Everywhere();

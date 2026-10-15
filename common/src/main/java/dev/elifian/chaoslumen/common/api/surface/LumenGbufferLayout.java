@@ -1,5 +1,7 @@
 package dev.elifian.chaoslumen.common.api.surface;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
+
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Map;
@@ -10,9 +12,10 @@ import java.util.Map;
  * unless the file says otherwise; the other fields are only mapped when the file names them.
  *
  * @param channels     mapped fields
- * @param isForwardLit whether gbuffers programs write lit colour (most Iris packs) rather than raw albedo
+ * @param isForwardLit whether gbuffers programs write lit colour (most packs) rather than raw albedo
  * @param origin       resource the mapping came from, "default" without one
  */
+@ChaosApi.Since("0.1.0")
 public record LumenGbufferLayout(Map<LumenSurfaceField, LumenGbufferChannel> channels, boolean isForwardLit,
         String origin) {
     /** Origin of the layout used when no compat file describes the pack. */

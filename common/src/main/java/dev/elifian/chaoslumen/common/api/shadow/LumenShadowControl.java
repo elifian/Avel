@@ -1,6 +1,7 @@
 package dev.elifian.chaoslumen.common.api.shadow;
 
 import java.util.function.Predicate;
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -11,6 +12,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
  * Overrides shadow casting for entities, block entities, and render types. The latest decision wins per target and
  * applies from the next shadow pass.
  */
+@ChaosApi.Since("0.1.0")
 public interface LumenShadowControl {
     void setCastsShadow(String owner, EntityType<?> type, boolean castsShadow);
 

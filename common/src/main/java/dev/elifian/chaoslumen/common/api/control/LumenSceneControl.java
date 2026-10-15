@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.api.control;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import net.minecraft.resources.ResourceLocation;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
@@ -8,6 +9,7 @@ import org.joml.Vector3fc;
  * Overrides scene values shared by vanilla and the pack. Numeric values blend by weight; discrete values switch at
  * nonzero weight, and scoped controls apply only while their camera scope matches.
  */
+@ChaosApi.Since("0.1.0")
 public interface LumenSceneControl {
     void setFloat(LumenOverride override, LumenSceneValue value, float data);
 

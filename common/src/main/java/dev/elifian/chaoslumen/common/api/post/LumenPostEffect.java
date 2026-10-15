@@ -11,6 +11,7 @@ import net.minecraft.resources.ResourceLocation;
  * after the pack's final pass, with a blend and a strength that multiplies the
  * override's fade weight. Effects are immutable; blending/withStrength return copies.
  */
+@ChaosApi.Since("0.1.0")
 public final class LumenPostEffect {
     private static final float FULL_STRENGTH = 1.0f;
 

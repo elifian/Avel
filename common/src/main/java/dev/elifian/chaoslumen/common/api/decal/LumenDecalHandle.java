@@ -1,6 +1,9 @@
 package dev.elifian.chaoslumen.common.api.decal;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
+
 /** A decal returned by {@link LumenDecals#add}. */
+@ChaosApi.Since("0.1.0")
 public interface LumenDecalHandle {
     LumenDecal decal();
 

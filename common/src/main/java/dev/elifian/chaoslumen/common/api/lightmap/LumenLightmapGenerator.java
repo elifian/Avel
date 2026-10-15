@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.api.lightmap;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import net.minecraft.client.multiplayer.ClientLevel;
 
 /**
@@ -7,6 +8,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
  * lightmap-lit geometry (lightmap / gtexture unit 2 in packs).
  */
 @FunctionalInterface
+@ChaosApi.Since("0.1.0")
 public interface LumenLightmapGenerator {
     /**
      * Colour 0xRRGGBB of the texel for blockLight and skyLight (both 0..15);
@@ -16,10 +18,8 @@ public interface LumenLightmapGenerator {
 
     /** Inputs of one lightmap update (vanilla updates it once per client tick). */
     interface Context {
-        /** Level the lightmap is computed for. */
         ClientLevel level();
 
-        /** Frame partial tick. */
         float partialTick();
 
         /** Vanilla sky brightness factor 0..1 (darker at night, during rain and thunder). */

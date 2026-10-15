@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.api.control;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import net.minecraft.client.Camera;
 import org.joml.Matrix4fc;
 
@@ -8,6 +9,7 @@ import org.joml.Matrix4fc;
  * preserve destination alpha and restore vanilla blending before returning.
  */
 @FunctionalInterface
+@ChaosApi.Since("0.1.0")
 public interface LumenElementRenderer {
     void render(Context context);
 

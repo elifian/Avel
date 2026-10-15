@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.api.shader;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import dev.elifian.chaoslumen.common.api.material.LumenMaterialRegistry;
 import dev.elifian.chaoslumen.common.api.surface.LumenGbufferLayout;
 import dev.elifian.chaoslumen.common.api.surface.LumenSurfaceField;
@@ -8,6 +9,7 @@ import dev.elifian.chaoslumen.common.api.surface.LumenSurfaceField;
  * Injection points around pack shader code. Hook files contain function-body statements and can access LumenFrame,
  * injection resources, and declaration files.
  */
+@ChaosApi.Since("0.1.0")
 public enum LumenShaderHook {
     /**
      * Vertex stage, before the pack runs. In scope: inout vec3 lumen_position (model space relative to the

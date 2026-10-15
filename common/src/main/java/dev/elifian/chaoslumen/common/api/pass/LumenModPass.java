@@ -11,6 +11,7 @@ import net.minecraft.resources.ResourceLocation;
  * Mod-owned fullscreen, screen, compute, or callback pass. Shader passes use pack targets and uniforms; compilation
  * failures are reported and skipped.
  */
+@ChaosApi.Since("0.1.0")
 public final class LumenModPass {
     /** How the pass runs. */
     public enum Kind {
@@ -170,7 +171,6 @@ public final class LumenModPass {
         return this.id;
     }
 
-    /** How the pass runs. */
     public Kind kind() {
         return this.kind;
     }

@@ -1,6 +1,9 @@
 package dev.elifian.chaoslumen.common.api.pass;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
+
 /** Coarse stages of a pack frame in execution order; every pack pass belongs to one. */
+@ChaosApi.Since("0.1.0")
 public enum LumenStage {
     /** setup* passes, once after the pack loaded or the screen was resized. */
     SETUP,

@@ -1,6 +1,7 @@
 package dev.elifian.chaoslumen.common.api.pass;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import dev.elifian.chaoslumen.common.api.shader.LumenProgramFamily;
 import java.util.Objects;
 import java.util.function.DoubleSupplier;
@@ -17,6 +18,7 @@ import org.joml.Matrix4fc;
  * mods. A renderer that throws is unregistered and reported.
  */
 @FunctionalInterface
+@ChaosApi.Since("0.1.0")
 public interface LumenPhaseRenderer {
     void draw(Context context);
 
@@ -27,13 +29,10 @@ public interface LumenPhaseRenderer {
         /** Layer of a translucent registration, or null. */
         LumenTranslucentLayer translucentLayer();
 
-        /** Pack program family shading the draw. */
         LumenProgramFamily family();
 
-        /** Partial tick of the frame. */
         float partialTick();
 
-        /** Main camera of the frame. */
         Camera camera();
 
         /**

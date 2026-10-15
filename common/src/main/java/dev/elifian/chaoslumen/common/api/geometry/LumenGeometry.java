@@ -1,13 +1,15 @@
 package dev.elifian.chaoslumen.common.api.geometry;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import org.joml.Matrix4f;
 
 /** Lets mods with their own meshes (LOD renderers, custom terrain) draw them with the active shader pack. */
+@ChaosApi.Since("0.1.0")
 public interface LumenGeometry {
     void register(LumenGeometrySource source);
 
     /**
-     * Binds the pack program of {@code layer} together with the pack render targets and the source depth buffer.
+     * Binds the pack program of the layer together with the pack render targets and the source depth buffer.
      * Returns null when no pack is active, the frame is not drawing world geometry or the pack lacks the program.
      */
     LumenGeometryDraw begin(String sourceId, LumenGeometryLayer layer);

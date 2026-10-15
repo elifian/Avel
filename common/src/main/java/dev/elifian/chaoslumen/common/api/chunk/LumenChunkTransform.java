@@ -1,6 +1,7 @@
 package dev.elifian.chaoslumen.common.api.chunk;
 
 import java.util.Objects;
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import org.joml.Matrix4d;
 import org.joml.Matrix4dc;
 import org.joml.Vector3d;
@@ -15,6 +16,7 @@ import org.joml.Vector3dc;
  * @param drawOrigin vertex origin, or null for the camera
  * @param isAlreadyMoved whether model is already applied
  */
+@ChaosApi.Since("0.1.0")
 public record LumenChunkTransform(Matrix4dc model, Matrix4dc previousModel, Vector3dc drawOrigin,
         boolean isAlreadyMoved) {
     public LumenChunkTransform {

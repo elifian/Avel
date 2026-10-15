@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.api.control;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import dev.elifian.chaoslumen.common.api.pass.LumenModPass;
 import dev.elifian.chaoslumen.common.api.pass.LumenPassPoint;
 import java.util.List;
@@ -8,6 +9,7 @@ import java.util.List;
  * Disables or replaces pack programs and inserts mod passes. A disabled gbuffers program follows the pack fallback
  * chain; disabled final copies colortex0 to the screen, and disabled shadow keeps the previous shadow map.
  */
+@ChaosApi.Since("0.1.0")
 public interface LumenProgramControl {
     void setEnabled(LumenOverride override, String program, boolean enabled);
 

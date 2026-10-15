@@ -229,7 +229,7 @@ final class LumenGeometryImpl implements LumenGeometry {
         private LumenTerrainProgram program;
         private ChaosGpuRenderPass pass;
         private ChaosGpuPipeline pipeline;
-        private boolean hostDepthSaved;
+        private boolean isHostDepthSaved;
         private int hostClipOrigin;
         private int hostClipDepth;
         private int hostDepthFunc;
@@ -261,10 +261,10 @@ final class LumenGeometryImpl implements LumenGeometry {
 
         private void restore() {
             this.pass.restorePipeline();
-            if (this.hostDepthSaved) {
+            if (this.isHostDepthSaved) {
                 return;
             }
-            this.hostDepthSaved = true;
+            this.isHostDepthSaved = true;
             this.hostDepthFunc = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
             if (GL.getCapabilities().glClipControl != 0) {
                 this.hostClipOrigin = GL11.glGetInteger(GL45.GL_CLIP_ORIGIN);
@@ -276,10 +276,10 @@ final class LumenGeometryImpl implements LumenGeometry {
         }
 
         private void restoreHostDepth() {
-            if (!this.hostDepthSaved) {
+            if (!this.isHostDepthSaved) {
                 return;
             }
-            this.hostDepthSaved = false;
+            this.isHostDepthSaved = false;
             GlStateManager._depthFunc(this.hostDepthFunc);
             if (GL.getCapabilities().glClipControl != 0) {
                 GL45.glClipControl(this.hostClipOrigin, this.hostClipDepth);

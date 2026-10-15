@@ -1,9 +1,12 @@
 package dev.elifian.chaoslumen.common.api.control;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
+
 /**
  * Selects the renderer for a sky element. Without a pack, HIDDEN and MOD still apply while PACK and VANILLA both use
  * vanilla rendering.
  */
+@ChaosApi.Since("0.1.0")
 public enum LumenElementMode {
     /** Vanilla's draw is routed to the pack's program (gbuffers_skybasic, gbuffers_clouds, …). */
     PACK,

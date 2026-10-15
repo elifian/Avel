@@ -1,6 +1,7 @@
 package dev.elifian.chaoslumen.common.api.hand;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.InteractionHand;
@@ -12,6 +13,7 @@ import net.minecraft.world.item.ItemStack;
  * like vanilla's held items.
  */
 @FunctionalInterface
+@ChaosApi.Since("0.1.0")
 public interface LumenHandItemRenderer {
     /**
      * Draws the item of context; returns false to let vanilla draw this hand instead. Called once per
@@ -22,13 +24,10 @@ public interface LumenHandItemRenderer {
 
     /** Inputs of one first-person item draw. */
     interface Context {
-        /** Player holding the item. */
         AbstractClientPlayer player();
 
-        /** Hand holding the item. */
         InteractionHand hand();
 
-        /** Item stack in the hand. */
         ItemStack stack();
 
         /** Camera-relative pose with view bobbing and hand scale applied; push before transforming. */
@@ -40,7 +39,6 @@ public interface LumenHandItemRenderer {
         /** Packed light at the player. */
         int packedLight();
 
-        /** Frame partial tick. */
         float partialTick();
 
         /** Attack swing progress 0..1. */

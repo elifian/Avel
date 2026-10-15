@@ -1,5 +1,7 @@
 package dev.elifian.chaoslumen.common.api.pass;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
+
 import java.util.Objects;
 
 /**
@@ -10,6 +12,7 @@ import java.util.Objects;
  * @param pass pack pass name, or null for a stage boundary
  * @param isAfter true after a pass or at the end of a stage
  */
+@ChaosApi.Since("0.1.0")
 public record LumenPassPoint(LumenStage stage, String pass, boolean isAfter) {
     public LumenPassPoint {
         Objects.requireNonNull(stage, "stage");

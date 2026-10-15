@@ -1,5 +1,7 @@
 package dev.elifian.chaoslumen.common.api.pack;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
+
 import java.util.List;
 
 /**
@@ -11,8 +13,9 @@ import java.util.List;
  * @param hasShadows   whether the pack renders a shadow pass
  * @param hasCompute   whether the pack uses compute passes
  * @param warnings     non-fatal load diagnostics
- * @param isNative     whether the pack uses the native ChaosLumen layout rather than the Iris one
+ * @param isNative     whether the pack uses the native ChaosLumen layout rather than the shaders.properties one
  */
+@ChaosApi.Since("0.1.0")
 public record LumenPackInfo(String name, String profile, boolean replacesSky, boolean hasShadows, boolean hasCompute,
         List<String> warnings, boolean isNative) {
 }

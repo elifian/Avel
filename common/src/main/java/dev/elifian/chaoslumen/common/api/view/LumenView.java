@@ -1,8 +1,10 @@
 package dev.elifian.chaoslumen.common.api.view;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import net.minecraft.resources.ResourceLocation;
 
 /** An extra camera rendering the level into a texture; created by LumenViews.create. */
+@ChaosApi.Since("0.1.0")
 public interface LumenView {
     /**
      * Texture holding the last rendered image, registered with the texture manager: bind it like any texture

@@ -1,9 +1,12 @@
 package dev.elifian.chaoslumen.common.api.control;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
+
 /**
  * Selects the pack, vanilla, a mod renderer, or nothing for each sky and weather element. Vanilla and unshaded mod
  * output is composited over the pack through the sky override buffer.
  */
+@ChaosApi.Since("0.1.0")
 public interface LumenElementControl {
     /**
      * Sets an element's mode.

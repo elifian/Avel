@@ -1,5 +1,7 @@
 package dev.elifian.chaoslumen.common.api.material;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
+
 /**
  * How strongly a surface lights itself. Emissive surfaces keep their texture colour regardless of the pack's
  * lighting and feed the pack's bloom through the G-buffer emission channel (or brighten the lit colour on packs
@@ -9,6 +11,7 @@ package dev.elifian.chaoslumen.common.api.material;
  * @param brightnessThreshold only texels whose brightest colour channel reaches this value glow; 0 makes the whole
  *                            surface glow, higher values give "glowing eyes / runes" masks from the texture itself
  */
+@ChaosApi.Since("0.1.0")
 public record LumenEmission(float strength, float brightnessThreshold) {
     /** Not emissive; assigning it removes an emission set before. */
     public static final LumenEmission NONE = new LumenEmission(0.0f, 0.0f);

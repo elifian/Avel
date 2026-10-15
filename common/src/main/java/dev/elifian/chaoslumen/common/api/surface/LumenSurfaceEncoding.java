@@ -1,6 +1,9 @@
 package dev.elifian.chaoslumen.common.api.surface;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
+
 /** How a pack stores a LumenSurfaceField in the components of its G-buffer target. */
+@ChaosApi.Since("0.1.0")
 public enum LumenSurfaceEncoding {
     /** Stored as is: colours, lightmap, smoothness, normals in signed or float targets, material ids as floats. */
     RAW,

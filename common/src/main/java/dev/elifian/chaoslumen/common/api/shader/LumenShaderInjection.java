@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.api.shader;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import dev.elifian.chaoslumen.common.glsl.resource.LumenShaderResources;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -21,6 +22,7 @@ import org.joml.Vector4fc;
  * Mod GLSL inserted at selected pack hook points. Runtime values belong in uniforms; identical GLSL shares compiled
  * variants.
  */
+@ChaosApi.Since("0.1.0")
 public final class LumenShaderInjection {
     private static final BooleanSupplier ALWAYS_ACTIVE = () -> true;
     private static final LumenShaderInjection NONE = builder("none").build();

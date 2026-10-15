@@ -1,5 +1,7 @@
 package dev.elifian.chaoslumen.common.api.control;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
+
 import java.time.Duration;
 import java.util.Objects;
 
@@ -13,6 +15,7 @@ import java.util.Objects;
  * @param fadeInMillis fade-in time
  * @param fadeOutMillis fade-out time
  */
+@ChaosApi.Since("0.1.0")
 public record LumenOverride(String owner, int priority, long durationMillis, long fadeInMillis, long fadeOutMillis) {
     private static final long PERMANENT = 0L;
     private static final long IMMEDIATE = 0L;

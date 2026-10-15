@@ -1,9 +1,12 @@
 package dev.elifian.chaoslumen.common.api.pass;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
+
 /**
  * Orders translucent mod geometry relative to pack water and later translucent phases. Renderers within a layer use
  * descending sort keys.
  */
+@ChaosApi.Since("0.1.0")
 public enum LumenTranslucentLayer {
     /** After deferred and before translucent terrain: water and stained glass blend over this geometry. */
     BEFORE_WATER,

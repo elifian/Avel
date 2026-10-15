@@ -1,6 +1,7 @@
 package dev.elifian.chaoslumen.common.api.decal;
 
 import java.util.Objects;
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;

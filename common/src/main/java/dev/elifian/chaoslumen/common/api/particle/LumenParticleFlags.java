@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.api.particle;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import dev.elifian.chaoslumen.common.api.material.LumenEmission;
 import java.util.Objects;
 
@@ -13,6 +14,7 @@ import java.util.Objects;
  *                            from the camera, so overlapping translucent particles blend correctly
  * @param castsShadow         also draws the particles into the pack's shadow map (smoke columns, large debris)
  */
+@ChaosApi.Since("0.1.0")
 public record LumenParticleFlags(LumenEmission emission, boolean isUnlit, boolean isTranslucentSorted,
         boolean castsShadow) {
     /** Default pack behaviour: lit, unsorted, no shadow, not emissive. */

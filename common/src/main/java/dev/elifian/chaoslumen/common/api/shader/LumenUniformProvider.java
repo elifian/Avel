@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.api.shader;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import org.joml.Matrix4fc;
 import org.joml.Vector2fc;
 import org.joml.Vector3fc;
@@ -9,13 +10,13 @@ import org.joml.Vector4fc;
  * Supplies custom uniforms and samplers to pack programs. Declarations are loaded with the pack and values update once
  * per frame.
  */
+@ChaosApi.Since("0.1.0")
 public interface LumenUniformProvider {
-    /** Unique id. */
     String id();
 
     /**
-     * Prefix added to declared names, {@code <id>_} by default. An empty prefix publishes names that packs already
-     * expect, such as uniforms of another mod's shader contract.
+     * Prefix of declared names, the provider id plus an underscore by default. An empty prefix publishes names packs
+     * already expect, such as uniforms of another mod's shader contract.
      */
     default String prefix() {
         return id() + "_";

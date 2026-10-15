@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.api.material;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
@@ -12,6 +13,7 @@ import net.minecraft.world.level.material.FluidState;
  * Maps mod content to ids from the active pack's material files. Explicit assignments beat treat*Like references,
  * which beat pack entries; unresolved queries return -1.
  */
+@ChaosApi.Since("0.1.0")
 public interface LumenMaterialRegistry {
     /** Treats block like reference (same pack id, e.g. a modded leaf like oak leaves). */
     void treatBlockLike(Block block, Block reference);

@@ -35,8 +35,4 @@ public final class LumenParticleControlImpl implements LumenParticleControl {
         return renderType == null ? LumenParticleFlags.NONE
                 : this.flagsByRenderType.getOrDefault(renderType, LumenParticleFlags.NONE);
     }
-
-    public boolean hasFlags() {
-        return !this.flagsByRenderType.isEmpty();
-    }
 }

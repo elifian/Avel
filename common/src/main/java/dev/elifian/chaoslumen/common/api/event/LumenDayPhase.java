@@ -1,9 +1,12 @@
 package dev.elifian.chaoslumen.common.api.event;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
+
 /**
  * Part of the day of the client level, from its day time (ticks modulo one day), reported by
  * LumenListener.dayPhaseChanged. Levels with a fixed time (Nether, End) stay in one phase.
  */
+@ChaosApi.Since("0.1.0")
 public enum LumenDayPhase {
     /** Day time 23000 to 1000: the sun rises. */
     SUNRISE,

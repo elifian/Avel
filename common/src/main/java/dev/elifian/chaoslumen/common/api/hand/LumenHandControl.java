@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.api.hand;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import dev.elifian.chaoslumen.common.api.control.LumenOverride;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
@@ -8,6 +9,7 @@ import net.minecraft.world.item.Item;
  * Controls first-person hand projection, visibility, and custom held-item rendering. Numeric values use normal
  * override blending; visibility and custom renderers also work without a pack.
  */
+@ChaosApi.Since("0.1.0")
 public interface LumenHandControl {
     void set(LumenOverride override, LumenHandValue value, float amount);
 

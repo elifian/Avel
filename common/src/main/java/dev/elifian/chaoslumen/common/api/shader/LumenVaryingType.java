@@ -1,9 +1,12 @@
 package dev.elifian.chaoslumen.common.api.shader;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
+
 /**
  * GLSL type of a value the vertex hooks of a LumenShaderInjection pass to its fragment hooks. Integer types
  * are declared flat, as GLSL requires.
  */
+@ChaosApi.Since("0.1.0")
 public enum LumenVaryingType {
     FLOAT("float", false),
     VEC2("vec2", false),

@@ -1,9 +1,12 @@
 package dev.elifian.chaoslumen.common.api.surface;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
+
 /**
  * Fields exposed to SURFACE shader hooks. Mapped fields are written back to pack targets; unsupported writes are
  * discarded except for emission on forward-lit packs.
  */
+@ChaosApi.Since("0.1.0")
 public enum LumenSurfaceField {
     /** vec4 albedo: the colour the pack wrote to its main target (already lit on forward-lit packs). */
     ALBEDO(4, 3),

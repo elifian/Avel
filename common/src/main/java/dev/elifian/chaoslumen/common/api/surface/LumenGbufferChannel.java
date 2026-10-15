@@ -1,5 +1,7 @@
 package dev.elifian.chaoslumen.common.api.surface;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
+
 import java.util.Objects;
 
 /**
@@ -7,6 +9,7 @@ import java.util.Objects;
  * or "rgb") of colortex<colorTarget>, encoded with encoding. isViewSpace is only
  * meaningful for LumenSurfaceField.NORMAL: the pack stores view-space instead of world-space normals.
  */
+@ChaosApi.Since("0.1.0")
 public record LumenGbufferChannel(LumenSurfaceField field, int colorTarget, String components,
         LumenSurfaceEncoding encoding, boolean isViewSpace) {
     /** Highest colortex index a channel may name. */

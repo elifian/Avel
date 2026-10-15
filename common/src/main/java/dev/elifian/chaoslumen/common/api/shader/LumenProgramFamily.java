@@ -1,8 +1,9 @@
 package dev.elifian.chaoslumen.common.api.shader;
 
-/**
- * Groups equivalent gbuffers programs across packs and renderers. Each family follows the pack's fallback chain.
- */
+import dev.elifian.chaoslib.common.api.ChaosApi;
+
+/** Groups equivalent gbuffers programs across packs and renderers. Each family follows the pack fallback chain. */
+@ChaosApi.Since("0.1.0")
 public enum LumenProgramFamily {
     /** Untextured, lit geometry (leashes, lightning, debug shapes). */
     BASIC,
@@ -20,13 +21,10 @@ public enum LumenProgramFamily {
     BLOCK,
     /** Translucent block-entity geometry. */
     BLOCK_TRANSLUCENT,
-    /** Beacon beams. */
     BEACON_BEAM,
-    /** Living and non-living entities. */
     ENTITIES,
     /** Translucent entities (ghosts, slimes). */
     ENTITIES_TRANSLUCENT,
-    /** Entity glow outlines. */
     ENTITIES_GLOWING,
     /** Emissive entity layers such as spider eyes (gbuffers_spidereyes). */
     EYES,
@@ -34,9 +32,7 @@ public enum LumenProgramFamily {
     GLINT,
     /** Items rendered in world or in hand. */
     ITEM,
-    /** First-person hand. */
     HAND,
-    /** Particles. */
     PARTICLES,
     /** Water and translucent terrain. */
     WATER,
@@ -46,6 +42,5 @@ public enum LumenProgramFamily {
     SKY_TEXTURED,
     /** Sky geometry without a texture. */
     SKY_BASIC,
-    /** Cloud geometry. */
     CLOUDS
 }

@@ -1,8 +1,11 @@
 package dev.elifian.chaoslumen.common.api.control;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
+
 /**
  * Scene values shared by vanilla and the active pack. Renderer ownership remains separate in LumenElementControl.
  */
+@ChaosApi.Since("0.1.0")
 public enum LumenSceneValue {
     /** vec3 sky colour (vanilla ClientLevel.getSkyColor, pack skyColor). */
     SKY_COLOR(Type.VEC3),
@@ -100,7 +103,6 @@ public enum LumenSceneValue {
         this.type = type;
     }
 
-    /** Value type, which selects the LumenSceneControl setter to use. */
     public Type type() {
         return this.type;
     }

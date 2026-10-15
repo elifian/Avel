@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.api.control;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import dev.elifian.chaoslumen.common.api.LumenApi;
 import net.minecraft.network.chat.Component;
 
@@ -16,6 +17,7 @@ import net.minecraft.network.chat.Component;
  * @param isEffective     whether it wins (discrete targets) or contributes (blended values, passes) this frame;
  *                        false when overruled or when the player blocked the owner or this target
  */
+@ChaosApi.Since("0.1.0")
 public record LumenOverrideInfo(String owner, Kind kind, String target, Component value, int priority, float weight,
         long remainingMillis, boolean isEffective) {
     /** Control surface an override belongs to. */

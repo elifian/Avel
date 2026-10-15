@@ -1,6 +1,7 @@
 package dev.elifian.chaoslumen.common.api.view;
 
 import java.util.Objects;
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -12,6 +13,7 @@ import net.minecraft.world.phys.Vec3;
  * @param roll     rotation of the image around the view direction in degrees
  * @param fov      vertical field of view in degrees
  */
+@ChaosApi.Since("0.1.0")
 public record LumenViewCamera(Vec3 position, float yRot, float xRot, float roll, float fov) {
     private static final float MIN_FOV = 1.0f;
     private static final float MAX_FOV = 179.0f;

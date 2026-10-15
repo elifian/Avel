@@ -1,5 +1,7 @@
 package dev.elifian.chaoslumen.common.api.post;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
+
 /**
  * One effect of the current post-effect stack, as listed by LumenPostEffects.stack().
  *
@@ -10,6 +12,8 @@ package dev.elifian.chaoslumen.common.api.post;
  * @param priority stack position: lower priorities run first, higher ones are applied on top
  * @param weight   effective weight this frame (override fade times strength), 0..1
  */
-public record LumenPostEffectInfo(String owner, String id, LumenPostEffect.Kind kind, LumenPostBlend blend, int priority,
+@ChaosApi.Since("0.1.0")
+public record LumenPostEffectInfo(String owner, String id, LumenPostEffect.Kind kind, LumenPostBlend blend,
+        int priority,
         float weight) {
 }

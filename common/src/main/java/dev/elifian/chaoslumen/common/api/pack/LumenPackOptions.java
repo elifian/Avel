@@ -1,10 +1,11 @@
 package dev.elifian.chaoslumen.common.api.pack;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
+
 import java.util.List;
 
-/**
- * Reads and stages options for the loaded pack. apply() stores accepted changes and reloads the pack.
- */
+/** Reads and stages options of the loaded pack. apply() stores accepted changes and reloads the pack. */
+@ChaosApi.Since("0.1.0")
 public interface LumenPackOptions {
     /** Option names of the loaded pack in discovery order. */
     List<String> names();

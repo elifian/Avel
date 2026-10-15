@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.api.event;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import dev.elifian.chaoslumen.common.api.LumenApi;
 import dev.elifian.chaoslumen.common.api.control.LumenElementMode;
 import dev.elifian.chaoslumen.common.api.control.LumenSkyElement;
@@ -17,6 +18,7 @@ import org.joml.Matrix4fc;
  * Rendering and shader-pack events. Callbacks run on the render thread unless stated otherwise; failures are reported
  * without escaping into rendering.
  */
+@ChaosApi.Since("0.1.0")
 public interface LumenListener {
     /**
      * A level frame starts, with or without a pack; the frame's scene and element overrides are already resolved, and
