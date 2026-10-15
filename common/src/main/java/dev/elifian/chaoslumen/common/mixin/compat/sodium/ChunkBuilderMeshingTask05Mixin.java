@@ -23,9 +23,12 @@
 //$$
 //$$ @Mixin(value = ChunkBuilderMeshingTask.class, remap = false)
 //$$ abstract class ChunkBuilderMeshingTask05Mixin {
-    //$$ @Inject(method = "execute(Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildContext;Lme/jellysquid/mods/sodium/client/util/task/CancellationToken;)Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildOutput;",
+    //$$ @Inject(method = "execute(Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildContext;"
+            //$$ + "Lme/jellysquid/mods/sodium/client/util/task/CancellationToken;"
+            //$$ + ")Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildOutput;",
             //$$ at = @At(value = "INVOKE",
-                    //$$ target = "Lnet/minecraft/core/BlockPos$MutableBlockPos;set(III)Lnet/minecraft/core/BlockPos$MutableBlockPos;",
+                    //$$ target = "Lnet/minecraft/core/BlockPos$MutableBlockPos;"
+                    //$$ + "set(III)Lnet/minecraft/core/BlockPos$MutableBlockPos;",
                     //$$ ordinal = 1, remap = true),
             //$$ require = 0, remap = false)
     //$$ private void chaosLumen$voxelizeLightBlock(CallbackInfoReturnable<?> cir, @Local ChunkBuildBuffers buffers,
@@ -33,9 +36,14 @@
         //$$ LumenSodiumLightBlocks.voxelize(buffers, state, pos);
     //$$ }
 //$$
-    //$$ @WrapOperation(method = "execute(Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildContext;Lme/jellysquid/mods/sodium/client/util/task/CancellationToken;)Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildOutput;",
+    //$$ @WrapOperation(method = "execute(Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildContext;"
+            //$$ + "Lme/jellysquid/mods/sodium/client/util/task/CancellationToken;"
+            //$$ + ")Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildOutput;",
             //$$ at = @At(value = "INVOKE",
-                    //$$ target = "Lme/jellysquid/mods/sodium/client/render/chunk/compile/pipeline/BlockRenderer;renderModel(Lme/jellysquid/mods/sodium/client/render/chunk/compile/pipeline/BlockRenderContext;Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildBuffers;)V"),
+                    //$$ target = "Lme/jellysquid/mods/sodium/client/render/chunk/compile/pipeline/BlockRenderer;"
+                    //$$ + "renderModel(Lme/jellysquid/mods/sodium/client/render/chunk/compile/pipeline/"
+                    //$$ + "BlockRenderContext;Lme/jellysquid/mods/sodium/client/render/chunk/compile/"
+                    //$$ + "ChunkBuildBuffers;)V"),
             //$$ require = 0, remap = false)
     //$$ private void chaosLumen$renderModelInsideBlockContext(BlockRenderer renderer, BlockRenderContext context,
             //$$ ChunkBuildBuffers buffers, Operation<Void> renderModel) {
@@ -52,11 +60,15 @@
         //$$ }
     //$$ }
 //$$
-    //$$ @WrapOperation(method = "execute(Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildContext;Lme/jellysquid/mods/sodium/client/util/task/CancellationToken;)Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildOutput;",
+    //$$ @WrapOperation(method = "execute(Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildContext;"
+            //$$ + "Lme/jellysquid/mods/sodium/client/util/task/CancellationToken;"
+            //$$ + ")Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildOutput;",
             //$$ at = @At(value = "INVOKE",
-                    //$$ target = "Lme/jellysquid/mods/sodium/client/render/chunk/compile/pipeline/FluidRenderer;render"),
+                    //$$ target = "Lme/jellysquid/mods/sodium/client/render/chunk/compile/pipeline/FluidRenderer;"
+                    //$$ + "render"),
             //$$ require = 0, remap = false)
-    //$$ private void chaosLumen$renderFluidInsideBlockContext(FluidRenderer renderer, WorldSlice slice, FluidState fluid,
+    //$$ private void chaosLumen$renderFluidInsideBlockContext(FluidRenderer renderer, WorldSlice slice,
+            //$$ FluidState fluid,
             //$$ BlockPos pos, BlockPos offset, ChunkBuildBuffers buffers, Operation<Void> renderFluid,
             //$$ @Local(ordinal = 0) BlockState containingBlock) {
         //$$ if (!LumenSodiumCompat.usesExtendedVertexFormat()) {

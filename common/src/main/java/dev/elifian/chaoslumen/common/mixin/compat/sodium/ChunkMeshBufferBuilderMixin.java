@@ -11,7 +11,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = ChunkMeshBufferBuilder.class, remap = false)
 abstract class ChunkMeshBufferBuilderMixin {
-    @Inject(method = "push([Lnet/caffeinemc/mods/sodium/client/render/chunk/vertex/format/ChunkVertexEncoder$Vertex;I)V",
+    @Inject(method = "push([Lnet/caffeinemc/mods/sodium/client/render/chunk/vertex/format/ChunkVertexEncoder$Vertex;"
+            + "I)V",
             at = @At("HEAD"), require = 0, remap = false)
     private void chaosLumen$stampQuadWithCurrentBlock(ChunkVertexEncoder.Vertex[] vertices, int materialBits,
             CallbackInfo ci) {

@@ -223,11 +223,13 @@ public final class LumenVanillaBlockVertex {
             //$$ }
             //$$ elements.put(LumenVertexLayouts.ATTR_ENTITY, new VertexFormatElement(UV_INDEX_UNUSED_BY_VANILLA,
                     //$$ VertexFormatElement.Type.SHORT, VertexFormatElement.Usage.UV, 2));
-            //$$ elements.put(LumenVertexLayouts.ATTR_MID_TEX, new VertexFormatElement(0, VertexFormatElement.Type.USHORT,
+            //$$ elements.put(LumenVertexLayouts.ATTR_MID_TEX,
+                    //$$ new VertexFormatElement(0, VertexFormatElement.Type.USHORT,
                     //$$ VertexFormatElement.Usage.NORMAL, 2));
             //$$ elements.put(LumenVertexLayouts.ATTR_TANGENT, new VertexFormatElement(0, VertexFormatElement.Type.BYTE,
                     //$$ VertexFormatElement.Usage.NORMAL, 4));
-            //$$ elements.put(LumenVertexLayouts.ATTR_MID_BLOCK, new VertexFormatElement(0, VertexFormatElement.Type.BYTE,
+            //$$ elements.put(LumenVertexLayouts.ATTR_MID_BLOCK,
+                    //$$ new VertexFormatElement(0, VertexFormatElement.Type.BYTE,
                     //$$ VertexFormatElement.Usage.GENERIC, 4));
             //$$ return new VertexFormat(elements.build());
         //$$ }

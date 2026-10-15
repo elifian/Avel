@@ -1,4 +1,3 @@
-// Applied to every :<version>:neoforge node.
 apply plugin: 'net.neoforged.moddev'
 
 def mc = project.minecraft_version

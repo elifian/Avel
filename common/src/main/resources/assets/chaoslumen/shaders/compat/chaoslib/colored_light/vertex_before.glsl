@@ -13,10 +13,12 @@
         float chaoslib_offHandExcess = chaoslib_heldLightExcess(chaoslib_HeldLightOffHand.a, chaoslib_eyeDistance,
                 chaoslib_blockLevel);
         float chaoslib_heldLevel = chaoslib_blockLevel + max(chaoslib_mainHandExcess, chaoslib_offHandExcess);
-        vec3 chaoslib_heldLitLight = chaoslib_lightmapAt(vec2(chaoslib_lightmapCoordinate(chaoslib_heldLevel), lumen_uv2.y));
+        vec3 chaoslib_heldLitLight = chaoslib_lightmapAt(vec2(chaoslib_lightmapCoordinate(chaoslib_heldLevel),
+                lumen_uv2.y));
         chaoslib_litLight = max(max(chaoslib_heldLitLight, chaoslib_totalLight), vec3(CHAOSLIB_MIN_TOTAL_LIGHT));
         vec3 chaoslib_dynamicLightShare = max(chaoslib_totalLight - chaoslib_staticLight, vec3(0.0)) / chaoslib_litLight;
         vec3 chaoslib_heldLightShare = max(chaoslib_heldLitLight - chaoslib_totalLight, vec3(0.0)) / chaoslib_litLight;
         chaoslib_heldLightTint = chaoslib_heldLightShare * chaoslib_handsHueOffset(chaoslib_mainHandExcess,
-                chaoslib_offHandExcess) + chaoslib_dynamicLightShare * (chaos_lightHue(lumen_dynamicLightColor.rgb) - 1.0);
+                chaoslib_offHandExcess) + chaoslib_dynamicLightShare * (chaos_lightHue(lumen_dynamicLightColor.rgb)
+                        - 1.0);
     }

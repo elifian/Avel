@@ -170,7 +170,8 @@ final class LumenProgramCompiler {
             if (!this.executor.supports(ChaosGpuFeature.TESSELLATION)) {
                 throw new IllegalStateException("tessellation stages need OpenGL 4.0");
             }
-            descriptor.tessellation(controlSource == null ? null : ChaosGpuShaderSource.raw(label + " tcs", controlSource),
+            descriptor.tessellation(controlSource == null ? null
+                    : ChaosGpuShaderSource.raw(label + " tcs", controlSource),
                     ChaosGpuShaderSource.raw(label + " tes", evaluationSource));
         }
         String geometrySource = transformed.stages().get(LumenShaderStage.GEOMETRY);

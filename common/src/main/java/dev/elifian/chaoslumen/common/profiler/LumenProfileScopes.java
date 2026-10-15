@@ -7,7 +7,8 @@ import java.util.Map;
 
 final class LumenProfileScopes {
     private static final int UNSEEN_PARENT = -2;
-    private final Map<LumenProfileKind, Object2IntOpenHashMap<String>> idsByKind = new EnumMap<>(LumenProfileKind.class);
+    private final Map<LumenProfileKind, Object2IntOpenHashMap<String>> idsByKind =
+            new EnumMap<>(LumenProfileKind.class);
     private final LumenProfileLabel[] labels;
     private final LumenProfileKind[] kinds;
     private final int[] parents;

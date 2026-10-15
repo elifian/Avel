@@ -28,7 +28,8 @@ vec3 lumen_waterNormal(vec3 world, vec3 worldNormal, float time, float strength)
 }
 
 float lumen_waterOpacity(float surfaceAlpha, float thickness, float facing, float baseAlpha) {
-    float alpha = surfaceAlpha * (2.0 - surfaceAlpha) * mix(baseAlpha * 1.67, 1.0, 1.0 - exp(-max(thickness, 0.0) * 0.075));
+    float alpha = surfaceAlpha * (2.0 - surfaceAlpha) * mix(baseAlpha * 1.67, 1.0, 1.0 - exp(-max(thickness,
+            0.0) * 0.075));
     float grazing = 1.0 - facing;
     grazing *= grazing;
     return mix(alpha, 1.0, grazing * grazing);

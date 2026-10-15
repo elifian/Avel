@@ -420,7 +420,8 @@ public final class LumenVideoSettings {
     }
 
     public static float renderScaleOfStep(int step) {
-        return stepToRenderScalePercent(Math.max(FIRST_RENDER_SCALE_STEP, Math.min(RENDER_SCALE_STEPS, step))) / PERCENT;
+        return stepToRenderScalePercent(Math.max(FIRST_RENDER_SCALE_STEP, Math.min(RENDER_SCALE_STEPS, step)))
+                / PERCENT;
     }
 
     private static int renderScaleToStep(float renderScale) {

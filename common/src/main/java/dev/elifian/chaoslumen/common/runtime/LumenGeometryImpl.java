@@ -87,7 +87,8 @@ final class LumenGeometryImpl implements LumenGeometry {
     @Override
     public LumenGeometryDraw begin(String sourceId, LumenGeometryLayer layer) {
         LumenGeometrySource source = this.sources.get(sourceId);
-        if (source == null || this.draw.pass != null || !(LumenWorld.runtime() instanceof LumenPipelineRuntime runtime)) {
+        if (source == null || this.draw.pass != null
+                || !(LumenWorld.runtime() instanceof LumenPipelineRuntime runtime)) {
             return null;
         }
         boolean isShadow = layer == LumenGeometryLayer.SHADOW;
@@ -178,7 +179,8 @@ final class LumenGeometryImpl implements LumenGeometry {
             for (LumenGeometrySource source : this.sources.values()) {
                 LumenGeometryShadow shadow = source.shadow();
                 if (shadow == null || this.failedShadowCasters.contains(source.id())
-                        || !runtime.packFlag(shadow.enabledFlag(), true) || !runtime.hasAddonProgram(shadow.program())) {
+                        || !runtime.packFlag(shadow.enabledFlag(), true)
+                        || !runtime.hasAddonProgram(shadow.program())) {
                     continue;
                 }
                 try {

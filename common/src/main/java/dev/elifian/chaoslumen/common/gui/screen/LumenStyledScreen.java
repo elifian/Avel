@@ -381,6 +381,7 @@ public abstract class LumenStyledScreen extends Screen {
     }
 
     void playClickSound() {
-        this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, CLICK_SOUND_PITCH));
+        this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK,
+                CLICK_SOUND_PITCH));
     }
 }

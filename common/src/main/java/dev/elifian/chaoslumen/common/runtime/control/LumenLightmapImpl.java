@@ -58,7 +58,8 @@ public final class LumenLightmapImpl implements LumenLightmap {
     public void collect(List<LumenOverrideInfo> into) {
         long nowMillis = this.clock.frameMillis();
         for (LumenOverrideStack.Entry<LumenLightmapGenerator> entry : this.stack.entriesInBlendOrder()) {
-            boolean isEffective = this.clock.isAccepted(entry.owner(), this.stack.target()) && entry.isVisible(nowMillis);
+            boolean isEffective = this.clock.isAccepted(entry.owner(), this.stack.target())
+                    && entry.isVisible(nowMillis);
             into.add(new LumenOverrideInfo(entry.owner(), LumenOverrideInfo.Kind.LIGHTMAP, TARGET_NAME,
                     Component.literal(entry.owner()), entry.priority(), entry.weight(nowMillis),
                     entry.remainingMillis(nowMillis), isEffective));

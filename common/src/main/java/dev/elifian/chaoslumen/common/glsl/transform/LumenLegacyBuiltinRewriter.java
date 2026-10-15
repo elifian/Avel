@@ -14,7 +14,8 @@ final class LumenLegacyBuiltinRewriter {
             + "vec4(0.0, 0.00390625, 0.0, 0.0), vec4(0.0, 0.0, 0.00390625, 0.0), vec4(0.03125, 0.03125, 0.03125, 1.0))";
     private static final String IDENTITY_MATRIX = "mat4(1.0)";
     private static final String NORMALIZED_LIGHTMAP_INPUT = "vec4(lumen_vertex_uv2(), 0.0, 1.0)";
-    private static final String FIXED_FUNCTION_POSITION = "(projectionMatrix * modelViewMatrix * lumen_vertex_position())";
+    private static final String FIXED_FUNCTION_POSITION =
+            "(projectionMatrix * modelViewMatrix * lumen_vertex_position())";
     private static final String UNSUPPLIED_TEX_COORD = "vec4(0.0, 0.0, 0.0, 1.0)";
     private static final String ALBEDO_VARIABLE = "lumen_albedo";
     private static final String MAIN_TEXTURE_SAMPLER = "gtexture";
@@ -338,7 +339,8 @@ final class LumenLegacyBuiltinRewriter {
             }
         }
         String coreFunction = TEXTURE_FUNCTIONS.get(name);
-        String lookup = isAlbedoMipmapLookup(next, coreFunction) ? ALBEDO_MIPMAP_LOOKUPS.get(coreFunction) : coreFunction;
+        String lookup = isAlbedoMipmapLookup(next, coreFunction) ? ALBEDO_MIPMAP_LOOKUPS.get(coreFunction)
+                : coreFunction;
         return this.edits.replaceToken(index, lookup);
     }
 

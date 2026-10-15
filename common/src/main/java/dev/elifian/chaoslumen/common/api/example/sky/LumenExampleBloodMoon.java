@@ -28,9 +28,11 @@ import org.joml.Vector3fc;
 public final class LumenExampleBloodMoon implements LumenExample, LumenListener {
     private static final String OWNER = "chaoslumen:example_blood_moon";
 //#if MC >= 1.21.1
-    private static final ResourceLocation MOON_PHASES_TEXTURE = ResourceLocation.withDefaultNamespace("textures/environment/moon_phases.png");
+    private static final ResourceLocation MOON_PHASES_TEXTURE =
+            ResourceLocation.withDefaultNamespace("textures/environment/moon_phases.png");
 //#else
-    //$$ private static final ResourceLocation MOON_PHASES_TEXTURE = new ResourceLocation("textures/environment/moon_phases.png");
+    //$$ private static final ResourceLocation MOON_PHASES_TEXTURE =
+            //$$ new ResourceLocation("textures/environment/moon_phases.png");
 //#endif
     private static final Duration FADE = Duration.ofSeconds(3);
     private static final int EVENT_PRIORITY = 100;
@@ -122,7 +124,8 @@ public final class LumenExampleBloodMoon implements LumenExample, LumenListener 
         float size = MOON_HALF_SIZE;
         float below = -SKY_SPRITE_DISTANCE;
 //#if MC >= 1.21.1
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        BufferBuilder builder = Tesselator.getInstance()
+                .begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
         builder.addVertex(pose, -size, below, size).setUv(FULL_MOON_U_END, FULL_MOON_V_END);
         builder.addVertex(pose, size, below, size).setUv(0.0f, FULL_MOON_V_END);
         builder.addVertex(pose, size, below, -size).setUv(0.0f, 0.0f);

@@ -249,7 +249,8 @@ public final class LumenSodiumConfigEntryPoint implements ConfigEntryPoint {
                     .setName(text("render_scale"))
                     .setTooltip(tooltip("render_scale"))
                     .setDefaultValue(LumenVideoSettings.DEFAULT_RENDER_SCALE_STEP)
-                    .setRange(LumenVideoSettings.FIRST_RENDER_SCALE_STEP, LumenVideoSettings.RENDER_SCALE_STEPS, SLIDER_STEP)
+                    .setRange(LumenVideoSettings.FIRST_RENDER_SCALE_STEP, LumenVideoSettings.RENDER_SCALE_STEPS,
+                            SLIDER_STEP)
                     .setValueFormatter(this.settings::renderScaleLabel)
                     .setBinding(this.settings::stageRenderScaleStep, this.settings::loadRenderScaleStep)
                     .setStorageHandler(this.commitSettingsOnce)

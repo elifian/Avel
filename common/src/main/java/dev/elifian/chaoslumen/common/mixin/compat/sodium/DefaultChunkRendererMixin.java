@@ -55,7 +55,9 @@ abstract class DefaultChunkRendererMixin {
 
 //#if MC >= 1.21.1
     @WrapOperation(method = "render", at = @At(value = "INVOKE",
-            target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/region/RenderRegion;getCachedBatch(Lnet/caffeinemc/mods/sodium/client/render/chunk/terrain/TerrainRenderPass;)Lnet/caffeinemc/mods/sodium/client/gl/device/MultiDrawBatch;"),
+            target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/region/RenderRegion;"
+            + "getCachedBatch(Lnet/caffeinemc/mods/sodium/client/render/chunk/terrain/TerrainRenderPass;"
+            + ")Lnet/caffeinemc/mods/sodium/client/gl/device/MultiDrawBatch;"),
             require = 0, remap = false)
     private MultiDrawBatch chaosLumen$keepCameraBatchCacheOutOfShadowDraw(RenderRegion region, TerrainRenderPass pass,
             Operation<MultiDrawBatch> getCachedBatch) {

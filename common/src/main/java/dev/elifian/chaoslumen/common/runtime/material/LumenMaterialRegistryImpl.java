@@ -126,7 +126,8 @@ public final class LumenMaterialRegistryImpl implements LumenMaterialRegistry {
     @Override
     public synchronized void treatFluidLike(Fluid fluid, Fluid reference) {
         Objects.requireNonNull(reference, "reference");
-        this.fluidLikeReferences = withEntry(this.fluidLikeReferences, Objects.requireNonNull(fluid, "fluid"), reference);
+        this.fluidLikeReferences = withEntry(this.fluidLikeReferences, Objects.requireNonNull(fluid, "fluid"),
+                reference);
     }
 
     @Override

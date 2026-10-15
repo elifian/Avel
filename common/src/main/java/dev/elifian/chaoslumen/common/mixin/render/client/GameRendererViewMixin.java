@@ -21,7 +21,8 @@ import net.minecraft.client.DeltaTracker;
 @Mixin(GameRenderer.class)
 abstract class GameRendererViewMixin {
     private static final String RENDER_SCREEN_EFFECT =
-            "Lnet/minecraft/client/renderer/ScreenEffectRenderer;renderScreenEffect(Lnet/minecraft/client/Minecraft;Lcom/mojang/blaze3d/vertex/PoseStack;)V";
+            "Lnet/minecraft/client/renderer/ScreenEffectRenderer;renderScreenEffect(Lnet/minecraft/client/Minecraft;"
+            + "Lcom/mojang/blaze3d/vertex/PoseStack;)V";
 
 //#if MC >= 1.21.1
     @WrapOperation(method = "render", at = @At(value = "INVOKE",
@@ -34,7 +35,8 @@ abstract class GameRendererViewMixin {
     }
 //#else
     //$$ @WrapOperation(method = "render", at = @At(value = "INVOKE",
-            //$$ target = "Lnet/minecraft/client/renderer/GameRenderer;renderLevel(FJLcom/mojang/blaze3d/vertex/PoseStack;)V"))
+            //$$ target = "Lnet/minecraft/client/renderer/GameRenderer;"
+            //$$ + "renderLevel(FJLcom/mojang/blaze3d/vertex/PoseStack;)V"))
     //$$ private void chaoslumen$renderExtraViewsFirst(GameRenderer renderer, float partialTick, long finishNanos,
             //$$ PoseStack poseStack, Operation<Void> original) {
         //$$ views().renderDueViews(partialTick,

@@ -726,7 +726,8 @@ public final class LumenExpression {
                 case MIN, MAX -> this.computeExtreme(component, first);
                 case CLAMP -> Math.min(Math.max(first, this.argumentComponent(1, component)),
                         this.argumentComponent(2, component));
-                case MIX -> first + (this.argumentComponent(1, component) - first) * this.argumentComponent(2, component);
+                case MIX -> first + (this.argumentComponent(1, component) - first)
+                        * this.argumentComponent(2, component);
                 case STEP, EDGE -> this.argumentComponent(1, component) < first ? 0.0F : 1.0F;
                 case SMOOTHSTEP -> this.computeSmoothstep(component, first);
                 default -> this.computeRoundingFunction(component, first);

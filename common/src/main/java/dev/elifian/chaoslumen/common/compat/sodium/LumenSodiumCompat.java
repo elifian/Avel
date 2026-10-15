@@ -1,13 +1,15 @@
 package dev.elifian.chaoslumen.common.compat.sodium;
 
 import dev.elifian.chaoslumen.common.compat.sodium.shadow.LumenSodiumShadow;
+import dev.elifian.chaoslumen.common.world.terrain.LumenShadowCasterBounds;
 import org.joml.Matrix4fc;
 
 public final class LumenSodiumCompat {
 //#if MC >= 1.21.1
     private static final String SODIUM_MARKER_CLASS = "net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer";
 //#else
-    //$$ private static final String SODIUM_MARKER_CLASS = "me.jellysquid.mods.sodium.client.render.SodiumWorldRenderer";
+    //$$ private static final String SODIUM_MARKER_CLASS =
+            //$$ "me.jellysquid.mods.sodium.client.render.SodiumWorldRenderer";
 //#endif
     private static final boolean IS_SODIUM_PRESENT = isClassPresent(SODIUM_MARKER_CLASS);
 

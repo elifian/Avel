@@ -55,9 +55,11 @@ public final class LumenDhIntegration {
             LumenShaderResources.load("compat/distant_horizons/vertex_declarations.glsl"),
             LumenShaderResources.load("compat/distant_horizons/vertex_init.glsl"), true);
     private static final List<Block> MATERIAL_BLOCKS = List.of(Blocks.STONE, Blocks.OAK_LEAVES, Blocks.STONE,
-            Blocks.OAK_LOG, Blocks.IRON_BLOCK, Blocks.DIRT, Blocks.LAVA, Blocks.DEEPSLATE, Blocks.SNOW_BLOCK, Blocks.SAND,
+            Blocks.OAK_LOG, Blocks.IRON_BLOCK, Blocks.DIRT, Blocks.LAVA, Blocks.DEEPSLATE, Blocks.SNOW_BLOCK,
+            Blocks.SAND,
             Blocks.TERRACOTTA, Blocks.NETHERRACK, Blocks.WATER, Blocks.GRASS_BLOCK, Blocks.AIR, Blocks.GLOWSTONE);
-    private static final String MATERIAL_BLOCK_UNIFORM = "lumen_dhMaterialBlocks[%d]";
+    private static final String[] MATERIAL_BLOCK_UNIFORMS = IntStream.range(0, MATERIAL_BLOCKS.size())
+            .mapToObj("lumen_dhMaterialBlocks[%d]"::formatted).toArray(String[]::new);
     private static final Map<String, String> MACROS = Map.ofEntries(
             Map.entry("DISTANT_HORIZONS", ""),
             Map.entry("DH_BLOCK_UNKNOWN", "0"), Map.entry("DH_BLOCK_LEAVES", "1"),
@@ -269,7 +271,8 @@ public final class LumenDhIntegration {
             return;
         }
         if (this.isDrawingShadow) {
-            if (pass == EDhApiRenderPass.OPAQUE && this.geometry.shadowView(this.shadowModelView, this.shadowProjection)) {
+            if (pass == EDhApiRenderPass.OPAQUE && this.geometry.shadowView(this.shadowModelView,
+                    this.shadowProjection)) {
                 open(LumenGeometryLayer.SHADOW, this.shadowModelView, this.shadowProjection);
             }
             return;
@@ -295,7 +298,8 @@ public final class LumenDhIntegration {
 
     private void drawShadow() {
         DhRenderState state = ClientApi.RENDER_STATE;
-        if (!this.isPackActive || !setting(LumenConfig.DISTANT_HORIZONS_SHADOWS) || state.unableToRenderBecause() != null
+        if (!this.isPackActive || !setting(LumenConfig.DISTANT_HORIZONS_SHADOWS)
+                || state.unableToRenderBecause() != null
                 || !this.geometry.shadowView(this.shadowModelView, this.shadowProjection)) {
             return;
         }

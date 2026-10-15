@@ -108,7 +108,9 @@ public interface LumenApi {
      */
     void registerOwner(String owner);
 
-    /** Passes of the loaded pack for the current dimension in execution order, pass name to stage; empty without pack. */
+    /**
+     * Passes of the loaded pack for the current dimension in execution order, pass name to stage; empty without pack.
+     */
     Map<String, LumenStage> passes();
 
     /** Render targets of the loaded pack; empty without pack. */

@@ -49,7 +49,8 @@ public abstract class HumanoidArmorLayerMixin {
 //#if MC >= 1.21.1
     private void chaoslumen$beginTrim(Holder<?> material, PoseStack poseStack, MultiBufferSource buffers, int light,
 //#else
-    //$$ private void chaoslumen$beginTrim(ArmorMaterial material, PoseStack poseStack, MultiBufferSource buffers, int light,
+    //$$ private void chaoslumen$beginTrim(ArmorMaterial material, PoseStack poseStack, MultiBufferSource buffers,
+            //$$ int light,
 //#endif
             ArmorTrim trim, HumanoidModel<?> model, boolean inner, CallbackInfo ci) {
         LumenMaterialIds.beginTrim(trim);

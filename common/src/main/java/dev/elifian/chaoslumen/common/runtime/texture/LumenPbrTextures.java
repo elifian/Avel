@@ -56,7 +56,8 @@ public final class LumenPbrTextures implements AutoCloseable {
     private final Int2ObjectOpenHashMap<PbrEntry> entriesByAlbedo = new Int2ObjectOpenHashMap<>();
     private Object lastBlockAtlasContents;
 
-    public LumenPbrTextures(ChaosGpuExecutor executor, ChaosGpuTexture defaultNormals, ChaosGpuTexture defaultSpecular) {
+    public LumenPbrTextures(ChaosGpuExecutor executor, ChaosGpuTexture defaultNormals,
+            ChaosGpuTexture defaultSpecular) {
         this.executor = executor;
         this.defaultNormals = defaultNormals;
         this.defaultSpecular = defaultSpecular;

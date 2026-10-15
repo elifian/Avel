@@ -89,7 +89,8 @@ public final class LumenHandControlImpl implements LumenHandControl {
         long nowMillis = this.clock.liveMillis();
         this.stacks.values().forEach(stack -> stack.release(owner, nowMillis));
         this.hidingOwnersByHand.values().forEach(hidingOwners -> hidingOwners.remove(owner));
-        this.itemRenderersByItem.values().forEach(renderers -> renderers.removeIf(entry -> entry.owner().equals(owner)));
+        this.itemRenderersByItem.values()
+                .forEach(renderers -> renderers.removeIf(entry -> entry.owner().equals(owner)));
         this.itemRenderersByItem.values().removeIf(List::isEmpty);
     }
 
@@ -120,7 +121,8 @@ public final class LumenHandControlImpl implements LumenHandControl {
         long nowMillis = this.clock.frameMillis();
         for (LumenOverrideStack<Float> stack : this.stacks.values()) {
             for (LumenOverrideStack.Entry<Float> entry : stack.entriesInBlendOrder()) {
-                boolean isEffective = this.clock.isAccepted(entry.owner(), stack.target()) && entry.isVisible(nowMillis);
+                boolean isEffective = this.clock.isAccepted(entry.owner(), stack.target())
+                        && entry.isVisible(nowMillis);
                 into.add(new LumenOverrideInfo(entry.owner(), LumenOverrideInfo.Kind.HAND, stack.target().name(),
                         Component.literal(String.valueOf(entry.value)), entry.priority(), entry.weight(nowMillis),
                         entry.remainingMillis(nowMillis), isEffective));

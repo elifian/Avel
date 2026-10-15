@@ -14,4 +14,5 @@ lumen_tangent = vec4(normalize(cross(tangentAxis, lumen_normal)), 1.0);
 dhMaterialId = int(lumen_dhData.x);
 lumen_entity = ivec2(int(lumen_dhMaterialBlocks[min(dhMaterialId, 15)]), 0);
 vec3 detailPosition = vec3(lumen_dhPosition.xyz) / 16.0;
-lumen_uv0 = abs(lumen_normal.y) > 0.5 ? detailPosition.xz : abs(lumen_normal.x) > 0.5 ? detailPosition.zy : detailPosition.xy;
+lumen_uv0 = abs(lumen_normal.y) > 0.5 ? detailPosition.xz : abs(lumen_normal.x) > 0.5 ? detailPosition.zy
+        : detailPosition.xy;

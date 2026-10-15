@@ -26,12 +26,17 @@ public abstract class ParticleEngineMixin implements LumenParticleQueues {
     private static final String VANILLA_RENDER =
             "render(Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;F)V";
     private static final String LOADER_RENDER =
-            "render(Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;FLnet/minecraft/client/renderer/culling/Frustum;Ljava/util/function/Predicate;)V";
+            "render(Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;"
+            + "FLnet/minecraft/client/renderer/culling/Frustum;Ljava/util/function/Predicate;)V";
 //#else
     //$$ private static final String VANILLA_RENDER =
-            //$$ "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;F)V";
+            //$$ "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/"
+            //$$ + "MultiBufferSource$BufferSource;Lnet/minecraft/client/renderer/LightTexture;"
+            //$$ + "Lnet/minecraft/client/Camera;F)V";
     //$$ private static final String LOADER_RENDER =
-            //$$ "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;FLnet/minecraft/client/renderer/culling/Frustum;)V";
+            //$$ "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/"
+            //$$ + "MultiBufferSource$BufferSource;Lnet/minecraft/client/renderer/LightTexture;"
+            //$$ + "Lnet/minecraft/client/Camera;FLnet/minecraft/client/renderer/culling/Frustum;)V";
 //#endif
     private static final String MAP_GET = "Ljava/util/Map;get(Ljava/lang/Object;)Ljava/lang/Object;";
 

@@ -138,7 +138,8 @@ vec2 swirled(vec2 worldXZ) {
     vec2 offset = worldXZ - center;
     offset -= noiseTileBlocks * round(offset / noiseTileBlocks);
     float strength = smoothstep(VORTEX_FROM, VORTEX_TO, wave(cycle(VORTEX_CYCLES)));
-    float angle = TAU * VORTEX_TURNS * strength * exp(-dot(offset, offset) / (VORTEX_RADIUS_BLOCKS * VORTEX_RADIUS_BLOCKS));
+    float angle = TAU * VORTEX_TURNS * strength * exp(-dot(offset,
+            offset) / (VORTEX_RADIUS_BLOCKS * VORTEX_RADIUS_BLOCKS));
     vec2 turned = mat2(cos(angle), sin(angle), -sin(angle), cos(angle)) * offset;
     return worldXZ + turned - offset;
 }

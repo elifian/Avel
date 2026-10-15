@@ -158,7 +158,8 @@ public final class LumenProfiler {
     private static void exportTrace(LumenRecording stopped) {
         try {
             Path trace = LumenTraceExport.export(stopped.file());
-            ChaosLumen.LOGGER.info("ChaosLumen profile saved: {} ({} lags), Perfetto trace {} (open in ui.perfetto.dev)",
+            ChaosLumen.LOGGER.info("ChaosLumen profile saved: {} ({} lags), Perfetto trace {} (open in "
+                    + "ui.perfetto.dev)",
                     stopped.file(), stopped.lagCount(), trace);
         } catch (IOException exception) {
             ChaosLumen.LOGGER.error("Cannot export ChaosLumen profile {}", stopped.file(), exception);

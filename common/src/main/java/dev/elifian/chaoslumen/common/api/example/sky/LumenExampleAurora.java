@@ -209,7 +209,8 @@ public final class LumenExampleAurora implements LumenExample, LumenListener {
         static AuroraRenderer create() {
             int marchProgramId = linkProgram(MARCH_VERTEX_SHADER, MARCH_FRAGMENT_SHADER);
             try {
-                return new AuroraRenderer(marchProgramId, linkProgram(UPSAMPLE_VERTEX_SHADER, UPSAMPLE_FRAGMENT_SHADER));
+                return new AuroraRenderer(marchProgramId, linkProgram(UPSAMPLE_VERTEX_SHADER,
+                        UPSAMPLE_FRAGMENT_SHADER));
             } catch (IllegalStateException exception) {
                 GL20.glDeleteProgram(marchProgramId);
                 throw exception;

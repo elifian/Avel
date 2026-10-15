@@ -227,7 +227,8 @@
 //$$
     //$$ private static OptionImpl<LumenVideoSettings, Integer> upscalerSharpnessSlider(LumenVideoSettings settings) {
         //$$ return integerOption("upscaler_sharpness")
-                //$$ .setControl(slider(LumenVideoSettings.MIN_UPSCALER_SHARPNESS, LumenVideoSettings.MAX_UPSCALER_SHARPNESS,
+                //$$ .setControl(slider(LumenVideoSettings.MIN_UPSCALER_SHARPNESS,
+                        //$$ LumenVideoSettings.MAX_UPSCALER_SHARPNESS,
                         //$$ LumenVideoSettings.UPSCALER_SHARPNESS_STEP, settings::upscalerSharpnessLabel))
                 //$$ .setBinding(LumenVideoSettings::applyUpscalerSharpness, LumenVideoSettings::loadUpscalerSharpness)
                 //$$ .setImpact(OptionImpact.LOW)

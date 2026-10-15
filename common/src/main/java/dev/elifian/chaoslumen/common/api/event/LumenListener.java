@@ -95,7 +95,9 @@ public interface LumenListener {
     default void dimensionChanged(ResourceLocation dimension, String packFolder) {
     }
 
-    /** The pack's screen-sized targets were recreated at a new internal size (window resized or render scale changed). */
+    /**
+     * The pack's screen-sized targets were recreated at a new internal size (window resized or render scale changed).
+     */
     default void targetsResized(int width, int height) {
     }
 

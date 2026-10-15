@@ -17,7 +17,8 @@ public final class LumenVertexLayouts {
     public static final String ATTR_MID_BLOCK = "lumen_MidBlock";
     public static final String ATTR_NORMAL = "lumen_Normal";
     public static final List<String> EXTENDED_NAMES = List.of(ATTR_ENTITY, ATTR_MID_TEX, ATTR_TANGENT, ATTR_MID_BLOCK);
-    public static final List<String> SODIUM_EXTENDED_NAMES = List.of(ATTR_ENTITY, ATTR_MID_TEX, ATTR_TANGENT, ATTR_NORMAL,
+    public static final List<String> SODIUM_EXTENDED_NAMES =
+            List.of(ATTR_ENTITY, ATTR_MID_TEX, ATTR_TANGENT, ATTR_NORMAL,
             ATTR_MID_BLOCK);
     public static final String UNIFORM_SODIUM_REGION_OFFSET = "lumen_sodium_regionOffset";
     public static final String UNIFORM_SODIUM_TEX_COORD_SHRINK = "lumen_sodium_texCoordShrink";
@@ -25,9 +26,11 @@ public final class LumenVertexLayouts {
     private static final float SODIUM_TEXTURE_MAX_COORD = 32768.0f;
     private static final boolean SODIUM_TERRAIN = true;
     private static final boolean NOT_SODIUM_TERRAIN = false;
-    public static final float SODIUM_06_TEX_COORD_SHRINK = (1.0f - SODIUM_06_TEXTURE_FUZZ_AMOUNT) / SODIUM_TEXTURE_MAX_COORD;
+    public static final float SODIUM_06_TEX_COORD_SHRINK =
+            (1.0f - SODIUM_06_TEXTURE_FUZZ_AMOUNT) / SODIUM_TEXTURE_MAX_COORD;
 
-    private static final List<String> VANILLA_ELEMENT_NAMES = List.of("Position", "Color", "UV0", "UV1", "UV2", "Normal");
+    private static final List<String> VANILLA_ELEMENT_NAMES =
+            List.of("Position", "Color", "UV0", "UV1", "UV2", "Normal");
     private static final List<String> SODIUM_08_MESHER_ATTRIBUTES = List.of("a_Position", "a_Color", "a_TexCoord",
             "a_LightAndData");
     private static final List<String> SODIUM_05_MESHER_ATTRIBUTES = List.of("a_PosId", "a_Color", "a_TexCoord",
@@ -60,11 +63,14 @@ public final class LumenVertexLayouts {
     private static final String SODIUM_05_CONSTANTS_GLSL = "layout/sodium_0.5_constants.glsl";
     private static final String SODIUM_05_INIT_GLSL = "layout/sodium_0.5_init.glsl";
 
-    private static final LumenVertexLayout BLOCK = vanillaLayout("BLOCK", List.of("Position", "Color", "UV0", "UV2", "Normal"));
+    private static final LumenVertexLayout BLOCK = vanillaLayout("BLOCK",
+            List.of("Position", "Color", "UV0", "UV2", "Normal"));
     private static final LumenVertexLayout NEW_ENTITY = vanillaLayout("NEW_ENTITY",
             List.of("Position", "Color", "UV0", "UV1", "UV2", "Normal"));
-    private static final LumenVertexLayout PARTICLE = vanillaLayout("PARTICLE", List.of("Position", "UV0", "Color", "UV2"));
-    private static final LumenVertexLayout POSITION_COLOR = vanillaLayout("POSITION_COLOR", List.of("Position", "Color"));
+    private static final LumenVertexLayout PARTICLE =
+            vanillaLayout("PARTICLE", List.of("Position", "UV0", "Color", "UV2"));
+    private static final LumenVertexLayout POSITION_COLOR =
+            vanillaLayout("POSITION_COLOR", List.of("Position", "Color"));
     private static final LumenVertexLayout POSITION_TEX = vanillaLayout("POSITION_TEX", List.of("Position", "UV0"));
     private static final LumenVertexLayout POSITION_TEX_COLOR = vanillaLayout("POSITION_TEX_COLOR",
             List.of("Position", "UV0", "Color"));
@@ -72,10 +78,12 @@ public final class LumenVertexLayouts {
             List.of("Position", "Color", "UV0"));
     private static final LumenVertexLayout FULLSCREEN = new LumenVertexLayout(FULLSCREEN_LAYOUT_NAME, List.of(),
             composePrelude(NO_DEFINES, VERTEX_STATE_GLSL, FULLSCREEN_INIT_GLSL), NOT_SODIUM_TERRAIN);
-    private static final LumenVertexLayout SODIUM_08 = sodiumLayout(SODIUM_08_LAYOUT_NAME, SODIUM_08_UNBOUND_LEADING_LOCATIONS,
+    private static final LumenVertexLayout SODIUM_08 =
+            sodiumLayout(SODIUM_08_LAYOUT_NAME, SODIUM_08_UNBOUND_LEADING_LOCATIONS,
             SODIUM_08_MESHER_ATTRIBUTES, composePrelude(NO_DEFINES, ATTRIBUTE_LOCATION_GLSL, SODIUM_08_ATTRIBUTES_GLSL,
                     SODIUM_08_CONSTANTS_GLSL, VERTEX_STATE_GLSL, SODIUM_SHARED_GLSL, SODIUM_08_INIT_GLSL));
-    private static final LumenVertexLayout SODIUM_05 = sodiumLayout(SODIUM_05_LAYOUT_NAME, SODIUM_05_UNBOUND_LEADING_LOCATIONS,
+    private static final LumenVertexLayout SODIUM_05 =
+            sodiumLayout(SODIUM_05_LAYOUT_NAME, SODIUM_05_UNBOUND_LEADING_LOCATIONS,
             SODIUM_05_MESHER_ATTRIBUTES, sodium05FormatPrelude(SODIUM_05_ATTRIBUTES_GLSL));
     private static final LumenVertexLayout EMBEDDIUM_03 = sodiumLayout(EMBEDDIUM_03_LAYOUT_NAME,
             EMBEDDIUM_03_UNBOUND_LEADING_LOCATIONS, SODIUM_05_MESHER_ATTRIBUTES,
@@ -128,7 +136,8 @@ public final class LumenVertexLayouts {
     }
 
     public static List<LumenVertexLayout> all() {
-        return List.of(BLOCK, NEW_ENTITY, PARTICLE, POSITION_COLOR, POSITION_TEX, POSITION_TEX_COLOR, POSITION_COLOR_TEX,
+        return List.of(BLOCK, NEW_ENTITY, PARTICLE, POSITION_COLOR, POSITION_TEX, POSITION_TEX_COLOR,
+                POSITION_COLOR_TEX,
                 FULLSCREEN, SODIUM_08, SODIUM_05, EMBEDDIUM_03, CHAOS_ENGINE);
     }
 
@@ -215,7 +224,8 @@ public final class LumenVertexLayouts {
                 VERTEX_STATE_GLSL, SODIUM_SHARED_GLSL, SODIUM_05_INIT_GLSL);
     }
 
-    private static LumenVertexLayout sodiumLayout(String name, int unboundLeadingLocations, List<String> mesherAttributes,
+    private static LumenVertexLayout sodiumLayout(String name, int unboundLeadingLocations,
+            List<String> mesherAttributes,
             String prelude) {
         List<String> attributes = new ArrayList<>(Collections.nCopies(unboundLeadingLocations, UNBOUND_LOCATION));
         attributes.addAll(mesherAttributes);

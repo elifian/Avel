@@ -148,7 +148,8 @@ final class LumenRecording {
 
     private void onLag(LumenRecordedFrame lag) {
         this.lagCount++;
-        ChaosLumen.LOGGER.info(String.format(Locale.ROOT, "ChaosLumen lag: frame %.1f ms, typical %.1f ms (recording to %s)",
+        ChaosLumen.LOGGER.info(String.format(Locale.ROOT,
+                "ChaosLumen lag: frame %.1f ms, typical %.1f ms (recording to %s)",
                 lag.durationNanos() / NANOS_PER_MILLI, lag.baselineNanos / NANOS_PER_MILLI, this.file.getFileName()));
         if (this.pendingLagStartNanos == NONE) {
             this.pendingLagStartNanos = lag.startNanos - PRE_LAG_NANOS;

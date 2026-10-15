@@ -33,7 +33,8 @@ public final class LumenSodiumProgramTakeover {
 //#else
     //$$ private static final String EMBEDDIUM_MARKER_CLASS = "org.embeddedt.embeddium.api.EmbeddiumConstants";
     //$$ private static final boolean IS_EMBEDDIUM = LumenSodiumCompat.isClassPresent(EMBEDDIUM_MARKER_CLASS);
-    //$$ private static final LumenVertexLayout TERRAIN_VERTEX_LAYOUT = IS_EMBEDDIUM ? LumenVertexLayouts.embeddium03() : LumenVertexLayouts.sodium05();
+    //$$ private static final LumenVertexLayout TERRAIN_VERTEX_LAYOUT =
+            //$$ IS_EMBEDDIUM ? LumenVertexLayouts.embeddium03() : LumenVertexLayouts.sodium05();
 //#endif
     private static final String VERTEX_LAYOUT = TERRAIN_VERTEX_LAYOUT.name();
     private static final int MISSING_UNIFORM = -1;

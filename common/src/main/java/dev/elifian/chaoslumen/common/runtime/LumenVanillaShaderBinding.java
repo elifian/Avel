@@ -93,7 +93,8 @@ final class LumenVanillaShaderBinding {
     }
 
     boolean apply(ShaderInstance shader) {
-        LumenProgramFamily family = this.forcedFamily != null ? this.forcedFamily : this.particleDraws.familyFor(shader);
+        LumenProgramFamily family = this.forcedFamily != null ? this.forcedFamily
+                : this.particleDraws.familyFor(shader);
         LumenVanillaShader vanillaShader = family == null ? cachedShader(shader) : cachedForcedShader(shader, family);
         Draw draw = drawFor(shader, vanillaShader);
         if (draw.keepsVanilla()) {
@@ -316,7 +317,8 @@ final class LumenVanillaShaderBinding {
         boolean isShadowPass = drawPass == DrawPass.SHADOW;
         boolean isAlphaTested = draw.alphaTest().canDiscard();
         for (List<LumenShaderInjection> familyInjected : this.familyInjections.selections(family, isShadowPass)) {
-            LumenProgram program = this.library.program(draw.kind(), withShaderInjections(vanillaShader, familyInjected));
+            LumenProgram program = this.library.program(draw.kind(),
+                    withShaderInjections(vanillaShader, familyInjected));
             if (program != null) {
                 warmup.addDraw(program, vanillaShader.layout(), isAlphaTested);
             }

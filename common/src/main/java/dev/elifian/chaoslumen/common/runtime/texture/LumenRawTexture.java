@@ -182,7 +182,8 @@ record LumenRawTexture(String path, int dimensions, ChaosGpuTextureFormat format
 
     private void readTexel(ByteBuffer source, double[] rgba, boolean shouldNormalize) {
         switch (this.pixelType) {
-            case UNSIGNED_INT_8_8_8_8, UNSIGNED_INT_8_8_8_8_REV -> readPackedBytes(source.getInt(), rgba, shouldNormalize);
+            case UNSIGNED_INT_8_8_8_8, UNSIGNED_INT_8_8_8_8_REV -> readPackedBytes(source.getInt(), rgba,
+                    shouldNormalize);
             case UNSIGNED_INT_2_10_10_10_REV -> readPackedRgb10A2(source.getInt(), rgba, shouldNormalize);
             case UNSIGNED_INT_10F_11F_11F_REV -> readPackedR11G11B10Float(source.getInt(), rgba);
             default -> readSeparateComponents(source, rgba, shouldNormalize);
@@ -235,7 +236,8 @@ record LumenRawTexture(String path, int dimensions, ChaosGpuTextureFormat format
             case UNSIGNED_SHORT ->
                     unsignedValue(Short.toUnsignedInt(source.getShort()), UNSIGNED_SHORT_MAX, shouldNormalize);
             case SHORT -> signedValue(source.getShort(), Short.MAX_VALUE, shouldNormalize);
-            case UNSIGNED_INT -> unsignedValue(Integer.toUnsignedLong(source.getInt()), UNSIGNED_INT_MAX, shouldNormalize);
+            case UNSIGNED_INT -> unsignedValue(Integer.toUnsignedLong(source.getInt()), UNSIGNED_INT_MAX,
+                    shouldNormalize);
             case INT -> signedValue(source.getInt(), Integer.MAX_VALUE, shouldNormalize);
             case HALF_FLOAT -> LumenHalfFloat.toFloat(Short.toUnsignedInt(source.getShort()));
             case FLOAT -> source.getFloat();
@@ -402,7 +404,8 @@ record LumenRawTexture(String path, int dimensions, ChaosGpuTextureFormat format
                 case BYTE -> target.put((byte) (isIntegerFormat ? roundAndClamp(value, Byte.MIN_VALUE, Byte.MAX_VALUE)
                         : toSignedNormalized(value, Byte.MAX_VALUE)));
                 case UNSIGNED_SHORT -> target.putShort((short) (isIntegerFormat
-                        ? roundAndClamp(value, 0, UNSIGNED_SHORT_MAX) : toUnsignedNormalized(value, UNSIGNED_SHORT_MAX)));
+                        ? roundAndClamp(value, 0, UNSIGNED_SHORT_MAX)
+                        : toUnsignedNormalized(value, UNSIGNED_SHORT_MAX)));
                 case HALF_FLOAT -> target.putShort((short) LumenHalfFloat.fromFloat((float) value));
                 case FLOAT -> target.putFloat((float) value);
                 case UNSIGNED_INT -> target.putInt(truncateToUnsignedInt(value));

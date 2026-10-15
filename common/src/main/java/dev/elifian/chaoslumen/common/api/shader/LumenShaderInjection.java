@@ -221,7 +221,9 @@ public final class LumenShaderInjection {
             return this;
         }
 
-        /** Redirects main-texture reads through lumen_albedo so FRAGMENT_BEFORE hooks can replace the sampled colour. */
+        /**
+         * Redirects main-texture reads through lumen_albedo so FRAGMENT_BEFORE hooks can replace the sampled colour.
+         */
         public Builder replaceAlbedo() {
             this.replacesAlbedo = true;
             return this;

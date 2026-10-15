@@ -23,7 +23,8 @@ import net.caffeinemc.mods.sodium.client.render.vertex.VertexFormatAttribute;
 public final class LumenSodiumChunkVertex implements ChunkVertexType {
     public static final LumenSodiumChunkVertex INSTANCE = new LumenSodiumChunkVertex();
 
-    private static final int FIRST_TERRAIN_ATTRIBUTE_LOCATION = ChunkShaderBindingPoints.ATTRIBUTE_LIGHT_MATERIAL_INDEX + 1;
+    private static final int FIRST_TERRAIN_ATTRIBUTE_LOCATION =
+            ChunkShaderBindingPoints.ATTRIBUTE_LIGHT_MATERIAL_INDEX + 1;
     private static final GlVertexFormat VERTEX_FORMAT = createVertexFormat();
 
     private LumenSodiumChunkVertex() {

@@ -20,7 +20,8 @@ public interface LumenElementControl {
      *
      * @param packShaded true to use the pack program selected for the element; false to keep vanilla shading
      */
-    void setRenderer(LumenOverride override, LumenSkyElement element, LumenElementRenderer renderer, boolean packShaded);
+    void setRenderer(LumenOverride override, LumenSkyElement element, LumenElementRenderer renderer,
+            boolean packShaded);
 
     /**
      * Removes an owner's override after its fade-out. The root control clears every scope; a scoped control clears

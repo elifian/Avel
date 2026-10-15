@@ -17,7 +17,8 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(GameRenderer.class)
 abstract class GameRendererBobbingMixin {
     @ModifyExpressionValue(method = "renderLevel", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/renderer/GameRenderer;getProjectionMatrix(D)Lorg/joml/Matrix4f;", ordinal = 0))
+            target = "Lnet/minecraft/client/renderer/GameRenderer;getProjectionMatrix(D)Lorg/joml/Matrix4f;", ordinal =
+            0))
     private Matrix4f chaoslumen$composeViewEffectsOnIdentity(Matrix4f projection) {
         return LumenViewEffects.composeViewEffectsOnIdentity(projection);
     }
@@ -38,9 +39,11 @@ abstract class GameRendererBobbingMixin {
     }
 //#else
     //$$ @Inject(method = "renderLevel", at = @At(value = "INVOKE",
-            //$$ target = "Lnet/minecraft/client/Camera;setup(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/world/entity/Entity;ZZF)V",
+            //$$ target = "Lnet/minecraft/client/Camera;setup(Lnet/minecraft/world/level/BlockGetter;"
+            //$$ + "Lnet/minecraft/world/entity/Entity;ZZF)V",
             //$$ shift = At.Shift.AFTER))
-    //$$ private void chaoslumen$prependViewEffectsToCameraRotation(float partialTick, long finishNanos, PoseStack poseStack,
+    //$$ private void chaoslumen$prependViewEffectsToCameraRotation(float partialTick, long finishNanos,
+            //$$ PoseStack poseStack,
             //$$ CallbackInfo ci) {
         //$$ LumenViewEffects.prependViewEffects(poseStack);
     //$$ }

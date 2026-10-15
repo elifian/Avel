@@ -13,7 +13,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(HorseArmorLayer.class)
 public abstract class HorseArmorLayerMixin {
     private static final String RENDER = "render(Lcom/mojang/blaze3d/vertex/PoseStack;"
-            + "Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/animal/horse/Horse;FFFFFF)V";
+            + "Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/animal/horse/Horse;"
+            + "FFFFFF)V";
 
     @Inject(method = RENDER, at = @At("HEAD"))
     private void chaoslumen$beginArmor(PoseStack poseStack, MultiBufferSource buffers, int light, Horse horse,

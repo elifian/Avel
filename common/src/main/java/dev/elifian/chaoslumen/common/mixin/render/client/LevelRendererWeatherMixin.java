@@ -58,7 +58,8 @@ abstract class LevelRendererWeatherMixin {
     }
 
     @WrapOperation(method = RENDER_SNOW_AND_RAIN, at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/level/Level;getBiome(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/core/Holder;"))
+            target = "Lnet/minecraft/world/level/Level;getBiome(Lnet/minecraft/core/BlockPos;"
+            + ")Lnet/minecraft/core/Holder;"))
     private Holder<Biome> chaoslumen$cachedColumnBiome(Level level, BlockPos position,
             Operation<Holder<Biome>> original) {
         Holder<Biome> cached = LumenWeatherColumns.cachedBiome(position);
@@ -66,7 +67,8 @@ abstract class LevelRendererWeatherMixin {
     }
 
     @WrapOperation(method = RENDER_SNOW_AND_RAIN, at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/level/Level;getHeight(Lnet/minecraft/world/level/levelgen/Heightmap$Types;II)I"))
+            target = "Lnet/minecraft/world/level/Level;getHeight(Lnet/minecraft/world/level/levelgen/Heightmap$Types;"
+            + "II)I"))
     private int chaoslumen$cachedColumnHeight(Level level, Heightmap.Types type, int x, int z,
             Operation<Integer> original) {
         if (type != Heightmap.Types.MOTION_BLOCKING) {
@@ -79,7 +81,8 @@ abstract class LevelRendererWeatherMixin {
     }
 
     @WrapOperation(method = RENDER_SNOW_AND_RAIN, at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/level/biome/Biome;getPrecipitationAt(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/biome/Biome$Precipitation;"))
+            target = "Lnet/minecraft/world/level/biome/Biome;getPrecipitationAt(Lnet/minecraft/core/BlockPos;"
+            + ")Lnet/minecraft/world/level/biome/Biome$Precipitation;"))
     private Biome.Precipitation chaoslumen$cachedColumnPrecipitation(Biome biome, BlockPos position,
             Operation<Biome.Precipitation> original) {
         Biome.Precipitation cached = LumenWeatherColumns.cachedPrecipitation(biome, position);
@@ -90,7 +93,8 @@ abstract class LevelRendererWeatherMixin {
     }
 
     @WrapOperation(method = RENDER_SNOW_AND_RAIN, at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/renderer/LevelRenderer;getLightColor(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;)I"))
+            target = "Lnet/minecraft/client/renderer/LevelRenderer;"
+            + "getLightColor(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;)I"))
     private int chaoslumen$cachedColumnLightColor(BlockAndTintGetter level, BlockPos position,
             Operation<Integer> original) {
         if (LumenWeatherColumns.hasLightColor(position)) {

@@ -1,9 +1,7 @@
-// Applied to every :<version>:forge node (MinecraftForge via ModDevGradle Legacy).
 apply plugin: 'net.neoforged.moddev.legacyforge'
 
 def mc = project.minecraft_version
 
-// Mixin configs shipped by the common and forge resources under mixins/.
 def mixinConfigs = [
         'mixins/chaoslumen.mixins.json',
         'mixins/chaoslumen.sodium.mixins.json'
@@ -64,7 +62,7 @@ dependencies {
     annotationProcessor "com.google.guava:guava:31.1-jre"
 
     modImplementation(chaosLibArtifact) { transitive = false }
-    // On Forge 1.20.1 the Sodium compat surface targets Embeddium.
+    // Forge 1.20.1 has Embeddium instead of Sodium.
     modImplementation "curse.maven:embeddium-908741:${project.embeddium_file}"
     modCompileOnly distantHorizonsMod
     modRuntimeOnly distantHorizonsMod

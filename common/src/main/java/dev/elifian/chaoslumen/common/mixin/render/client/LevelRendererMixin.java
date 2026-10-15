@@ -82,7 +82,8 @@ public abstract class LevelRendererMixin {
         LumenPhaseHooks.enterPhase(LumenWorldPhase.TERRAIN_OPAQUE);
     }
 
-    @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = PROFILER_POP_PUSH, args = "ldc=entities"))
+    @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = PROFILER_POP_PUSH,
+            args = "ldc=entities"))
     private void chaoslumen$enterEntitiesPhase(CallbackInfo ci) {
         LumenPhaseHooks.onEntitiesSection();
     }
@@ -168,22 +169,26 @@ public abstract class LevelRendererMixin {
 
 //#if MC >= 1.21.1
     @WrapWithCondition(method = "renderLevel", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/renderer/LevelRenderer;renderClouds(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FDDD)V"))
+            target = "Lnet/minecraft/client/renderer/LevelRenderer;renderClouds(Lcom/mojang/blaze3d/vertex/PoseStack;"
+            + "Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FDDD)V"))
     private boolean chaoslumen$shouldDrawClouds(LevelRenderer renderer, PoseStack poseStack, Matrix4f frustumMatrix,
             Matrix4f projectionMatrix, float partialTick, double cameraX, double cameraY, double cameraZ) {
         return LumenSkyHooks.shouldDrawClouds();
     }
 //#else
     //$$ @WrapWithCondition(method = "renderLevel", at = @At(value = "INVOKE",
-            //$$ target = "Lnet/minecraft/client/renderer/LevelRenderer;renderClouds(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FDDD)V"))
-    //$$ private boolean chaoslumen$shouldDrawClouds(LevelRenderer renderer, PoseStack poseStack, Matrix4f projectionMatrix,
+            //$$ target = "Lnet/minecraft/client/renderer/LevelRenderer;"
+            //$$ + "renderClouds(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FDDD)V"))
+    //$$ private boolean chaoslumen$shouldDrawClouds(LevelRenderer renderer, PoseStack poseStack,
+            //$$ Matrix4f projectionMatrix,
             //$$ float partialTick, double cameraX, double cameraY, double cameraZ) {
         //$$ return LumenSkyHooks.shouldDrawClouds();
     //$$ }
 //#endif
 
     @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/renderer/LevelRenderer;renderSnowAndRain(Lnet/minecraft/client/renderer/LightTexture;FDDD)V"))
+            target = "Lnet/minecraft/client/renderer/LevelRenderer;"
+            + "renderSnowAndRain(Lnet/minecraft/client/renderer/LightTexture;FDDD)V"))
     private void chaoslumen$drawWeather(LevelRenderer renderer, LightTexture lightTexture, float partialTick,
             double cameraX, double cameraY, double cameraZ, Operation<Void> original) {
         if (!LumenSkyHooks.shouldDrawWeather()) {
@@ -212,7 +217,8 @@ public abstract class LevelRendererMixin {
     }
 
     @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;endBatch(Lnet/minecraft/client/renderer/RenderType;)V"))
+            target = "Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;"
+            + "endBatch(Lnet/minecraft/client/renderer/RenderType;)V"))
     private void chaoslumen$profileBatchFlush(MultiBufferSource.BufferSource source, RenderType type,
             Operation<Void> original) {
         LumenForeignRenderScopes.flush(() -> original.call(source, type));

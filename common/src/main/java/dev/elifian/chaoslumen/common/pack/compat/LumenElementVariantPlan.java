@@ -100,7 +100,8 @@ public final class LumenElementVariantPlan {
         return overrides;
     }
 
-    private record ElementChoices(LumenSkyElement element, int[] choiceByMode, List<Map<String, String>> optionsByChoice,
+    private record ElementChoices(LumenSkyElement element, int[] choiceByMode,
+            List<Map<String, String>> optionsByChoice,
             int combinationStride) {
         private static final int PACK_DRAWN_CHOICE = 0;
 

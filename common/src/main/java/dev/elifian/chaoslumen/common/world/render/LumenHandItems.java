@@ -46,6 +46,7 @@ public final class LumenHandItems {
 
     private record HandItemContext(AbstractClientPlayer player, InteractionHand hand, ItemStack stack,
             PoseStack poseStack, MultiBufferSource buffers, int packedLight, float partialTick, float swingProgress,
-            float equipProgress, boolean drawsOpaque, boolean drawsTranslucent) implements LumenHandItemRenderer.Context {
+            float equipProgress, boolean drawsOpaque,
+            boolean drawsTranslucent) implements LumenHandItemRenderer.Context {
     }
 }

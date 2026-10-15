@@ -80,8 +80,10 @@ public final class LumenSceneHooks {
         LumenWorldControl control = LumenWorld.control();
         RenderSystem.setShaderFogStart(
                 control.overrideSceneFloat(LumenSceneValue.FOG_START, RenderSystem.getShaderFogStart()));
-        RenderSystem.setShaderFogEnd(control.overrideSceneFloat(LumenSceneValue.FOG_END, RenderSystem.getShaderFogEnd()));
-        int vanillaShape = RenderSystem.getShaderFogShape() == FogShape.CYLINDER ? CYLINDER_FOG_SHAPE : SPHERE_FOG_SHAPE;
+        RenderSystem.setShaderFogEnd(control.overrideSceneFloat(LumenSceneValue.FOG_END,
+                RenderSystem.getShaderFogEnd()));
+        int vanillaShape = RenderSystem.getShaderFogShape() == FogShape.CYLINDER ? CYLINDER_FOG_SHAPE
+                : SPHERE_FOG_SHAPE;
         int shape = control.overrideSceneInt(LumenSceneValue.FOG_SHAPE, vanillaShape);
         if (shape != vanillaShape) {
             RenderSystem.setShaderFogShape(shape == CYLINDER_FOG_SHAPE ? FogShape.CYLINDER : FogShape.SPHERE);

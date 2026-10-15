@@ -135,7 +135,6 @@ final class LumenShadowMatrices {
                 ? Math.max(Minecraft.getInstance().options.getEffectiveRenderDistance() * BLOCKS_PER_CHUNK,
                         this.geometryShadowReach.getAsInt())
                 : 0;
-        // The default far plane ends 156 blocks below the camera; from high up, terrain past it reads as shadowed.
         ClientLevel level = Minecraft.getInstance().level;
         int levelHeight = this.orthoFarPlane == DEFAULT_ORTHO_FAR_PLANE && level != null ? level.getHeight() : 0;
         if (renderDistance != this.projectedRenderDistance || levelHeight != this.projectedLevelHeight) {

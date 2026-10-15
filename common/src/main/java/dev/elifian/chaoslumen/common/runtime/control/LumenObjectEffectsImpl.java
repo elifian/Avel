@@ -153,7 +153,8 @@ public final class LumenObjectEffectsImpl implements LumenObjectEffects {
         if (target instanceof LumenObjectTarget.EntityTarget entity) {
             this.entityEffects.put(entity.entity(), resolved);
         } else if (target instanceof LumenObjectTarget.BlockEntityTarget blockEntity) {
-            this.blockEntityEffects.computeIfAbsent(blockEntity.dimension(), dimension -> new Long2ObjectOpenHashMap<>())
+            this.blockEntityEffects.computeIfAbsent(blockEntity.dimension(),
+                    dimension -> new Long2ObjectOpenHashMap<>())
                     .put(blockEntity.pos().asLong(), resolved);
         }
     }

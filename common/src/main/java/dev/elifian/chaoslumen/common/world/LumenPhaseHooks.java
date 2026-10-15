@@ -53,7 +53,8 @@ public final class LumenPhaseHooks {
         //$$ if (LumenParticles.selectParticlesBeforeDeferred()) {
             //$$ enterPhase(LumenWorldPhase.PARTICLES);
             //$$ Minecraft minecraft = Minecraft.getInstance();
-            //$$ minecraft.particleEngine.render(poseStack, minecraft.renderBuffers().bufferSource(), lightTexture, camera,
+            //$$ minecraft.particleEngine.render(poseStack, minecraft.renderBuffers().bufferSource(), lightTexture,
+                    //$$ camera,
                     //$$ partialTick);
         //$$ }
         //$$ finishOpaqueGeometry(holdsEntityDraws);

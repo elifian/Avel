@@ -31,7 +31,8 @@ public record LumenOverridePolicy(boolean areModOverridesEnabled, Set<String> bl
             }
             blockedTargets.put(owner, targets);
         });
-        return new LumenOverridePolicy(config.get(LumenConfig.MOD_OVERRIDES_ENABLED), config.get(LumenConfig.BLOCKED_OWNERS),
+        return new LumenOverridePolicy(config.get(LumenConfig.MOD_OVERRIDES_ENABLED),
+                config.get(LumenConfig.BLOCKED_OWNERS),
                 blockedTargets);
     }
 

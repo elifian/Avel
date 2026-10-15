@@ -103,7 +103,8 @@ final class LumenImageClears {
 
     private static boolean isImageStoreFormat(ChaosGpuTextureFormat format) {
         String name = format.name();
-        boolean isThreeChannel = name.startsWith("RGB") && !name.startsWith("RGBA") && !name.equals(PACKED_RGB_WITH_ALPHA);
+        boolean isThreeChannel = name.startsWith("RGB") && !name.startsWith("RGBA")
+                && !name.equals(PACKED_RGB_WITH_ALPHA);
         return !isThreeChannel && !format.isDepth();
     }
 

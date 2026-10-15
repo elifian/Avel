@@ -107,7 +107,8 @@ final class LumenProgramLibrary {
         this.stepsByKind.clear();
         this.shadowComputePrograms = null;
         this.isShadowPassKnown = false;
-        this.particleOrdering = LumenParticleOrdering.resolve(this.pack.properties().flags(), hasDeferredDrawPrograms());
+        this.particleOrdering = LumenParticleOrdering.resolve(this.pack.properties().flags(),
+                hasDeferredDrawPrograms());
         return true;
     }
 

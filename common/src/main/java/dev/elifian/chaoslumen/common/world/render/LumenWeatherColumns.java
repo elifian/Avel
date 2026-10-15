@@ -111,8 +111,10 @@ public final class LumenWeatherColumns {
     }
 
     private static void forgetIfInsideArea(int minBlockX, int minBlockZ, int maxBlockX, int maxBlockZ) {
-        boolean overlapsX = maxBlockX >= areaCenterX - AREA_REACH_BLOCKS && minBlockX <= areaCenterX + AREA_REACH_BLOCKS;
-        boolean overlapsZ = maxBlockZ >= areaCenterZ - AREA_REACH_BLOCKS && minBlockZ <= areaCenterZ + AREA_REACH_BLOCKS;
+        boolean overlapsX = maxBlockX >= areaCenterX - AREA_REACH_BLOCKS
+                && minBlockX <= areaCenterX + AREA_REACH_BLOCKS;
+        boolean overlapsZ = maxBlockZ >= areaCenterZ - AREA_REACH_BLOCKS
+                && minBlockZ <= areaCenterZ + AREA_REACH_BLOCKS;
         if (overlapsX && overlapsZ) {
             forgetAll();
         }

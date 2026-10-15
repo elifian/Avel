@@ -127,15 +127,18 @@ abstract class BufferBuilderMixin implements VertexConsumer {
         //$$ LumenVanillaBlockVertex.stampBlockContext(vertex);
         //$$ chaosLumen$skipExtraBytes();
         //$$ if (LumenVanillaBlockVertex.isLastCornerOfQuad(this.vertices)) {
-            //$$ LumenVanillaBlockVertex.writeQuadAttributesEndingAt(vertex, LumenVanillaBlockVertex.EXTENDED_VERTEX_BYTES);
+            //$$ LumenVanillaBlockVertex.writeQuadAttributesEndingAt(vertex,
+                    //$$ LumenVanillaBlockVertex.EXTENDED_VERTEX_BYTES);
         //$$ }
     //$$ }
 //$$
     //$$ @Override
-    //$$ public void putBulkData(PoseStack.Pose pose, BakedQuad quad, float[] brightness, float red, float green, float blue,
+    //$$ public void putBulkData(PoseStack.Pose pose, BakedQuad quad, float[] brightness, float red, float green,
+            //$$ float blue,
             //$$ int[] lightmap, int packedOverlay, boolean readExistingColor) {
         //$$ if (!chaosLumen$shouldMoveBrightnessIntoAlpha(quad, brightness)) {
-            //$$ super.putBulkData(pose, quad, brightness, red, green, blue, lightmap, packedOverlay, readExistingColor);
+            //$$ super.putBulkData(pose, quad, brightness, red, green, blue, lightmap, packedOverlay,
+                    //$$ readExistingColor);
             //$$ return;
         //$$ }
         //$$ super.putBulkData(pose, quad, CHAOS_LUMEN_FULL_BRIGHTNESS, red, green, blue, lightmap, packedOverlay,
@@ -153,7 +156,8 @@ abstract class BufferBuilderMixin implements VertexConsumer {
 //$$
     //$$ @Unique
     //$$ private long chaosLumen$currentVertexAddress() {
-        //$$ return MemoryUtil.memAddress0(this.buffer) + this.nextElementByte - LumenVanillaBlockVertex.BLOCK_VERTEX_BYTES;
+        //$$ return MemoryUtil.memAddress0(this.buffer) + this.nextElementByte
+                //$$ - LumenVanillaBlockVertex.BLOCK_VERTEX_BYTES;
     //$$ }
 //$$
     //$$ @Unique

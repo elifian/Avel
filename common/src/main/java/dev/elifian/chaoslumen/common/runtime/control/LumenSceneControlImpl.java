@@ -314,7 +314,8 @@ public final class LumenSceneControlImpl implements LumenSceneControl {
                 entry.remainingMillis(nowMillis), isEffective(stack, entry, winner, isBlended, nowMillis))));
     }
 
-    private boolean isEffective(LumenOverrideStack<OverrideSource> stack, LumenOverrideStack.Entry<OverrideSource> entry,
+    private boolean isEffective(LumenOverrideStack<OverrideSource> stack,
+            LumenOverrideStack.Entry<OverrideSource> entry,
             LumenOverrideStack.Entry<OverrideSource> winner, boolean isBlended, long nowMillis) {
         if (!this.clock.isAccepted(entry.owner(), stack.target())) {
             return false;

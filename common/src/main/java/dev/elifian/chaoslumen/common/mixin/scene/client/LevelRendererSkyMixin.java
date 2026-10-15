@@ -29,13 +29,15 @@ public abstract class LevelRendererSkyMixin {
     private static final int CELESTIAL_YAW_ROTATION = 3;
 
     private static final String VERTEX_BUFFER_DRAW =
-            "Lcom/mojang/blaze3d/vertex/VertexBuffer;drawWithShader(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lnet/minecraft/client/renderer/ShaderInstance;)V";
+            "Lcom/mojang/blaze3d/vertex/VertexBuffer;drawWithShader(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;"
+            + "Lnet/minecraft/client/renderer/ShaderInstance;)V";
 //#if MC >= 1.21.1
     private static final String UPLOADER_DRAW =
             "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(Lcom/mojang/blaze3d/vertex/MeshData;)V";
 //#else
     //$$ private static final String UPLOADER_DRAW =
-            //$$ "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(Lcom/mojang/blaze3d/vertex/BufferBuilder$RenderedBuffer;)V";
+            //$$ "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(Lcom/mojang/blaze3d/vertex/"
+            //$$ + "BufferBuilder$RenderedBuffer;)V";
 //#endif
 
     @WrapOperation(method = "renderSky", at = @At(value = "INVOKE",
@@ -46,7 +48,8 @@ public abstract class LevelRendererSkyMixin {
         LumenSkyHooks.tiltSunPath(poseStack);
     }
 
-    @WrapOperation(method = "renderSky", at = @At(value = "INVOKE", target = VERTEX_BUFFER_DRAW, ordinal = SKY_DISC_DRAW))
+    @WrapOperation(method = "renderSky", at = @At(value = "INVOKE", target = VERTEX_BUFFER_DRAW,
+            ordinal = SKY_DISC_DRAW))
     private void chaoslumen$drawSkyDisc(VertexBuffer buffer, Matrix4f modelView, Matrix4f projection,
             ShaderInstance shader, Operation<Void> original) {
         chaoslumen$drawSkyObject(SkyObject.SKY_DISC, buffer, modelView, projection, shader, original);
@@ -58,7 +61,8 @@ public abstract class LevelRendererSkyMixin {
         chaoslumen$drawSkyObject(SkyObject.STARS, buffer, modelView, projection, shader, original);
     }
 
-    @WrapOperation(method = "renderSky", at = @At(value = "INVOKE", target = VERTEX_BUFFER_DRAW, ordinal = VOID_DISC_DRAW))
+    @WrapOperation(method = "renderSky", at = @At(value = "INVOKE", target = VERTEX_BUFFER_DRAW,
+            ordinal = VOID_DISC_DRAW))
     private void chaoslumen$drawVoidDisc(VertexBuffer buffer, Matrix4f modelView, Matrix4f projection,
             ShaderInstance shader, Operation<Void> original) {
         chaoslumen$drawSkyObject(SkyObject.VOID_DISC, buffer, modelView, projection, shader, original);

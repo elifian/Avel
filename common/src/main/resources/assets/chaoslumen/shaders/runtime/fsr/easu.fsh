@@ -16,7 +16,8 @@ float luma(vec3 color) {
     return color.b * 0.5 + (color.r * 0.5 + color.g);
 }
 
-void addTap(inout vec3 sum, inout float weightSum, vec2 offset, vec2 dir, vec2 len, float lobe, float clip, vec3 color) {
+void addTap(inout vec3 sum, inout float weightSum, vec2 offset, vec2 dir, vec2 len, float lobe, float clip,
+        vec3 color) {
     vec2 v = vec2(dot(offset, dir), dot(offset, vec2(-dir.y, dir.x))) * len;
     float distance2 = min(dot(v, v), clip);
     float base = 0.4 * distance2 - 1.0;

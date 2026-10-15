@@ -58,7 +58,8 @@ final class LumenGlslTypes {
             return convertMatrix(fromType, toType, expression);
         }
         if (toSize == SCALAR_COMPONENTS) {
-            return fromSize == SCALAR_COMPONENTS ? construct(toType, expression) : construct(toType, firstComponent(expression));
+            return fromSize == SCALAR_COMPONENTS ? construct(toType, expression)
+                    : construct(toType, firstComponent(expression));
         }
         boolean isScalarSplat = fromSize == SCALAR_COMPONENTS && !padsLikeVertexFetch;
         if (isScalarSplat || toSize <= fromSize) {

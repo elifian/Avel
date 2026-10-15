@@ -71,7 +71,8 @@ public final class LumenVanillaTerrain {
         SHADOW_SECTIONS.clear();
     }
 
-    public static void renderLayer(RenderType layer, Matrix4fc modelView, Matrix4fc projection, double camX, double camY,
+    public static void renderLayer(RenderType layer, Matrix4fc modelView, Matrix4fc projection, double camX,
+            double camY,
             double camZ) {
         LevelRendererInvoker renderer = renderer();
         if (!isShadowPass) {

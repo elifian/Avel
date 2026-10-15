@@ -210,7 +210,8 @@ final class LumenProgramState {
     }
 
     boolean forwardsVertexAlpha() {
-        return replacesVanillaGeometryShader() && isAlphaTested() && !this.hasIntermediateStage && !drawsSodiumTerrain();
+        return replacesVanillaGeometryShader() && isAlphaTested() && !this.hasIntermediateStage
+                && !drawsSodiumTerrain();
     }
 
     boolean forwardsEntityColor() {

@@ -12,7 +12,8 @@ public final class LumenFrameInput {
     public int width;
     public int height;
 
-    public LumenFrameInput set(Matrix4f modelView, Matrix4f projection, Camera camera, float partialTick, long frameNanos,
+    public LumenFrameInput set(Matrix4f modelView, Matrix4f projection, Camera camera, float partialTick,
+            long frameNanos,
             int width, int height) {
         this.modelView.set(modelView);
         this.projection.set(projection);

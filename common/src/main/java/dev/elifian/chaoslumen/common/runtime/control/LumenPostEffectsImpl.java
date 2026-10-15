@@ -101,7 +101,8 @@ public final class LumenPostEffectsImpl implements LumenPostEffects {
         long nowMillis = this.clock.frameMillis();
         for (LumenOverrideStack<LumenPostEffect> stack : this.effectsByKey.values()) {
             for (LumenOverrideStack.Entry<LumenPostEffect> entry : stack.entriesInBlendOrder()) {
-                boolean isEffective = this.clock.isAccepted(entry.owner(), stack.target()) && entry.isVisible(nowMillis);
+                boolean isEffective = this.clock.isAccepted(entry.owner(), stack.target())
+                        && entry.isVisible(nowMillis);
                 into.add(new LumenOverrideInfo(entry.owner(), LumenOverrideInfo.Kind.POST, entry.value.id(),
                         describe(entry.value), entry.priority(), entry.weight(nowMillis),
                         entry.remainingMillis(nowMillis), isEffective));

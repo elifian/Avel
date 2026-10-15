@@ -31,8 +31,10 @@ abstract class RenderTypeMixin {
     //$$ private boolean sortOnUpload;
 //$$
     //$$ @WrapOperation(method = "end", at = @At(value = "INVOKE",
-            //$$ target = "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(Lcom/mojang/blaze3d/vertex/BufferBuilder$RenderedBuffer;)V"))
-    //$$ private void chaoslumen$holdTranslucentEntityDraw(BufferBuilder.RenderedBuffer mesh, Operation<Void> original) {
+            //$$ target = "Lcom/mojang/blaze3d/vertex/BufferUploader;"
+            //$$ + "drawWithShader(Lcom/mojang/blaze3d/vertex/BufferBuilder$RenderedBuffer;)V"))
+    //$$ private void chaoslumen$holdTranslucentEntityDraw(BufferBuilder.RenderedBuffer mesh,
+            //$$ Operation<Void> original) {
         //$$ if (!this.sortOnUpload || !LumenTranslucentEntityDraws.hold((RenderType) (Object) this, mesh)) {
             //$$ original.call(mesh);
         //$$ }

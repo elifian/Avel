@@ -101,7 +101,8 @@ final class LumenProfilerTable {
         int text = 0;
         for (int line = 0; line < lines.length; line++) {
             int y = line * LINE_HEIGHT;
-            int color = line == 0 ? HEADER_COLOR : line == 1 ? TITLE_COLOR : rowColor(rows, line - LINES_ABOVE_ROW_LINES);
+            int color = line == 0 ? HEADER_COLOR : line == 1 ? TITLE_COLOR
+                    : rowColor(rows, line - LINES_ABOVE_ROW_LINES);
             table.place(text++, lines[line][0], indents[line], y, line == 0 ? TITLE_COLOR : color);
             for (int column = 1; column < HEADER.length; column++) {
                 String cell = lines[line][column];

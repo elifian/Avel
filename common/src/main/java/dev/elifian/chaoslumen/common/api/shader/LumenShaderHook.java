@@ -27,7 +27,8 @@ public enum LumenShaderHook {
 
     /**
      * Fragment stage, before the pack runs. In scope: inout vec4 lumen_albedo, the texture sample the pack
-     * reads through texture(gtexture, ...) when the injection LumenShaderInjection.Builder#replaceAlbedo() replaces the albedo.
+     * reads through texture(gtexture, ...) when the injection LumenShaderInjection.Builder#replaceAlbedo() replaces
+     * the albedo.
      */
     FRAGMENT_BEFORE(Stage.FRAGMENT),
 

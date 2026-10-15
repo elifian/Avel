@@ -178,6 +178,7 @@ public final class LumenHandRenderer {
     @SuppressWarnings("deprecation")
     private static boolean isTranslucentBlockItem(ItemStack stack) {
         return stack.getItem() instanceof BlockItem item
-                && ItemBlockRenderTypes.getChunkRenderType(item.getBlock().defaultBlockState()) == RenderType.translucent();
+                && ItemBlockRenderTypes.getChunkRenderType(item.getBlock().defaultBlockState())
+                == RenderType.translucent();
     }
 }

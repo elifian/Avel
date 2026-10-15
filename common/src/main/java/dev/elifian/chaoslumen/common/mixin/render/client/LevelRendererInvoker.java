@@ -23,7 +23,8 @@ public interface LevelRendererInvoker {
             Matrix4f projection);
 //#else
     //$$ @Invoker("renderChunkLayer")
-    //$$ void chaoslumen$renderChunkLayer(RenderType renderType, PoseStack poseStack, double camX, double camY, double camZ,
+    //$$ void chaoslumen$renderChunkLayer(RenderType renderType, PoseStack poseStack, double camX, double camY,
+            //$$ double camZ,
             //$$ Matrix4f projection);
 //#endif
 

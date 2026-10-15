@@ -11,7 +11,8 @@
 //$$ @Pseudo
 //$$ @Mixin(targets = "org.embeddedt.embeddium.render.ShaderModBridge", remap = false)
 //$$ abstract class ShaderModBridgeMixin {
-    //$$ @Inject(method = "emulateLegacyColorBrightnessFormat", at = @At("HEAD"), cancellable = true, require = 0, remap = false)
+    //$$ @Inject(method = "emulateLegacyColorBrightnessFormat", at = @At("HEAD"), cancellable = true, require = 0,
+            //$$ remap = false)
     //$$ private static void chaosLumen$keepAmbientOcclusionInAlphaWhenSeparate(CallbackInfoReturnable<Boolean> cir) {
         //$$ if (LumenWorld.hasSeparateAo()) {
             //$$ cir.setReturnValue(true);
