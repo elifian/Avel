@@ -1,0 +1,159 @@
+# Your own geometry
+
+Three cases, from simple to heavy:
+
+1. you draw a few things with `MultiBufferSource` (beams, holograms, portals, debris) → **phase renderer**;
+2. you have your own meshes and VAOs for a lot of terrain (LODs, custom terrain) → **`api.geometry()`**;
+3. you move whole chunks with a matrix (ships, contraptions) → chunk transforms, see
+   [support.md](support.md#moving-blocks-ships-contraptions).
+
+Plus hands and extra cameras at the end.
+
+## Drawing inside a pack phase
+
+If you draw in `RenderLevelStageEvent` or similar, with a pack it lands on top of the finished frame: no shadows,
+no fog, not in the G-buffer, so the pack's lighting doesn't touch it. A phase renderer draws at the right moment
+through the pack program of the family you pick, i.e. your geometry is lit like vanilla geometry of that family.
+
+```java
+LumenPhaseRenderer.Registration beams = api.registerPhaseRenderer(
+        LumenPhaseRenderer.Registration.inPhase(OWNER, LumenPhase.BLOCK_ENTITIES, LumenProgramFamily.BLOCK,
+                context -> {
+                    PoseStack pose = context.poseStack();
+                    Vec3 camera = context.camera().getPosition();
+                    for (Beam beam : visibleBeams()) {
+                        pose.pushPose();
+                        pose.translate(beam.x() - camera.x, beam.y() - camera.y, beam.z() - camera.z);
+                        beam.render(pose, context.bufferSource(), context.partialTick());
+                        pose.popPose();
+                    }
+                })
+                .castingShadow());
+
+// later
+api.unregisterPhaseRenderer(beams);
+```
+
+- `poseStack()` already has the view rotation, translate by `worldPos - camera`; in the shadow pass it holds the
+  shadow view, so the same code draws the shadow;
+- whatever you put into `bufferSource()` is flushed by ChaosLumen after your callback through the family's pack
+  program, don't call `endBatch` yourself;
+- `castingShadow()` also calls you in the shadow pass with `isShadowPass() == true`;
+- phases: anything from `LumenPhase` that draws geometry (`TERRAIN_OPAQUE`, `ENTITIES`, `BLOCK_ENTITIES`, `PARTICLES`,
+  `WEATHER` ...), not `DEFERRED`/`COMPOSITE`/`FINAL`;
+- a renderer that throws gets unregistered and reported.
+
+### Translucent stuff and water
+
+Translucent geometry has to be ordered against the pack's water, otherwise it either vanishes behind it or draws over
+it:
+
+```java
+api.registerPhaseRenderer(LumenPhaseRenderer.Registration.translucent(OWNER, LumenTranslucentLayer.AFTER_WATER,
+                LumenProgramFamily.BLOCK_TRANSLUCENT, this::drawForceFields)
+        .sortedBy(() -> distanceToNearestField())
+        .readingTranslucentDepth());
+```
+
+- layers: `BEFORE_WATER`, `AFTER_WATER`, `LAST`;
+- `sortedBy` orders your renderer against other mods in the same layer;
+- `readingTranslucentDepth()` gives you `context.translucentDepthTexture()`, a copy of the depth with water already
+  in it, for soft edges, refraction and depth fades.
+
+## Foreign geometry (LODs)
+
+For mods that have their own meshes, VAOs and draw calls (Distant Horizons is hooked up exactly like this). You
+describe your vertex format once, ChaosLumen compiles pack programs for it, and you just bind and draw.
+
+```java
+LumenVertexFormat format = new LumenVertexFormat("mylod",
+        List.of("uvec4 mylod_position", "vec4 mylod_color"),          // attributes, locations in list order
+        readText("shaders/mylod_declarations.glsl"),                  // uniforms, helpers (your own file reader)
+        readText("shaders/mylod_init.glsl"),                          // fills lumen_position, lumen_color...
+        true);                                                       // untextured: use the detail texture
+
+api.geometry().register(new LumenGeometrySource("mylod", format,
+        "dh_terrain", "dh_water",          // pack programs to compile it with
+        "dhProjection",                    // projection uniform those programs use
+        () -> lodDistanceInBlocks,
+        new LumenGeometryShadow("dh_shadow", "dhShadow.enabled", this::drawShadow, () -> lodDistanceInBlocks),
+        Map.of("MYLOD", "")));             // defines for every pack program
+```
+
+The init file just fills the `lumen_*` fields:
+
+```glsl
+lumen_position = vec3(mylod_position.xyz) + mylod_offset;   // camera-relative
+lumen_color = mylod_color;
+lumen_uv2 = vec2(15.5 / 16.0, 15.5 / 16.0);                  // lightmap, normalised
+lumen_normal = MYLOD_NORMALS[mylod_position.w & 7u];
+```
+
+Drawing:
+
+```java
+LumenGeometryDraw draw = api.geometry().begin("mylod", LumenGeometryLayer.OPAQUE);
+if (draw != null) {                          // null = no pack, not a world frame, or the pack lacks the program
+    try (draw) {
+        draw.setMatrices(modelView, projection);
+        int offset = draw.uniform("mylod_offset");
+        for (LodChunk chunk : visible) {
+            draw.uniform3f(offset, chunk.x, chunk.y, chunk.z);
+            chunk.bindVaoAndDraw();
+        }
+    }
+}
+```
+
+- besides `uniform1f`/`uniform3f` there are `uniform4f`, `uniform1i` and `uniformMatrix4` (API version 1), e.g. a
+  per-chunk model matrix for geometry that moves;
+- the pack programs are picked by file name: if the pack has `dh_terrain`/`dh_water`, they're used, otherwise the
+  source isn't drawn. Most packs with DH support have them, so for an LOD mod reusing those names is the easy way;
+- `api.geometry().projection(near, far, dest)` and `modelView(dest)` give you the current camera matrices with your
+  own clip planes, `shadowView(...)` the shadow matrices inside the shadow pass;
+- each source has its own depth buffer (`depthTexture(id, opaqueOnly)`) that the pack's fullscreen passes see merged
+  with the scene, so fog and lighting work across your geometry;
+- the shadow caster runs in the shadow pass after opaque terrain and draws with `LumenGeometryLayer.SHADOW`; the pack
+  can turn it off with the `enabledFlag` key in its `shaders.properties`.
+
+The full working example is `compat/distanthorizons/LumenDhIntegration`.
+
+## Hands
+
+```java
+LumenHandControl hands = api.hands();
+hands.set(LumenOverride.of(OWNER), LumenHandValue.FOV, 50.0f);       // hand projection fov
+hands.set(LumenOverride.of(OWNER), LumenHandValue.SCALE, 0.8f);
+hands.setHidden(OWNER, InteractionHand.OFF_HAND, true);
+hands.setItemRenderer(OWNER, MyItems.SCOPE.get(), context -> {
+    if (!context.drawsOpaque()) {
+        return true;
+    }
+    drawScope(context);
+    return true;                                                       // false lets vanilla draw it
+});
+```
+
+- `DEPTH_RANGE` is how much of the depth range the hands take (0.125 by default), smaller keeps held items in front
+  of everything for packs that read hand depth;
+- a custom item renderer is called once per hand pass: with a pack the opaque and translucent parts go in separate
+  passes (`drawsOpaque()`/`drawsTranslucent()`), and it's shaded by the pack's hand programs;
+- hiding and item renderers also work without a pack.
+
+## Extra cameras (portals, mirrors, security cameras)
+
+```java
+LumenView camera = api.views().create(OWNER, 512, 288,
+        partialTick -> new LumenViewCamera(cameraPos, yRot, xRot, 0.0f, 70.0f));
+camera.setInterval(2);                     // render every 2nd frame
+
+// draw it like any texture
+RenderType screen = RenderType.entityCutout(camera.texture());
+```
+
+- each update is a full level render, so keep views small and use `setInterval`, `setActive(false)` pauses one and
+  keeps its last image;
+- at most 4 views render per frame, the rest wait;
+- hands, block outline and post effects aren't drawn into views;
+- your own renderers can skip work in views with `api.views().isRenderingView()`;
+- `camera.close()` when you're done.
