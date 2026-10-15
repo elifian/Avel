@@ -108,6 +108,22 @@ configure(chaosPreprocess.loaderNodes) {
             into 'META-INF'
         }
     }
+
+    def builtinShaderPack = tasks.register('builtinShaderPack', Zip) {
+        from rootProject.file('examples/ChaosLumen')
+        archiveFileName = 'ChaosLumen.zip'
+        destinationDirectory = layout.buildDirectory.dir('builtinShaderPack')
+        preserveFileTimestamps = false
+        reproducibleFileOrder = true
+    }
+    tasks.named('processResources', ProcessResources) {
+        from(builtinShaderPack) {
+            into 'assets/chaoslumen/builtin'
+        }
+        filesMatching('assets/chaoslumen/builtin/pack.properties') {
+            expand version: project.version
+        }
+    }
     ext.chaosLibArtifact = "dev.elifian.chaoslib:chaoslib-${chaosNode.loader}-${project.minecraft_version}:${project.chaoslib_version}"
 
     java {

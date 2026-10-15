@@ -24,6 +24,8 @@ import dev.elifian.chaoslumen.common.config.LumenConfig;
 import dev.elifian.chaoslumen.common.config.LumenSetting;
 import dev.elifian.chaoslumen.common.pack.LumenPack;
 import dev.elifian.chaoslumen.common.pack.load.LumenPackLoader;
+import dev.elifian.chaoslumen.common.pack.option.LumenOptionStore;
+import dev.elifian.chaoslumen.common.pack.program.LumenAddonPrograms;
 import dev.elifian.chaoslumen.common.pack.program.LumenDimension;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramKind;
 import dev.elifian.chaoslumen.common.pack.source.LumenPackSource;
@@ -143,12 +145,26 @@ public final class LumenRuntimeManager implements LumenApi {
         return Minecraft.getInstance().gameDirectory.toPath().resolve("shaderpacks");
     }
 
+    public Path packPath(String name) {
+        if (this.builtinPack.isBuiltin(name)) {
+            return this.builtinPack.path(Minecraft.getInstance().gameDirectory.toPath());
+        }
+        return shaderpacksDirectory().resolve(name);
+    }
+
+    public Path packSettingsFile(String name) {
+        if (this.builtinPack.isBuiltin(name)) {
+            return this.builtinPack.settingsFile(shaderpacksDirectory());
+        }
+        return LumenOptionStore.settingsFile(shaderpacksDirectory(), name);
+    }
+
     public String selectedPackName() {
         return setting(LumenConfig.SHADERS_ENABLED) ? configuredPackName() : null;
     }
 
     public String configuredPackName() {
-        return setting(LumenConfig.PACK_NAME);
+        return this.builtinPack.upgrade(setting(LumenConfig.PACK_NAME), shaderpacksDirectory());
     }
 
     public <T> T setting(LumenSetting<T> setting) {
@@ -223,7 +239,7 @@ public final class LumenRuntimeManager implements LumenApi {
         if (name == null) {
             return null;
         }
-        try (LumenPackSource source = LumenPackLoader.open(shaderpacksDirectory().resolve(name))) {
+        try (LumenPackSource source = LumenPackLoader.open(packPath(name))) {
             String match = source.exists(path) ? path : matchIgnoringCase(source, path);
             return match == null ? null : source.read(match);
         } catch (IOException exception) {
@@ -366,7 +382,13 @@ public final class LumenRuntimeManager implements LumenApi {
 
     @Override
     public List<String> availablePacks() {
-        return LumenPackLoader.discover(shaderpacksDirectory());
+        List<String> packs = LumenPackLoader.discover(shaderpacksDirectory());
+        String builtin = this.builtinPack.name();
+        if (builtin != null) {
+            packs.remove(builtin);
+            packs.add(0, builtin);
+        }
+        return packs;
     }
 
     @Override
@@ -593,17 +615,14 @@ public final class LumenRuntimeManager implements LumenApi {
         return Minecraft.getInstance().gameDirectory.toPath().resolve("config").resolve("chaoslumen");
     }
 
-    public void ensureShaderpacksDirectory() {
-        try {
-            Files.createDirectories(shaderpacksDirectory());
-        } catch (IOException exception) {
-            ChaosLumen.LOGGER.warn("Cannot create {}", shaderpacksDirectory(), exception);
-        }
-    }
-
     @Override
     public LumenPostEffectsImpl postEffects() {
         return this.postEffects;
+    }
+
+    @Override
+    public LumenMenuStylesImpl menuStyles() {
+        return this.menuStyles;
     }
 
     @Override
