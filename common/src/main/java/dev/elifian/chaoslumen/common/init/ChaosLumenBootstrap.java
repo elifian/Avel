@@ -9,16 +9,17 @@ import dev.elifian.chaoslumen.common.api.example.screen.LumenExampleThermalVisio
 import dev.elifian.chaoslumen.common.api.example.sky.LumenExampleAurora;
 import dev.elifian.chaoslumen.common.api.example.sky.LumenExampleBloodMoon;
 import dev.elifian.chaoslumen.common.api.example.sky.LumenExampleEclipse;
+import dev.elifian.chaoslumen.common.api.example.terrain.LumenExampleFloatingSection;
 import dev.elifian.chaoslumen.common.api.example.terrain.LumenExampleGlowingOres;
 import dev.elifian.chaoslumen.common.api.example.terrain.LumenExampleUnderwaterCaustics;
-import dev.elifian.chaoslumen.common.api.example.terrain.LumenExampleFloatingSection;
 import dev.elifian.chaoslumen.common.api.example.terrain.LumenExampleWindSway;
 import dev.elifian.chaoslumen.common.api.example.weather.LumenExampleToxicFog;
 import dev.elifian.chaoslumen.common.compat.chaoslib.LumenChaosColoredLight;
+import dev.elifian.chaoslumen.common.compat.chaoslib.LumenChaosLib;
 import dev.elifian.chaoslumen.common.compat.chaoslib.LumenChaosShaderPackRenderer;
 import dev.elifian.chaoslumen.common.compat.distanthorizons.LumenDistantHorizons;
-import dev.elifian.chaoslumen.common.runtime.LumenExampleSwitch;
 import dev.elifian.chaoslumen.common.runtime.LumenRuntimeManager;
+import dev.elifian.chaoslumen.common.runtime.pack.LumenExampleSwitch;
 
 public final class ChaosLumenBootstrap {
     private static boolean isClientInitialised;
@@ -34,8 +35,10 @@ public final class ChaosLumenBootstrap {
         ChaosLumen.LOGGER.info("ChaosLumen client bootstrap");
         LumenDistantHorizons.register(LumenRuntimeManager.get());
         LumenRuntimeManager.get().initialise();
-        LumenChaosColoredLight.register(LumenRuntimeManager.get());
-        LumenChaosShaderPackRenderer.register(LumenRuntimeManager.get().gbuffer());
+        if (LumenChaosLib.isPresent()) {
+            LumenChaosColoredLight.register(LumenRuntimeManager.get());
+            LumenChaosShaderPackRenderer.register(LumenRuntimeManager.get().gbuffer());
+        }
         registerExamples(LumenRuntimeManager.get().examples());
     }
 

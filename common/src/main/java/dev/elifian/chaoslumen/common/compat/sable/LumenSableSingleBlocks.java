@@ -10,6 +10,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.elifian.chaoslib.common.api.render.ChaosRenderSpaces;
 import dev.elifian.chaoslumen.common.api.chunk.LumenChunkTransform;
 import dev.elifian.chaoslumen.common.api.chunk.LumenChunkTransforms;
+import dev.elifian.chaoslumen.common.compat.chaoslib.LumenChaosLib;
 import dev.elifian.chaoslumen.common.runtime.LumenRuntimeManager;
 import dev.elifian.chaoslumen.common.runtime.chunk.LumenChunkTransformRegistry;
 import java.util.function.Consumer;
@@ -34,7 +35,7 @@ public final class LumenSableSingleBlocks {
             Consumer<VertexConsumer> tesselate) {
         LumenRuntimeManager runtime = LumenRuntimeManager.get();
         ClientLevel level = Minecraft.getInstance().level;
-        if (isDrawing || blockPos == null || level == null || !runtime.isActive()) {
+        if (isDrawing || blockPos == null || level == null || !runtime.isActive() || !LumenChaosLib.isPresent()) {
             return false;
         }
         float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);

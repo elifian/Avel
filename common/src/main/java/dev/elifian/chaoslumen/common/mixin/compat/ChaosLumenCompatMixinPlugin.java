@@ -20,6 +20,7 @@ public final class ChaosLumenCompatMixinPlugin implements IMixinConfigPlugin {
             //$$ "me.jellysquid.mods.sodium.client.render.SodiumWorldRenderer";
     //$$ private static final String EMBEDDIUM_SHADER_MOD_BRIDGE = "org.embeddedt.embeddium.render.ShaderModBridge";
 //#endif
+    private static final String CHAOSLIB_ENGINE = "dev.elifian.chaoslib.common.engine.ChaosEngine";
     private static final String DISTANT_HORIZONS_LWJGL_SERVICE =
             "com.seibel.distanthorizons.lwjgl.lwjgl3.LWJGL3Service";
     private static final String FABRIC_INDIGO_BLOCK_RENDER_CONTEXT =
@@ -33,6 +34,7 @@ public final class ChaosLumenCompatMixinPlugin implements IMixinConfigPlugin {
             //$$ "sodium", List.of(SODIUM_05_OR_EMBEDDIUM_WORLD_RENDERER),
             //$$ "embeddium", List.of(EMBEDDIUM_SHADER_MOD_BRIDGE),
 //#endif
+            "chaoslib", List.of(CHAOSLIB_ENGINE),
             "distanthorizons", List.of(DISTANT_HORIZONS_LWJGL_SERVICE),
             "indigo", List.of(FABRIC_INDIGO_BLOCK_RENDER_CONTEXT),
             "sable", List.of(SABLE_SINGLE_BLOCK_RENDER_DATA)

@@ -2,6 +2,7 @@ package dev.elifian.chaoslumen.common.glsl.layout;
 
 import dev.elifian.chaoslib.common.ChaosLib;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuLayout;
+import dev.elifian.chaoslumen.common.compat.chaoslib.LumenChaosLib;
 import dev.elifian.chaoslumen.common.glsl.resource.LumenShaderResources;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -88,7 +89,8 @@ public final class LumenVertexLayouts {
     private static final LumenVertexLayout EMBEDDIUM_03 = sodiumLayout(EMBEDDIUM_03_LAYOUT_NAME,
             EMBEDDIUM_03_UNBOUND_LEADING_LOCATIONS, SODIUM_05_MESHER_ATTRIBUTES,
             sodium05FormatPrelude(EMBEDDIUM_03_ATTRIBUTES_GLSL));
-    private static final LumenVertexLayout CHAOS_ENGINE = chaosEngineLayout();
+    private static final LumenVertexLayout CHAOS_ENGINE = LumenChaosLib.isPresent() ? chaosEngineLayout() : null;
+    private static final List<LumenVertexLayout> BUILT_IN = builtIn();
     private static final Map<String, LumenVertexLayout> DYNAMIC_VANILLA_LAYOUTS = new ConcurrentHashMap<>();
     private static final Map<String, LumenVertexLayout> ADDON_LAYOUTS = new ConcurrentHashMap<>();
     private static final String ADDON_INIT_DEFAULTS_GLSL = "layout/addon_init_defaults.glsl";
@@ -136,9 +138,7 @@ public final class LumenVertexLayouts {
     }
 
     public static List<LumenVertexLayout> all() {
-        return List.of(BLOCK, NEW_ENTITY, PARTICLE, POSITION_COLOR, POSITION_TEX, POSITION_TEX_COLOR,
-                POSITION_COLOR_TEX,
-                FULLSCREEN, SODIUM_08, SODIUM_05, EMBEDDIUM_03, CHAOS_ENGINE);
+        return BUILT_IN;
     }
 
     public static LumenVertexLayout byName(String name) {
@@ -231,6 +231,15 @@ public final class LumenVertexLayouts {
         attributes.addAll(mesherAttributes);
         attributes.addAll(SODIUM_EXTENDED_NAMES);
         return new LumenVertexLayout(name, List.copyOf(attributes), prelude, SODIUM_TERRAIN);
+    }
+
+    private static List<LumenVertexLayout> builtIn() {
+        List<LumenVertexLayout> layouts = new ArrayList<>(List.of(BLOCK, NEW_ENTITY, PARTICLE, POSITION_COLOR,
+                POSITION_TEX, POSITION_TEX_COLOR, POSITION_COLOR_TEX, FULLSCREEN, SODIUM_08, SODIUM_05, EMBEDDIUM_03));
+        if (CHAOS_ENGINE != null) {
+            layouts.add(CHAOS_ENGINE);
+        }
+        return List.copyOf(layouts);
     }
 
     private static LumenVertexLayout chaosEngineLayout() {
