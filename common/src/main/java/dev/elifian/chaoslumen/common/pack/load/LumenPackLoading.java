@@ -2,6 +2,14 @@ package dev.elifian.chaoslumen.common.pack.load;
 
 import dev.elifian.chaoslumen.common.pack.LumenPack;
 import dev.elifian.chaoslumen.common.pack.LumenPackException;
+import dev.elifian.chaoslumen.common.pack.load.include.LumenIncludeResolver;
+import dev.elifian.chaoslumen.common.pack.load.include.LumenStageSourceReader;
+import dev.elifian.chaoslumen.common.pack.load.preprocess.LumenEnvironmentMacros;
+import dev.elifian.chaoslumen.common.pack.load.program.LumenDimensionFolder;
+import dev.elifian.chaoslumen.common.pack.load.program.LumenDimensionFolderScanner;
+import dev.elifian.chaoslumen.common.pack.load.program.LumenDimensionProgramAssembler;
+import dev.elifian.chaoslumen.common.pack.load.program.LumenDimensionPrograms;
+import dev.elifian.chaoslumen.common.pack.load.program.LumenProgramToggles;
 import dev.elifian.chaoslumen.common.pack.material.LumenMaterials;
 import dev.elifian.chaoslumen.common.pack.material.LumenMaterialsParser;
 import dev.elifian.chaoslumen.common.pack.option.LumenOptionScanner;
@@ -10,12 +18,12 @@ import dev.elifian.chaoslumen.common.pack.program.LumenComputeChain;
 import dev.elifian.chaoslumen.common.pack.program.LumenDimension;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramId;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramSource;
-import dev.elifian.chaoslumen.common.pack.properties.LumenPackFeature;
 import dev.elifian.chaoslumen.common.pack.properties.LumenPackConstants;
+import dev.elifian.chaoslumen.common.pack.properties.LumenPackFeature;
 import dev.elifian.chaoslumen.common.pack.properties.LumenPackFeatures;
 import dev.elifian.chaoslumen.common.pack.properties.LumenPackProperties;
-import dev.elifian.chaoslumen.common.pack.properties.LumenPassDirectives;
 import dev.elifian.chaoslumen.common.pack.properties.LumenPropertyKeys;
+import dev.elifian.chaoslumen.common.pack.properties.directive.LumenPassDirectives;
 import dev.elifian.chaoslumen.common.pack.source.LumenPackSource;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -27,7 +35,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 
-final class LumenPackLoading {
+public final class LumenPackLoading {
     private static final String SHADERS_FOLDER = "shaders";
     private static final List<String> SHADER_SOURCE_EXTENSIONS =
             List.of(".vsh", ".tcs", ".tes", ".gsh", ".fsh", ".csh", ".glsl");
@@ -129,7 +137,7 @@ final class LumenPackLoading {
         return programsByDimension;
     }
 
-    static void throwIfAnyProblem(String packName, List<String> problems) throws LumenPackException {
+    public static void throwIfAnyProblem(String packName, List<String> problems) throws LumenPackException {
         if (problems.isEmpty()) {
             return;
         }

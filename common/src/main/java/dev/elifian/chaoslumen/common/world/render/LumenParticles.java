@@ -1,7 +1,7 @@
 package dev.elifian.chaoslumen.common.world.render;
 
 import dev.elifian.chaoslumen.common.api.particle.LumenParticleFlags;
-import dev.elifian.chaoslumen.common.pack.properties.LumenParticleOrdering;
+import dev.elifian.chaoslumen.common.pack.properties.directive.LumenParticleOrdering;
 import dev.elifian.chaoslumen.common.runtime.LumenRuntimeManager;
 import dev.elifian.chaoslumen.common.world.LumenWorld;
 import java.util.ArrayDeque;

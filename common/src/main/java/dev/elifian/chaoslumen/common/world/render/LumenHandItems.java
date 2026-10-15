@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import dev.elifian.chaoslumen.common.ChaosLumen;
 import dev.elifian.chaoslumen.common.api.hand.LumenHandItemRenderer;
 import dev.elifian.chaoslumen.common.runtime.LumenRuntimeManager;
-import dev.elifian.chaoslumen.common.runtime.control.LumenHandControlImpl;
+import dev.elifian.chaoslumen.common.runtime.control.scene.LumenHandControlImpl;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.InteractionHand;

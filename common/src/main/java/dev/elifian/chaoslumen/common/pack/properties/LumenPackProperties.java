@@ -1,5 +1,6 @@
 package dev.elifian.chaoslumen.common.pack.properties;
 
+import dev.elifian.chaoslumen.common.pack.properties.macro.LumenLiterals;
 import java.util.List;
 import java.util.Map;
 

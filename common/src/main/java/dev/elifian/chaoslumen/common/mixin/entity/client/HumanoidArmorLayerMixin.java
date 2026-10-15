@@ -1,7 +1,7 @@
 package dev.elifian.chaoslumen.common.mixin.entity.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import dev.elifian.chaoslumen.common.runtime.material.LumenMaterialIds;
+import dev.elifian.chaoslumen.common.runtime.material.id.LumenMaterialIds;
 //#if MC >= 1.21.1
 import net.minecraft.core.Holder;
 //#else

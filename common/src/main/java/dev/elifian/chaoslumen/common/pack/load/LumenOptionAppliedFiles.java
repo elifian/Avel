@@ -1,6 +1,7 @@
 package dev.elifian.chaoslumen.common.pack.load;
 
 import dev.elifian.chaoslumen.common.glsl.resource.LumenShaderResources;
+import dev.elifian.chaoslumen.common.pack.load.preprocess.LumenTextLines;
 import dev.elifian.chaoslumen.common.pack.option.LumenOptionScanner;
 import dev.elifian.chaoslumen.common.pack.option.LumenOptionSet.LumenOption;
 import dev.elifian.chaoslumen.common.pack.source.LumenPackSource;
@@ -11,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-final class LumenOptionAppliedFiles {
+public final class LumenOptionAppliedFiles {
     private static final String LIBRARY_DIRECTORY = "shaders/lumen/";
 
     private final LumenPackSource source;
@@ -20,18 +21,18 @@ final class LumenOptionAppliedFiles {
     private final Map<String, List<String>> linesByPath = new HashMap<>();
     private final Set<String> missingPaths = new HashSet<>();
 
-    LumenOptionAppliedFiles(LumenPackSource source, Map<String, LumenOption> options,
+    public LumenOptionAppliedFiles(LumenPackSource source, Map<String, LumenOption> options,
             Map<String, String> optionValues) {
         this.source = source;
         this.options = options;
         this.optionValues = optionValues;
     }
 
-    boolean exists(String path) throws IOException {
+    public boolean exists(String path) throws IOException {
         return linesOf(path) != null;
     }
 
-    List<String> linesOf(String path) throws IOException {
+    public List<String> linesOf(String path) throws IOException {
         List<String> cachedLines = this.linesByPath.get(path);
         if (cachedLines != null || this.missingPaths.contains(path)) {
             return cachedLines;

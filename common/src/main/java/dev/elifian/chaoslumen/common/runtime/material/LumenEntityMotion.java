@@ -1,17 +1,18 @@
 package dev.elifian.chaoslumen.common.runtime.material;
 
+import dev.elifian.chaoslumen.common.runtime.material.id.LumenDrawIds;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 
-final class LumenEntityMotion {
+public final class LumenEntityMotion {
     private static final double STILL_DISTANCE_SQUARED = 1.0e-8;
     private static final int PRUNE_INTERVAL_FRAMES = 200;
 
     private final Reference2ObjectOpenHashMap<Entity, Track> tracks = new Reference2ObjectOpenHashMap<>();
     private long frame;
 
-    void beginFrame() {
+    public void beginFrame() {
         this.frame++;
         if (this.frame % PRUNE_INTERVAL_FRAMES == 0) {
             long previousFrame = this.frame - 1;
@@ -19,11 +20,11 @@ final class LumenEntityMotion {
         }
     }
 
-    void clear() {
+    public void clear() {
         this.tracks.clear();
     }
 
-    void writeMotion(Entity entity, float partialTick, LumenDrawIds ids) {
+    public void writeMotion(Entity entity, float partialTick, LumenDrawIds ids) {
         Track track = this.tracks.get(entity);
         if (track == null) {
             track = new Track();

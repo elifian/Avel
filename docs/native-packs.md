@@ -297,8 +297,8 @@ afterwards. Declare the ones you use like any uniform:
 
 | Uniform | Type | Meaning |
 | --- | --- | --- |
-| `lumenColorVision` | `int` | 0 typical, 1 protan, 2 deutan, 3 tritan (from the calibration or a doctor's diagnosis) |
-| `lumenColorVisionSeverity` | `float` | 0..1, 1 = the cone type is missing |
+| `lumenColorBlindness` | `int` | 0 typical, 1 protan, 2 deutan, 3 tritan (from the calibration or a doctor's diagnosis) |
+| `lumenColorBlindnessSeverity` | `float` | 0..1, 1 = the cone type is missing |
 | `lumenColorCorrection` | `int` | 1 when ChaosLumen corrects colors after your final pass |
 | `lumenFlashProtection` | `int` | 1 when the player turned on Flash Protection: skip strobes, lightning flashes, sudden bloom |
 | `lumenBrightnessLimit` | `float` | 0.4..1 in display (sRGB) units, 1 = no limit |

@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import dev.elifian.chaoslumen.common.api.shader.LumenInjectionProvider;
 import dev.elifian.chaoslumen.common.api.shader.LumenProgramFamily;
 import dev.elifian.chaoslumen.common.api.shader.LumenShaderInjection;
-import dev.elifian.chaoslumen.common.runtime.control.LumenFamilyInjections;
+import dev.elifian.chaoslumen.common.runtime.control.override.LumenFamilyInjections;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;

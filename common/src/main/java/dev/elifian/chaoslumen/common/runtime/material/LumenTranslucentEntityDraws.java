@@ -3,6 +3,8 @@ package dev.elifian.chaoslumen.common.runtime.material;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.VertexBuffer;
+import dev.elifian.chaoslumen.common.runtime.material.id.LumenDrawIds;
+import dev.elifian.chaoslumen.common.runtime.material.id.LumenMaterialIds;
 import dev.elifian.chaoslumen.common.world.LumenWorld;
 import java.util.ArrayList;
 import java.util.List;
@@ -60,7 +62,7 @@ public final class LumenTranslucentEntityDraws {
         unbind();
     }
 
-    static void beginFrame() {
+    public static void beginFrame() {
         isCapturing = false;
         heldCount = 0;
         if (!LumenWorld.separatesEntityDraws() && !HELD_DRAWS.isEmpty()) {

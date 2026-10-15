@@ -9,7 +9,7 @@ public final class LumenImage {
     private final LumenImageDeclaration declaration;
     private ChaosGpuTexture texture;
 
-    LumenImage(LumenImageDeclaration declaration) {
+    public LumenImage(LumenImageDeclaration declaration) {
         this.declaration = declaration;
     }
 
@@ -33,11 +33,11 @@ public final class LumenImage {
         return this.declaration.shouldClear();
     }
 
-    boolean followsRenderSize() {
+    public boolean followsRenderSize() {
         return this.declaration.followsRenderSize();
     }
 
-    void allocate(ChaosGpuExecutor executor, int renderWidth, int renderHeight) {
+    public void allocate(ChaosGpuExecutor executor, int renderWidth, int renderHeight) {
         String label = "lumen image " + name();
         LumenImageDeclaration image = this.declaration;
         if (image.followsRenderSize()) {
@@ -52,7 +52,7 @@ public final class LumenImage {
         executor.setSampler(this.texture, ChaosGpuSampler.NEAREST_CLAMP);
     }
 
-    void close() {
+    public void close() {
         LumenGpuResources.closeIfOpen(this.texture);
     }
 }

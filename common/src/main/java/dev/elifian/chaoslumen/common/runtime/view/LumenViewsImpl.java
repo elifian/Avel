@@ -9,7 +9,7 @@ import dev.elifian.chaoslumen.common.api.view.LumenView;
 import dev.elifian.chaoslumen.common.api.view.LumenViewCamera;
 import dev.elifian.chaoslumen.common.api.view.LumenViewCameraSource;
 import dev.elifian.chaoslumen.common.api.view.LumenViews;
-import dev.elifian.chaoslumen.common.mixin.render.client.MinecraftMainTargetAccessor;
+import dev.elifian.chaoslumen.common.mixin.render.client.gl.MinecraftMainTargetAccessor;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;

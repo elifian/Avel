@@ -7,7 +7,7 @@ import dev.elifian.chaoslumen.common.pack.program.LumenDimension;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramId;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramSource;
 import dev.elifian.chaoslumen.common.pack.properties.LumenPackProperties;
-import dev.elifian.chaoslumen.common.pack.properties.LumenProgramDirectives;
+import dev.elifian.chaoslumen.common.pack.properties.directive.LumenProgramDirectives;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;

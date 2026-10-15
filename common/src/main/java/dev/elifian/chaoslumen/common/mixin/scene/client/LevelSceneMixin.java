@@ -1,6 +1,6 @@
 package dev.elifian.chaoslumen.common.mixin.scene.client;
 
-import dev.elifian.chaoslumen.common.world.LumenSceneHooks;
+import dev.elifian.chaoslumen.common.world.hook.LumenSceneHooks;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

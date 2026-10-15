@@ -12,7 +12,7 @@ import dev.elifian.chaoslumen.common.pack.program.LumenDimension;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramId;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramKind;
 import dev.elifian.chaoslumen.common.pack.program.LumenShaderStage;
-import dev.elifian.chaoslumen.common.pack.properties.LumenPassDirectives;
+import dev.elifian.chaoslumen.common.pack.properties.directive.LumenPassDirectives;
 import dev.elifian.chaoslumen.common.pack.source.LumenPackSource;
 import java.io.IOException;
 import java.nio.file.Files;

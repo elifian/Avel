@@ -18,9 +18,13 @@ import dev.elifian.chaoslumen.common.pack.program.LumenProgramKind;
 import dev.elifian.chaoslumen.common.pack.properties.LumenPropertyKeys;
 import dev.elifian.chaoslumen.common.profiler.LumenProfileKind;
 import dev.elifian.chaoslumen.common.profiler.LumenProfiler;
-import dev.elifian.chaoslumen.common.world.LumenFrameHooks;
+import dev.elifian.chaoslumen.common.runtime.pack.LumenShaderWarmup;
+import dev.elifian.chaoslumen.common.runtime.pass.LumenPipelineRuntime;
+import dev.elifian.chaoslumen.common.runtime.program.LumenProgram;
+import dev.elifian.chaoslumen.common.runtime.program.LumenProgramLibrary;
 import dev.elifian.chaoslumen.common.world.LumenRuntime.TerrainLayer;
 import dev.elifian.chaoslumen.common.world.LumenWorld;
+import dev.elifian.chaoslumen.common.world.hook.LumenFrameHooks;
 import dev.elifian.chaoslumen.common.world.terrain.LumenTerrainProgram;
 import java.util.Locale;
 import java.util.Map;
@@ -34,7 +38,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL45;
 
-final class LumenGeometryImpl implements LumenGeometry {
+public final class LumenGeometryImpl implements LumenGeometry {
     private final Map<String, LumenGeometrySource> sources = new ConcurrentHashMap<>();
     private final Map<String, String[]> scopeNames = new ConcurrentHashMap<>();
     private final Set<LumenTerrainProgram> failedPrograms = ConcurrentHashMap.newKeySet();
@@ -65,7 +69,7 @@ final class LumenGeometryImpl implements LumenGeometry {
         this.scopeNames.put(source.id(), names);
     }
 
-    void collectCompilations(LumenProgramLibrary library, LumenShaderWarmup.Builder warmup) {
+    public void collectCompilations(LumenProgramLibrary library, LumenShaderWarmup.Builder warmup) {
         for (LumenGeometrySource source : this.sources.values()) {
             LumenVertexLayout layout = LumenVertexLayouts.byName(source.format().name());
             addDraw(library, warmup, layout, source.opaqueProgram(), TerrainLayer.SOLID);
@@ -141,7 +145,7 @@ final class LumenGeometryImpl implements LumenGeometry {
         return ChaosGlInterop.id(runtime.geometryDepth(sourceId, opaqueOnly));
     }
 
-    int sceneReach() {
+    public int sceneReach() {
         int reach = 0;
         for (LumenGeometrySource source : this.sources.values()) {
             reach = Math.max(reach, source.reach().getAsInt());
@@ -149,7 +153,7 @@ final class LumenGeometryImpl implements LumenGeometry {
         return reach;
     }
 
-    int shadowReach() {
+    public int shadowReach() {
         int reach = 0;
         for (LumenGeometrySource source : this.sources.values()) {
             if (source.shadow() != null) {
@@ -169,7 +173,7 @@ final class LumenGeometryImpl implements LumenGeometry {
         return true;
     }
 
-    void drawShadowCasters(Matrix4fc modelView, Matrix4fc projection) {
+    public void drawShadowCasters(Matrix4fc modelView, Matrix4fc projection) {
         if (this.sources.isEmpty() || !(LumenWorld.runtime() instanceof LumenPipelineRuntime runtime)) {
             return;
         }

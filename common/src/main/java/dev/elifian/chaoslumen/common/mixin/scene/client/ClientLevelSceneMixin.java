@@ -1,7 +1,7 @@
 package dev.elifian.chaoslumen.common.mixin.scene.client;
 
 import dev.elifian.chaoslib.common.api.tick.ChaosTicks;
-import dev.elifian.chaoslumen.common.world.LumenSceneHooks;
+import dev.elifian.chaoslumen.common.world.hook.LumenSceneHooks;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.level.LevelTimeAccess;
 import net.minecraft.world.phys.Vec3;

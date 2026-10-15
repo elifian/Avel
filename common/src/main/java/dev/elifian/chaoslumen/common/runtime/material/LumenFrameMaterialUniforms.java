@@ -1,7 +1,9 @@
 package dev.elifian.chaoslumen.common.runtime.material;
 
 import dev.elifian.chaoslumen.common.api.material.LumenEmission;
-import dev.elifian.chaoslumen.common.mixin.render.client.GameRendererAccessor;
+import dev.elifian.chaoslumen.common.mixin.render.client.pipeline.GameRendererAccessor;
+import dev.elifian.chaoslumen.common.runtime.material.id.LumenDrawIds;
+import dev.elifian.chaoslumen.common.runtime.material.id.LumenHeldBlocks;
 import dev.elifian.chaoslumen.common.runtime.uniform.LumenFrameLayout;
 import dev.elifian.chaoslumen.common.runtime.uniform.LumenFrameWriter;
 import net.minecraft.client.Minecraft;
@@ -14,7 +16,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-final class LumenFrameMaterialUniforms {
+public final class LumenFrameMaterialUniforms {
     private static final int NO_LIGHT = 0;
     private static final int NO_SELECTED_BLOCK_ID = 0;
     private static final float NO_SELECTION_POSITION = -256.0f;
@@ -25,7 +27,7 @@ final class LumenFrameMaterialUniforms {
     private LumenFrameMaterialUniforms() {
     }
 
-    static void writeClearedDrawIds(LumenFrameWriter frame) {
+    public static void writeClearedDrawIds(LumenFrameWriter frame) {
         frame.integer("entityId", LumenDrawIds.NO_ID);
         frame.integer("blockEntityId", LumenDrawIds.NO_ID);
         frame.integer("currentRenderedItemId", LumenDrawIds.NO_ID);
@@ -37,7 +39,7 @@ final class LumenFrameMaterialUniforms {
         frame.vec4("lumenObjectDissolveEdge", UNUSED, UNUSED, UNUSED, UNUSED);
     }
 
-    static void writeEmissionPalette(LumenFrameWriter frame, LumenEmissionPalette palette) {
+    public static void writeEmissionPalette(LumenFrameWriter frame, LumenEmissionPalette palette) {
         for (int index = 0; index < LumenFrameLayout.EMISSION_PALETTE_SIZE; index++) {
             LumenEmission entry = palette.entry(index);
             frame.vec4At(EMISSION_PALETTE + index * LumenFrameLayout.VEC4_ARRAY_STRIDE, entry.strength(),
@@ -45,7 +47,7 @@ final class LumenFrameMaterialUniforms {
         }
     }
 
-    static void writeHeldItems(LumenFrameWriter frame, LumenMaterialRegistryImpl materials,
+    public static void writeHeldItems(LumenFrameWriter frame, LumenMaterialRegistryImpl materials,
             boolean mainHandCarriesBrighterLight) {
         LocalPlayer player = Minecraft.getInstance().player;
         HeldItem mainHand = player == null ? HeldItem.EMPTY_HAND : HeldItem.of(player.getMainHandItem(), materials);
@@ -60,7 +62,7 @@ final class LumenFrameMaterialUniforms {
         frame.integer("heldBlockLightValue2", offHand.blockLightValue());
     }
 
-    static void writeSelectedBlock(LumenFrameWriter frame, LumenMaterialRegistryImpl materials) {
+    public static void writeSelectedBlock(LumenFrameWriter frame, LumenMaterialRegistryImpl materials) {
         Minecraft minecraft = Minecraft.getInstance();
         BlockPos outlinedBlock = outlinedBlockPosition(minecraft);
         if (outlinedBlock == null) {

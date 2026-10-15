@@ -3,7 +3,7 @@ package dev.elifian.chaoslumen.common.compat.chaoslib;
 import dev.elifian.chaoslib.common.api.block.ChaosRetainedBlock;
 import dev.elifian.chaoslib.common.api.light.ChaosLightEmitter;
 import dev.elifian.chaoslib.common.api.light.ChaosLightRegistry;
-import dev.elifian.chaoslumen.common.runtime.material.LumenHeldBlocks;
+import dev.elifian.chaoslumen.common.runtime.material.id.LumenHeldBlocks;
 import dev.elifian.chaoslumen.common.world.LumenWorld;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;

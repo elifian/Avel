@@ -1,8 +1,9 @@
 package dev.elifian.chaoslumen.common.runtime.texture;
 
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
+import dev.elifian.chaoslumen.common.runtime.texture.target.LumenTextureFormats;
 
-record LumenImageDeclaration(String name, String samplerName, ChaosGpuTextureFormat format, boolean shouldClear,
+public record LumenImageDeclaration(String name, String samplerName, ChaosGpuTextureFormat format, boolean shouldClear,
         boolean followsRenderSize, float widthScale, float heightScale, boolean is3D, int width, int height,
         int depth) {
     private static final int SAMPLER_FIELD = 0;
@@ -15,7 +16,7 @@ record LumenImageDeclaration(String name, String samplerName, ChaosGpuTextureFor
     private static final int REQUIRED_FIELDS = 8;
     private static final String NO_SAMPLER = "none";
 
-    static LumenImageDeclaration parse(String name, String declaration) {
+    public static LumenImageDeclaration parse(String name, String declaration) {
         String[] fields = declaration.trim().split("\\s+");
         if (fields.length < REQUIRED_FIELDS) {
             throw new IllegalArgumentException("malformed image declaration");
@@ -31,7 +32,7 @@ record LumenImageDeclaration(String name, String samplerName, ChaosGpuTextureFor
         }
     }
 
-    boolean hasSampler() {
+    public boolean hasSampler() {
         return !this.samplerName.equalsIgnoreCase(NO_SAMPLER);
     }
 

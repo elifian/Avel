@@ -1,7 +1,7 @@
 //#if MC >= 1.21.1
 package dev.elifian.chaoslumen.common.compat.sodium.config;
 
-import dev.elifian.chaoslumen.common.mixin.compat.sodium.SodiumOptionAccessor;
+import dev.elifian.chaoslumen.common.mixin.compat.sodium.gui.SodiumOptionAccessor;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;

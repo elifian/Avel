@@ -3,7 +3,7 @@ package dev.elifian.chaoslumen.common.compat.sodium.config;
 
 import dev.elifian.chaoslumen.common.gui.option.LumenVideoSettings;
 import dev.elifian.chaoslumen.common.runtime.LumenRuntimeManager;
-import dev.elifian.chaoslumen.common.runtime.LumenSettingsPreview;
+import dev.elifian.chaoslumen.common.runtime.pack.LumenSettingsPreview;
 import net.caffeinemc.mods.sodium.client.gui.options.control.ControlElement;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;

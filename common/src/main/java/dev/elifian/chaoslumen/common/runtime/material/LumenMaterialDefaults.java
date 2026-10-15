@@ -3,7 +3,6 @@ package dev.elifian.chaoslumen.common.runtime.material;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import dev.elifian.chaoslib.common.util.IdentifierUtil;
 import dev.elifian.chaoslumen.common.ChaosLumen;
 import dev.elifian.chaoslumen.common.api.material.LumenEmission;
 import java.io.IOException;
@@ -38,7 +37,7 @@ record LumenMaterialDefaults(Map<Block, Block> blockLike, Map<Block, Integer> bl
     static LumenMaterialDefaults load(ResourceManager resources) {
         Builder builder = new Builder();
         for (String namespace : resources.getNamespaces()) {
-            List<Resource> stack = resources.getResourceStack(IdentifierUtil.id(namespace, PATH));
+            List<Resource> stack = resources.getResourceStack(ChaosLumen.id(namespace, PATH));
             for (Resource resource : stack) {
                 builder.read(namespace, resource);
             }
@@ -118,7 +117,7 @@ record LumenMaterialDefaults(Map<Block, Block> blockLike, Map<Block, Integer> bl
                     : Optional.ofNullable(registry.get(location));
         }
 
-        LumenMaterialDefaults build() {
+        public LumenMaterialDefaults build() {
             return new LumenMaterialDefaults(Map.copyOf(this.blockLike), Map.copyOf(this.blockIds),
                     Map.copyOf(this.itemLike), Map.copyOf(this.itemIds), Map.copyOf(this.entityLike),
                     Map.copyOf(this.entityIds), Map.copyOf(this.fluidLike), Map.copyOf(this.fluidIds),

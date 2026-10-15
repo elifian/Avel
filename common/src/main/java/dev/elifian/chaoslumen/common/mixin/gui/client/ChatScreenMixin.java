@@ -1,6 +1,6 @@
 package dev.elifian.chaoslumen.common.mixin.gui.client;
 
-import dev.elifian.chaoslumen.common.profiler.LumenProfilerOverlay;
+import dev.elifian.chaoslumen.common.profiler.overlay.LumenProfilerOverlay;
 import net.minecraft.client.gui.screens.ChatScreen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

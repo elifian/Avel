@@ -5,6 +5,7 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuSampler;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
 import dev.elifian.chaoslumen.common.pack.LumenPack;
+import dev.elifian.chaoslumen.common.runtime.texture.target.LumenTargets;
 import java.nio.ByteBuffer;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -15,7 +16,7 @@ import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 import org.lwjgl.system.MemoryUtil;
 
-final class LumenCustomTextures {
+public final class LumenCustomTextures {
     private static final String PACK_NOISE_KEY = "texture.noise";
     private static final String GENERATED_NOISE_KEY = "lumen:noise";
     private static final long NOISE_SEED = 1L;
@@ -38,7 +39,8 @@ final class LumenCustomTextures {
     private final Set<ChaosGpuTexture> minecraftTextures = new HashSet<>();
     private ChaosGpuTexture noise;
 
-    LumenCustomTextures(ChaosGpuExecutor executor, LumenPack pack, LumenPackTextures files, List<String> problems) {
+    public LumenCustomTextures(ChaosGpuExecutor executor, LumenPack pack, LumenPackTextures files,
+            List<String> problems) {
         this.executor = executor;
         this.pack = pack;
         this.problems = problems;
@@ -57,7 +59,7 @@ final class LumenCustomTextures {
         }
     }
 
-    ChaosGpuTexture noiseTexture() {
+    public ChaosGpuTexture noiseTexture() {
         if (this.noise != null) {
             return this.noise;
         }
@@ -71,12 +73,12 @@ final class LumenCustomTextures {
         return this.noise;
     }
 
-    ChaosGpuTexture textureFor(String stage, String sampler) {
+    public ChaosGpuTexture textureFor(String stage, String sampler) {
         ChaosGpuTexture texture = untypedTexture(stage, sampler);
         return texture != null ? texture : untypedTexture(EVERY_STAGE, sampler);
     }
 
-    ChaosGpuTexture typedTextureFor(String stage, String sampler, int dimensions) {
+    public ChaosGpuTexture typedTextureFor(String stage, String sampler, int dimensions) {
         ChaosGpuTexture texture = this.texturesBySlot.get(new SamplerSlot(stage, sampler, dimensions));
         return texture != null ? texture : this.texturesBySlot.get(new SamplerSlot(EVERY_STAGE, sampler, dimensions));
     }
@@ -90,7 +92,7 @@ final class LumenCustomTextures {
         return alias == null ? null : this.texturesBySlot.get(new SamplerSlot(stage, alias, UNTYPED));
     }
 
-    void close() {
+    public void close() {
         for (ChaosGpuTexture texture : this.texturesByKey.values()) {
             if (!this.minecraftTextures.contains(texture)) {
                 LumenGpuResources.closeIfOpen(texture);

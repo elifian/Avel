@@ -1,8 +1,12 @@
 package dev.elifian.chaoslumen.common.glsl.transform;
 
 import dev.elifian.chaoslumen.common.api.shader.LumenShaderHook;
-import dev.elifian.chaoslumen.common.glsl.transform.LumenGlslLexer.Token;
 import dev.elifian.chaoslumen.common.glsl.transform.LumenStageAssembler.AssembledStage;
+import dev.elifian.chaoslumen.common.glsl.transform.parse.LumenDirectiveScanner;
+import dev.elifian.chaoslumen.common.glsl.transform.parse.LumenGlslLexer.Token;
+import dev.elifian.chaoslumen.common.glsl.transform.parse.LumenGlslLexer;
+import dev.elifian.chaoslumen.common.glsl.transform.rewrite.LumenDeclarationRewriter;
+import dev.elifian.chaoslumen.common.glsl.transform.rewrite.LumenLegacyBuiltinRewriter;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramSource;
 import dev.elifian.chaoslumen.common.pack.program.LumenShaderStage;
 import java.util.ArrayList;

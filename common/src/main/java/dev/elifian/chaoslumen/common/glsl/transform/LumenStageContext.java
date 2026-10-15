@@ -1,7 +1,8 @@
 package dev.elifian.chaoslumen.common.glsl.transform;
 
 import dev.elifian.chaoslumen.common.api.shader.LumenShaderHook;
-import dev.elifian.chaoslumen.common.glsl.transform.LumenGlslLexer.Token;
+import dev.elifian.chaoslumen.common.glsl.transform.parse.LumenGlslLexer.Token;
+import dev.elifian.chaoslumen.common.glsl.transform.parse.LumenTokenEdits;
 import dev.elifian.chaoslumen.common.pack.program.LumenShaderStage;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -13,7 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
-final class LumenStageContext {
+public final class LumenStageContext {
     static final int ALPHA_TESTED_OUTPUT_LOCATION = 0;
 
     private final LumenProgramState program;
@@ -44,7 +45,7 @@ final class LumenStageContext {
         this.stageName = stage.name().toLowerCase(Locale.ROOT);
     }
 
-    LumenProgramState program() {
+    public LumenProgramState program() {
         return this.program;
     }
 
@@ -52,19 +53,19 @@ final class LumenStageContext {
         return this.stage;
     }
 
-    LumenTokenEdits edits() {
+    public LumenTokenEdits edits() {
         return this.edits;
     }
 
-    String stageName() {
+    public String stageName() {
         return this.stageName;
     }
 
-    boolean isVertex() {
+    public boolean isVertex() {
         return this.stage == LumenShaderStage.VERTEX;
     }
 
-    boolean isFragment() {
+    public boolean isFragment() {
         return this.stage == LumenShaderStage.FRAGMENT;
     }
 
@@ -76,7 +77,7 @@ final class LumenStageContext {
         return this.stage == LumenShaderStage.COMPUTE;
     }
 
-    boolean wrapsMain() {
+    public boolean wrapsMain() {
         return (isVertex() || isFragment()) && !this.program.source().isCompute();
     }
 
@@ -85,24 +86,24 @@ final class LumenStageContext {
         return wrapsMain() && hook.isVertexStage() == isVertex() && hookPointExists;
     }
 
-    boolean appliesFixedFunctionAlphaTest() {
+    public boolean appliesFixedFunctionAlphaTest() {
         return isFragment() && this.program.replacesVanillaGeometryShader() && this.program.isAlphaTested()
                 && this.isCompatibilityProfile && this.writtenFragData.contains(ALPHA_TESTED_OUTPUT_LOCATION);
     }
 
-    void warn(String message) {
+    public void warn(String message) {
         String warning = qualified(message);
         if (!this.program.warnings().contains(warning)) {
             this.program.warnings().add(warning);
         }
     }
 
-    int failAt(int tokenIndex, String message) {
+    public int failAt(int tokenIndex, String message) {
         fail(message);
         return this.edits.markRewritten(tokenIndex);
     }
 
-    void fail(String message) {
+    public void fail(String message) {
         if (this.errors.contains(message)) {
             return;
         }
@@ -115,31 +116,31 @@ final class LumenStageContext {
         return this.errors;
     }
 
-    List<String> extensions() {
+    public List<String> extensions() {
         return this.extensions;
     }
 
-    Map<String, String> adapters() {
+    public Map<String, String> adapters() {
         return this.adapters;
     }
 
-    Map<String, String> renames() {
+    public Map<String, String> renames() {
         return this.renames;
     }
 
-    Set<String> declaredNames() {
+    public Set<String> declaredNames() {
         return this.declaredNames;
     }
 
-    Set<String> declaredOutputs() {
+    public Set<String> declaredOutputs() {
         return this.declaredOutputs;
     }
 
-    Map<String, String> declaredOutputTypes() {
+    public Map<String, String> declaredOutputTypes() {
         return this.declaredOutputTypes;
     }
 
-    Set<Integer> writtenFragData() {
+    public Set<Integer> writtenFragData() {
         return this.writtenFragData;
     }
 
@@ -151,7 +152,7 @@ final class LumenStageContext {
         return this.isCompatibilityProfile;
     }
 
-    void recordPackVersion(int version, boolean isCompatibilityProfile) {
+    public void recordPackVersion(int version, boolean isCompatibilityProfile) {
         this.packVersion = version;
         this.isCompatibilityProfile = isCompatibilityProfile;
     }
@@ -160,23 +161,23 @@ final class LumenStageContext {
         return this.needsVersion430;
     }
 
-    void requireVersion430() {
+    public void requireVersion430() {
         this.needsVersion430 = true;
     }
 
-    boolean declaresTextureSampler() {
+    public boolean declaresTextureSampler() {
         return this.declaresTextureSampler;
     }
 
-    void recordTextureSamplerDeclaration() {
+    public void recordTextureSamplerDeclaration() {
         this.declaresTextureSampler = true;
     }
 
-    boolean hasMainDefinition() {
+    public boolean hasMainDefinition() {
         return this.hasMainDefinition;
     }
 
-    void recordMainDefinition() {
+    public void recordMainDefinition() {
         this.hasMainDefinition = true;
     }
 
@@ -184,7 +185,7 @@ final class LumenStageContext {
         return this.writesBackColor;
     }
 
-    void recordBackColorWrite() {
+    public void recordBackColorWrite() {
         this.writesBackColor = true;
     }
 
@@ -192,7 +193,7 @@ final class LumenStageContext {
         return this.writesSecondaryColor;
     }
 
-    void recordSecondaryColorWrite() {
+    public void recordSecondaryColorWrite() {
         this.writesSecondaryColor = true;
     }
 
@@ -200,7 +201,7 @@ final class LumenStageContext {
         return this.albedoReplacementCount > 0;
     }
 
-    void recordAlbedoReplacement() {
+    public void recordAlbedoReplacement() {
         this.albedoReplacementCount++;
     }
 

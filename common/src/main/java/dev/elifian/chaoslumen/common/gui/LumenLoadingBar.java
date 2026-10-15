@@ -1,8 +1,8 @@
 package dev.elifian.chaoslumen.common.gui;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import dev.elifian.chaoslumen.common.runtime.LumenLoadingStatus;
 import dev.elifian.chaoslumen.common.runtime.LumenRuntimeManager;
+import dev.elifian.chaoslumen.common.runtime.pack.LumenLoadingStatus;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;

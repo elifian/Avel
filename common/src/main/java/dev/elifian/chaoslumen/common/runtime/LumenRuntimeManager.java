@@ -32,25 +32,35 @@ import dev.elifian.chaoslumen.common.pack.program.LumenProgramKind;
 import dev.elifian.chaoslumen.common.pack.source.LumenPackSource;
 import dev.elifian.chaoslumen.common.profiler.LumenProfiler;
 import dev.elifian.chaoslumen.common.runtime.chunk.LumenChunkTransformRegistry;
-import dev.elifian.chaoslumen.common.runtime.control.LumenElementControlImpl;
 import dev.elifian.chaoslumen.common.runtime.control.LumenEvents;
-import dev.elifian.chaoslumen.common.runtime.control.LumenHandControlImpl;
-import dev.elifian.chaoslumen.common.runtime.control.LumenLightmapImpl;
 import dev.elifian.chaoslumen.common.runtime.control.LumenMenuStylesImpl;
-import dev.elifian.chaoslumen.common.runtime.control.LumenObjectEffectsImpl;
-import dev.elifian.chaoslumen.common.runtime.control.LumenOverrideClock;
-import dev.elifian.chaoslumen.common.runtime.control.LumenOverridePolicy;
-import dev.elifian.chaoslumen.common.runtime.control.LumenOverrideTarget;
 import dev.elifian.chaoslumen.common.runtime.control.LumenPackOptionsImpl;
-import dev.elifian.chaoslumen.common.runtime.control.LumenParticleControlImpl;
 import dev.elifian.chaoslumen.common.runtime.control.LumenPostEffectsImpl;
 import dev.elifian.chaoslumen.common.runtime.control.LumenProgramControlImpl;
-import dev.elifian.chaoslumen.common.runtime.control.LumenSceneControlImpl;
-import dev.elifian.chaoslumen.common.runtime.control.LumenShadowControlImpl;
+import dev.elifian.chaoslumen.common.runtime.control.override.LumenOverrideClock;
+import dev.elifian.chaoslumen.common.runtime.control.override.LumenOverridePolicy;
+import dev.elifian.chaoslumen.common.runtime.control.override.LumenOverrideTarget;
+import dev.elifian.chaoslumen.common.runtime.control.scene.LumenElementControlImpl;
+import dev.elifian.chaoslumen.common.runtime.control.scene.LumenHandControlImpl;
+import dev.elifian.chaoslumen.common.runtime.control.scene.LumenLightmapImpl;
+import dev.elifian.chaoslumen.common.runtime.control.scene.LumenObjectEffectsImpl;
+import dev.elifian.chaoslumen.common.runtime.control.scene.LumenParticleControlImpl;
+import dev.elifian.chaoslumen.common.runtime.control.scene.LumenSceneControlImpl;
+import dev.elifian.chaoslumen.common.runtime.control.scene.LumenShadowControlImpl;
 import dev.elifian.chaoslumen.common.runtime.decal.LumenDecalRegistry;
+import dev.elifian.chaoslumen.common.runtime.frame.LumenFrameControl;
+import dev.elifian.chaoslumen.common.runtime.frame.LumenFramePacer;
 import dev.elifian.chaoslumen.common.runtime.light.LumenLightRegistry;
 import dev.elifian.chaoslumen.common.runtime.material.LumenMaterialRegistryImpl;
-import dev.elifian.chaoslumen.common.runtime.material.LumenVanillaShaderMap;
+import dev.elifian.chaoslumen.common.runtime.material.id.LumenVanillaShaderMap;
+import dev.elifian.chaoslumen.common.runtime.pack.LumenBuiltinPack;
+import dev.elifian.chaoslumen.common.runtime.pack.LumenExampleSwitch;
+import dev.elifian.chaoslumen.common.runtime.pack.LumenLoadingStatus;
+import dev.elifian.chaoslumen.common.runtime.pack.LumenPackLifecycle;
+import dev.elifian.chaoslumen.common.runtime.pack.LumenPackWatcher;
+import dev.elifian.chaoslumen.common.runtime.pack.LumenSettingsPreview;
+import dev.elifian.chaoslumen.common.runtime.pass.LumenPhaseRenderers;
+import dev.elifian.chaoslumen.common.runtime.pass.LumenPipelineRuntime;
 import dev.elifian.chaoslumen.common.runtime.view.LumenViewsImpl;
 import dev.elifian.chaoslumen.common.world.LumenWorld;
 import dev.elifian.chaoslumen.common.world.render.LumenParticleShadowCasters;
@@ -134,7 +144,7 @@ public final class LumenRuntimeManager implements LumenApi {
         this.lifecycle.tick();
     }
 
-    LumenPackWatcher packWatcher() {
+    public LumenPackWatcher packWatcher() {
         return this.packWatcher;
     }
 
@@ -263,15 +273,15 @@ public final class LumenRuntimeManager implements LumenApi {
         return this.lifecycle.problems();
     }
 
-    void problem(String message) {
+    public void problem(String message) {
         this.lifecycle.problem(message);
     }
 
-    void runtimeProblem(LumenPipelineRuntime reporter, String message) {
+    public void runtimeProblem(LumenPipelineRuntime reporter, String message) {
         this.lifecycle.runtimeProblem(reporter, message);
     }
 
-    LumenConfig config() {
+    public LumenConfig config() {
         if (this.config == null) {
             this.config = LumenConfig.load(configDirectory());
             this.clock.setOverrideFilter(LumenOverridePolicy.readFrom(this.config).toFilter());
@@ -327,15 +337,15 @@ public final class LumenRuntimeManager implements LumenApi {
         return true;
     }
 
-    LumenSceneControlImpl scene() {
+    public LumenSceneControlImpl scene() {
         return this.scene;
     }
 
-    LumenElementControlImpl elements() {
+    public LumenElementControlImpl elements() {
         return this.elements;
     }
 
-    LumenProgramControlImpl programs() {
+    public LumenProgramControlImpl programs() {
         return this.programs;
     }
 
@@ -343,15 +353,15 @@ public final class LumenRuntimeManager implements LumenApi {
         return this.events;
     }
 
-    List<LumenProgramProvider> programProviders() {
+    public List<LumenProgramProvider> programProviders() {
         return this.programProviders;
     }
 
-    List<LumenInjectionProvider> injectionProviders() {
+    public List<LumenInjectionProvider> injectionProviders() {
         return this.injectionProviders;
     }
 
-    List<LumenUniformProvider> uniformProviders() {
+    public List<LumenUniformProvider> uniformProviders() {
         return this.uniformProviders;
     }
 
@@ -405,7 +415,7 @@ public final class LumenRuntimeManager implements LumenApi {
         this.lifecycle.packSelected(name);
     }
 
-    void disableTemporalUpscale() {
+    public void disableTemporalUpscale() {
         this.lifecycle.disableTemporalUpscale();
     }
 
@@ -445,15 +455,15 @@ public final class LumenRuntimeManager implements LumenApi {
         this.phaseRenderers.unregister(registration);
     }
 
-    LumenShadowControlImpl shadowControl() {
+    public LumenShadowControlImpl shadowControl() {
         return this.shadows;
     }
 
-    LumenPhaseRenderers phaseRenderers() {
+    public LumenPhaseRenderers phaseRenderers() {
         return this.phaseRenderers;
     }
 
-    LumenGeometryImpl geometrySources() {
+    public LumenGeometryImpl geometrySources() {
         return this.geometry;
     }
 
@@ -467,7 +477,7 @@ public final class LumenRuntimeManager implements LumenApi {
         this.packDimensionsByLevelDimension.remove(dimension.location());
     }
 
-    ResourceLocation dimensionReference(ResourceLocation levelDimension) {
+    public ResourceLocation dimensionReference(ResourceLocation levelDimension) {
         return this.packDimensionsByLevelDimension.get(levelDimension);
     }
 

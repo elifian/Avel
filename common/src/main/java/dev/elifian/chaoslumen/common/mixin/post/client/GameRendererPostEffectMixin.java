@@ -1,7 +1,7 @@
 package dev.elifian.chaoslumen.common.mixin.post.client;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
-import dev.elifian.chaoslumen.common.world.LumenPostHooks;
+import dev.elifian.chaoslumen.common.world.hook.LumenPostHooks;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.PostChain;
 import org.spongepowered.asm.mixin.Mixin;

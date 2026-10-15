@@ -10,7 +10,7 @@ import com.mojang.blaze3d.vertex.MeshData;
 //$$ import com.mojang.blaze3d.vertex.BufferBuilder;
 //#endif
 import dev.elifian.chaoslumen.common.world.LumenRuntime.SkyObject;
-import dev.elifian.chaoslumen.common.world.LumenSkyHooks;
+import dev.elifian.chaoslumen.common.world.hook.LumenSkyHooks;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
 import org.joml.Matrix4f;

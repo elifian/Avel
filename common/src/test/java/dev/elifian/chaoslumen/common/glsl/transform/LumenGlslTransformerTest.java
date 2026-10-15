@@ -13,7 +13,7 @@ import dev.elifian.chaoslumen.common.pack.program.LumenProgramId;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramKind;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramSource;
 import dev.elifian.chaoslumen.common.pack.program.LumenShaderStage;
-import dev.elifian.chaoslumen.common.pack.properties.LumenProgramDirectives;
+import dev.elifian.chaoslumen.common.pack.properties.directive.LumenProgramDirectives;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;

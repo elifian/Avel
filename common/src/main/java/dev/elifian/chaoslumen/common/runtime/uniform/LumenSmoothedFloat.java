@@ -1,23 +1,23 @@
 package dev.elifian.chaoslumen.common.runtime.uniform;
 
-final class LumenSmoothedFloat {
+public final class LumenSmoothedFloat {
     private static final double SECONDS_PER_HALF_LIFE_UNIT = 0.1;
 
     private float value;
     private boolean hasSample;
 
-    static float decayRateForHalfLife(float halfLifeInTenthsOfSecond) {
+    public static float decayRateForHalfLife(float halfLifeInTenthsOfSecond) {
         if (halfLifeInTenthsOfSecond <= 0.0f) {
             return Float.POSITIVE_INFINITY;
         }
         return (float) (Math.log(2.0) / (halfLifeInTenthsOfSecond * SECONDS_PER_HALF_LIFE_UNIT));
     }
 
-    float update(float target, float decayRate, float elapsedSeconds) {
+    public float update(float target, float decayRate, float elapsedSeconds) {
         return update(target, decayRate, decayRate, elapsedSeconds);
     }
 
-    float update(float target, float risingDecayRate, float fallingDecayRate, float elapsedSeconds) {
+    public float update(float target, float risingDecayRate, float fallingDecayRate, float elapsedSeconds) {
         float decayRate = target > this.value ? risingDecayRate : fallingDecayRate;
         if (!this.hasSample || Float.isInfinite(decayRate)) {
             this.value = target;
@@ -29,7 +29,7 @@ final class LumenSmoothedFloat {
         return this.value;
     }
 
-    void reset() {
+    public void reset() {
         this.hasSample = false;
     }
 }

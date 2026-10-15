@@ -1,7 +1,7 @@
 package dev.elifian.chaoslumen.common.runtime.uniform;
 
 import dev.elifian.chaoslumen.common.api.control.LumenSceneValue;
-import dev.elifian.chaoslumen.common.runtime.control.LumenSceneControlImpl;
+import dev.elifian.chaoslumen.common.runtime.control.scene.LumenSceneControlImpl;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.player.LocalPlayer;

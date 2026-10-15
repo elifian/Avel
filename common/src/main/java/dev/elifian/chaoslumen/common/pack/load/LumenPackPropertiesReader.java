@@ -1,9 +1,9 @@
 package dev.elifian.chaoslumen.common.pack.load;
 
-import dev.elifian.chaoslumen.common.pack.properties.LumenMacroTable;
 import dev.elifian.chaoslumen.common.pack.properties.LumenPackProperties;
 import dev.elifian.chaoslumen.common.pack.properties.LumenPropertiesParser;
 import dev.elifian.chaoslumen.common.pack.properties.LumenPropertiesPreprocessor;
+import dev.elifian.chaoslumen.common.pack.properties.macro.LumenMacroTable;
 import dev.elifian.chaoslumen.common.pack.source.LumenPackSource;
 import java.io.IOException;
 import java.util.ArrayList;

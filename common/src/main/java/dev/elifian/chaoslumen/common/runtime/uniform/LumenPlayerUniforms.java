@@ -1,12 +1,12 @@
 package dev.elifian.chaoslumen.common.runtime.uniform;
 
 import dev.elifian.chaoslumen.common.config.LumenConfig;
+import dev.elifian.chaoslumen.common.features.colorblindness.LumenColorCorrection;
+import dev.elifian.chaoslumen.common.features.colorblindness.LumenColorProfile;
+import dev.elifian.chaoslumen.common.features.comfort.LumenComfortFilter;
 import dev.elifian.chaoslumen.common.runtime.LumenRuntimeManager;
-import dev.elifian.chaoslumen.common.runtime.control.LumenScopeCamera;
+import dev.elifian.chaoslumen.common.runtime.control.override.LumenScopeCamera;
 import dev.elifian.chaoslumen.common.runtime.material.LumenMaterialRegistryImpl;
-import dev.elifian.chaoslumen.common.vision.LumenColorCorrection;
-import dev.elifian.chaoslumen.common.vision.LumenColorProfile;
-import dev.elifian.chaoslumen.common.vision.LumenComfortFilter;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
@@ -96,10 +96,10 @@ final class LumenPlayerUniforms {
     }
 
     private static void writeAccessibility(LumenFrameWriter frame) {
-        LumenColorProfile colorVision = LumenColorCorrection.get().savedProfile();
-        frame.integer("lumenColorVision", colorVision.deficiency().ordinal());
-        frame.scalar("lumenColorVisionSeverity", colorVision.severity());
-        frame.flag("lumenColorCorrection", colorVision.corrects());
+        LumenColorProfile colorBlindness = LumenColorCorrection.get().savedProfile();
+        frame.integer("lumenColorBlindness", colorBlindness.deficiency().ordinal());
+        frame.scalar("lumenColorBlindnessSeverity", colorBlindness.severity());
+        frame.flag("lumenColorCorrection", colorBlindness.corrects());
         frame.flag("lumenFlashProtection", LumenRuntimeManager.get().setting(LumenConfig.FLASH_PROTECTION));
         frame.scalar("lumenBrightnessLimit", LumenComfortFilter.brightnessLimit());
     }

@@ -3,7 +3,7 @@ package dev.elifian.chaoslumen.common.world.render;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.elifian.chaoslumen.common.api.lightmap.LumenLightmapGenerator;
 import dev.elifian.chaoslumen.common.runtime.LumenRuntimeManager;
-import dev.elifian.chaoslumen.common.runtime.control.LumenLightmapImpl;
+import dev.elifian.chaoslumen.common.runtime.control.scene.LumenLightmapImpl;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 

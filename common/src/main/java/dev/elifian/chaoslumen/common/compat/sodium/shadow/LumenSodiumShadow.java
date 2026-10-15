@@ -1,7 +1,7 @@
 package dev.elifian.chaoslumen.common.compat.sodium.shadow;
 
-import dev.elifian.chaoslumen.common.mixin.compat.sodium.RenderSectionManagerAccessor;
-import dev.elifian.chaoslumen.common.mixin.compat.sodium.SodiumWorldRendererAccessor;
+import dev.elifian.chaoslumen.common.mixin.compat.sodium.world.RenderSectionManagerAccessor;
+import dev.elifian.chaoslumen.common.mixin.compat.sodium.world.SodiumWorldRendererAccessor;
 import dev.elifian.chaoslumen.common.world.terrain.LumenShadowCasterBounds;
 //#if MC >= 1.21.1
 import net.caffeinemc.mods.sodium.client.gl.device.CommandList;

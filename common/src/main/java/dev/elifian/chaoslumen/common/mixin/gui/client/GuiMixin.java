@@ -1,6 +1,6 @@
 package dev.elifian.chaoslumen.common.mixin.gui.client;
 
-import dev.elifian.chaoslumen.common.world.LumenOverlayHooks;
+import dev.elifian.chaoslumen.common.world.hook.LumenOverlayHooks;
 import net.minecraft.client.gui.Gui;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

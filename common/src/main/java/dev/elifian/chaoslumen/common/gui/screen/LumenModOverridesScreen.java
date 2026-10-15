@@ -5,22 +5,23 @@ import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.MUTED;
 import static dev.elifian.chaoslumen.common.api.menu.LumenMenuColor.TEXT;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import dev.elifian.chaoslib.common.platform.Services;
 import dev.elifian.chaoslumen.common.ChaosLumen;
 import dev.elifian.chaoslumen.common.api.control.LumenOverrideInfo;
 import dev.elifian.chaoslumen.common.api.example.LumenExample;
 import dev.elifian.chaoslumen.common.api.menu.LumenMenuScreen;
 import dev.elifian.chaoslumen.common.config.LumenConfig;
+import dev.elifian.chaoslumen.common.gui.LumenModNames;
 import dev.elifian.chaoslumen.common.gui.widget.LumenFlatButton;
-import dev.elifian.chaoslumen.common.runtime.LumenExampleSwitch;
 import dev.elifian.chaoslumen.common.runtime.LumenRuntimeManager;
-import dev.elifian.chaoslumen.common.runtime.control.LumenOverridePolicy;
-import dev.elifian.chaoslumen.common.runtime.control.LumenOverrideTarget;
+import dev.elifian.chaoslumen.common.runtime.control.override.LumenOverridePolicy;
+import dev.elifian.chaoslumen.common.runtime.control.override.LumenOverrideTarget;
+import dev.elifian.chaoslumen.common.runtime.pack.LumenExampleSwitch;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -45,6 +46,9 @@ public final class LumenModOverridesScreen extends LumenStyledScreen {
     private static final String EXAMPLE_OWNER_PREFIX = ChaosLumen.MOD_ID + ":example_";
     private static final String EXAMPLE_SECTION = "example_api";
     private static final char OWNER_NAMESPACE_SEPARATOR = ':';
+    private static final LumenModNames MOD_NAMES = ServiceLoader.load(LumenModNames.class)
+            .findFirst()
+            .orElseGet(LumenModNames.Ids::new);
 
     private final Component heading;
     private final Set<String> blockedOwners = new TreeSet<>();
@@ -130,7 +134,7 @@ public final class LumenModOverridesScreen extends LumenStyledScreen {
         }
         int rowY = y;
         for (Map.Entry<String, Set<String>> mod : ownersByMod.entrySet()) {
-            Component modName = Component.literal(Services.PLATFORM.modName(mod.getKey()));
+            Component modName = Component.literal(MOD_NAMES.modName(mod.getKey()));
             rowY = this.addRow(new CollapsibleSectionRow(mod.getKey(), modName), rowY + SECTION_GAP) + GROUP_GAP;
             if (this.collapsedSections.contains(mod.getKey())) {
                 continue;

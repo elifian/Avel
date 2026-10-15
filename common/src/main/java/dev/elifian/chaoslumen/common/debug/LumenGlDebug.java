@@ -1,9 +1,9 @@
 package dev.elifian.chaoslumen.common.debug;
 
 import dev.elifian.chaoslumen.common.ChaosLumen;
-import dev.elifian.chaoslumen.common.world.LumenFrameHooks;
-import dev.elifian.chaoslumen.common.world.LumenShaderHooks;
 import dev.elifian.chaoslumen.common.world.LumenWorldPhase;
+import dev.elifian.chaoslumen.common.world.hook.LumenFrameHooks;
+import dev.elifian.chaoslumen.common.world.hook.LumenShaderHooks;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.renderer.ShaderInstance;
 

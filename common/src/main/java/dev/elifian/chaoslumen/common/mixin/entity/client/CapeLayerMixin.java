@@ -1,6 +1,6 @@
 package dev.elifian.chaoslumen.common.mixin.entity.client;
 
-import dev.elifian.chaoslumen.common.runtime.material.LumenMaterialIds;
+import dev.elifian.chaoslumen.common.runtime.material.id.LumenMaterialIds;
 import net.minecraft.client.renderer.entity.layers.CapeLayer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

@@ -1,7 +1,7 @@
 package dev.elifian.chaoslumen.common.mixin.scene.client;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import dev.elifian.chaoslumen.common.world.LumenSceneHooks;
+import dev.elifian.chaoslumen.common.world.hook.LumenSceneHooks;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.resources.ResourceLocation;
 import org.spongepowered.asm.mixin.Mixin;

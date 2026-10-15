@@ -2,7 +2,7 @@ package dev.elifian.chaoslumen.common.mixin.gui.client;
 
 import com.llamalad7.mixinextras.sugar.Local;
 import dev.elifian.chaoslumen.common.gui.LumenLoadingBar;
-import dev.elifian.chaoslumen.common.profiler.LumenProfilerOverlay;
+import dev.elifian.chaoslumen.common.profiler.overlay.LumenProfilerOverlay;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
 import org.spongepowered.asm.mixin.Mixin;

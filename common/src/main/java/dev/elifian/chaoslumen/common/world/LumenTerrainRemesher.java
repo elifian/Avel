@@ -3,7 +3,7 @@ package dev.elifian.chaoslumen.common.world;
 import dev.elifian.chaoslumen.common.compat.sodium.LumenSodiumCompat;
 import net.minecraft.client.Minecraft;
 
-final class LumenTerrainRemesher {
+public final class LumenTerrainRemesher {
     private static LumenRuntime meshedRuntime;
     private static int meshedMaterialVersion;
     private static boolean hadSodiumFormatMismatch;
@@ -11,7 +11,7 @@ final class LumenTerrainRemesher {
     private LumenTerrainRemesher() {
     }
 
-    static void remeshIfStale() {
+    public static void remeshIfStale() {
         LumenRuntime runtime = LumenWorld.runtime();
         int materialVersion = LumenWorld.control().materialVersion();
         if (meshedRuntime == null) {

@@ -1,7 +1,7 @@
 package dev.elifian.chaoslumen.common.pack.program;
 
-import dev.elifian.chaoslumen.common.pack.properties.LumenDirectiveParser;
-import dev.elifian.chaoslumen.common.pack.properties.LumenProgramDirectives;
+import dev.elifian.chaoslumen.common.pack.properties.directive.LumenDirectiveParser;
+import dev.elifian.chaoslumen.common.pack.properties.directive.LumenProgramDirectives;
 import java.util.Map;
 
 public record LumenProgramSource(LumenDimension dimension, LumenProgramId id, String name,

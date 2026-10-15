@@ -1,6 +1,6 @@
 package dev.elifian.chaoslumen.common.pack.properties;
 
-import dev.elifian.chaoslumen.common.pack.load.LumenTextCursor;
+import dev.elifian.chaoslumen.common.pack.load.preprocess.LumenTextCursor;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

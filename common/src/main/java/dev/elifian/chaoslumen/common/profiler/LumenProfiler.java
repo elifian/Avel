@@ -2,6 +2,10 @@ package dev.elifian.chaoslumen.common.profiler;
 
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
 import dev.elifian.chaoslumen.common.ChaosLumen;
+import dev.elifian.chaoslumen.common.profiler.record.LumenProfileFormat;
+import dev.elifian.chaoslumen.common.profiler.record.LumenProfileReport;
+import dev.elifian.chaoslumen.common.profiler.record.LumenRecording;
+import dev.elifian.chaoslumen.common.profiler.record.LumenTraceExport;
 import dev.elifian.chaoslumen.common.world.LumenWorldPhase;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -17,7 +21,7 @@ import net.minecraft.SharedConstants;
 import org.lwjgl.opengl.GL11;
 
 public final class LumenProfiler {
-    static final int NO_SCOPE = -1;
+    public static final int NO_SCOPE = -1;
     private static final long STALE_REPORT_NANOS = 2_000_000_000L;
     private static final DateTimeFormatter FILE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH.mm.ss", Locale.ROOT);
 
@@ -130,7 +134,7 @@ public final class LumenProfiler {
         current.beginWorkSpan(work);
     }
 
-    LumenProfileReport overlayReport() {
+    public LumenProfileReport overlayReport() {
         boolean isReportStale = System.nanoTime() - this.lastFrameEndNanos > STALE_REPORT_NANOS;
         return this.session == null || isReportStale ? null : this.overlayReport;
     }

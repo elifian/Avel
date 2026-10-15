@@ -1,6 +1,6 @@
 package dev.elifian.chaoslumen.common.mixin.scene.client;
 
-import dev.elifian.chaoslumen.common.runtime.uniform.LumenBiomeScope;
+import dev.elifian.chaoslumen.common.runtime.uniform.world.LumenBiomeScope;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;

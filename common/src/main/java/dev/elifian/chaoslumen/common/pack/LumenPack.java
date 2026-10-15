@@ -10,7 +10,7 @@ import dev.elifian.chaoslumen.common.pack.program.LumenProgramKind;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramSource;
 import dev.elifian.chaoslumen.common.pack.properties.LumenPackConstants;
 import dev.elifian.chaoslumen.common.pack.properties.LumenPackProperties;
-import dev.elifian.chaoslumen.common.pack.properties.LumenPassDirectives;
+import dev.elifian.chaoslumen.common.pack.properties.directive.LumenPassDirectives;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;

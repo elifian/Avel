@@ -3,15 +3,17 @@ package dev.elifian.chaoslumen.common.glsl.transform;
 import dev.elifian.chaoslumen.common.glsl.layout.LumenVertexLayout;
 import dev.elifian.chaoslumen.common.glsl.layout.LumenVertexLayouts;
 import dev.elifian.chaoslumen.common.glsl.resource.LumenShaderResources;
+import dev.elifian.chaoslumen.common.glsl.transform.rewrite.LumenFragmentOutputs;
+import dev.elifian.chaoslumen.common.glsl.transform.rewrite.LumenLegacyVaryings;
 import java.util.Set;
 
-final class LumenStagePrelude {
+public final class LumenStagePrelude {
     private static final int INITIAL_CAPACITY = 4096;
     private static final String OUTPUT_QUALIFIER = "out ";
     private static final String INPUT_QUALIFIER = "in ";
     private static final String NO_QUALIFIER = "";
     private static final String FLAT_QUALIFIER = "flat ";
-    static final String ENTITY_COLOR = "lumen_entityColor";
+    public static final String ENTITY_COLOR = "lumen_entityColor";
     private static final String MAIN_DEPTH_SAMPLER = "lumen_mainDepth0";
     private static final String ALBEDO_MIPMAP_LOOKUPS_GLSL = "transform/fragment_albedo_mipmap_lookups.glsl";
     private static final String EXTENSION_DIRECTIVE = "#extension ";
@@ -135,7 +137,7 @@ final class LumenStagePrelude {
         this.prelude.append(qualifiers).append(type).append(' ').append(name).append(";\n");
     }
 
-    static String texCoordName(int index) {
+    public static String texCoordName(int index) {
         return "lumen_texCoord_" + index;
     }
 }

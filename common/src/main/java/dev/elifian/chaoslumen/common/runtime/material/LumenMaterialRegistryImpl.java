@@ -3,6 +3,8 @@ package dev.elifian.chaoslumen.common.runtime.material;
 import dev.elifian.chaoslumen.common.api.material.LumenEmission;
 import dev.elifian.chaoslumen.common.api.material.LumenMaterialRegistry;
 import dev.elifian.chaoslumen.common.pack.material.LumenMaterials;
+import dev.elifian.chaoslumen.common.runtime.material.id.LumenBlockStates;
+import dev.elifian.chaoslumen.common.runtime.material.id.LumenPackMaterialMatchers;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import java.util.Collections;
 import java.util.IdentityHashMap;

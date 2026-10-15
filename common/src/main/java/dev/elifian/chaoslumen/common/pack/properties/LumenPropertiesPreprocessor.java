@@ -1,10 +1,11 @@
 package dev.elifian.chaoslumen.common.pack.properties;
 
-import dev.elifian.chaoslumen.common.pack.load.LumenConditionalBlock;
-import dev.elifian.chaoslumen.common.pack.load.LumenConditionalStack;
-import dev.elifian.chaoslumen.common.pack.load.LumenTextCursor;
-import dev.elifian.chaoslumen.common.pack.load.LumenTextLines;
-import dev.elifian.chaoslumen.common.pack.properties.LumenMacroTable.Token;
+import dev.elifian.chaoslumen.common.pack.load.preprocess.LumenConditionalBlock;
+import dev.elifian.chaoslumen.common.pack.load.preprocess.LumenConditionalStack;
+import dev.elifian.chaoslumen.common.pack.load.preprocess.LumenTextCursor;
+import dev.elifian.chaoslumen.common.pack.load.preprocess.LumenTextLines;
+import dev.elifian.chaoslumen.common.pack.properties.macro.LumenMacroTable.Token;
+import dev.elifian.chaoslumen.common.pack.properties.macro.LumenMacroTable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

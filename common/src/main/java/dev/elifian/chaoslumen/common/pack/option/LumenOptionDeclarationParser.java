@@ -1,7 +1,7 @@
 package dev.elifian.chaoslumen.common.pack.option;
 
-import dev.elifian.chaoslumen.common.pack.load.LumenTextCursor;
-import dev.elifian.chaoslumen.common.pack.load.LumenTextLines;
+import dev.elifian.chaoslumen.common.pack.load.preprocess.LumenTextCursor;
+import dev.elifian.chaoslumen.common.pack.load.preprocess.LumenTextLines;
 import dev.elifian.chaoslumen.common.pack.option.LumenOptionSet.Kind;
 import dev.elifian.chaoslumen.common.pack.option.LumenOptionSet.LumenOption;
 import dev.elifian.chaoslumen.common.pack.properties.LumenPropertiesParser;

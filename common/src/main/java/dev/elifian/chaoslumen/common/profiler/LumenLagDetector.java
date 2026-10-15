@@ -2,7 +2,7 @@ package dev.elifian.chaoslumen.common.profiler;
 
 import java.util.Arrays;
 
-final class LumenLagDetector {
+public final class LumenLagDetector {
     private static final int WINDOW_FRAMES = 120;
     private static final int WARMUP_FRAMES = 30;
     private static final long LAG_FACTOR = 2L;
@@ -15,15 +15,15 @@ final class LumenLagDetector {
     private int nextSlot;
     private long baselineNanos;
 
-    long baselineNanos() {
+    public long baselineNanos() {
         return this.baselineNanos;
     }
 
-    long thresholdNanos() {
+    public long thresholdNanos() {
         return Math.max(this.baselineNanos * LAG_FACTOR, this.baselineNanos + MIN_LAG_EXCESS_NANOS);
     }
 
-    boolean inspect(long frameNanos, long pacedFrameNanos) {
+    public boolean inspect(long frameNanos, long pacedFrameNanos) {
         boolean isLag = this.recentCount >= WARMUP_FRAMES && frameNanos > thresholdNanos()
                 && frameNanos > pacedFrameNanos * PACING_TOLERANCE;
         this.recentFrameNanos[this.nextSlot] = frameNanos;

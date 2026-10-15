@@ -3,11 +3,11 @@ package dev.elifian.chaoslumen.common.profiler;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuCommandCounter;
 import java.util.Arrays;
 
-final class LumenProfileFrame {
-    final long[] cpuNanos;
-    final long[] runs;
-    final long[] draws;
-    final long[] stateChanges;
+public final class LumenProfileFrame {
+    public final long[] cpuNanos;
+    public final long[] runs;
+    public final long[] draws;
+    public final long[] stateChanges;
     private final long[] startNanos;
     private final long[] drawsAtStart;
     private final long[] stateChangesAtStart;

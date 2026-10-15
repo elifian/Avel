@@ -5,7 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import dev.elifian.chaoslib.common.engine.ChaosEngine;
 import dev.elifian.chaoslumen.common.api.shadow.LumenShadowControl;
-import dev.elifian.chaoslumen.common.mixin.render.client.LevelRendererInvoker;
+import dev.elifian.chaoslumen.common.mixin.render.client.pipeline.LevelRendererInvoker;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;

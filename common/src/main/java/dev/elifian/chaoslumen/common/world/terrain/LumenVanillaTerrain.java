@@ -12,7 +12,7 @@ package dev.elifian.chaoslumen.common.world.terrain;
 //#else
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 //#endif
-import dev.elifian.chaoslumen.common.mixin.render.client.LevelRendererInvoker;
+import dev.elifian.chaoslumen.common.mixin.render.client.pipeline.LevelRendererInvoker;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;

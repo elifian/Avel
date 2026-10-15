@@ -1,7 +1,8 @@
 package dev.elifian.chaoslumen.common.pack.load;
 
-import dev.elifian.chaoslumen.common.pack.option.LumenOptionSet;
+import dev.elifian.chaoslumen.common.pack.load.preprocess.LumenTextLines;
 import dev.elifian.chaoslumen.common.pack.option.LumenOptionSet.LumenOption;
+import dev.elifian.chaoslumen.common.pack.option.LumenOptionSet;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -9,15 +10,16 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 
-record LumenOptionSelection(Map<String, LumenOption> options, String profile, Map<String, String> values,
+public record LumenOptionSelection(Map<String, LumenOption> options, String profile, Map<String, String> values,
         Set<String> disabledPrograms) {
     private static final String PROGRAM_PREFIX = "program.";
     private static final String TRUE = "true";
     private static final String FALSE = "false";
     private static final String ENABLED_MACRO_VALUE = "1";
 
-    static LumenOptionSelection select(Map<String, LumenOption> options, Map<String, Map<String, String>> profiles,
-            String requestedProfile, Map<String, String> defaults, Map<String, String> userValues) {
+    public static LumenOptionSelection select(Map<String, LumenOption> options,
+            Map<String, Map<String, String>> profiles, String requestedProfile, Map<String, String> defaults,
+            Map<String, String> userValues) {
         String profile = requestedProfile != null && profiles.containsKey(requestedProfile) ? requestedProfile : null;
         LumenOptionSelection selection = new LumenOptionSelection(withDefaults(options, defaults), profile,
                 new LinkedHashMap<>(), new LinkedHashSet<>());
@@ -36,7 +38,7 @@ record LumenOptionSelection(Map<String, LumenOption> options, String profile, Ma
         return selection;
     }
 
-    Map<String, String> propertyMacros(Map<String, String> environment) {
+    public Map<String, String> propertyMacros(Map<String, String> environment) {
         Map<String, String> macros = new LinkedHashMap<>(environment);
         for (LumenOption option : this.options.values()) {
             String value = this.values.getOrDefault(option.name(), option.defaultValue());
@@ -49,7 +51,7 @@ record LumenOptionSelection(Map<String, LumenOption> options, String profile, Ma
         return macros;
     }
 
-    LumenOptionSet toOptionSet() {
+    public LumenOptionSet toOptionSet() {
         return new LumenOptionSet(this.options, Collections.unmodifiableMap(this.values), this.profile);
     }
 

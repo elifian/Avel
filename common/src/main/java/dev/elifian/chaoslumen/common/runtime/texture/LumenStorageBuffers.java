@@ -4,7 +4,7 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBindings;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBuffer;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBufferUsage;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
-import dev.elifian.chaoslumen.common.pack.properties.LumenPassDirectives;
+import dev.elifian.chaoslumen.common.pack.properties.directive.LumenPassDirectives;
 import java.util.Collection;
 import java.util.List;
 

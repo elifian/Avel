@@ -4,10 +4,12 @@ import dev.elifian.chaoslumen.common.api.surface.LumenGbufferChannel;
 import dev.elifian.chaoslumen.common.api.surface.LumenGbufferLayout;
 import dev.elifian.chaoslumen.common.api.surface.LumenSurfaceEncoding;
 import dev.elifian.chaoslumen.common.api.surface.LumenSurfaceField;
+import dev.elifian.chaoslumen.common.glsl.transform.parse.LumenGlslTypes;
+import dev.elifian.chaoslumen.common.glsl.transform.rewrite.LumenFragmentOutputs;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-final class LumenSurfaceDefines {
+public final class LumenSurfaceDefines {
     private static final String DEFINE_PREFIX = "LUMEN_SURFACE_";
     private static final String SOURCE_SUFFIX = "_SOURCE";
     private static final String MEMBER_SUFFIX = "_MEMBER";
@@ -24,7 +26,8 @@ final class LumenSurfaceDefines {
     private LumenSurfaceDefines() {
     }
 
-    static Map<String, String> of(LumenGbufferLayout layout, LumenFragmentOutputs outputs, LumenStageContext stage) {
+    public static Map<String, String> of(LumenGbufferLayout layout, LumenFragmentOutputs outputs,
+            LumenStageContext stage) {
         Map<String, String> defines = new LinkedHashMap<>();
         if (layout.isForwardLit()) {
             defines.put(FORWARD_LIT_DEFINE, IDENTITY);

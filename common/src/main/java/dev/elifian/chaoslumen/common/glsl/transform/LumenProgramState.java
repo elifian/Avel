@@ -5,7 +5,9 @@ import dev.elifian.chaoslumen.common.api.shader.LumenShaderInjection;
 import dev.elifian.chaoslumen.common.api.surface.LumenGbufferLayout;
 import dev.elifian.chaoslumen.common.glsl.layout.LumenVertexLayout;
 import dev.elifian.chaoslumen.common.glsl.layout.LumenVertexLayouts;
-import dev.elifian.chaoslumen.common.glsl.transform.LumenGlslLexer.Token;
+import dev.elifian.chaoslumen.common.glsl.transform.parse.LumenGlslLexer.Token;
+import dev.elifian.chaoslumen.common.glsl.transform.parse.LumenGlslTypes;
+import dev.elifian.chaoslumen.common.glsl.transform.rewrite.LumenLegacyVaryings;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramKind;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramSource;
 import dev.elifian.chaoslumen.common.pack.program.LumenShaderStage;
@@ -18,7 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-final class LumenProgramState {
+public final class LumenProgramState {
     private static final Set<LumenProgramKind> OPAQUE_TERRAIN_KINDS = Set.of(LumenProgramKind.GBUFFERS_TERRAIN,
             LumenProgramKind.GBUFFERS_TERRAIN_SOLID, LumenProgramKind.GBUFFERS_TERRAIN_CUTOUT_MIP,
             LumenProgramKind.GBUFFERS_TERRAIN_CUTOUT);
@@ -65,15 +67,15 @@ final class LumenProgramState {
         }
     }
 
-    LumenProgramSource source() {
+    public LumenProgramSource source() {
         return this.source;
     }
 
-    LumenTransformContext context() {
+    public LumenTransformContext context() {
         return this.context;
     }
 
-    Map<String, String> customUniforms() {
+    public Map<String, String> customUniforms() {
         return this.customUniforms;
     }
 
@@ -85,27 +87,27 @@ final class LumenProgramState {
         return this.errors;
     }
 
-    Map<String, String> constantOverrides() {
+    public Map<String, String> constantOverrides() {
         return this.context.constantOverrides();
     }
 
-    int maxGlslVersion() {
+    public int maxGlslVersion() {
         return this.context.maxGlslVersion();
     }
 
-    boolean supportsExplicitLocations() {
+    public boolean supportsExplicitLocations() {
         return maxGlslVersion() >= LumenGlslTransformer.CORE_GLSL_VERSION;
     }
 
-    boolean supportsVersion430() {
+    public boolean supportsVersion430() {
         return maxGlslVersion() >= COMPUTE_AND_STORAGE_GLSL_VERSION;
     }
 
-    String outputLocationQualifier(int location) {
+    public String outputLocationQualifier(int location) {
         return supportsExplicitLocations() ? "layout(location = " + location + ") " : "";
     }
 
-    Map<String, String> samplerTypes() {
+    public Map<String, String> samplerTypes() {
         return this.samplerTypes;
     }
 
@@ -119,7 +121,7 @@ final class LumenProgramState {
         return Collections.unmodifiableMap(bindings);
     }
 
-    int binding(String uniform, String type) {
+    public int binding(String uniform, String type) {
         if (LumenGlslTypes.isImage(type)) {
             return this.imageBindings.computeIfAbsent(uniform,
                     unbound -> FIRST_IMAGE_BINDING + this.imageBindings.size());
@@ -128,44 +130,44 @@ final class LumenProgramState {
                 unbound -> FIRST_SAMPLER_BINDING + this.samplerBindings.size());
     }
 
-    Set<String> unknownUniforms() {
+    public Set<String> unknownUniforms() {
         return this.unknownUniforms;
     }
 
-    Map<String, Integer> outputs() {
+    public Map<String, Integer> outputs() {
         return this.outputs;
     }
 
-    List<LumenShaderInjection> injections() {
+    public List<LumenShaderInjection> injections() {
         return this.injections;
     }
 
-    boolean replacesAlbedo() {
+    public boolean replacesAlbedo() {
         return this.replacesAlbedo;
     }
 
-    boolean usesSurface() {
+    public boolean usesSurface() {
         return this.usesSurface;
     }
 
-    LumenGbufferLayout gbuffer() {
+    public LumenGbufferLayout gbuffer() {
         return this.context.gbuffer() == null ? LumenGbufferLayout.defaults() : this.context.gbuffer();
     }
 
-    LumenLegacyVaryings legacyVaryings() {
+    public LumenLegacyVaryings legacyVaryings() {
         return this.legacyVaryings;
     }
 
-    boolean writesSwayMotion() {
+    public boolean writesSwayMotion() {
         return this.context.writesSwayMotion() && !this.hasIntermediateStage;
     }
 
-    boolean isGbuffersProgram() {
+    public boolean isGbuffersProgram() {
         LumenProgramKind kind = this.context.kind();
         return kind != null && kind.isGbuffers();
     }
 
-    boolean drawsTerrain() {
+    public boolean drawsTerrain() {
         for (LumenProgramKind kind = this.context.kind(); kind != null; kind = kind.fallback()) {
             if (kind == LumenProgramKind.GBUFFERS_TERRAIN || kind.isShadow()) {
                 return true;
@@ -178,24 +180,24 @@ final class LumenProgramState {
         return declaresBindings() && !isAlphaTested() && OPAQUE_TERRAIN_KINDS.contains(this.context.kind());
     }
 
-    boolean drawsVanillaEntities() {
+    public boolean drawsVanillaEntities() {
         return this.context.vertexLayout() == LumenVertexLayouts.vanillaEntity();
     }
 
-    boolean shadesSkyOrScreen() {
+    public boolean shadesSkyOrScreen() {
         LumenProgramKind kind = this.context.kind();
         return kind != null && (kind.drawsSky() || kind.group().isFullscreen());
     }
 
-    boolean drawsForeignGeometryWithBaseProgram() {
+    public boolean drawsForeignGeometryWithBaseProgram() {
         return LumenVertexLayouts.isAddon(this.context.vertexLayout()) && this.source.id().addonName() == null;
     }
 
-    boolean drawsForeignTranslucentGeometry() {
+    public boolean drawsForeignTranslucentGeometry() {
         return drawsForeignGeometryWithBaseProgram() && this.context.kind() == LumenProgramKind.GBUFFERS_WATER;
     }
 
-    boolean readsSceneDepth() {
+    public boolean readsSceneDepth() {
         LumenProgramKind kind = this.context.kind();
         return kind != null && kind.group().isFullscreen();
     }
@@ -209,16 +211,16 @@ final class LumenProgramState {
         return this.context.isAlphaTested();
     }
 
-    boolean forwardsVertexAlpha() {
+    public boolean forwardsVertexAlpha() {
         return replacesVanillaGeometryShader() && isAlphaTested() && !this.hasIntermediateStage
                 && !drawsSodiumTerrain();
     }
 
-    boolean forwardsEntityColor() {
+    public boolean forwardsEntityColor() {
         return replacesVanillaGeometryShader() && !this.hasIntermediateStage && !drawsSodiumTerrain();
     }
 
-    boolean choosesAlbedoMipmapsPerVertex() {
+    public boolean choosesAlbedoMipmapsPerVertex() {
         return drawsSodiumTerrain() && !this.hasIntermediateStage;
     }
 
