@@ -11,6 +11,7 @@ import dev.elifian.chaoslumen.common.pack.LumenPack;
 import dev.elifian.chaoslumen.common.pack.program.LumenDimension;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramId;
 import dev.elifian.chaoslumen.common.pack.program.LumenProgramKind;
+import dev.elifian.chaoslumen.common.pack.program.LumenShaderStage;
 import dev.elifian.chaoslumen.common.pack.properties.LumenPassDirectives;
 import dev.elifian.chaoslumen.common.pack.source.LumenPackSource;
 import java.io.IOException;
@@ -257,4 +258,41 @@ class LumenPackProgramsTest {
         assertFalse(report.contains("COMPUTE_SHADERS"));
     }
 
+    @Test
+    void unsupportedPropertyReported() throws Exception {
+        write("shaders.properties", "shadowTerain = false\ndynamicHandLight = true\nbackFace.solid = true\n");
+        draw("gbuffers_terrain");
+        List<String> diagnostics = load().diagnostics();
+        assertEquals(1, diagnostics.size());
+        assertTrue(diagnostics.get(0).contains("backFace.solid"));
+    }
+
+    @Test
+    void optionalFeatureMacros() throws Exception {
+        write("shaders.properties", "iris.features.optional = custom_images FADE_VARIABLE\n");
+        write("world0/composite.vsh", VERTEX);
+        write("world0/composite.fsh", """
+                #version 330 core
+                #ifdef IRIS_FEATURE_custom_images
+                float images;
+                #endif
+                #ifdef IRIS_FEATURE_SSBO
+                float buffers;
+                #endif
+                void main() { }
+                """);
+        String fragment = load().program(LumenDimension.OVERWORLD, LumenProgramId.parse("composite")).stage(LumenShaderStage.FRAGMENT);
+        assertTrue(fragment.contains("float images;"));
+        assertFalse(fragment.contains("float buffers;"));
+    }
+
+    @Test
+    void weatherSecondWord() throws Exception {
+        write("shaders.properties", "weather = true false\ndynamicHandLight = false\n");
+        draw("gbuffers_terrain");
+        LumenPack pack = load();
+        assertTrue(pack.properties().flag("weather", false));
+        assertFalse(pack.properties().flag("weatherParticles", true));
+        assertFalse(pack.properties().flag("dynamicHandLight", true));
+    }
 }
