@@ -1,0 +1,24 @@
+// ChaosLumen Reference: the smallest useful native pack. Format: docs/native-packs.md
+{
+    format: 1,
+
+    options: {
+        VIGNETTE: true,
+        SATURATION: { value: 1.00, range: [0.00, 2.00, 0.05], slider: true },
+    },
+
+    screens: {
+        main: ["VIGNETTE", "SATURATION"],
+    },
+
+    targets: {
+        sceneTex: { format: "RGBA16F", clear: [0.0, 0.0, 0.0, 1.0] },
+    },
+
+    passes: [
+        { type: "gbuffers/basic", shader: "gbuffers/basic", writes: ["sceneTex"] },
+        { type: "gbuffers/textured", shader: "gbuffers/textured", writes: ["sceneTex"] },
+        { type: "composite", shader: "composite/grade", reads: ["sceneTex"], writes: ["sceneTex"] },
+        { type: "final", shader: "final/main", reads: ["sceneTex"] },
+    ],
+}
