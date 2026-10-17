@@ -8,31 +8,47 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+//#if MC >= 1.21.1
+import net.caffeinemc.mods.sodium.client.gl.device.MultiDrawBatch;
+//#else
+//$$ import me.jellysquid.mods.sodium.client.gl.device.MultiDrawBatch;
+//#endif
 import net.minecraft.core.SectionPos;
 
 public final class AvelSodiumSectionDraws {
-    private static final Map<Object, SectionStarts> STARTS_BY_BATCH = new WeakHashMap<>();
+    private static final Map<MultiDrawBatch, SectionStarts> STARTS_BY_BATCH = new WeakHashMap<>();
     private static final List<AvelChunkTransform> TRANSFORMS = new ArrayList<>();
+    private static SectionStarts fillingStarts;
 
     private AvelSodiumSectionDraws() {
     }
 
-    public static void beginFill(Object batch) {
-        SectionStarts starts = STARTS_BY_BATCH.get(batch);
-        if (starts != null) {
-            starts.clear();
+    public static void beginFill(MultiDrawBatch batch) {
+        if (!AvelChunkDrawTransform.hasSectionProviders()) {
+            fillingStarts = null;
+            STARTS_BY_BATCH.remove(batch);
+            return;
+        }
+        fillingStarts = STARTS_BY_BATCH.computeIfAbsent(batch, ignored -> new SectionStarts());
+        fillingStarts.clear();
+    }
+
+    public static void sectionStarts(int firstCommand, int chunkX, int chunkY, int chunkZ) {
+        if (fillingStarts != null) {
+            fillingStarts.add(SectionPos.asLong(chunkX, chunkY, chunkZ), firstCommand);
         }
     }
 
-    public static void sectionStarts(Object batch, int firstCommand, int chunkX, int chunkY, int chunkZ) {
-        STARTS_BY_BATCH.computeIfAbsent(batch, ignored -> new SectionStarts())
-                .add(SectionPos.asLong(chunkX, chunkY, chunkZ), firstCommand);
-    }
-
-    public static boolean drawTransformed(Object batch, int commandCount, RunDrawer drawer) {
+    public static boolean drawTransformed(MultiDrawBatch batch, int commandCount, RunDrawer drawer) {
+        if (!AvelChunkDrawTransform.hasSectionProviders() || !AvelSodiumProgramTakeover.isPackProgramBound()) {
+            return false;
+        }
         SectionStarts starts = STARTS_BY_BATCH.get(batch);
-        if (starts == null || starts.isEmpty() || !AvelSodiumProgramTakeover.isPackProgramBound()
-                || !AvelChunkDrawTransform.hasSectionProviders() || !collectTransforms(starts)) {
+        if (starts == null) {
+            refillNextFrame(batch);
+            return false;
+        }
+        if (starts.isEmpty() || !collectTransforms(starts)) {
             return false;
         }
         try {
@@ -55,13 +71,18 @@ public final class AvelSodiumSectionDraws {
         return true;
     }
 
+    private static void refillNextFrame(MultiDrawBatch batch) {
+        //#if MC >= 1.21.1
+        batch.isFilled = false;
+        //#endif
+    }
+
     private static boolean collectTransforms(SectionStarts starts) {
         TRANSFORMS.clear();
         boolean isAnyTransformed = false;
         for (int section = 0; section < starts.size(); section++) {
             long position = starts.section(section);
-            AvelChunkTransform transform = AvelChunkDrawTransform.sectionTransformAt(SectionPos.x(position),
-                    SectionPos.y(position), SectionPos.z(position));
+            AvelChunkTransform transform = AvelChunkDrawTransform.sectionTransformAt(SectionPos.x(position), SectionPos.y(position), SectionPos.z(position));
             TRANSFORMS.add(transform);
             isAnyTransformed |= transform != null;
         }

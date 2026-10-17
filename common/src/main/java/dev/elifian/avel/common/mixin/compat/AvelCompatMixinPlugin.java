@@ -13,20 +13,17 @@ public final class AvelCompatMixinPlugin implements IMixinConfigPlugin {
     private static final char PACKAGE_SEPARATOR = '.';
     private static final char INTERNAL_NAME_SEPARATOR = '/';
 //#if MC >= 1.21.1
-    private static final String SODIUM_08_WORLD_RENDERER =
-            "net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer";
+    private static final String SODIUM_08_WORLD_RENDERER = "net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer";
 //#else
-    //$$ private static final String SODIUM_05_OR_EMBEDDIUM_WORLD_RENDERER =
-            //$$ "me.jellysquid.mods.sodium.client.render.SodiumWorldRenderer";
+    //$$ private static final String SODIUM_05_OR_EMBEDDIUM_WORLD_RENDERER = "me.jellysquid.mods.sodium.client.render.SodiumWorldRenderer";
     //$$ private static final String EMBEDDIUM_SHADER_MOD_BRIDGE = "org.embeddedt.embeddium.render.ShaderModBridge";
 //#endif
+    private static final String CATNIP_SUPER_BYTE_BUFFER = "net.createmod.catnip.render.ShadeSeparatingSuperByteBuffer";
     private static final String CHAOSLIB_ENGINE = "dev.elifian.chaoslib.common.engine.ChaosEngine";
-    private static final String DISTANT_HORIZONS_LWJGL_SERVICE =
-            "com.seibel.distanthorizons.lwjgl.lwjgl3.LWJGL3Service";
-    private static final String FABRIC_INDIGO_BLOCK_RENDER_CONTEXT =
-            "net.fabricmc.fabric.impl.client.indigo.renderer.render.AbstractBlockRenderContext";
-    private static final String SABLE_SINGLE_BLOCK_RENDER_DATA =
-            "dev.ryanhcode.sable.sublevel.render.vanilla.VanillaSingleSubLevelRenderData";
+    private static final String DISTANT_HORIZONS_LWJGL_SERVICE = "com.seibel.distanthorizons.lwjgl.lwjgl3.LWJGL3Service";
+    private static final String FABRIC_INDIGO_BLOCK_RENDER_CONTEXT = "net.fabricmc.fabric.impl.client.indigo.renderer.render.AbstractBlockRenderContext";
+    private static final String FLYWHEEL_LIB_LINK = "dev.engine_room.flywheel.impl.FlwLibLinkImpl";
+    private static final String SABLE_SINGLE_BLOCK_RENDER_DATA = "dev.ryanhcode.sable.sublevel.render.vanilla.VanillaSingleSubLevelRenderData";
     private static final Map<String, List<String>> MARKER_CLASSES_BY_MODULE = Map.of(
 //#if MC >= 1.21.1
             "sodium", List.of(SODIUM_08_WORLD_RENDERER),
@@ -34,8 +31,10 @@ public final class AvelCompatMixinPlugin implements IMixinConfigPlugin {
             //$$ "sodium", List.of(SODIUM_05_OR_EMBEDDIUM_WORLD_RENDERER),
             //$$ "embeddium", List.of(EMBEDDIUM_SHADER_MOD_BRIDGE),
 //#endif
+            "catnip", List.of(CATNIP_SUPER_BYTE_BUFFER),
             "chaoslib", List.of(CHAOSLIB_ENGINE),
             "distanthorizons", List.of(DISTANT_HORIZONS_LWJGL_SERVICE),
+            "flywheel", List.of(FLYWHEEL_LIB_LINK),
             "indigo", List.of(FABRIC_INDIGO_BLOCK_RENDER_CONTEXT),
             "sable", List.of(SABLE_SINGLE_BLOCK_RENDER_DATA)
     );

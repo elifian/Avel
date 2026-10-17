@@ -83,7 +83,7 @@ abstract class DefaultChunkRendererMixin {
             require = 0, remap = false)
     private static int avel$recordSectionStart(int sectionIndex, @Local(argsOnly = true) MultiDrawBatch batch,
             @Local(argsOnly = true) RenderRegion region) {
-        AvelSodiumSectionDraws.sectionStarts(batch, batch.size,
+        AvelSodiumSectionDraws.sectionStarts(batch.size,
                 region.getChunkX() + LocalSectionIndex.unpackX(sectionIndex),
                 region.getChunkY() + LocalSectionIndex.unpackY(sectionIndex),
                 region.getChunkZ() + LocalSectionIndex.unpackZ(sectionIndex));

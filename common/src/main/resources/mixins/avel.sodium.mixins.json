@@ -5,10 +5,12 @@
   "minVersion": "0.8",
   "plugin": "dev.elifian.avel.common.mixin.compat.AvelCompatMixinPlugin",
   "client": [
+    "compat.catnip.ShadeSeparatingSuperByteBufferMixin",
     "compat.chaoslib.ChaosEngineProfileMixin",
     "compat.distanthorizons.ClientApiMixin",
     "compat.distanthorizons.LWJGL3ServiceMixin",
     "compat.distanthorizons.LodRendererMixin",
+    "compat.flywheel.FlwLibLinkImplMixin",
     "compat.indigo.AbstractBlockRenderContextMixin",
     "compat.sable.VanillaSingleSubLevelRenderDataMixin",
     "compat.sodium.gui.CenteredFlatWidgetAccessor",

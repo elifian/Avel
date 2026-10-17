@@ -11,6 +11,7 @@
     "compat.distanthorizons.LodRendererMixin",
     "compat.embeddium.ShaderModBridgeMixin",
     "compat.embeddium.TabHeaderWidgetMixin",
+    "compat.flywheel.FlwLibLinkImplMixin",
     "compat.indigo.AbstractBlockRenderContextMixin",
     "compat.sodium.chunk.ChunkBuilderMeshingTask05Mixin",
     "compat.sodium.chunk.ChunkMeshBufferBuilder05Mixin",
