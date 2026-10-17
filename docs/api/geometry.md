@@ -2,18 +2,18 @@
 
 Three cases, from simple to heavy:
 
-1. you draw a few things with `MultiBufferSource` (beams, holograms, portals, debris) → **phase renderer**;
-2. you have your own meshes and VAOs for a lot of terrain (LODs, custom terrain) → **`api.geometry()`**;
+1. you draw a few things with `MultiBufferSource` (beams, holograms, portals, debris) → phase renderer;
+2. you have your own meshes and VAOs for a lot of terrain (LODs, custom terrain) → `api.geometry()`;
 3. you move whole chunks with a matrix (ships, contraptions) → chunk transforms, see
    [support.md](support.md#moving-blocks-ships-contraptions).
 
-Plus hands and extra cameras at the end.
+Hands and extra cameras are at the end.
 
 ## Drawing inside a pack phase
 
 If you draw in `RenderLevelStageEvent` or similar, with a pack it lands on top of the finished frame: no shadows,
-no fog, not in the G-buffer, so the pack's lighting doesn't touch it. A phase renderer draws at the right moment
-through the pack program of the family you pick, i.e. your geometry is lit like vanilla geometry of that family.
+no fog, not in the G-buffer, so the pack's lighting doesn't touch it. A phase renderer draws at the right point in the
+frame through the pack program of the family you pick, so your geometry is lit like vanilla geometry of that family.
 
 ```java
 AvelPhaseRenderer.Registration beams = api.registerPhaseRenderer(
@@ -62,8 +62,8 @@ api.registerPhaseRenderer(AvelPhaseRenderer.Registration.translucent(OWNER, Avel
 
 ## Foreign geometry (LODs)
 
-For mods that have their own meshes, VAOs and draw calls (Distant Horizons is hooked up exactly like this). You
-describe your vertex format once, Avel compiles pack programs for it, and you just bind and draw.
+For mods that have their own meshes, VAOs and draw calls; Avel's Distant Horizons support uses the same API. You
+describe your vertex format once, Avel compiles pack programs for it, and you bind and draw.
 
 ```java
 AvelVertexFormat format = new AvelVertexFormat("mylod",
@@ -80,7 +80,7 @@ api.geometry().register(new AvelGeometrySource("mylod", format,
         Map.of("MYLOD", "")));             // defines for every pack program
 ```
 
-The init file just fills the `avel_*` fields:
+The init file fills the `avel_*` fields:
 
 ```glsl
 avel_position = vec3(mylod_position.xyz) + mylod_offset;   // camera-relative

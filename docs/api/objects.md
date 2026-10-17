@@ -1,6 +1,6 @@
 # Lights, decals, effects on objects
 
-Things that change how specific objects in the world look, without writing any GLSL.
+Change how specific objects in the world look without writing GLSL.
 
 ## Dynamic lights
 
@@ -69,10 +69,10 @@ AvelDecalHandle handle = api.decals().add(OWNER, scorch);
 handle.remove(); // fades out
 ```
 
-- the texture is a **block atlas** sprite, i.e. you add it like a block texture (`textures/block/` or an atlas
+- the texture is a block atlas sprite, so you add it like a block texture (`textures/block/` or an atlas
   source). Any other texture works through `AvelDecal.builder(AvelDecalTexture.image(...))` (API version 1):
   `image(location)` takes the whole file, `image(location, minU, minV, maxU, maxV)` one part of it in 0..1 with the
-  origin top left, aka one frame of a sprite sheet. All image decals share one 2048x2048 texture;
+  origin top left, e.g. one frame of a sprite sheet. All image decals share one 2048x2048 texture;
 - `facing(face, up)` for axis-aligned surfaces, `oriented(normal, up)` for anything else;
 - `depth` is how thick the box is along the normal (0.25 by default), surfaces outside it aren't covered;
 - the first decal reloads the pack once, after that adding and removing costs no reload;
@@ -80,7 +80,7 @@ handle.remove(); // fades out
 
 ## Glow, outline, dissolve on one entity
 
-Per object effects that work in every pack: highlight a target, show a boss is enraged, dissolve a dying mob.
+Per-object effects that work in every pack: highlight a target, show that a boss is enraged, dissolve a dying mob.
 
 ```java
 AvelObjectEffects effects = api.objects();

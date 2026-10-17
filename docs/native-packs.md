@@ -4,18 +4,18 @@ A native pack is a shader pack with a `shaders/avel.json5` file. That file is th
 render targets and the list of passes. Avel sees the file and loads the pack as native. No file, and the pack
 loads the classic way, from `shaders.properties` and file names.
 
-Why a manifest instead of `shaders.properties` and magic file names? Classic packs spread one idea over five places:
-`const` lines hidden in comments, `RENDERTARGETS` comments, `composite3.fsh`, `program.composite3.enabled`,
-`#define` lines with the allowed values in a comment. You have to know all of them to read a pack. Here you read one
-file top to bottom and you know what runs, in what order, and what it writes.
+Classic packs spread one idea over five places: `const` lines hidden in comments, `RENDERTARGETS` comments,
+`composite3.fsh`, `program.composite3.enabled`, `#define` lines with the allowed values in a comment. You have to know
+all of them to read a pack. A manifest is one file you read top to bottom to learn what runs, in what order, and
+what it writes.
 
 Two working examples live in the repo:
 
 - `examples/AvelReference` is the smallest useful pack. Start here.
 - `examples/Avel` is the full one: shadows, water, reflections, fog, god rays, bloom, profiles, menus.
 
-While you work on a pack you don't need to restart the game. Avel watches the selected pack (folder or zip) and
-its `<pack>.txt` option file and reloads the pack a moment after you save, the world stays loaded. Same for
+You don't need to restart the game while you work on a pack. Avel watches the selected pack (folder or zip) and
+its `<pack>.txt` option file and reloads the pack a moment after you save, with the world still loaded. Same for
 `R` (the "Reload Shader Pack" key). Turn the watching off with `watchPack: false` in
 `config/avel/avel-client.json5`. `dumpShaders: true` in the same file writes every shader as compiled to
 `avel/dump/<pack>/`, handy when a line number in an error makes no sense.
@@ -91,8 +91,8 @@ options: {
 - The type comes from how you write the number. `128.0` is a float, `128` is an int, and every entry in the list must
   match. This is on purpose: `float(SHADOW_DISTANCE)` and `SHADOW_DISTANCE * 0.5` both work and nobody gets an int
   division by surprise.
-- A range keeps the decimals you wrote. `[0.50, 2.00, 0.25]` gives `0.50, 0.75, ..., 2.00`. A range can have fewer
-  than 1000 values.
+- A range keeps the decimals you wrote. `[0.50, 2.00, 0.25]` gives `0.50, 0.75, ..., 2.00`. A range must stay under
+  1000 values.
 - `slider: true` shows the option as a slider instead of a button that cycles values.
 
 Option names are GLSL names: letters, digits and `_`, not starting with a digit. Labels and tooltips come from
@@ -197,7 +197,7 @@ add their own styles on top through the API; they draw after yours and win colou
 
 ### A layer that shows its settings
 
-The best menu layer lets the player read the settings off the picture without looking at the numbers. This one is a
+A good menu layer lets the player read the settings off the picture without looking at the numbers. This one is a
 torch with blocky vanilla-style light for a `BLOCKLIGHT` page: the radius follows `BLOCK_LIGHT`, the colour follows
 `BLOCKLIGHT_R/G/B`, and the edge jumps by one level when `BLOCKLIGHT_FLICKER` is on. Dragging a slider changes the
 picture at once, before Apply.
@@ -316,7 +316,7 @@ targets: {
 },
 ```
 
-A target is a screen-sized texture that passes write and read. You name it. The name is how shaders see it.
+A target is a screen-sized texture that passes write and read. Shaders see it under the name you give it.
 
 - `format` is a GPU texture format: `RGBA8`, `RGBA16`, `RGBA16F`, `RGBA32F`, `R11F_G11F_B10F`, `R32UI` and the rest.
   Default `RGBA8`. Integer formats are read as `isampler2D` or `usampler2D` automatically.
@@ -477,7 +477,7 @@ the right sampler type, so you don't declare it yourself.
 `location = 1` to the second. Geometry and screen passes need at least one. `final` and `shadow` take no targets.
 
 On a compute pass `writes` lists images instead. Each one shows up as an `image2D` (or `uimage2D`, `image3D` and so on)
-with its format already set, so `imageStore(cloudMap, texel, value)` just works, and so does `imageLoad` for
+with its format already set, so `imageStore(cloudMap, texel, value)` works as written, and so does `imageLoad` for
 read-modify-write. Don't put the same image in `reads` too. Compute passes can't write targets.
 
 `mipmaps` builds the mip chain of a target before the pass runs, for `textureLod` blurs like bloom.

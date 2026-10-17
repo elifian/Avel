@@ -2,7 +2,7 @@
 
 ## Listener
 
-One interface, every method has a default, override only what you need:
+Every method of `AvelListener` has a default, so override only what you need:
 
 ```java
 api.registerListener(new AvelListener() {
@@ -22,7 +22,7 @@ api.registerListener(new AvelListener() {
 });
 ```
 
-Everything runs on the render thread unless said otherwise, and an exception in your callback is reported and doesn't
+Callbacks run on the render thread unless noted otherwise. An exception in your callback is reported and doesn't
 break rendering.
 
 | Group | Methods |
@@ -36,7 +36,7 @@ break rendering.
 | Sky | `skyElementModeChanged(element, previous, current)`, `elementVariantSwitched(...)` |
 | Other | `targetsResized(width, height)`, `rainSplash(level, particle, x, y, z)` |
 
-A few notes:
+Notes:
 
 - overrides you set in `frameBegin` apply from that same frame;
 - `levelTicked` is once per client tick (and not while single player is paused), that's where biome checks,
@@ -76,8 +76,8 @@ if (options.hasPendingChanges()) {
 }
 ```
 
-Toggles are `"true"`/`"false"`. Don't change the player's settings behind their back; this is for things like "your
-modpack ships a preset".
+Toggles are `"true"`/`"false"`. Don't change the player's settings behind their back; this is meant for cases like
+a modpack shipping a preset.
 
 Option names are the pack's own. To touch a common setting of any pack, ask for its role (API version 1):
 
@@ -92,4 +92,4 @@ Roles: `SHADOWS`, `SHADOW_RESOLUTION`, `SHADOW_DISTANCE`, `SUN_PATH_ROTATION`, `
 `VOLUMETRIC_LIGHT`, `BLOOM`, `DEPTH_OF_FIELD`, `MOTION_BLUR`, `REFLECTIONS`, `CLOUDS`, `ANTI_ALIASING`. A native
 pack names them in the `roles` section of `avel.json5`. Other packs are matched by the OptiFine standard names
 (`shadowMapResolution`, `shadowDistance`, `sunPathRotation`, `ambientOcclusionLevel`) or by a `role.<key>` line in
-`shaders.properties`, aka `role.bloom=BLOOM_ENABLED`.
+`shaders.properties`, such as `role.bloom=BLOOM_ENABLED`.

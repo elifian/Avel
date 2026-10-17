@@ -20,7 +20,7 @@ scene.setTexture(night, AvelSceneValue.MOON_TEXTURE, MY_MOON_PHASES);
 The setter must match the value's type (`value.type()`): floats and vec3s blend smoothly by fade, ints and textures
 switch while the override's weight is above zero.
 
-The ones people use most:
+Commonly used values:
 
 | Value | Type | What it does |
 | --- | --- | --- |
@@ -41,8 +41,8 @@ The ones people use most:
 
 The full list with the exact meaning is in `AvelSceneValue`.
 
-If the value has to follow something every frame (a boss's health, distance to a portal), use `setDynamic`, it's
-asked once a frame; returning null means "leave what's below me":
+For a value that follows something every frame (a boss's health, distance to a portal), use `setDynamic`. Avel calls
+the supplier once a frame; returning null means "leave what's below me":
 
 ```java
 scene.setDynamic(AvelOverride.of(OWNER), AvelSceneValue.FOG_DENSITY,
@@ -55,7 +55,7 @@ scene.setDynamic(AvelOverride.of(OWNER), AvelSceneValue.FOG_DENSITY,
 ## Only in certain places
 
 `within(scope)` limits the override to where the camera is. The scope fades in and out on its own, so walking into a
-biome blends nicely:
+biome blends gradually:
 
 ```java
 AvelScope swamp = AvelScope.biomeTag(MyTags.TOXIC_BIOMES).blending(Duration.ofSeconds(4));
@@ -64,7 +64,7 @@ api.sceneControl().within(swamp)
 ```
 
 Scopes: `dimension`, `biome`, `biomeTag`, `region(AABB)`, `cameraFluid(FogType)`, `cameraFluid(TagKey<Fluid>)`,
-combined with `and`. Your own scope implements `AvelScope`, but it needs stable `equals`, records are perfect for that.
+combined with `and`. Your own scope implements `AvelScope` and needs a stable `equals`; a record gives you one.
 
 ## Who draws the sky, sun, moon, stars, clouds, weather
 
@@ -92,7 +92,7 @@ elements.setRenderer(eclipse, AvelSkyElement.MOON, MyMoon::draw, false);
 
 The renderer's `Context` gives `weight()` (multiply it into your alpha, that's the fade), the camera, `modelView()`
 without translation, `projection()` and `sunPathRotation()`, so you can put things on the same path as the sun.
-Working example: `api/example/sky/AvelExampleBloodMoon` (own moon) and `AvelExampleEclipse` (own sun covering the
+Working examples: `api/example/sky/AvelExampleBloodMoon` (own moon) and `AvelExampleEclipse` (own sun covering the
 pack's sun).
 
 Hidden elements are also reported to the pack (`avelFlags`), so a pack that draws, say, procedural clouds can skip
@@ -110,7 +110,8 @@ api.lightmap().set(AvelOverride.of(OWNER).fading(Duration.ofSeconds(1), Duration
         });
 ```
 
-Gets called after vanilla computed its colour; several generators blend by weight. Works with and without a pack.
+Avel calls the generator after vanilla has computed its colour; several generators blend by weight. Works with and
+without a pack.
 
 ## Modded dimensions
 

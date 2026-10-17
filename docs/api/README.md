@@ -1,8 +1,8 @@
 # Avel API
 
-This is for you if you want your mod to look right with Avel shader packs, or you want to change the picture
-yourself: sky, fog, your own passes, glowing blocks, your own geometry and so on. You never touch the pack for that,
-everything is Java plus a couple of GLSL files in your mod's resources.
+Use this API to make your mod look right with Avel shader packs, or to change the picture yourself: sky, fog, your
+own passes, glowing blocks, your own geometry. None of it touches the pack; you write Java plus a couple of GLSL files
+in your mod's resources.
 
 The whole API lives in `dev.elifian.avel.common.api` and every class has Javadoc. These pages are about what to
 use and when; for the exact contract of a method read its Javadoc.
@@ -52,8 +52,8 @@ gives its info or null. Registrations and overrides survive pack reloads and pac
 
 ## Owners and overrides
 
-Almost everything that changes the picture goes through a `AvelOverride`. Think of it as a request: who changes
-it, with what priority, how long it lasts and how smoothly it fades in and out.
+Almost every change to the picture goes through an `AvelOverride`, a request that says who changes what, with which
+priority, for how long and how smoothly it fades in and out.
 
 ```java
 static final String OWNER = "mymod:storm";
@@ -74,7 +74,7 @@ api.sceneControl().setFloat(storm, AvelSceneValue.RAIN_STRENGTH, 1.0f);
 - `fading(in, out)` blends numbers and colours from/to whatever is below yours.
 - `api.clearOverrides(OWNER)` removes all of yours at once (with the fade-out).
 
-Call `registerOwner` right at init: then the player can block your mod in the settings before you changed anything.
+Call `registerOwner` right at init, so the player can block your mod in the settings before you change anything.
 
 ## What the player can switch off
 
@@ -84,7 +84,7 @@ In `config/avel/avel-client.json5` and in the *Mod Overrides* menu the player ca
 - `blockedOwners` - block one owner;
 - `blockedOverrides` - block single targets of an owner, like `scene:MOON_COLOR` or `element:SUN`.
 
-So don't count on your override being applied. If you need to know, check `api.activeOverrides()`, every entry has
+Don't count on your override being applied. To find out, check `api.activeOverrides()`; every entry has
 `isEffective()`.
 
 ## Examples inside the mod
@@ -110,9 +110,9 @@ So don't count on your override being applied. If you need to know, check `api.a
 
 ## API versions
 
-`AvelApi.apiVersion()` tells which version the installed Avel has. It goes up by one every time
-something is added. Check it before using newer stuff, so your mod still runs on an older Avel instead of
-crashing with `NoSuchMethodError`:
+`AvelApi.apiVersion()` returns the API version of the installed Avel. It goes up by one every time something is
+added. Check it before using newer API, so your mod still runs on an older Avel instead of crashing with
+`NoSuchMethodError`:
 
 ```java
 static int avelApiVersion() {
@@ -138,13 +138,13 @@ What each version added:
 
 ### Release markers
 
-Every API type also carries `@ChaosApi.Since("<Avel release>")` (the annotation comes from ChaosLib). It's
-there for the build, not for runtime:
+Every API type also carries `@ChaosApi.Since("<Avel release>")` (the annotation comes from ChaosLib). The marker is
+for the build, not for runtime:
 
 - if your mod builds with the chaos-preprocess Gradle plugin, its `chaosApiCheck` reads these markers, works out the
   oldest Avel your code can run on and fails the build when `fabric.mod.json`/`mods.toml` lets an older one in.
   The loader then shows a proper "needs Avel x.y" screen instead of a `NoSuchMethodError` mid-game;
-- `@ChaosApi.Experimental` stuff may change without warning, the check prints a warning when you use it;
+- `@ChaosApi.Experimental` API may change without warning; the check prints a warning when you use it;
 - when a method gets renamed or its parameter types change, the old signature stays in the jar as a bridge
   (`@ChaosApi.Formerly`), and removed methods come back as stubs (`@ChaosApi.Removed`), so a mod built against an
   older Avel keeps linking.

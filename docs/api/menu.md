@@ -1,8 +1,8 @@
 # Menu styles
 
-The Avel screens (pack list, pack options, mod overrides) can be dressed up: theme colours plus layers over the
-background or over everything. A pack does it for its own options screen in `avel.json5` (see
-[native-packs.md](../native-packs.md#menu)), a mod does it from code on any of the screens, with or without a pack.
+The Avel screens (pack list, pack options, mod overrides) can be styled with theme colours and with layers over the
+background or over everything. A pack styles its own options screen in `avel.json5` (see
+[native-packs.md](../native-packs.md#menu)); a mod styles any of the screens from code, with or without a pack.
 
 ## From a mod
 
@@ -26,8 +26,8 @@ api.menuStyles().remove(OWNER, "gold");
 - layers: `color`/`gradient`, `texture(ResourceLocation)` or `texture(label, pngBytes)` with `Fit` `STRETCH`, `COVER`,
   `TILE`, `shader(fragment)`, `custom(label, renderer)` drawing with `GuiGraphics`;
 - each layer: `placed(BACKGROUND | OVERLAY)`, `blending(ALPHA | ADD | MULTIPLY)`, `withOpacity`, `onPages(...)`;
-- several styles stack by override priority, the fade blends colours and layer opacity, so styles appear and leave
-  smoothly. The pack's own style is always at the bottom.
+- several styles stack by override priority, and the fade blends colours and layer opacity, so styles fade in and
+  out. The pack's own style is always at the bottom.
 
 A custom renderer gets `AvelMenuContext`: screen, page, size, mouse, seconds and `opacity()` (the fade, multiply it
 into your alpha).

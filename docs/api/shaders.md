@@ -4,7 +4,7 @@ An injection is a piece of your GLSL that Avel puts into every pack program of t
 water, entities...). The pack doesn't know about it and you don't need to know the pack's code: you work with fixed
 `avel_*` variables, and Avel maps them onto whatever this pack does.
 
-GLSL never lives in Java strings, it's files in your resources (`assets/<namespace>/...`).
+GLSL never lives in Java strings. It goes in files in your resources (`assets/<namespace>/...`).
 
 ## The minimum
 
@@ -56,13 +56,12 @@ if (isEyeInWater == 1) {
 `caustics_functions.glsl` holds `mymod_caustics_light(...)` and constants. Standard pack uniforms
 (`cameraPosition`, `frameTimeCounter`, `isEyeInWater`, matrices and the rest) are available as usual.
 
-Important bits:
+Things to know:
 
-- the injection's uniforms only exist after `api.registerUniformProvider(injection.uniformProvider())`, don't forget
-  it;
+- the injection's uniforms only exist after `api.registerUniformProvider(injection.uniformProvider())`;
 - `uniformFloat("Strength", ...)` becomes `uniform float <modId>_Strength`, i.e. `mymod_caustics_Strength`;
-- prefix everything with your mod id (functions, constants, varyings), the pack has its own names and they will
-  clash otherwise;
+- prefix everything with your mod id (functions, constants, varyings), otherwise it will clash with the pack's own
+  names;
 - registering or unregistering a provider reloads the pack. Register once at startup and switch the effect with a
   uniform or `activeWhile`, not by re-registering every time.
 
@@ -76,7 +75,7 @@ Important bits:
 | `SURFACE` | fragment of gbuffers programs, after the pack | `inout AvelSurface avel_surface` |
 | `FRAGMENT_AFTER` | fragment, after the pack | `inout vec4 avel_out_N` per output of the pack, `avel_gcolor` for the one going to colortex0 |
 
-A few tricks:
+Common cases:
 
 - moving vertices (wind, waves): `VERTEX_BEFORE` and change `avel_position`. Also return the injection for
   `isShadowPass == true`, otherwise the shadow stays still while the plant moves (see `AvelExampleWindSway`);
@@ -89,8 +88,8 @@ A few tricks:
 ## SURFACE: one hook for every pack
 
 Packs store their G-buffer however they like: normals in one target, specular in another, emission somewhere else or
-nowhere. `SURFACE` hides all that: you get `avel_surface` with named fields, and whatever you change is encoded back
-in this pack's format.
+nowhere. `SURFACE` gives you `avel_surface` with named fields and encodes whatever you change back into this pack's
+format.
 
 ```glsl
 struct AvelSurface {
@@ -150,14 +149,14 @@ AvelShaderInjection.builder("mymod_frost")
 | `replaceAlbedo()` | the pack's main-texture reads go through `avel_albedo` |
 | `activeWhile(condition)` | see above |
 
-A declaration file can also declare `uniform sampler2D avel_shaderTextureN`, that's `RenderSystem` shader texture
+A declaration file can also declare `uniform sampler2D avel_shaderTextureN`, which is `RenderSystem` shader texture
 `N` of the current draw.
 
-Programs with a geometry stage skip injections that use varyings, Avel can't carry them through that stage.
+Programs with a geometry stage skip injections that use varyings, because Avel can't carry them through that stage.
 
 ## Uniforms without an injection
 
-If you only need values in your own passes or the pack should read your data, use a `AvelUniformProvider`, it's
+If you only need values in your own passes, or the pack should read your data, use an `AvelUniformProvider`. It's
 visible to every pack program:
 
 ```java

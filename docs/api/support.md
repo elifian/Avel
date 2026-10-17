@@ -1,11 +1,10 @@
 # Supporting your mod
 
 Shader packs are written for vanilla: they know vanilla block ids, vanilla render types and vanilla shaders.
-Whatever your mod adds on top, the pack sees as "something unknown" and draws with defaults. That's where the usual
-problems come from: leaves don't sway, lamps don't glow, your fluid looks like stone, a ship or contraption smears
-while it moves.
+Anything your mod adds, the pack treats as unknown and draws with defaults. That's where the usual problems come
+from: leaves don't sway, lamps don't glow, your fluid looks like stone, a ship or contraption smears while it moves.
 
-Below it's problem → fix. Usually a couple of lines in your client init is enough.
+Each section below is a problem and its fix, usually a couple of lines in your client init.
 
 ```java
 AvelApi api = AvelApi.get();
@@ -14,7 +13,7 @@ AvelMaterialRegistry materials = api.materials();
 
 ## Blocks don't behave like the vanilla blocks they look like
 
-The pack recognises leaves, grass, glass and so on by ids from its `block.properties`. Your blocks aren't there, so
+The pack recognises leaves, grass, glass and so on by ids from its `block.properties`. Your blocks aren't listed, so
 the easiest fix is "treat this block like that one":
 
 ```java
@@ -38,8 +37,8 @@ everything assigned from code.
 
 ### Without code: materials.json
 
-The same mappings can live in resources, aka `assets/<namespace>/avel/materials.json`. Handy for mods that
-don't want a hard dependency, and resource packs can add or fix entries for any mod:
+The same mappings can live in resources, in `assets/<namespace>/avel/materials.json`. This suits mods that don't
+want a hard dependency, and resource packs can add or fix entries for any mod:
 
 ```json
 {
@@ -55,7 +54,7 @@ don't want a hard dependency, and resource packs can add or fix entries for any 
 ```
 
 Keys: `like`, `id`, `emission`, `emission_threshold` (fluids take no emission). Ids that aren't registered are
-skipped, i.e. one file can list optional mods. Every file of every namespace is read, a higher resource pack wins over
+skipped, so one file can list optional mods. Every file of every namespace is read, a higher resource pack wins over
 a lower one, and anything set from code wins over all files. Files are re-read on F3+T.
 
 ## Something should glow
@@ -72,7 +71,8 @@ materials.setEmission(MyRenderTypes.GLOW_LAYER, AvelEmission.uniform(1.0f));
 ```
 
 Emission goes into the pack's emission channel (and its bloom); a pack without one just gets a brighter colour.
-For blocks the terrain is rebuilt, and there are at most 15 distinct block emissions, the rest snap to the closest.
+Setting it for blocks rebuilds the terrain. There are at most 15 distinct block emissions; the rest snap to the
+closest.
 
 ## Your own fluid
 
@@ -81,13 +81,13 @@ materials.treatFluidLike(MyFluids.ACID.get(), Fluids.WATER);
 materials.treatFluidLike(MyFluids.MOLTEN_IRON.get(), Fluids.LAVA);
 ```
 
-The fluid gets the water/lava id, goes into the same chunk layer, and a camera inside it counts as "in water", i.e.
+The fluid gets the water/lava id and goes into the same chunk layer, and a camera inside it counts as "in water", so
 the pack's underwater fog and distortion work too.
 
 ## Your own render types and shaders
 
 If your mod draws with its own `ShaderInstance`s (Create, Botania, Flywheel and the like), Avel doesn't know
-which pack program should replace them. Tell it through a `AvelProgramProvider`:
+which pack program should replace them. Tell it through an `AvelProgramProvider`:
 
 ```java
 api.registerProgramProvider(new AvelProgramProvider() {
@@ -106,11 +106,11 @@ api.registerProgramProvider(new AvelProgramProvider() {
 });
 ```
 
-`null` means "not mine", the next provider is asked. Render types without a shader (instancing) go through
+`null` means "not mine" and the next provider is asked. Render types without a shader (instancing) go through
 `familyFor(RenderType)`, particles through `familyFor(ParticleRenderType)`.
 
 Registering doesn't reload the pack: its programs are rebuilt in the background while the old ones keep drawing, then
-swapped in one frame. Same for injection and uniform providers and for unregistering.
+swapped in one frame. The same holds for injection and uniform providers and for unregistering.
 
 ### Letting packs special-case your geometry
 
@@ -131,9 +131,9 @@ public List<AvelModProgram> programs() {
 }
 ```
 
-A pack that ships `gbuffers_mymod_hologram.vsh/.fsh` draws it with that, every other pack with the family's program.
-Shadows always use the family. A provider with `programs()` does reload the pack once on registration (the pack
-has to look for the new files), so register it at startup.
+A pack that ships `gbuffers_mymod_hologram.vsh/.fsh` draws it with that program; every other pack uses the family's
+program. Shadows always use the family. A provider with `programs()` does reload the pack once on registration (the
+pack has to look for the new files), so register it at startup.
 
 `api.activeProgram(family)` tells you which pack program actually draws a family.
 
@@ -154,8 +154,8 @@ api.particles().setFlags(MyParticles.SMOKE_RENDER_TYPE,
 ## Moving blocks (ships, contraptions)
 
 If your mod moves chunks of the world with a matrix, the pack doesn't know about it: positions in shaders are off and
-motion vectors (TAA, motion blur) are zero, hence the smearing. Wrap the draw in a scope with the current and last
-frame's matrix:
+motion vectors (TAA, motion blur) are zero, which causes the smearing. Wrap the draw in a scope with the current and
+last frame's matrix:
 
 ```java
 AvelChunkTransform transform = AvelChunkTransform.moving(shipModel, shipModelLastFrame);
@@ -165,29 +165,29 @@ try (AvelChunkTransforms.Scope scope = api.chunkTransforms().push(transform)) {
 }
 ```
 
-Matrices are in absolute level space (double): "where it's stored" → "where it's shown". If your mod already moved
-the vertices itself, use `alreadyMoved(...)`, then Avel only supplies the motion history.
+Matrices are in absolute level space (double) and map "where it's stored" to "where it's shown". If your mod already
+moved the vertices itself, use `alreadyMoved(...)`, and Avel only supplies the motion history.
 
-If Minecraft draws the sections itself and your mod only shifts them, register a
-`AvelChunkSectionTransformProvider`: it returns a transform per `SectionPos`, or null for a section that stands
-still. Works with vanilla, Sodium and Embeddium; with Sodium a region that has moved sections is drawn in a few
+If Minecraft draws the sections itself and your mod only shifts them, register an
+`AvelChunkSectionTransformProvider`. It returns a transform per `SectionPos`, or null for a section that stands
+still. This works with vanilla, Sodium and Embeddium. With Sodium, a region that has moved sections is drawn in a few
 runs instead of one, so keep the number of moving sections small. Example: `floating_section`.
 
 ## Models with a custom renderer
 
 If your mod draws something in `RenderLevelStageEvent` or similar, with a pack it usually looks like a sticker on
-top of the frame: no shadows, no fog, not in the G-buffer. The right way is to draw inside a pack phase, see
+top of the frame: no shadows, no fog, not in the G-buffer. Draw it inside a pack phase instead, see
 [geometry.md](geometry.md#drawing-inside-a-pack-phase).
 
 ## Your own LOD renderer or terrain meshes
 
 For mods like Distant Horizons (own meshes, own VAOs) there's `api.geometry()`, see
-[geometry.md](geometry.md#foreign-geometry-lods). DH itself is hooked up through exactly this API.
+[geometry.md](geometry.md#foreign-geometry-lods). DH itself is hooked up through this API.
 
 ## Your own dimension
 
-Packs ship programs for overworld/nether/end. By default your dimension goes by its `dimension_type` effects (sky
-like overworld/nether/end), then the overworld folder. You can say it explicitly:
+Packs ship programs for overworld/nether/end. By default your dimension follows its `dimension_type` effects (sky
+like overworld/nether/end), then falls back to the overworld folder. You can set it explicitly:
 
 ```java
 api.renderDimensionAs(MyDimensions.SKY_ISLANDS, Level.OVERWORLD);
@@ -198,7 +198,7 @@ If the pack names your dimension in its own `dimension.properties`, the pack win
 
 ## Shadows
 
-Something shouldn't cast a shadow (shields, holograms, effects), or the other way around:
+To stop something casting a shadow (shields, holograms, effects), or to make it cast one:
 
 ```java
 api.shadows().setCastsShadow("mymod:shadows", MyEntities.GHOST.get(), false);
@@ -211,5 +211,5 @@ api.shadows().setEntityFilter("mymod:shadows",
 
 For one pack you can ship a support folder in your mod's resources: `assets/<namespace>/shaderpacks/<packKey>/`
 with `compat.json` (pack option mappings, `find`/`replace` patches of pack sources, the pack's G-buffer layout) and
-`lang/` with translations of the pack's options. That's a targeted fix for one pack, the format is described in
-`DESIGN.md`, section *Pack compat mappings*.
+`lang/` with translations of the pack's options. The format is described in `DESIGN.md`, section *Pack compat
+mappings*.

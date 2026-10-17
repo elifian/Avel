@@ -2,10 +2,10 @@
 
 Two ways to change the image as a whole:
 
-- **a pass in the pack's graph** (`api.programControl()`) - runs between the pack's own passes, sees all its targets
+- a pass in the pack's graph (`api.programControl()`) - runs between the pack's own passes, sees all its targets
   (colortex, depth, shadows) and uniforms. For things that should live "inside" the pack: your fog before its
   composite, a mask in a target the pack reads later;
-- **a post effect** (`api.postEffects()`) - runs on the finished frame, after the pack's `final`, before the GUI.
+- a post effect (`api.postEffects()`) - runs on the finished frame, after the pack's `final`, before the GUI.
   For screen effects: vignettes, colour grading, damage, night vision, vanilla post chains.
 
 If in doubt, take a post effect: it doesn't depend on how the pack is built.
@@ -78,8 +78,6 @@ Pass kinds:
 
 `fullscreen` and `screen` can take their own vertex stage through `withVertex(source)`.
 
-A few things to know:
-
 - a screen pass at an early stage can be overwritten by the pack's `final`; to see the finished frame put it at
   `stageEnd(AvelStage.FINAL)`;
 - several screen passes at one point form a chain, each one reads the result of the previous;
@@ -124,7 +122,7 @@ programs.replace(AvelOverride.of(OWNER), "final", AvelModPass.screen("mymod:fina
 ```
 
 - a disabled gbuffers program falls back like the pack's own fallback chain;
-- a disabled `final` just copies colortex0 to the screen;
+- a disabled `final` copies colortex0 to the screen;
 - a disabled shadow pass keeps the previous shadow map;
 - a screen pass that replaces `final` reads colortex0 as its input.
 
