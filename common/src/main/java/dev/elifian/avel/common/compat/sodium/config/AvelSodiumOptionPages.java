@@ -42,8 +42,7 @@
     //$$ public static List<Page> createPages() {
         //$$ AvelVideoSettings settings = AvelVideoSettings.get();
         //$$ settings.loadProfile();
-        //$$ List<Page> pages = new ArrayList<>(List.of(createShadersPage(settings), createRenderingPage(settings),
-                //$$ createToolsPage(settings), createSpecialPage(settings)));
+        //$$ List<Page> pages = new ArrayList<>(List.of(createShadersPage(settings), createRenderingPage(settings), createToolsPage(settings), createSpecialPage(settings), createExperimentalPage()));
         //$$ if (settings.hasDistantHorizons()) {
             //$$ pages.add(createDistantHorizonsPage());
         //$$ }
@@ -132,6 +131,14 @@
                 //$$ .add(brightnessLimitSlider(settings))
                 //$$ .build();
         //$$ return Page.of("special", special);
+    //$$ }
+//$$
+    //$$ private static Page createExperimentalPage() {
+        //$$ OptionGroup experimental = OptionGroup.createBuilder()
+                //$$ .add(toggle("spread_entity_ticks", AvelConfig.SPREAD_ENTITY_TICKS,
+                        //$$ AvelVideoSettings::applySpreadEntityTicks, AvelVideoSettings::loadSpreadEntityTicks))
+                //$$ .build();
+        //$$ return Page.of("experimental", experimental);
     //$$ }
 //$$
     //$$ private static OptionImpl<AvelVideoSettings, Integer> brightnessLimitSlider(AvelVideoSettings settings) {

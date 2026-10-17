@@ -181,6 +181,14 @@ public final class AvelVideoSettings {
         AvelRuntimeManager.get().setSetting(AvelConfig.ADAPTIVE_FRAME_PACING, value);
     }
 
+    public boolean loadSpreadEntityTicks() {
+        return AvelRuntimeManager.get().setting(AvelConfig.SPREAD_ENTITY_TICKS);
+    }
+
+    public void applySpreadEntityTicks(boolean value) {
+        AvelRuntimeManager.get().setSetting(AvelConfig.SPREAD_ENTITY_TICKS, value);
+    }
+
     public boolean loadMenuThrottlingEnabled() {
         return AvelRuntimeManager.get().setting(AvelConfig.MENU_THROTTLING);
     }

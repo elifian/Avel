@@ -130,7 +130,8 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
                     .addPage(createShadersPage())
                     .addPage(createRenderingPage())
                     .addPage(createToolsPage())
-                    .addPage(createSpecialPage());
+                    .addPage(createSpecialPage())
+                    .addPage(createExperimentalPage());
             if (this.settings.hasDistantHorizons()) {
                 mod.addPage(createDistantHorizonsPage());
             }
@@ -205,6 +206,13 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
                             .setBinding(this.settings::applyFlashProtection, this.settings::loadFlashProtection))
                     .addOption(brightnessLimitSlider());
             return page("special", special);
+        }
+
+        private OptionPageBuilder createExperimentalPage() {
+            OptionGroupBuilder experimental = this.builder.createOptionGroup()
+                    .addOption(toggle("spread_entity_ticks", AvelConfig.SPREAD_ENTITY_TICKS, OptionImpact.MEDIUM)
+                            .setBinding(this.settings::applySpreadEntityTicks, this.settings::loadSpreadEntityTicks));
+            return page("experimental", experimental);
         }
 
         private OptionPageBuilder page(String key, OptionGroupBuilder... groups) {
