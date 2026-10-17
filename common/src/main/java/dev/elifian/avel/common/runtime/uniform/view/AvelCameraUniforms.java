@@ -29,13 +29,11 @@ public final class AvelCameraUniforms {
     public void write(AvelFrameWriter frame, Vec3 cameraPosition, boolean hasHistory) {
         rememberPreviousPosition(cameraPosition, hasHistory);
         this.position.set(cameraPosition.x, cameraPosition.y, cameraPosition.z);
-        this.shiftedPosition.set(cameraPosition.x + this.originShiftX, cameraPosition.y,
-                cameraPosition.z + this.originShiftZ);
+        this.shiftedPosition.set(cameraPosition.x + this.originShiftX, cameraPosition.y, cameraPosition.z + this.originShiftZ);
         keepShiftedPositionNearOrigin();
         writeShiftedPositions(frame);
         writeIntegerAndFraction(frame, "cameraPositionInt", "cameraPositionFract", this.position);
-        writeIntegerAndFraction(frame, "previousCameraPositionInt", "previousCameraPositionFract",
-                this.previousPosition);
+        writeIntegerAndFraction(frame, "previousCameraPositionInt", "previousCameraPositionFract", this.previousPosition);
         frame.scalar("avelVelocity", distanceMovedSinceLastFrame());
     }
 
@@ -53,8 +51,7 @@ public final class AvelCameraUniforms {
             return;
         }
         this.previousPosition.set(cameraPosition.x, cameraPosition.y, cameraPosition.z);
-        this.previousShiftedPosition.set(cameraPosition.x + this.originShiftX, cameraPosition.y,
-                cameraPosition.z + this.originShiftZ);
+        this.previousShiftedPosition.set(cameraPosition.x + this.originShiftX, cameraPosition.y, cameraPosition.z + this.originShiftZ);
     }
 
     private void keepShiftedPositionNearOrigin() {
@@ -76,14 +73,11 @@ public final class AvelCameraUniforms {
     }
 
     private void writeShiftedPositions(AvelFrameWriter frame) {
-        frame.vec3("cameraPosition", (float) this.shiftedPosition.x, (float) this.shiftedPosition.y,
-                (float) this.shiftedPosition.z);
-        frame.vec3("previousCameraPosition", (float) this.previousShiftedPosition.x,
-                (float) this.previousShiftedPosition.y, (float) this.previousShiftedPosition.z);
+        frame.vec3("cameraPosition", (float) this.shiftedPosition.x, (float) this.shiftedPosition.y, (float) this.shiftedPosition.z);
+        frame.vec3("previousCameraPosition", (float) this.previousShiftedPosition.x, (float) this.previousShiftedPosition.y, (float) this.previousShiftedPosition.z);
     }
 
-    private static void writeIntegerAndFraction(AvelFrameWriter frame, String integerName, String fractionName,
-            Vector3dc position) {
+    private static void writeIntegerAndFraction(AvelFrameWriter frame, String integerName, String fractionName, Vector3dc position) {
         frame.ivec3(integerName, Mth.floor(position.x()), Mth.floor(position.y()), Mth.floor(position.z()));
         frame.vec3(fractionName, fraction(position.x()), fraction(position.y()), fraction(position.z()));
     }

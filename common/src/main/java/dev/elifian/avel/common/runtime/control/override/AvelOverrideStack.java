@@ -87,8 +87,7 @@ public final class AvelOverrideStack<V> {
 
     private int insertionIndexFor(Entry<V> added) {
         int index = 0;
-        while (index < this.entriesInAscendingPrecedence.size()
-                && hasLowerPrecedence(this.entriesInAscendingPrecedence.get(index), added)) {
+        while (index < this.entriesInAscendingPrecedence.size() && hasLowerPrecedence(this.entriesInAscendingPrecedence.get(index), added)) {
             index++;
         }
         return index;
@@ -210,8 +209,7 @@ public final class AvelOverrideStack<V> {
                 return;
             }
             float step = elapsedMillis / (float) transitionMillis;
-            this.scopeWeight = targetWeight > this.scopeWeight ? Math.min(targetWeight, this.scopeWeight + step)
-                    : Math.max(targetWeight, this.scopeWeight - step);
+            this.scopeWeight = targetWeight > this.scopeWeight ? Math.min(targetWeight, this.scopeWeight + step) : Math.max(targetWeight, this.scopeWeight - step);
         }
 
         private boolean matchesSafely(AvelScope.Camera camera) {
@@ -238,8 +236,7 @@ public final class AvelOverrideStack<V> {
         }
 
         private long endMillis() {
-            long durationEndMillis = this.override.isPermanent() ? NEVER
-                    : this.startMillis + this.override.durationMillis();
+            long durationEndMillis = this.override.isPermanent() ? NEVER : this.startMillis + this.override.durationMillis();
             if (!isReleased()) {
                 return durationEndMillis;
             }

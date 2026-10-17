@@ -64,8 +64,7 @@ public final class AvelColorCalibrationScreen extends Screen {
     private static final float TEST_NOISE = 0.25f;
     private static final float VERIFY_NOISE = 0.05f;
     private static final float MAX_CONTRAST = 1.0f;
-    private static final double[] NORMAL_THRESHOLDS = {AvelColorDiagnosis.NORMAL_L_THRESHOLD,
-        AvelColorDiagnosis.NORMAL_M_THRESHOLD, AvelColorDiagnosis.NORMAL_S_THRESHOLD};
+    private static final double[] NORMAL_THRESHOLDS = {AvelColorDiagnosis.NORMAL_L_THRESHOLD, AvelColorDiagnosis.NORMAL_M_THRESHOLD, AvelColorDiagnosis.NORMAL_S_THRESHOLD};
     private static final double START_FRACTION_OF_CEILING = 0.5;
     private static final int MAX_TRIALS_PER_AXIS = 16;
     private static final int MAX_VERIFY_TRIALS = 16;
@@ -81,10 +80,8 @@ public final class AvelColorCalibrationScreen extends Screen {
     private static final long NOISE_FRAME_MILLIS = 125L;
     private static final long BLANK_MILLIS = 300L;
     private static final float PERCENT = 100.0f;
-    private static final int[] ARROW_KEYS = {InputConstants.KEY_UP, InputConstants.KEY_RIGHT, InputConstants.KEY_DOWN,
-        InputConstants.KEY_LEFT};
-    private static final int[] EXPRESS_ARROW_KEYS = {InputConstants.KEY_LEFT, InputConstants.KEY_DOWN,
-        InputConstants.KEY_RIGHT};
+    private static final int[] ARROW_KEYS = {InputConstants.KEY_UP, InputConstants.KEY_RIGHT, InputConstants.KEY_DOWN, InputConstants.KEY_LEFT};
+    private static final int[] EXPRESS_ARROW_KEYS = {InputConstants.KEY_LEFT, InputConstants.KEY_DOWN, InputConstants.KEY_RIGHT};
     private static final double RING_INNER_RADIUS = 0.36;
     private static final int ORIGINAL_PANEL = 0;
     private static final int PROTAN_PANEL = 1;
@@ -148,8 +145,7 @@ public final class AvelColorCalibrationScreen extends Screen {
             case DOCTOR -> this.initDoctor(bottom);
         }
         if (this.phase != Phase.INTRO && this.phase != Phase.TUNE && this.phase != Phase.DOCTOR) {
-            this.addButton(this.width - MARGIN - BUTTON_WIDTH, bottom, BUTTON_WIDTH, CommonComponents.GUI_CANCEL,
-                    this::onClose);
+            this.addButton(this.width - MARGIN - BUTTON_WIDTH, bottom, BUTTON_WIDTH, CommonComponents.GUI_CANCEL, this::onClose);
         }
         this.updatePreview();
     }
@@ -157,8 +153,7 @@ public final class AvelColorCalibrationScreen extends Screen {
     private void initIntro(int bottom) {
         int center = this.width / 2;
         this.addButton(center - BUTTON_WIDTH - PANEL_GAP / 2, bottom, BUTTON_WIDTH, text("start"), this::startTest);
-        this.addButton(center + PANEL_GAP / 2, bottom, BUTTON_WIDTH, CommonComponents.GUI_BACK,
-                () -> this.setPhase(Phase.TUNE));
+        this.addButton(center + PANEL_GAP / 2, bottom, BUTTON_WIDTH, CommonComponents.GUI_BACK, () -> this.setPhase(Phase.TUNE));
     }
 
     private void initDoctor(int bottom) {
@@ -168,21 +163,17 @@ public final class AvelColorCalibrationScreen extends Screen {
         for (Deficiency deficiency : DOCTOR_TYPES) {
             for (int column = 0; column < DOCTOR_SEVERITIES.length; column++) {
                 float severity = DOCTOR_SEVERITIES[column];
-                CalibrationButton cell = this.addButton(left + column * (cellWidth + TUNE_GAP), top, cellWidth,
-                        text("doctor.level." + column), () -> this.applyDoctorDiagnosis(deficiency, severity));
-                cell.isSelected = this.candidate.deficiency() == deficiency
-                        && Math.abs(this.candidate.severity() - severity) < SEVERITY_MATCH;
+                CalibrationButton cell = this.addButton(left + column * (cellWidth + TUNE_GAP), top, cellWidth, text("doctor.level." + column), () -> this.applyDoctorDiagnosis(deficiency, severity));
+                cell.isSelected = this.candidate.deficiency() == deficiency && Math.abs(this.candidate.severity() - severity) < SEVERITY_MATCH;
                 cell.setTooltip(Tooltip.create(text("doctor.term." + deficiency.configName() + "." + column)));
             }
             top += TUNE_ROW;
         }
-        this.addButton(this.width / 2 - BUTTON_WIDTH / 2, bottom, BUTTON_WIDTH, CommonComponents.GUI_BACK,
-                () -> this.setPhase(Phase.TUNE));
+        this.addButton(this.width / 2 - BUTTON_WIDTH / 2, bottom, BUTTON_WIDTH, CommonComponents.GUI_BACK, () -> this.setPhase(Phase.TUNE));
     }
 
     private void applyDoctorDiagnosis(Deficiency deficiency, float severity) {
-        this.candidate = new AvelColorProfile(deficiency, severity, Method.recommendedFor(deficiency),
-                this.candidate.strength(), true);
+        this.candidate = new AvelColorProfile(deficiency, severity, Method.recommendedFor(deficiency), this.candidate.strength(), true);
         this.diagnosis = null;
         this.verifyResult = null;
         this.setPhase(Phase.TUNE);
@@ -218,40 +209,34 @@ public final class AvelColorCalibrationScreen extends Screen {
         int left = this.doctorLeft();
         int gridTop = this.doctorGridTop();
         int bottom = gridTop + DOCTOR_TYPES.length * TUNE_ROW - TUNE_GAP;
-        this.renderPanel(graphics, left - MARGIN, TEXT_TOP - MARGIN, width + 2 * MARGIN,
-                bottom - TEXT_TOP + 2 * MARGIN);
+        this.renderPanel(graphics, left - MARGIN, TEXT_TOP - MARGIN, width + 2 * MARGIN, bottom - TEXT_TOP + 2 * MARGIN);
         int y = this.renderParagraph(graphics, text("doctor.intro"), left, TEXT_TOP, width, TEXT_COLOR);
         int labelWidth = this.doctorLabelWidth();
         int cellWidth = this.doctorCellWidth();
         int headerTop = y + LINE_HEIGHT;
         for (int column = 0; column < DOCTOR_SEVERITIES.length; column++) {
             int cellLeft = left + labelWidth + column * (cellWidth + TUNE_GAP);
-            graphics.drawCenteredString(this.font, text("doctor.column." + column), cellLeft + cellWidth / 2,
-                    headerTop, MUTED_COLOR);
+            graphics.drawCenteredString(this.font, text("doctor.column." + column), cellLeft + cellWidth / 2, headerTop, MUTED_COLOR);
         }
         int rowTop = gridTop;
         for (Deficiency deficiency : DOCTOR_TYPES) {
-            graphics.drawString(this.font, text("doctor.row." + deficiency.configName()), left,
-                    rowTop + (BUTTON_HEIGHT - this.font.lineHeight) / 2 + 1, TEXT_COLOR);
+            graphics.drawString(this.font, text("doctor.row." + deficiency.configName()), left, rowTop + (BUTTON_HEIGHT - this.font.lineHeight) / 2 + 1, TEXT_COLOR);
             rowTop += TUNE_ROW;
         }
     }
 
     private void initRing() {
-        this.addButton(this.width / 2 - BUTTON_WIDTH / 2, STIMULUS_TOP + this.stimulusSize() + PANEL_GAP, BUTTON_WIDTH,
-                text("ring.not_visible", this.jumpKeyName()), () -> this.answerRing(NOT_VISIBLE));
+        this.addButton(this.width / 2 - BUTTON_WIDTH / 2, STIMULUS_TOP + this.stimulusSize() + PANEL_GAP, BUTTON_WIDTH, text("ring.not_visible", this.jumpKeyName()), () -> this.answerRing(NOT_VISIBLE));
     }
 
     private void initTune(int bottom) {
         int left = this.tuneLeft();
         int top = this.tuneControlsTop();
-        CalibrationButton type = this.addButton(left, top, TUNE_WIDTH, text("type",
-                deficiencyName(this.candidate.deficiency())), () -> this.cycleDeficiency(1));
+        CalibrationButton type = this.addButton(left, top, TUNE_WIDTH, text("type", deficiencyName(this.candidate.deficiency())), () -> this.cycleDeficiency(1));
         type.secondaryAction = () -> this.cycleDeficiency(-1);
         type.setTooltip(Tooltip.create(text("type.tooltip")));
         top += TUNE_ROW;
-        this.addRenderableWidget(new CalibrationSlider(left, top, TUNE_WIDTH, "severity", 1.0f,
-                this.candidate.severity(), severity -> this.updateCandidate(this.candidate.withSeverity(severity))));
+        this.addRenderableWidget(new CalibrationSlider(left, top, TUNE_WIDTH, "severity", 1.0f, this.candidate.severity(), severity -> this.updateCandidate(this.candidate.withSeverity(severity))));
         top += TUNE_ROW;
         int methodWidth = (TUNE_WIDTH - 2 * TUNE_GAP) / Method.values().length;
         for (Method method : Method.values()) {
@@ -266,19 +251,15 @@ public final class AvelColorCalibrationScreen extends Screen {
                 AvelColorProfile.MAX_STRENGTH, this.candidate.strength(),
                 strength -> this.updateCandidate(this.candidate.withStrength(strength))));
         top += TUNE_ROW;
-        this.addButton(left, top, TUNE_WIDTH, text(this.candidate.isEnabled() ? "correction.on"
-                : "correction.off"), () -> this.setCandidate(this.candidate.withEnabled(!this.candidate.isEnabled())));
+        this.addButton(left, top, TUNE_WIDTH, text(this.candidate.isEnabled() ? "correction.on" : "correction.off"), () -> this.setCandidate(this.candidate.withEnabled(!this.candidate.isEnabled())));
         top += TUNE_ROW;
         int halfWidth = (TUNE_WIDTH - TUNE_GAP) / 2;
         this.compareButton = this.addButton(left, top, halfWidth, text("compare"), () -> {
         });
-        CalibrationButton measure = this.addButton(left + halfWidth + TUNE_GAP, top, halfWidth, text("measure"),
-                this::startVerify);
+        CalibrationButton measure = this.addButton(left + halfWidth + TUNE_GAP, top, halfWidth, text("measure"), this::startVerify);
         measure.active = this.candidate.deficiency() != Deficiency.NONE;
-        this.addButton(SIDE_MARGIN, bottom, BUTTON_WIDTH, text(this.diagnosis == null ? "start" : "redo"),
-                () -> this.setPhase(Phase.INTRO));
-        this.addButton(SIDE_MARGIN + BUTTON_WIDTH + TUNE_GAP, bottom, BUTTON_WIDTH, text("doctor"),
-                () -> this.setPhase(Phase.DOCTOR)).setTooltip(Tooltip.create(text("doctor.tooltip")));
+        this.addButton(SIDE_MARGIN, bottom, BUTTON_WIDTH, text(this.diagnosis == null ? "start" : "redo"), () -> this.setPhase(Phase.INTRO));
+        this.addButton(SIDE_MARGIN + BUTTON_WIDTH + TUNE_GAP, bottom, BUTTON_WIDTH, text("doctor"), () -> this.setPhase(Phase.DOCTOR)).setTooltip(Tooltip.create(text("doctor.tooltip")));
         int cancelLeft = this.width - SIDE_MARGIN - BUTTON_WIDTH;
         this.addButton(cancelLeft - TUNE_GAP - BUTTON_WIDTH, bottom, BUTTON_WIDTH, text("save"), this::save);
         this.addButton(cancelLeft, bottom, BUTTON_WIDTH, CommonComponents.GUI_CANCEL, this::onClose);
@@ -291,10 +272,8 @@ public final class AvelColorCalibrationScreen extends Screen {
     private List<FormattedCharSequence> tuneSummary() {
         List<FormattedCharSequence> lines = new ArrayList<>();
         if (this.diagnosis != null) {
-            lines.addAll(this.font.split(this.diagnosis.deficiency() == Deficiency.NONE ? text("result.none")
-                    : text("result", this.diagnosisText(this.candidate)), TUNE_WIDTH));
-            lines.addAll(this.font.split(text("cones", percent(this.diagnosis.lSeverity()),
-                    percent(this.diagnosis.mSeverity()), percent(this.diagnosis.sSeverity())), TUNE_WIDTH));
+            lines.addAll(this.font.split(this.diagnosis.deficiency() == Deficiency.NONE ? text("result.none") : text("result", this.diagnosisText(this.candidate)), TUNE_WIDTH));
+            lines.addAll(this.font.split(text("cones", percent(this.diagnosis.lSeverity()), percent(this.diagnosis.mSeverity()), percent(this.diagnosis.sSeverity())), TUNE_WIDTH));
         }
         return lines;
     }
@@ -330,10 +309,8 @@ public final class AvelColorCalibrationScreen extends Screen {
     private void cycleDeficiency(int step) {
         Deficiency[] all = Deficiency.values();
         Deficiency next = all[Math.floorMod(this.candidate.deficiency().ordinal() + step, all.length)];
-        float severity = next != Deficiency.NONE && this.candidate.severity() <= 0.0f ? 1.0f
-                : this.candidate.severity();
-        this.setCandidate(new AvelColorProfile(next, severity, Method.recommendedFor(next), this.candidate.strength(),
-                true));
+        float severity = next != Deficiency.NONE && this.candidate.severity() <= 0.0f ? 1.0f : this.candidate.severity();
+        this.setCandidate(new AvelColorProfile(next, severity, Method.recommendedFor(next), this.candidate.strength(), true));
     }
 
     private void updatePreview() {
@@ -415,8 +392,7 @@ public final class AvelColorCalibrationScreen extends Screen {
         if (!this.isRefined && this.refineThresholds()) {
             return;
         }
-        boolean isRedGreen = this.diagnosis.deficiency() == Deficiency.PROTAN
-                || this.diagnosis.deficiency() == Deficiency.DEUTAN;
+        boolean isRedGreen = this.diagnosis.deficiency() == Deficiency.PROTAN || this.diagnosis.deficiency() == Deficiency.DEUTAN;
         if (isRedGreen) {
             this.nextExpressTrial();
             this.setPhase(Phase.EXPRESS);
@@ -443,13 +419,11 @@ public final class AvelColorCalibrationScreen extends Screen {
     }
 
     private AvelColorDiagnosis.ExpressVotes votes() {
-        return new AvelColorDiagnosis.ExpressVotes(this.pickedDeutanSimulation, this.pickedProtanSimulation,
-                this.pickedOriginal);
+        return new AvelColorDiagnosis.ExpressVotes(this.pickedDeutanSimulation, this.pickedProtanSimulation, this.pickedOriginal);
     }
 
     private AvelColorDiagnosis diagnose() {
-        return AvelColorDiagnosis.of(this.axes.get(0).measurement(), this.axes.get(1).measurement(),
-                this.axes.get(2).measurement(), this.votes());
+        return AvelColorDiagnosis.of(this.axes.get(0).measurement(), this.axes.get(1).measurement(), this.axes.get(2).measurement(), this.votes());
     }
 
     private void nextExpressTrial() {
@@ -490,16 +464,14 @@ public final class AvelColorCalibrationScreen extends Screen {
 
     private void finishDiagnosis() {
         Deficiency deficiency = this.diagnosis.deficiency();
-        this.candidate = new AvelColorProfile(deficiency, this.diagnosis.severity(),
-                Method.recommendedFor(deficiency), AvelColorProfile.DEFAULT_STRENGTH, deficiency != Deficiency.NONE);
+        this.candidate = new AvelColorProfile(deficiency, this.diagnosis.severity(), Method.recommendedFor(deficiency), AvelColorProfile.DEFAULT_STRENGTH, deficiency != Deficiency.NONE);
         this.setPhase(Phase.TUNE);
     }
 
     private void finishVerify() {
         double without = this.verifyAxes.get(0).staircase.threshold();
         double with = this.verifyAxes.get(1).staircase.threshold();
-        this.verifyResult = text("verify.result", contrastPercent(without), contrastPercent(with),
-                String.format(Locale.ROOT, "%.1f", without / with));
+        this.verifyResult = text("verify.result", contrastPercent(without), contrastPercent(with), String.format(Locale.ROOT, "%.1f", without / with));
         this.setPhase(Phase.TUNE);
     }
 
@@ -538,8 +510,7 @@ public final class AvelColorCalibrationScreen extends Screen {
         if (this.phase == Phase.EXPRESS) {
             KeyMapping[] pictureKeys = {options.keyLeft, options.keyDown, options.keyRight};
             for (int position = 0; position < this.expressOrder.length; position++) {
-                if (keyCode == EXPRESS_ARROW_KEYS[position] || pictureKeys[position].matches(keyCode, scanCode)
-                        || options.keyHotbarSlots[position].matches(keyCode, scanCode)) {
+                if (keyCode == EXPRESS_ARROW_KEYS[position] || pictureKeys[position].matches(keyCode, scanCode) || options.keyHotbarSlots[position].matches(keyCode, scanCode)) {
                     this.answerExpress(position);
                     return true;
                 }
@@ -628,18 +599,15 @@ public final class AvelColorCalibrationScreen extends Screen {
         int width = Math.min(this.width - 4 * MARGIN, 2 * TEXT_PANEL_WIDTH);
         int left = (this.width - width) / 2;
         AvelColorProfile saved = AvelColorCorrection.get().savedProfile();
-        int lines = this.font.split(text("intro"), width).size() + this.font.split(text("intro.conditions"), width)
-                .size() + 1;
+        int lines = this.font.split(text("intro"), width).size() + this.font.split(text("intro.conditions"), width).size() + 1;
         if (saved.deficiency() != Deficiency.NONE) {
             lines += this.font.split(text("current", this.diagnosisText(saved)), width).size() + 1;
         }
-        this.renderPanel(graphics, left - MARGIN, TEXT_TOP - MARGIN, width + 2 * MARGIN,
-                lines * LINE_HEIGHT + 2 * MARGIN);
+        this.renderPanel(graphics, left - MARGIN, TEXT_TOP - MARGIN, width + 2 * MARGIN, lines * LINE_HEIGHT + 2 * MARGIN);
         int y = this.renderParagraph(graphics, text("intro"), left, TEXT_TOP, width, TEXT_COLOR);
         y = this.renderParagraph(graphics, text("intro.conditions"), left, y + LINE_HEIGHT, width, MUTED_COLOR);
         if (saved.deficiency() != Deficiency.NONE) {
-            this.renderParagraph(graphics, text("current", this.diagnosisText(saved)), left, y + LINE_HEIGHT, width,
-                    TEXT_COLOR);
+            this.renderParagraph(graphics, text("current", this.diagnosisText(saved)), left, y + LINE_HEIGHT, width, TEXT_COLOR);
         }
     }
 
@@ -648,8 +616,7 @@ public final class AvelColorCalibrationScreen extends Screen {
         graphics.drawCenteredString(this.font, text("ring.instruction", options.keyUp.getTranslatedKeyMessage(),
                 options.keyLeft.getTranslatedKeyMessage(), options.keyDown.getTranslatedKeyMessage(),
                 options.keyRight.getTranslatedKeyMessage()), this.width / 2, TEXT_TOP, MUTED_COLOR);
-        int expected = this.phase == Phase.VERIFY ? 2 * EXPECTED_TRIALS_PER_AXIS
-                : this.axes.size() * EXPECTED_TRIALS_PER_AXIS;
+        int expected = this.phase == Phase.VERIFY ? 2 * EXPECTED_TRIALS_PER_AXIS : this.axes.size() * EXPECTED_TRIALS_PER_AXIS;
         this.renderProgress(graphics, this.answeredTrials, Math.max(expected, this.answeredTrials + 1));
         if (this.isRefined && this.phase == Phase.THRESHOLDS) {
             this.renderRefiningNote(graphics);
@@ -701,8 +668,7 @@ public final class AvelColorCalibrationScreen extends Screen {
         int size = this.expressSize();
         int hovered = this.expressPictureAt(mouseX, mouseY);
         for (int position = 0; position < this.expressOrder.length; position++) {
-            this.renderFrame(graphics, this.expressLeft(position), this.expressTop(), size,
-                    position == hovered ? OUTLINE_HOVER : OUTLINE);
+            this.renderFrame(graphics, this.expressLeft(position), this.expressTop(), size, position == hovered ? OUTLINE_HOVER : OUTLINE);
         }
         if (Util.getMillis() < this.blankUntil) {
             return;
@@ -714,20 +680,16 @@ public final class AvelColorCalibrationScreen extends Screen {
                 case DEUTAN_PANEL -> Deficiency.DEUTAN;
                 default -> Deficiency.NONE;
             };
-            this.stimulus.drawMosaic(this.viewport(this.expressLeft(position), this.expressTop(), size),
-                    this.expressSeed, AvelColorModel.simulation(simulated, 1.0f));
+            this.stimulus.drawMosaic(this.viewport(this.expressLeft(position), this.expressTop(), size), this.expressSeed, AvelColorModel.simulation(simulated, 1.0f));
         }
     }
 
     private void renderTune(GuiGraphics graphics) {
         int left = this.tuneLeft();
         int controlsBottom = this.tuneControlsTop() + TUNE_ROWS * TUNE_ROW - TUNE_GAP;
-        List<FormattedCharSequence> verify = this.verifyResult == null ? List.of()
-                : this.font.split(this.verifyResult, TUNE_WIDTH);
-        int contentBottom = verify.isEmpty() ? controlsBottom
-                : controlsBottom + TUNE_GAP + verify.size() * LINE_HEIGHT;
-        this.renderPanel(graphics, SIDE_MARGIN, TEXT_TOP - MARGIN, TUNE_WIDTH + 2 * MARGIN,
-                contentBottom - TEXT_TOP + 2 * MARGIN);
+        List<FormattedCharSequence> verify = this.verifyResult == null ? List.of() : this.font.split(this.verifyResult, TUNE_WIDTH);
+        int contentBottom = verify.isEmpty() ? controlsBottom : controlsBottom + TUNE_GAP + verify.size() * LINE_HEIGHT;
+        this.renderPanel(graphics, SIDE_MARGIN, TEXT_TOP - MARGIN, TUNE_WIDTH + 2 * MARGIN, contentBottom - TEXT_TOP + 2 * MARGIN);
         int y = TEXT_TOP;
         List<FormattedCharSequence> summary = this.tuneSummary();
         for (int index = 0; index < summary.size(); index++) {
@@ -743,12 +705,10 @@ public final class AvelColorCalibrationScreen extends Screen {
         int rows = (SAMPLE_ITEMS.size() + ITEM_COLUMNS - 1) / ITEM_COLUMNS;
         int gridLeft = this.width - SIDE_MARGIN - MARGIN - gridWidth;
         int gridTop = TEXT_TOP + LINE_HEIGHT + MARGIN / 2;
-        this.renderPanel(graphics, gridLeft - MARGIN, TEXT_TOP - MARGIN, gridWidth + 2 * MARGIN,
-                gridTop - TEXT_TOP + rows * ITEM_SIZE + 2 * MARGIN);
+        this.renderPanel(graphics, gridLeft - MARGIN, TEXT_TOP - MARGIN, gridWidth + 2 * MARGIN, gridTop - TEXT_TOP + rows * ITEM_SIZE + 2 * MARGIN);
         graphics.drawString(this.font, text("samples"), gridLeft, TEXT_TOP, MUTED_COLOR);
         for (int index = 0; index < SAMPLE_ITEMS.size(); index++) {
-            graphics.renderItem(SAMPLE_ITEMS.get(index), gridLeft + index % ITEM_COLUMNS * ITEM_SIZE + 1,
-                    gridTop + index / ITEM_COLUMNS * ITEM_SIZE + 1);
+            graphics.renderItem(SAMPLE_ITEMS.get(index), gridLeft + index % ITEM_COLUMNS * ITEM_SIZE + 1, gridTop + index / ITEM_COLUMNS * ITEM_SIZE + 1);
         }
     }
 
@@ -766,8 +726,7 @@ public final class AvelColorCalibrationScreen extends Screen {
         int top = this.height - MARGIN - BUTTON_HEIGHT / 2;
         graphics.fill(left, top, left + PROGRESS_WIDTH, top + PROGRESS_HEIGHT, PROGRESS_TRACK);
         graphics.fill(left, top, left + PROGRESS_WIDTH * done / total, top + PROGRESS_HEIGHT, PROGRESS_FILL);
-        graphics.drawCenteredString(this.font, text("progress", done + 1, total), this.width / 2,
-                top - this.font.lineHeight - 2, MUTED_COLOR);
+        graphics.drawCenteredString(this.font, text("progress", done + 1, total), this.width / 2, top - this.font.lineHeight - 2, MUTED_COLOR);
     }
 
     private void renderRefiningNote(GuiGraphics graphics) {
@@ -830,8 +789,7 @@ public final class AvelColorCalibrationScreen extends Screen {
 
     private int expressSize() {
         int byWidth = (this.width - 2 * MARGIN - 2 * PANEL_GAP) / this.expressOrder.length;
-        return Math.max(MIN_STIMULUS_SIZE / 2, Math.min(byWidth, this.height - STIMULUS_TOP
-                - RESERVED_BELOW_STIMULUS));
+        return Math.max(MIN_STIMULUS_SIZE / 2, Math.min(byWidth, this.height - STIMULUS_TOP - RESERVED_BELOW_STIMULUS));
     }
 
     private int expressTop() {
@@ -896,8 +854,7 @@ public final class AvelColorCalibrationScreen extends Screen {
 
         @Override
         public boolean mouseClicked(double mouseX, double mouseY, int button) {
-            if (button == InputConstants.MOUSE_BUTTON_RIGHT && this.secondaryAction != null && this.active
-                    && this.visible && this.isMouseOver(mouseX, mouseY)) {
+            if (button == InputConstants.MOUSE_BUTTON_RIGHT && this.secondaryAction != null && this.active && this.visible && this.isMouseOver(mouseX, mouseY)) {
                 this.playDownSound(Minecraft.getInstance().getSoundManager());
                 this.secondaryAction.run();
                 return true;
@@ -919,8 +876,7 @@ public final class AvelColorCalibrationScreen extends Screen {
             int border = this.isSelected ? BORDER_SELECTED : isLit ? BORDER_HOVER : BORDER;
             graphics.renderOutline(left, top, this.width, this.height, border);
             int label = !this.active ? LABEL_DISABLED : isLit || this.isSelected ? LABEL_HOVER : LABEL;
-            graphics.drawCenteredString(Minecraft.getInstance().font, this.getMessage(), left + this.width / 2,
-                    top + (this.height - GLYPH_HEIGHT) / 2, label);
+            graphics.drawCenteredString(Minecraft.getInstance().font, this.getMessage(), left + this.width / 2, top + (this.height - GLYPH_HEIGHT) / 2, label);
         }
     }
 
@@ -977,8 +933,7 @@ public final class AvelColorCalibrationScreen extends Screen {
             graphics.fill(left + 1, top + 1, handle, bottom - 1, FILL);
             graphics.renderOutline(left, top, this.width, this.height, isLit ? BORDER_HOVER : BORDER);
             graphics.fill(handle, top + 1, handle + HANDLE_WIDTH, bottom - 1, isLit ? HANDLE_HOVER : HANDLE);
-            graphics.drawCenteredString(Minecraft.getInstance().font, this.getMessage(), left + this.width / 2,
-                    top + (this.height - GLYPH_HEIGHT) / 2, LABEL);
+            graphics.drawCenteredString(Minecraft.getInstance().font, this.getMessage(), left + this.width / 2, top + (this.height - GLYPH_HEIGHT) / 2, LABEL);
         }
     }
 
@@ -1006,8 +961,7 @@ public final class AvelColorCalibrationScreen extends Screen {
 
         static Axis of(int cone, float noise, AvelColorProfile correction) {
             float[] direction = AvelColorModel.coneIsolatingDirection(cone, BACKGROUND);
-            float ceiling = Math.min(MAX_CONTRAST,
-                    AvelColorModel.maxConeContrast(direction, BACKGROUND, 1.0f / (1.0f + noise)));
+            float ceiling = Math.min(MAX_CONTRAST, AvelColorModel.maxConeContrast(direction, BACKGROUND, 1.0f / (1.0f + noise)));
             return new Axis(direction, noise, correction, new AvelStaircase(ceiling * START_FRACTION_OF_CEILING,
                     NORMAL_THRESHOLDS[cone], ceiling, correction == null && noise == TEST_NOISE ? MAX_TRIALS_PER_AXIS
                     : MAX_VERIFY_TRIALS));

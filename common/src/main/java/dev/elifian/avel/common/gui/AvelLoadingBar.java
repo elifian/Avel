@@ -48,8 +48,7 @@ public final class AvelLoadingBar {
     private static final int MAXIMUM_ALPHA = 0xFF;
     private static final int MINIMUM_TEXT_ALPHA = 4;
     private static final long NOT_FADING = -1L;
-    private static final Map<AvelLoadingStatus.Stage, LabelHistory> LABEL_HISTORIES =
-            new EnumMap<>(AvelLoadingStatus.Stage.class);
+    private static final Map<AvelLoadingStatus.Stage, LabelHistory> LABEL_HISTORIES = new EnumMap<>(AvelLoadingStatus.Stage.class);
 
     private static AvelLoadingStatus shownStatus;
     private static AvelLoadingStatus.Stage labelStage;
@@ -171,8 +170,7 @@ public final class AvelLoadingBar {
         List<ScreenRectangle> widgets = new ArrayList<>();
         collectRectangles(screen.children(), graphics.guiHeight() / MAX_WIDGET_SCREEN_SHARE, widgets);
         int topTop = SCREEN_MARGIN + aboveBar;
-        placedTop = overlapsAny(widgets, left, right, bottomTop - aboveBar, bottomTop + BAR_HEIGHT + BACKING_BORDER)
-                ? topTop : bottomTop;
+        placedTop = overlapsAny(widgets, left, right, bottomTop - aboveBar, bottomTop + BAR_HEIGHT + BACKING_BORDER) ? topTop : bottomTop;
         placedScreen = screen;
         placedWidth = graphics.guiWidth();
         placedHeight = graphics.guiHeight();
@@ -181,16 +179,14 @@ public final class AvelLoadingBar {
 
     private static boolean overlapsAny(List<ScreenRectangle> widgets, int left, int right, int top, int bottom) {
         for (ScreenRectangle widget : widgets) {
-            if (widget.left() < right + BACKING_BORDER && widget.right() > left && widget.top() < bottom
-                    && widget.bottom() > top) {
+            if (widget.left() < right + BACKING_BORDER && widget.right() > left && widget.top() < bottom && widget.bottom() > top) {
                 return true;
             }
         }
         return false;
     }
 
-    private static void collectRectangles(List<? extends GuiEventListener> children, int maxHeight,
-            List<ScreenRectangle> into) {
+    private static void collectRectangles(List<? extends GuiEventListener> children, int maxHeight, List<ScreenRectangle> into) {
         for (GuiEventListener child : children) {
             ScreenRectangle rectangle = child.getRectangle();
             if (child instanceof ContainerEventHandler container) {
@@ -204,8 +200,7 @@ public final class AvelLoadingBar {
     private static void drawBar(GuiGraphics graphics, int left, int top, Span filled, float opacity) {
         int right = left + BAR_WIDTH;
         int bottom = top + BAR_HEIGHT;
-        graphics.fill(left - BACKING_BORDER, top - BACKING_BORDER, right + BACKING_BORDER, bottom + BACKING_BORDER,
-                withOpacity(BACKING_COLOR, opacity));
+        graphics.fill(left - BACKING_BORDER, top - BACKING_BORDER, right + BACKING_BORDER, bottom + BACKING_BORDER, withOpacity(BACKING_COLOR, opacity));
         graphics.fill(left, top, right, bottom, withOpacity(TRACK_COLOR, opacity));
         int filledLeft = left + Math.max(0, Math.round(filled.start() * BAR_WIDTH));
         int filledRight = left + Math.min(BAR_WIDTH, Math.round(filled.end() * BAR_WIDTH));
@@ -214,8 +209,7 @@ public final class AvelLoadingBar {
         }
     }
 
-    private static void drawLabel(GuiGraphics graphics, AvelLoadingStatus status, int right, int barTop,
-            float opacity) {
+    private static void drawLabel(GuiGraphics graphics, AvelLoadingStatus status, int right, int barTop, float opacity) {
         int color = withOpacity(LABEL_COLOR, opacity);
         if (alphaOf(color) < MINIMUM_TEXT_ALPHA) {
             return;
@@ -229,8 +223,7 @@ public final class AvelLoadingBar {
     private static Component label(AvelLoadingStatus status) {
         MutableComponent label = Component.translatable(stageTranslationKey(labelStage, labelVariant));
         if (status.isCounted()) {
-            Component counter = Component.literal(status.completedUnits() + "/" + status.totalUnits())
-                    .withStyle(ChatFormatting.GRAY);
+            Component counter = Component.literal(status.completedUnits() + "/" + status.totalUnits()).withStyle(ChatFormatting.GRAY);
             label.append(COUNTER_SEPARATOR).append(counter);
         }
         return label;

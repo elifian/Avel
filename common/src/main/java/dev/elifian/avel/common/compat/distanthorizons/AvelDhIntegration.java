@@ -58,8 +58,7 @@ public final class AvelDhIntegration {
             Blocks.OAK_LOG, Blocks.IRON_BLOCK, Blocks.DIRT, Blocks.LAVA, Blocks.DEEPSLATE, Blocks.SNOW_BLOCK,
             Blocks.SAND,
             Blocks.TERRACOTTA, Blocks.NETHERRACK, Blocks.WATER, Blocks.GRASS_BLOCK, Blocks.AIR, Blocks.GLOWSTONE);
-    private static final String[] MATERIAL_BLOCK_UNIFORMS = IntStream.range(0, MATERIAL_BLOCKS.size())
-            .mapToObj("avel_dhMaterialBlocks[%d]"::formatted).toArray(String[]::new);
+    private static final String[] MATERIAL_BLOCK_UNIFORMS = IntStream.range(0, MATERIAL_BLOCKS.size()).mapToObj("avel_dhMaterialBlocks[%d]"::formatted).toArray(String[]::new);
     private static final Map<String, String> MACROS = Map.ofEntries(
             Map.entry("DISTANT_HORIZONS", ""),
             Map.entry("DH_BLOCK_UNKNOWN", "0"), Map.entry("DH_BLOCK_LEAVES", "1"),
@@ -145,8 +144,7 @@ public final class AvelDhIntegration {
     }
 
     private static int renderDistance() {
-        if (DhApi.Delayed.configs == null
-                || !Boolean.TRUE.equals(DhApi.Delayed.configs.graphics().renderingEnabled().getValue())) {
+        if (DhApi.Delayed.configs == null || !Boolean.TRUE.equals(DhApi.Delayed.configs.graphics().renderingEnabled().getValue())) {
             return 0;
         }
         return DhApi.Delayed.configs.graphics().chunkRenderDistance().getValue() * BLOCKS_PER_CHUNK;
@@ -271,16 +269,13 @@ public final class AvelDhIntegration {
             return;
         }
         if (this.isDrawingShadow) {
-            if (pass == EDhApiRenderPass.OPAQUE && this.geometry.shadowView(this.shadowModelView,
-                    this.shadowProjection)) {
+            if (pass == EDhApiRenderPass.OPAQUE && this.geometry.shadowView(this.shadowModelView, this.shadowProjection)) {
                 open(AvelGeometryLayer.SHADOW, this.shadowModelView, this.shadowProjection);
             }
             return;
         }
-        if (this.geometry.modelView(this.modelView)
-                && this.geometry.projection(this.nearPlane, this.farPlane, this.projection)) {
-            open(pass == EDhApiRenderPass.OPAQUE ? AvelGeometryLayer.OPAQUE : AvelGeometryLayer.TRANSLUCENT,
-                    this.modelView, this.projection);
+        if (this.geometry.modelView(this.modelView) && this.geometry.projection(this.nearPlane, this.farPlane, this.projection)) {
+            open(pass == EDhApiRenderPass.OPAQUE ? AvelGeometryLayer.OPAQUE : AvelGeometryLayer.TRANSLUCENT, this.modelView, this.projection);
         }
     }
 
@@ -290,8 +285,7 @@ public final class AvelDhIntegration {
             this.draw.setMatrices(modelView, projection);
             this.modelOffset = this.draw.uniform(MODEL_OFFSET);
             for (int material = 0; material < MATERIAL_BLOCKS.size(); material++) {
-                this.draw.uniform1f(this.draw.uniform(MATERIAL_BLOCK_UNIFORMS[material]),
-                        this.api.materials().blockId(MATERIAL_BLOCKS.get(material)));
+                this.draw.uniform1f(this.draw.uniform(MATERIAL_BLOCK_UNIFORMS[material]), this.api.materials().blockId(MATERIAL_BLOCKS.get(material)));
             }
         }
     }
@@ -408,8 +402,7 @@ public final class AvelDhIntegration {
             writer.mat4("dhPreviousProjection", previousProjection);
             writer.floatValue("dhNearPlane", nearPlane);
             writer.floatValue("dhFarPlane", farPlane);
-            writer.intValue("dhRenderDistance",
-                    DhApi.Delayed.configs.graphics().chunkRenderDistance().getValue() * BLOCKS_PER_CHUNK);
+            writer.intValue("dhRenderDistance", DhApi.Delayed.configs.graphics().chunkRenderDistance().getValue() * BLOCKS_PER_CHUNK);
             int depth = geometry.depthTexture(SOURCE_ID, false);
             writer.sampler("dhDepthTex", depth);
             writer.sampler("dhDepthTex0", depth);

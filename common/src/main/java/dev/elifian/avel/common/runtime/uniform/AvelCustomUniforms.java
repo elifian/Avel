@@ -93,8 +93,7 @@ public final class AvelCustomUniforms {
 
     public void evaluateExpressions(ByteBuffer block, AvelExpression.Scope standard, float frameTimeSeconds) {
         if (block.capacity() < this.blockSize) {
-            throw new IllegalArgumentException("AvelCustom block needs " + this.blockSize + " bytes, got "
-                    + block.capacity());
+            throw new IllegalArgumentException("AvelCustom block needs " + this.blockSize + " bytes, got " + block.capacity());
         }
         block.order(ByteOrder.nativeOrder());
         for (Binding binding : this.evaluationOrder) {
@@ -157,8 +156,7 @@ public final class AvelCustomUniforms {
     private boolean areDependenciesOrdered(Binding candidate) {
         for (String name : candidate.expression.referencedNames()) {
             Binding dependency = this.bindings.get(name);
-            boolean isPendingDependency = dependency != null && dependency != candidate
-                    && dependency.expression != null && !dependency.isOrdered;
+            boolean isPendingDependency = dependency != null && dependency != candidate && dependency.expression != null && !dependency.isOrdered;
             if (isPendingDependency) {
                 return false;
             }
@@ -209,8 +207,7 @@ public final class AvelCustomUniforms {
         } catch (RuntimeException e) {
             Arrays.fill(value, 0.0F);
             binding.isDisabledAfterFailure = true;
-            Avel.LOGGER.warn("Custom uniform {} = {} failed, using 0: {}", binding.key, binding.expression,
-                    e.getMessage());
+            Avel.LOGGER.warn("Custom uniform {} = {} failed, using 0: {}", binding.key, binding.expression, e.getMessage());
             return;
         }
         if (binding.type == Type.INT) {
@@ -295,8 +292,7 @@ public final class AvelCustomUniforms {
     private void registerProviderSamplers(ProviderSlots slots, ProviderDeclarations declared) {
         for (String name : declared.samplerNames) {
             String glslName = slots.glslName(name);
-            boolean isTaken = AvelFrameLayout.contains(glslName) || this.declarations.containsKey(glslName)
-                    || this.samplers.containsKey(glslName);
+            boolean isTaken = AvelFrameLayout.contains(glslName) || this.declarations.containsKey(glslName) || this.samplers.containsKey(glslName);
             if (isTaken) {
                 this.problems.add("provider " + slots.providerId + ": sampler " + glslName + " is already declared");
                 continue;

@@ -38,13 +38,10 @@ final class AvelManifestPasses {
     private static final Pattern PASS_NAME = Pattern.compile("[A-Za-z0-9_/-]+");
     private static final int MAX_TARGETS = 16;
     private static final Set<String> TARGET_KEYS = Set.of("format", "clear");
-    private static final Set<String> PASS_KEYS = Set.of("name", "type", "shader", "when", "reads", "writes",
-            "mipmaps", "blend", "dispatch", "async");
+    private static final Set<String> PASS_KEYS = Set.of("name", "type", "shader", "when", "reads", "writes", "mipmaps", "blend", "dispatch");
     private static final Set<String> DISPATCH_KEYS = Set.of("groups", "scale");
-    private static final List<String> RESERVED_TARGET_PREFIXES = List.of("colortex", "shadowcolor", "shadowtex",
-            "depthtex", "gaux", "gcolor", "gdepth", "gnormal", "avel", "chaos", "gl_");
-    private static final Set<String> RESERVED_TARGET_NAMES = Set.of("gtexture", "tex", "texture", "lightmap",
-            "normals", "specular", "noisetex", "shadow", "watershadow", "composite", "texcoord");
+    private static final List<String> RESERVED_TARGET_PREFIXES = List.of("colortex", "shadowcolor", "shadowtex", "depthtex", "gaux", "gcolor", "gdepth", "gnormal", "avel", "chaos", "gl_");
+    private static final Set<String> RESERVED_TARGET_NAMES = Set.of("gtexture", "tex", "texture", "lightmap", "normals", "specular", "noisetex", "shadow", "watershadow", "composite", "texcoord");
     private static final String GEOMETRY_SEPARATOR = "/";
     private static final int VEC4_COMPONENTS = 4;
     private static final int GROUP_COMPONENTS = 3;
@@ -111,8 +108,7 @@ final class AvelManifestPasses {
         return new FolderPrograms(Collections.unmodifiableMap(draws), Collections.unmodifiableMap(computes));
     }
 
-    private AvelProgramSource inFolder(AvelProgramSource program, String folder, Set<String> usedFiles)
-            throws IOException {
+    private AvelProgramSource inFolder(AvelProgramSource program, String folder, Set<String> usedFiles) throws IOException {
         PassFiles files = this.passFiles.get(program.id());
         Map<AvelShaderStage, String> stages = new EnumMap<>(program.stages());
         boolean isReplaced = false;
@@ -131,8 +127,7 @@ final class AvelManifestPasses {
         if (stages.containsKey(AvelShaderStage.COMPUTE)) {
             directives = directives.withLocalSize(AvelDirectiveParser.parse(stages).localSize());
         }
-        return new AvelProgramSource(new AvelDimension(folder), program.id(), program.name(),
-                Collections.unmodifiableMap(stages), directives);
+        return new AvelProgramSource(new AvelDimension(folder), program.id(), program.name(), Collections.unmodifiableMap(stages), directives);
     }
 
     private static boolean isStageFile(String path) {
@@ -296,8 +291,7 @@ final class AvelManifestPasses {
         int separator = type.indexOf(GEOMETRY_SEPARATOR);
         if (separator < 0) {
             AvelProgramKind kind = AvelProgramKind.byFileName(type);
-            boolean isStage = kind != null && (kind.group().isNumbered() || kind == AvelProgramKind.FINAL
-                    || kind == AvelProgramKind.SHADOW);
+            boolean isStage = kind != null && (kind.group().isNumbered() || kind == AvelProgramKind.FINAL || kind == AvelProgramKind.SHADOW);
             return isStage ? kind : null;
         }
         String stage = type.substring(0, separator);
@@ -324,8 +318,7 @@ final class AvelManifestPasses {
         return new AvelProgramId(kind, index);
     }
 
-    private Map<AvelShaderStage, String> stagePaths(AvelManifestObject pass, String shader,
-            AvelProgramKind kind) {
+    private Map<AvelShaderStage, String> stagePaths(AvelManifestObject pass, String shader, AvelProgramKind kind) {
         Map<AvelShaderStage, String> paths = new EnumMap<>(AvelShaderStage.class);
         for (AvelShaderStage stage : AvelShaderStage.values()) {
             String path = SHADERS_FOLDER + shader + "." + stage.extension();
@@ -336,8 +329,7 @@ final class AvelManifestPasses {
         boolean isCompute = paths.containsKey(AvelShaderStage.COMPUTE);
         boolean hasFragment = paths.containsKey(AvelShaderStage.FRAGMENT);
         if (isCompute == hasFragment) {
-            pass.problem("shader", isCompute ? "has both .csh and .fsh files; split them into two passes"
-                    : "needs " + shader + ".fsh, or " + shader + ".csh for a compute pass");
+            pass.problem("shader", isCompute ? "has both .csh and .fsh files; split them into two passes" : "needs " + shader + ".fsh, or " + shader + ".csh for a compute pass");
             return null;
         }
         if (isCompute && (kind.isShadow() || kind.isGbuffers() || kind == AvelProgramKind.FINAL)) {
@@ -389,8 +381,7 @@ final class AvelManifestPasses {
                 mipmapped.add(target.index());
             }
         }
-        int[] mipmappedBuffers = mipmapped.isEmpty() ? null
-                : mipmapped.stream().mapToInt(Integer::intValue).toArray();
+        int[] mipmappedBuffers = mipmapped.isEmpty() ? null : mipmapped.stream().mapToInt(Integer::intValue).toArray();
         AvelProgramDirectives directives;
         if (isCompute) {
             readComputeWrites(pass, bound, storage, writtenResources);
@@ -418,8 +409,7 @@ final class AvelManifestPasses {
                         ? ", a target; compute passes write images and buffers"
                         : ", which is not an image or a buffer"));
             } else if (bound.containsKey(name)) {
-                pass.problem("writes", "names " + name + ", which is also in reads; list it only in writes to "
-                        + "read it with imageLoad");
+                pass.problem("writes", "names " + name + ", which is also in reads; list it only in writes to " + "read it with imageLoad");
             } else {
                 bound.put(name, image.written());
                 writtenResources.add(name);
@@ -427,8 +417,7 @@ final class AvelManifestPasses {
         }
     }
 
-    private boolean writesBuffer(AvelManifestObject pass, String name, Map<String, Integer> storage,
-            Set<String> writtenResources) {
+    private boolean writesBuffer(AvelManifestObject pass, String name, Map<String, Integer> storage, Set<String> writtenResources) {
         Integer buffer = this.buffers.get(name);
         if (buffer == null) {
             return false;
@@ -441,8 +430,7 @@ final class AvelManifestPasses {
         return true;
     }
 
-    private int[] drawBuffers(AvelManifestObject pass, AvelProgramKind kind, Map<String, Integer> storage,
-            Set<String> writtenResources) {
+    private int[] drawBuffers(AvelManifestObject pass, AvelProgramKind kind, Map<String, Integer> storage, Set<String> writtenResources) {
         List<String> writes = new ArrayList<>();
         for (String name : pass.strings("writes")) {
             if (!writesBuffer(pass, name, storage, writtenResources)) {
@@ -452,8 +440,7 @@ final class AvelManifestPasses {
         boolean writesScreenOrDepth = kind == AvelProgramKind.FINAL || kind.isShadow();
         if (writesScreenOrDepth) {
             if (!writes.isEmpty()) {
-                pass.problem("writes", "lists " + String.join(", ", writes) + ", but "
-                        + kind.group().name().toLowerCase(Locale.ROOT) + " passes write no targets, only buffers");
+                pass.problem("writes", "lists " + String.join(", ", writes) + ", but " + kind.group().name().toLowerCase(Locale.ROOT) + " passes write no targets, only buffers");
             }
             return null;
         }
@@ -536,7 +523,6 @@ final class AvelManifestPasses {
     private record PassFiles(String shader, Map<AvelShaderStage, String> paths) {
     }
 
-    record FolderPrograms(Map<AvelProgramId, AvelProgramSource> drawPrograms,
-            Map<AvelProgramId, AvelComputeChain> computeChains) {
+    record FolderPrograms(Map<AvelProgramId, AvelProgramSource> drawPrograms, Map<AvelProgramId, AvelComputeChain> computeChains) {
     }
 }

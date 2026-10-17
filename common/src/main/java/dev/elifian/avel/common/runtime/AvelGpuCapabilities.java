@@ -28,8 +28,7 @@ public final class AvelGpuCapabilities {
         if (!matcher.find()) {
             return UNKNOWN_GL_VERSION;
         }
-        return Integer.parseInt(matcher.group(1)) * MAJOR_VERSION_WEIGHT
-                + Integer.parseInt(matcher.group(2)) * MINOR_VERSION_WEIGHT;
+        return Integer.parseInt(matcher.group(1)) * MAJOR_VERSION_WEIGHT + Integer.parseInt(matcher.group(2)) * MINOR_VERSION_WEIGHT;
     }
 
     public static int maxGlslVersion(ChaosGpuExecutor executor) {
@@ -57,8 +56,7 @@ public final class AvelGpuCapabilities {
         addIf(features, AvelPackFeature.TESSELLATION_SHADERS, executor.supports(ChaosGpuFeature.TESSELLATION));
         addIf(features, AvelPackFeature.SSBO, hasStorageBuffers(executor));
         addIf(features, AvelPackFeature.CUSTOM_IMAGES, hasCustomImages(executor));
-        addIf(features, AvelPackFeature.PER_BUFFER_BLENDING,
-                executor.supports(ChaosGpuFeature.PER_ATTACHMENT_BLEND));
+        addIf(features, AvelPackFeature.PER_BUFFER_BLENDING, executor.supports(ChaosGpuFeature.PER_ATTACHMENT_BLEND));
         return features;
     }
 

@@ -69,18 +69,15 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
         AvelOverridePolicy policy = AvelRuntimeManager.get().overridePolicy();
         this.areModOverridesEnabled = policy.areModOverridesEnabled();
         this.blockedOwners.addAll(policy.blockedOwners());
-        policy.blockedTargetsByOwner().forEach((owner, targets) -> this.blockedTargetsByOwner.put(owner,
-                new TreeSet<>(targets)));
-        this.collapsedSections = new TreeSet<>(AvelRuntimeManager.get()
-                .setting(AvelConfig.COLLAPSED_OVERRIDE_SECTIONS));
+        policy.blockedTargetsByOwner().forEach((owner, targets) -> this.blockedTargetsByOwner.put(owner, new TreeSet<>(targets)));
+        this.collapsedSections = new TreeSet<>(AvelRuntimeManager.get().setting(AvelConfig.COLLAPSED_OVERRIDE_SECTIONS));
     }
 
     @Override
     protected void init() {
         this.rowsBottom = this.listBottom();
         this.rowsWidth = this.width - 2 * MARGIN - SCROLLBAR_SPACE;
-        this.addRenderableWidget(new AvelFlatButton(this.width - MARGIN - BUTTON_WIDTH, this.buttonTop(),
-                BUTTON_WIDTH, BUTTON_HEIGHT, CommonComponents.GUI_DONE, this::onClose));
+        this.addRenderableWidget(new AvelFlatButton(this.width - MARGIN - BUTTON_WIDTH, this.buttonTop(), BUTTON_WIDTH, BUTTON_HEIGHT, CommonComponents.GUI_DONE, this::onClose));
         this.rebuildRows();
     }
 
@@ -204,8 +201,7 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
     }
 
     private void applyOverridePolicy() {
-        AvelRuntimeManager.get().applyOverridePolicy(new AvelOverridePolicy(this.areModOverridesEnabled,
-                this.blockedOwners, this.blockedTargetsByOwner));
+        AvelRuntimeManager.get().applyOverridePolicy(new AvelOverridePolicy(this.areModOverridesEnabled, this.blockedOwners, this.blockedTargetsByOwner));
         this.rebuildRows();
     }
 
@@ -233,8 +229,7 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
         }
         int x = MARGIN + row.inset();
         int right = this.rowsRight();
-        boolean isHovered = row.isClickable() && mouseX >= x && mouseX < right
-                && mouseY >= Math.max(y, LIST_TOP) && mouseY < Math.min(bottom, this.rowsBottom);
+        boolean isHovered = row.isClickable() && mouseX >= x && mouseX < right && mouseY >= Math.max(y, LIST_TOP) && mouseY < Math.min(bottom, this.rowsBottom);
         row.render(graphics, x, y, right - x, isHovered);
     }
 
@@ -305,8 +300,7 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
     }
 
     private static Component targetName(AvelOverrideTarget target, String kindName) {
-        boolean isBuiltInTarget = target.kind() == AvelOverrideInfo.Kind.SCENE
-                || target.kind() == AvelOverrideInfo.Kind.ELEMENT;
+        boolean isBuiltInTarget = target.kind() == AvelOverrideInfo.Kind.SCENE || target.kind() == AvelOverrideInfo.Kind.ELEMENT;
         if (!isBuiltInTarget) {
             return Component.literal(target.name());
         }
@@ -395,8 +389,7 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
         void onClick(double mouseX) {
             AvelModOverridesScreen screen = AvelModOverridesScreen.this;
             toggle(screen.collapsedSections, this.key);
-            AvelRuntimeManager.get().setSetting(AvelConfig.COLLAPSED_OVERRIDE_SECTIONS,
-                    new TreeSet<>(screen.collapsedSections));
+            AvelRuntimeManager.get().setSetting(AvelConfig.COLLAPSED_OVERRIDE_SECTIONS, new TreeSet<>(screen.collapsedSections));
             screen.rebuildRows();
         }
 
@@ -479,8 +472,7 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
 
         @Override
         void render(GuiGraphics graphics, int x, int y, int width, boolean isHovered) {
-            graphics.drawCenteredString(AvelModOverridesScreen.this.font, this.text, x + width / 2,
-                    y + NOTE_TEXT_TOP, color(MUTED));
+            graphics.drawCenteredString(AvelModOverridesScreen.this.font, this.text, x + width / 2, y + NOTE_TEXT_TOP, color(MUTED));
         }
     }
 
@@ -497,8 +489,7 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
             this.isExpandable = targetCount > 0;
             this.isAllowed = !screen.blockedOwners.contains(owner);
             this.state = this.isAllowed ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF;
-            this.label = this.isExpandable ? expandableLabel(screen.expandedOwners.contains(owner), owner, targetCount)
-                    : Component.literal(owner);
+            this.label = this.isExpandable ? expandableLabel(screen.expandedOwners.contains(owner), owner, targetCount) : Component.literal(owner);
         }
 
         private static Component expandableLabel(boolean isExpanded, String owner, int targetCount) {
@@ -538,8 +529,7 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
             }
             int right = x + width;
             int tickBoxLeft = renderTickBox(graphics, right, y, this.isAllowed, screen.areModOverridesEnabled);
-            int stateWidth = screen.renderValue(graphics, tickBoxLeft, y, this.state, width / 2,
-                    this.isAllowed ? color(MUTED) : color(ERROR));
+            int stateWidth = screen.renderValue(graphics, tickBoxLeft, y, this.state, width / 2, this.isAllowed ? color(MUTED) : color(ERROR));
             int controlWidth = right - tickBoxLeft + stateWidth;
             int labelColor = screen.areModOverridesEnabled ? color(TEXT) : color(MUTED);
             screen.renderLabel(graphics, x, y, width, this.label, labelColor, controlWidth);
@@ -565,8 +555,7 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
         @Override
         void onClick(double mouseX) {
             AvelModOverridesScreen screen = AvelModOverridesScreen.this;
-            Set<AvelOverrideTarget> blockedTargets = screen.blockedTargetsByOwner.computeIfAbsent(this.owner,
-                    key -> new TreeSet<>());
+            Set<AvelOverrideTarget> blockedTargets = screen.blockedTargetsByOwner.computeIfAbsent(this.owner, key -> new TreeSet<>());
             if (!blockedTargets.remove(this.target)) {
                 blockedTargets.add(this.target);
             }
@@ -588,11 +577,9 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
             int right = x + width;
             int tickBoxLeft = renderTickBox(graphics, right, y, isAllowed, isEditable);
             Component state = isAllowed ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF;
-            int stateWidth = screen.renderValue(graphics, tickBoxLeft, y, state, width / 2,
-                    isAllowed ? color(MUTED) : color(ERROR));
+            int stateWidth = screen.renderValue(graphics, tickBoxLeft, y, state, width / 2, isAllowed ? color(MUTED) : color(ERROR));
             int controlWidth = right - tickBoxLeft + stateWidth;
-            screen.renderLabel(graphics, x, y, width, this.label, isEditable ? color(TEXT) : color(MUTED),
-                    controlWidth);
+            screen.renderLabel(graphics, x, y, width, this.label, isEditable ? color(TEXT) : color(MUTED), controlWidth);
         }
     }
 
@@ -620,8 +607,7 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
                     .append(timeLeft(info));
             if (!info.isEffective()) {
                 boolean isBlocked = AvelModOverridesScreen.this.isBlocked(info.owner(), AvelOverrideTarget.of(info));
-                details.append(DETAIL_SEPARATOR).append(Component.translatable(isBlocked
-                        ? "avel.overrides.state.blocked" : "avel.overrides.state.overruled"));
+                details.append(DETAIL_SEPARATOR).append(Component.translatable(isBlocked ? "avel.overrides.state.blocked" : "avel.overrides.state.overruled"));
             }
             return details;
         }

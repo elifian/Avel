@@ -81,8 +81,7 @@ public final class AvelRecording {
         return this.lagCount;
     }
 
-    public long addFrame(AvelProfileFrame frame, int scopeCount, long frameEndNanos, long pacedFrameNanos,
-            AvelProfileScopes scopes) {
+    public long addFrame(AvelProfileFrame frame, int scopeCount, long frameEndNanos, long pacedFrameNanos, AvelProfileScopes scopes) {
         long gcNanos = totalGcNanos();
         long frameStartNanos = this.previousFrameEndNanos;
         this.previousFrameEndNanos = frameEndNanos;
@@ -106,8 +105,7 @@ public final class AvelRecording {
         if (recorded.isLag) {
             onLag(recorded);
         }
-        if (this.pendingLagStartNanos != NONE && frameEndNanos > this.pendingLagEndNanos
-                && index >= this.pendingLagSettleIndex) {
+        if (this.pendingLagStartNanos != NONE && frameEndNanos > this.pendingLagEndNanos && index >= this.pendingLagSettleIndex) {
             flushPendingLag(scopes);
         }
         if (frameEndNanos - this.lastTimelineFlushNanos > TIMELINE_FLUSH_NANOS) {
@@ -169,8 +167,7 @@ public final class AvelRecording {
         while (firstIndex < this.nextFrameIndex && this.ring[slot(firstIndex)].endNanos < this.pendingLagStartNanos) {
             firstIndex++;
         }
-        AvelStackSampler.Samples samples = this.sampler.samplesBetween(
-                Math.max(this.samplesFlushedNanos, this.pendingLagStartNanos), this.previousFrameEndNanos);
+        AvelStackSampler.Samples samples = this.sampler.samplesBetween(Math.max(this.samplesFlushedNanos, this.pendingLagStartNanos), this.previousFrameEndNanos);
         try {
             writeScopes(scopes);
             writeStacks(samples);

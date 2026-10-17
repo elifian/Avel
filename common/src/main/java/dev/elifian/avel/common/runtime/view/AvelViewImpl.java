@@ -26,8 +26,7 @@ final class AvelViewImpl implements AvelView {
     private boolean hasImage;
     private boolean isClosed;
 
-    AvelViewImpl(String owner, ResourceLocation textureLocation, int width, int height,
-            AvelViewCameraSource cameraSource) {
+    AvelViewImpl(String owner, ResourceLocation textureLocation, int width, int height, AvelViewCameraSource cameraSource) {
         this.owner = owner;
         this.textureLocation = textureLocation;
         this.cameraSource = cameraSource;
@@ -130,8 +129,7 @@ final class AvelViewImpl implements AvelView {
         applyPendingSize();
         GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, source.frameBufferId);
         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.target.frameBufferId);
-        GlStateManager._glBlitFrameBuffer(0, 0, source.width, source.height, 0, 0, this.target.width,
-                this.target.height, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR);
+        GlStateManager._glBlitFrameBuffer(0, 0, source.width, source.height, 0, 0, this.target.width, this.target.height, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR);
         GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, DEFAULT_FRAMEBUFFER);
         this.hasImage = true;
     }

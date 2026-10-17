@@ -20,8 +20,7 @@ final class AvelCodeMacroExpander {
             int commentStart = AvelCommentScanner.findCommentStart(line, segmentStart);
             int segmentEnd = commentStart == AvelCommentScanner.NOT_FOUND ? line.length() : commentStart;
             expanded = appendCodeSegment(expanded, line, from, segmentStart, segmentEnd);
-            boolean isRestOfLineComment = commentStart == AvelCommentScanner.NOT_FOUND
-                    || AvelCommentScanner.isLineCommentAt(line, commentStart);
+            boolean isRestOfLineComment = commentStart == AvelCommentScanner.NOT_FOUND || AvelCommentScanner.isLineCommentAt(line, commentStart);
             if (isRestOfLineComment) {
                 appendIfExpanding(expanded, line, segmentEnd, line.length());
                 return new AvelScannedLine(finish(expanded, line, from), false);
@@ -36,8 +35,7 @@ final class AvelCodeMacroExpander {
         }
     }
 
-    private StringBuilder appendCodeSegment(StringBuilder expanded, String line, int from, int segmentStart,
-            int segmentEnd) {
+    private StringBuilder appendCodeSegment(StringBuilder expanded, String line, int from, int segmentStart, int segmentEnd) {
         if (!this.macros.containsMacro(line, segmentStart, segmentEnd)) {
             appendIfExpanding(expanded, line, segmentStart, segmentEnd);
             return expanded;

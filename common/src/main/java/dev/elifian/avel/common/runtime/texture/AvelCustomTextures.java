@@ -39,8 +39,7 @@ public final class AvelCustomTextures {
     private final Set<ChaosGpuTexture> minecraftTextures = new HashSet<>();
     private ChaosGpuTexture noise;
 
-    public AvelCustomTextures(ChaosGpuExecutor executor, AvelPack pack, AvelPackTextures files,
-            List<String> problems) {
+    public AvelCustomTextures(ChaosGpuExecutor executor, AvelPack pack, AvelPackTextures files, List<String> problems) {
         this.executor = executor;
         this.pack = pack;
         this.problems = problems;
@@ -131,12 +130,10 @@ public final class AvelCustomTextures {
         try {
             Random random = new Random(NOISE_SEED);
             for (int i = 0; i < size * size; i++) {
-                pixels.put((byte) random.nextInt(BYTE_VALUES)).put((byte) random.nextInt(BYTE_VALUES))
-                        .put((byte) random.nextInt(BYTE_VALUES)).put(OPAQUE_ALPHA);
+                pixels.put((byte) random.nextInt(BYTE_VALUES)).put((byte) random.nextInt(BYTE_VALUES)).put((byte) random.nextInt(BYTE_VALUES)).put(OPAQUE_ALPHA);
             }
             pixels.flip();
-            ChaosGpuTexture texture = this.executor.createTexture2D("avel noisetex", ChaosGpuTextureFormat.RGBA8,
-                    size, size, 1);
+            ChaosGpuTexture texture = this.executor.createTexture2D("avel noisetex", ChaosGpuTextureFormat.RGBA8, size, size, 1);
             this.executor.writeTexture2D(texture, 0, 0, size, size, ChaosGpuTextureFormat.RGBA8, pixels);
             this.executor.setSampler(texture, ChaosGpuSampler.LINEAR_REPEAT);
             return texture;
@@ -169,15 +166,12 @@ public final class AvelCustomTextures {
                 yield line;
             }
             case 3 -> {
-                ChaosGpuTexture volume = this.executor.createTexture3D(label, format, decoded.width(),
-                        decoded.height(), raw.depth());
-                this.executor.writeTexture3D(volume, 0, 0, 0, decoded.width(), decoded.height(), raw.depth(), format,
-                        pixels);
+                ChaosGpuTexture volume = this.executor.createTexture3D(label, format, decoded.width(), decoded.height(), raw.depth());
+                this.executor.writeTexture3D(volume, 0, 0, 0, decoded.width(), decoded.height(), raw.depth(), format, pixels);
                 yield volume;
             }
             default -> {
-                ChaosGpuTexture plane = this.executor.createTexture2D(label, format, decoded.width(), decoded.height(),
-                        1);
+                ChaosGpuTexture plane = this.executor.createTexture2D(label, format, decoded.width(), decoded.height(), 1);
                 this.executor.writeTexture2D(plane, 0, 0, decoded.width(), decoded.height(), format, pixels);
                 yield plane;
             }

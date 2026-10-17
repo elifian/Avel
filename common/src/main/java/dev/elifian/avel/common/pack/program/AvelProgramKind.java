@@ -58,8 +58,7 @@ public enum AvelProgramKind {
         FINAL;
 
         public boolean isNumbered() {
-            return this == SETUP || this == BEGIN || this == SHADOWCOMP || this == PREPARE || this == DEFERRED
-                    || this == COMPOSITE;
+            return this == SETUP || this == BEGIN || this == SHADOWCOMP || this == PREPARE || this == DEFERRED || this == COMPOSITE;
         }
 
         public boolean isFullscreen() {

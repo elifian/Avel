@@ -72,8 +72,7 @@ public final class AvelChunkDrawTransform {
         if (!hasSectionProviders()) {
             return false;
         }
-        return selectSection(sectionTransformAt(sectionCoordinate(cameraRelativeX + CAMERA.x),
-                sectionCoordinate(cameraRelativeY + CAMERA.y), sectionCoordinate(cameraRelativeZ + CAMERA.z)));
+        return selectSection(sectionTransformAt(sectionCoordinate(cameraRelativeX + CAMERA.x), sectionCoordinate(cameraRelativeY + CAMERA.y), sectionCoordinate(cameraRelativeZ + CAMERA.z)));
     }
 
     public static AvelChunkTransform sectionTransformAt(int sectionX, int sectionY, int sectionZ) {

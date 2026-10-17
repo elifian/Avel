@@ -57,17 +57,14 @@ public final class AvelManifestLoading {
             Map.entry("entities", "shadowEntities"),
             Map.entry("player", "shadowPlayer"),
             Map.entry("blockEntities", "shadowBlockEntities"));
-    private static final Set<String> CONSTANT_SETTINGS = Set.of("sunPathRotation", "shadowMapResolution",
-            "shadowDistance", "shadowDistanceRenderMul", "entityShadowDistanceMul", "shadowHardwareFiltering");
-    private static final Set<String> NUMBER_SETTINGS = Set.of("sunPathRotation", "shadowMapResolution",
-            "shadowDistance", "shadowDistanceRenderMul", "entityShadowDistanceMul");
+    private static final Set<String> CONSTANT_SETTINGS = Set.of("sunPathRotation", "shadowMapResolution", "shadowDistance", "shadowDistanceRenderMul", "entityShadowDistanceMul", "shadowHardwareFiltering");
+    private static final Set<String> NUMBER_SETTINGS = Set.of("sunPathRotation", "shadowMapResolution", "shadowDistance", "shadowDistanceRenderMul", "entityShadowDistanceMul");
     private static final Set<String> BOOLEANS = Set.of("true", "false");
     private static final String CLOUDS = "clouds";
     private static final Set<String> CLOUD_MODES = Set.of("off", "fast", "fancy");
     private static final Set<String> EXPRESSION_KEYS = Set.of("type", "value");
     private static final Pattern FOLDER_NAME = Pattern.compile("[A-Za-z0-9_-]+");
-    private static final List<String> EXPRESSION_TYPES = List.of("bool", "int", "float", "vec2", "vec3", "vec4",
-            "ivec2", "ivec3", "ivec4");
+    private static final List<String> EXPRESSION_TYPES = List.of("bool", "int", "float", "vec2", "vec3", "vec4", "ivec2", "ivec3", "ivec4");
 
     private final AvelPackSource source;
     private final Map<String, String> environment;
@@ -90,8 +87,7 @@ public final class AvelManifestLoading {
         return source.exists(MANIFEST_PATH);
     }
 
-    public AvelPack load(Map<String, String> optionDefaults, Map<String, String> userValues, String requestedProfile)
-            throws IOException, AvelPackException {
+    public AvelPack load(Map<String, String> optionDefaults, Map<String, String> userValues, String requestedProfile) throws IOException, AvelPackException {
         AvelManifestObject root = AvelManifestObject.root(parseManifest(), this.problems);
         root.rejectKeysOtherThan(ROOT_KEYS);
         String format = root.literal("format", null);
@@ -100,8 +96,7 @@ public final class AvelManifestLoading {
         }
         AvelManifestOptions options = AvelManifestOptions.parse(root);
         AvelPackLoading.throwIfAnyProblem(this.source.name(), this.problems);
-        AvelOptionSelection selection = AvelOptionSelection.select(options.options(), options.profiles(),
-                requestedProfile, optionDefaults, userValues);
+        AvelOptionSelection selection = AvelOptionSelection.select(options.options(), options.profiles(), requestedProfile, optionDefaults, userValues);
         AvelOptionSet optionSet = selection.toOptionSet();
         Map<String, String> macros = selection.propertyMacros(this.environment);
         Map<String, String> entries = new LinkedHashMap<>(options.layoutEntries());
@@ -110,8 +105,7 @@ public final class AvelManifestLoading {
         readSettings(root.object("shadow"), SHADOW_SETTINGS, optionSet, entries, constants);
         readExpressions(root.object("uniforms"), "uniform.", entries);
         readExpressions(root.object("variables"), "variable.", entries);
-        AvelStageSourceReader stageReader = new AvelStageSourceReader(
-                new AvelIncludeResolver(this.source, Map.of(), Map.of()), macros, this.problems);
+        AvelStageSourceReader stageReader = new AvelStageSourceReader(new AvelIncludeResolver(this.source, Map.of(), Map.of()), macros, this.problems);
         List<String> shaderPaths = this.source.list(SHADERS_FOLDER);
         AvelManifestPasses passes = new AvelManifestPasses(root, stageReader, shaderPaths, macros);
         passes.read(entries, constants);
@@ -130,8 +124,7 @@ public final class AvelManifestLoading {
             drawPrograms.put(dimension, programs.drawPrograms());
             computeChains.put(dimension, programs.computeChains());
         }
-        AvelPackProperties properties = AvelPropertiesParser.buildProperties(entries, Map.of(), entries,
-                dimensionEntries, options.profiles(), condition -> true, Set.of());
+        AvelPackProperties properties = AvelPropertiesParser.buildProperties(entries, Map.of(), entries, dimensionEntries, options.profiles(), condition -> true, Set.of());
         AvelPassDirectives directives = AvelPassDirectives.parse(properties, this.problems);
         AvelMaterials materials = AvelMaterialsParser.parse(this.source, macros, this.problems);
         AvelPackLoading.throwIfAnyProblem(this.source.name(), this.problems);
@@ -210,13 +203,11 @@ public final class AvelManifestLoading {
     }
 
     private AvelPackException invalid(String reason) {
-        String message = "Shader pack " + this.source.name() + ": " + MANIFEST_FILE + " is not valid JSON5: "
-                + reason;
+        String message = "Shader pack " + this.source.name() + ": " + MANIFEST_FILE + " is not valid JSON5: " + reason;
         return new AvelPackException(message, List.of(message));
     }
 
-    private static void readSettings(AvelManifestObject section, Map<String, String> settings,
-            AvelOptionSet options, Map<String, String> entries, Map<String, String> constants) {
+    private static void readSettings(AvelManifestObject section, Map<String, String> settings, AvelOptionSet options, Map<String, String> entries, Map<String, String> constants) {
         for (String key : section.keys()) {
             String setting = settings.get(key);
             if (setting == null) {
@@ -227,10 +218,8 @@ public final class AvelManifestLoading {
             if (value == null) {
                 continue;
             }
-            String expected = setting.equals(CLOUDS) ? "off, fast or fancy"
-                    : NUMBER_SETTINGS.contains(setting) ? "a number" : "true or false";
-            boolean isValid = setting.equals(CLOUDS) ? CLOUD_MODES.contains(value)
-                    : NUMBER_SETTINGS.contains(setting) ? isNumber(value) : BOOLEANS.contains(value);
+            String expected = setting.equals(CLOUDS) ? "off, fast or fancy" : NUMBER_SETTINGS.contains(setting) ? "a number" : "true or false";
+            boolean isValid = setting.equals(CLOUDS) ? CLOUD_MODES.contains(value) : NUMBER_SETTINGS.contains(setting) ? isNumber(value) : BOOLEANS.contains(value);
             if (!isValid) {
                 section.problem(key, "must be " + expected + ", got " + value);
             } else if (CONSTANT_SETTINGS.contains(setting)) {

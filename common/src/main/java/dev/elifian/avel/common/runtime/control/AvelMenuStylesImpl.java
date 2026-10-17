@@ -19,8 +19,7 @@ import net.minecraft.network.chat.Component;
 
 public final class AvelMenuStylesImpl implements AvelMenuStyles {
     private static final float NO_WEIGHT = 0.0f;
-    private static final Comparator<AppliedMenuStyle> STACK_ORDER =
-            Comparator.comparingInt(AppliedMenuStyle::priority).thenComparingLong(AppliedMenuStyle::sequence);
+    private static final Comparator<AppliedMenuStyle> STACK_ORDER = Comparator.comparingInt(AppliedMenuStyle::priority).thenComparingLong(AppliedMenuStyle::sequence);
 
     private final AvelOverrideClock clock;
     private final Map<StyleKey, AvelOverrideStack<AvelMenuStyle>> stylesByKey = new LinkedHashMap<>();
@@ -35,8 +34,7 @@ public final class AvelMenuStylesImpl implements AvelMenuStyles {
         Objects.requireNonNull(style, "style");
         AvelOverrideTarget target = new AvelOverrideTarget(AvelOverrideInfo.Kind.MENU, style.id());
         AvelOverrideStack<AvelMenuStyle> stack = new AvelOverrideStack<>(target);
-        stack.put(override, style, this.clock.liveMillis(),
-                this.clock.nextSequenceForNewOverride(override.owner(), target));
+        stack.put(override, style, this.clock.liveMillis(), this.clock.nextSequenceForNewOverride(override.owner(), target));
         this.stylesByKey.put(new StyleKey(override.owner(), style.id()), stack);
     }
 
@@ -76,8 +74,7 @@ public final class AvelMenuStylesImpl implements AvelMenuStyles {
             }
             float weight = winner.weight(nowMillis);
             if (weight > NO_WEIGHT) {
-                applied.add(new AppliedMenuStyle(winner.value, weight, winner.priority(),
-                        winner.registrationSequence));
+                applied.add(new AppliedMenuStyle(winner.value, weight, winner.priority(), winner.registrationSequence));
             }
         }
         applied.sort(STACK_ORDER);
@@ -88,12 +85,9 @@ public final class AvelMenuStylesImpl implements AvelMenuStyles {
         long nowMillis = this.clock.liveMillis();
         for (AvelOverrideStack<AvelMenuStyle> stack : this.stylesByKey.values()) {
             for (AvelOverrideStack.Entry<AvelMenuStyle> entry : stack.entriesInBlendOrder()) {
-                boolean isEffective = this.clock.isAccepted(entry.owner(), stack.target())
-                        && entry.isVisible(nowMillis);
-                Component value = Component.translatable("avel.overrides.value.menu_style",
-                        entry.value.layers().size(), entry.value.colors().size());
-                into.add(new AvelOverrideInfo(entry.owner(), AvelOverrideInfo.Kind.MENU, entry.value.id(), value,
-                        entry.priority(), entry.weight(nowMillis), entry.remainingMillis(nowMillis), isEffective));
+                boolean isEffective = this.clock.isAccepted(entry.owner(), stack.target()) && entry.isVisible(nowMillis);
+                Component value = Component.translatable("avel.overrides.value.menu_style", entry.value.layers().size(), entry.value.colors().size());
+                into.add(new AvelOverrideInfo(entry.owner(), AvelOverrideInfo.Kind.MENU, entry.value.id(), value, entry.priority(), entry.weight(nowMillis), entry.remainingMillis(nowMillis), isEffective));
             }
         }
     }

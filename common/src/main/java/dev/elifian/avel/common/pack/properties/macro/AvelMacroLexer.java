@@ -7,8 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 final class AvelMacroLexer {
-    private static final String[] LONGEST_FIRST_MULTI_CHARACTER_PUNCTUATORS = { "<<=", ">>=", "<<", ">>", "<=", ">=",
-            "==", "!=", "&&", "||", "++", "--", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "##", "->", "::" };
+    private static final String[] LONGEST_FIRST_MULTI_CHARACTER_PUNCTUATORS = { "<<=", ">>=", "<<", ">>", "<=", ">=", "==", "!=", "&&", "||", "++", "--", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "##", "->", "::" };
     private static final char LAST_BLANK_OR_CONTROL_CHARACTER = ' ';
     private static final char QUOTE_CHARACTER = '"';
 

@@ -36,8 +36,7 @@ public final class AvelPatchedPackSource implements AvelPackSource {
         String source = new String(bytes, StandardCharsets.UTF_8);
         for (AvelSourcePatch patch : patches) {
             if (!source.contains(patch.find())) {
-                Avel.LOGGER.warn("Shader pack {} compat patch does not match {}: '{}'", name(), path,
-                        patch.find());
+                Avel.LOGGER.warn("Shader pack {} compat patch does not match {}: '{}'", name(), path, patch.find());
                 continue;
             }
             source = source.replace(patch.find(), patch.replace());

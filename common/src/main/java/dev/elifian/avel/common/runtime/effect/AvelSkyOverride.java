@@ -97,8 +97,7 @@ public final class AvelSkyOverride {
             return;
         }
         close();
-        this.texture = this.executor.createTexture2D(TEXTURE_LABEL, ChaosGpuTextureFormat.RGBA8, width, height,
-                SINGLE_MIP_LEVEL);
+        this.texture = this.executor.createTexture2D(TEXTURE_LABEL, ChaosGpuTextureFormat.RGBA8, width, height, SINGLE_MIP_LEVEL);
         this.executor.setSampler(this.texture, ChaosGpuSampler.LINEAR_CLAMP);
     }
 

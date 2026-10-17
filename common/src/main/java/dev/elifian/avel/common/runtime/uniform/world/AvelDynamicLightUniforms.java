@@ -54,15 +54,12 @@ public final class AvelDynamicLightUniforms {
 
     private static void writeLight(AvelFrameWriter frame, int index, VisibleLight visible) {
         AvelLight light = visible.light();
-        frame.vec4Element(POSITIONS, index, (float) visible.relativeX(), (float) visible.relativeY(),
-                (float) visible.relativeZ(), light.radius());
+        frame.vec4Element(POSITIONS, index, (float) visible.relativeX(), (float) visible.relativeY(), (float) visible.relativeZ(), light.radius());
         int color = light.color();
-        frame.vec4Element(COLORS, index, linearChannel(color >> RED_SHIFT), linearChannel(color >> GREEN_SHIFT),
-                linearChannel(color), light.intensity() * AvelLights.MAX_LIGHT_LEVEL);
+        frame.vec4Element(COLORS, index, linearChannel(color >> RED_SHIFT), linearChannel(color >> GREEN_SHIFT), linearChannel(color), light.intensity() * AvelLights.MAX_LIGHT_LEVEL);
         if (light.shape() instanceof AvelLightShape.Spot spot) {
             Vector3fc direction = spot.direction();
-            frame.vec4Element(CONES, index, direction.x(), direction.y(), direction.z(),
-                    cosine(spot.outerAngleDegrees()));
+            frame.vec4Element(CONES, index, direction.x(), direction.y(), direction.z(), cosine(spot.outerAngleDegrees()));
             frame.vec4Element(EXTENTS, index, 0.0f, 0.0f, 0.0f, cosine(spot.innerAngleDegrees()));
         } else if (light.shape() instanceof AvelLightShape.Box box) {
             frame.vec4Element(CONES, index, 0.0f, 0.0f, 0.0f, NO_CONE);

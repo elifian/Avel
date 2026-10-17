@@ -26,8 +26,7 @@ public final class AvelSurfaceDefines {
     private AvelSurfaceDefines() {
     }
 
-    public static Map<String, String> of(AvelGbufferLayout layout, AvelFragmentOutputs outputs,
-            AvelStageContext stage) {
+    public static Map<String, String> of(AvelGbufferLayout layout, AvelFragmentOutputs outputs, AvelStageContext stage) {
         Map<String, String> defines = new LinkedHashMap<>();
         if (layout.isForwardLit()) {
             defines.put(FORWARD_LIT_DEFINE, IDENTITY);
@@ -52,8 +51,7 @@ public final class AvelSurfaceDefines {
     private static void putChannel(Map<String, String> defines, AvelGbufferChannel channel, String source) {
         String prefix = DEFINE_PREFIX + channel.field().name();
         defines.put(prefix + SOURCE_SUFFIX, source);
-        defines.put(prefix + MEMBER_SUFFIX, member(channel.field(), channel.components().length(),
-                channel.encoding()));
+        defines.put(prefix + MEMBER_SUFFIX, member(channel.field(), channel.components().length(), channel.encoding()));
         defines.put(prefix + DECODE_SUFFIX, decodeFunction(channel));
         defines.put(prefix + ENCODE_SUFFIX, encodeFunction(channel));
         if (channel.field() == AvelSurfaceField.NORMAL && channel.isViewSpace()) {
@@ -83,8 +81,7 @@ public final class AvelSurfaceDefines {
 
     private static String member(AvelSurfaceField field, int storedComponents, AvelSurfaceEncoding encoding) {
         String name = memberName(field);
-        boolean decodesToWholeMember = field.componentCount() == 1 || encoding != AvelSurfaceEncoding.RAW
-                || storedComponents == field.componentCount();
+        boolean decodesToWholeMember = field.componentCount() == 1 || encoding != AvelSurfaceEncoding.RAW || storedComponents == field.componentCount();
         return decodesToWholeMember ? name : name + "." + MEMBER_COMPONENTS.substring(0, storedComponents);
     }
 

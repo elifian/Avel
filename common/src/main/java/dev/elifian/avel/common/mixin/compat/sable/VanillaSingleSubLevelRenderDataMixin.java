@@ -22,14 +22,11 @@ abstract class VanillaSingleSubLevelRenderDataMixin {
     private BlockPos singleBlockPos;
 
     @Shadow(remap = false)
-    public abstract void renderSingleBlock(RenderType layer, VertexConsumer consumer, Matrix4f modelView, double camX,
-            double camY, double camZ);
+    public abstract void renderSingleBlock(RenderType layer, VertexConsumer consumer, Matrix4f modelView, double camX, double camY, double camZ);
 
     @Inject(method = "renderSingleBlock", at = @At("HEAD"), cancellable = true, remap = false)
-    private void avel$drawWithMotion(RenderType layer, VertexConsumer consumer, Matrix4f modelView,
-            double camX, double camY, double camZ, CallbackInfo info) {
-        if (AvelSableSingleBlocks.drawSeparately(this, this.singleBlockPos, layer,
-                target -> renderSingleBlock(layer, target, modelView, camX, camY, camZ))) {
+    private void avel$drawWithMotion(RenderType layer, VertexConsumer consumer, Matrix4f modelView, double camX, double camY, double camZ, CallbackInfo info) {
+        if (AvelSableSingleBlocks.drawSeparately(this, this.singleBlockPos, layer, target -> renderSingleBlock(layer, target, modelView, camX, camY, camZ))) {
             info.cancel();
         }
     }

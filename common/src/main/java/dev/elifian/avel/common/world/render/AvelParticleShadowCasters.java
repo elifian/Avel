@@ -36,15 +36,13 @@ public final class AvelParticleShadowCasters implements AvelPhaseRenderer {
         }
         pushModelView(context.poseStack().last().pose());
         try {
-            drawShadowCastingTypes(queues.avel$particlesByRenderType(), context.camera(), context.partialTick(),
-                    minecraft.getTextureManager());
+            drawShadowCastingTypes(queues.avel$particlesByRenderType(), context.camera(), context.partialTick(), minecraft.getTextureManager());
         } finally {
             popModelView();
         }
     }
 
-    private void drawShadowCastingTypes(Map<ParticleRenderType, Queue<Particle>> particlesByRenderType, Camera camera,
-            float partialTick, TextureManager textureManager) {
+    private void drawShadowCastingTypes(Map<ParticleRenderType, Queue<Particle>> particlesByRenderType, Camera camera, float partialTick, TextureManager textureManager) {
         for (Map.Entry<ParticleRenderType, Queue<Particle>> entry : particlesByRenderType.entrySet()) {
             Queue<Particle> queue = entry.getValue();
             if (!queue.isEmpty() && this.particles.flags(entry.getKey()).castsShadow()) {
@@ -54,8 +52,7 @@ public final class AvelParticleShadowCasters implements AvelPhaseRenderer {
     }
 
 //#if MC >= 1.21.1
-    private static void drawRenderType(ParticleRenderType renderType, Queue<Particle> queue, Camera camera,
-            float partialTick, TextureManager textureManager) {
+    private static void drawRenderType(ParticleRenderType renderType, Queue<Particle> queue, Camera camera, float partialTick, TextureManager textureManager) {
         BufferBuilder builder = renderType.begin(Tesselator.getInstance(), textureManager);
         if (builder == null) {
             return;
@@ -81,8 +78,7 @@ public final class AvelParticleShadowCasters implements AvelPhaseRenderer {
         RenderSystem.applyModelViewMatrix();
     }
 //#else
-    //$$ private static void drawRenderType(ParticleRenderType renderType, Queue<Particle> queue, Camera camera,
-            //$$ float partialTick, TextureManager textureManager) {
+    //$$ private static void drawRenderType(ParticleRenderType renderType, Queue<Particle> queue, Camera camera, float partialTick, TextureManager textureManager) {
         //$$ Tesselator tesselator = Tesselator.getInstance();
         //$$ BufferBuilder builder = tesselator.getBuilder();
         //$$ renderType.begin(builder, textureManager);

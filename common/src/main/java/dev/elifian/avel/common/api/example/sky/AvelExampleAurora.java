@@ -124,8 +124,7 @@ public final class AvelExampleAurora implements AvelExample, AvelListener {
         }
         float animationSeconds = (float) (ChaosTicks.client(partialTick) % ANIMATION_LOOP_TICKS / TICKS_PER_SECOND);
         placeCameraInNoiseTile(context.camera().getPosition(), context.modelView());
-        compiledRenderer().draw(context.projection(), context.modelView(), this.cameraInNoiseTile, animationSeconds,
-                visibility);
+        compiledRenderer().draw(context.projection(), context.modelView(), this.cameraInNoiseTile, animationSeconds, visibility);
     }
 
     private static float nightStrength(ClientLevel level, float partialTick) {
@@ -134,8 +133,7 @@ public final class AvelExampleAurora implements AvelExample, AvelListener {
 
     private void placeCameraInNoiseTile(Vec3 cameraPosition, Matrix4fc modelView) {
         Vector3d eye = this.inverseModelView.set(modelView).invert().transformPosition(this.eyeFromCamera.zero());
-        this.cameraInNoiseTile.set(wrapIntoNoiseTile(cameraPosition.x + eye.x), (float) (cameraPosition.y + eye.y),
-                wrapIntoNoiseTile(cameraPosition.z + eye.z));
+        this.cameraInNoiseTile.set(wrapIntoNoiseTile(cameraPosition.x + eye.x), (float) (cameraPosition.y + eye.y), wrapIntoNoiseTile(cameraPosition.z + eye.z));
     }
 
     private static float wrapIntoNoiseTile(double worldCoordinate) {
@@ -158,10 +156,8 @@ public final class AvelExampleAurora implements AvelExample, AvelListener {
     private static final class AuroraRenderer {
         private static final ResourceLocation MARCH_VERTEX_SHADER = Avel.id("shaders/example/aurora.vsh");
         private static final ResourceLocation MARCH_FRAGMENT_SHADER = Avel.id("shaders/example/aurora.fsh");
-        private static final ResourceLocation UPSAMPLE_VERTEX_SHADER =
-                Avel.id("shaders/example/aurora_upsample.vsh");
-        private static final ResourceLocation UPSAMPLE_FRAGMENT_SHADER =
-                Avel.id("shaders/example/aurora_upsample.fsh");
+        private static final ResourceLocation UPSAMPLE_VERTEX_SHADER = Avel.id("shaders/example/aurora_upsample.vsh");
+        private static final ResourceLocation UPSAMPLE_FRAGMENT_SHADER = Avel.id("shaders/example/aurora_upsample.fsh");
         private static final int SCREEN_TRIANGLE_VERTICES = 3;
         private static final int MATRIX3_VALUES = 9;
         private static final int VALUES_PER_COLUMN = 3;
@@ -209,8 +205,7 @@ public final class AvelExampleAurora implements AvelExample, AvelListener {
         static AuroraRenderer create() {
             int marchProgramId = linkProgram(MARCH_VERTEX_SHADER, MARCH_FRAGMENT_SHADER);
             try {
-                return new AuroraRenderer(marchProgramId, linkProgram(UPSAMPLE_VERTEX_SHADER,
-                        UPSAMPLE_FRAGMENT_SHADER));
+                return new AuroraRenderer(marchProgramId, linkProgram(UPSAMPLE_VERTEX_SHADER, UPSAMPLE_FRAGMENT_SHADER));
             } catch (IllegalStateException exception) {
                 GL20.glDeleteProgram(marchProgramId);
                 throw exception;
@@ -219,8 +214,7 @@ public final class AvelExampleAurora implements AvelExample, AvelListener {
 
         private static int linkProgram(ResourceLocation vertexShader, ResourceLocation fragmentShader) {
             int programId = GL20.glCreateProgram();
-            String compileLogs = attachShader(programId, GL20.GL_VERTEX_SHADER, vertexShader)
-                    + attachShader(programId, GL20.GL_FRAGMENT_SHADER, fragmentShader);
+            String compileLogs = attachShader(programId, GL20.GL_VERTEX_SHADER, vertexShader) + attachShader(programId, GL20.GL_FRAGMENT_SHADER, fragmentShader);
             GL20.glLinkProgram(programId);
             if (GL20.glGetProgrami(programId, GL20.GL_LINK_STATUS) == GL11.GL_FALSE) {
                 String linkLog = GL20.glGetProgramInfoLog(programId);
@@ -240,8 +234,7 @@ public final class AvelExampleAurora implements AvelExample, AvelListener {
             return compileLog;
         }
 
-        void draw(Matrix4fc projection, Matrix4fc modelView, Vector3fc cameraInNoiseTile, float animationSeconds,
-                float visibility) {
+        void draw(Matrix4fc projection, Matrix4fc modelView, Vector3fc cameraInNoiseTile, float animationSeconds, float visibility) {
             aimRaysThroughScreen(projection, modelView);
             this.savedState.capture(AURORA_TEXTURE_UNIT);
             setFullScreenDrawState();
@@ -261,8 +254,7 @@ public final class AvelExampleAurora implements AvelExample, AvelListener {
 
         private Vector3d rayDirectionThrough(double screenX, double screenY, Vector3d dest) {
             this.inverseViewProjection.transformProject(screenX, screenY, NEAR_PLANE_DEPTH, this.nearPoint);
-            return this.inverseViewProjection.transformProject(screenX, screenY, FAR_PLANE_DEPTH, dest)
-                    .sub(this.nearPoint);
+            return this.inverseViewProjection.transformProject(screenX, screenY, FAR_PLANE_DEPTH, dest).sub(this.nearPoint);
         }
 
         private void putColumn(int column, Vector3d values) {
@@ -280,10 +272,8 @@ public final class AvelExampleAurora implements AvelExample, AvelListener {
             this.halfResolutionLight.delete();
         }
 
-        private void marchCurtainsAtHalfResolution(Matrix4fc projection, Vector3fc cameraInNoiseTile,
-                float animationSeconds, float visibility) {
-            this.halfResolutionLight.bindForDrawing(this.savedState.viewportWidth(),
-                    this.savedState.viewportHeight());
+        private void marchCurtainsAtHalfResolution(Matrix4fc projection, Vector3fc cameraInNoiseTile, float animationSeconds, float visibility) {
+            this.halfResolutionLight.bindForDrawing(this.savedState.viewportWidth(), this.savedState.viewportHeight());
             float radiansPerPixel = NDC_SPAN / (Math.abs(projection.m11()) * this.halfResolutionLight.height());
             GL11.glDisable(GL11.GL_BLEND);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, this.noiseTextureId);
@@ -291,8 +281,7 @@ public final class AvelExampleAurora implements AvelExample, AvelListener {
             GL20.glUniformMatrix3fv(this.screenToRayDirectionLocation, false, this.screenToRayDirectionValues);
             GL20.glUniform1i(this.noiseSamplerLocation, AURORA_TEXTURE_UNIT);
             GL20.glUniform1f(this.noiseTileBlocksLocation, AuroraNoiseTexture.TILE_BLOCKS);
-            GL20.glUniform3f(this.cameraPositionLocation, cameraInNoiseTile.x(), cameraInNoiseTile.y(),
-                    cameraInNoiseTile.z());
+            GL20.glUniform3f(this.cameraPositionLocation, cameraInNoiseTile.x(), cameraInNoiseTile.y(), cameraInNoiseTile.z());
             GL20.glUniform1f(this.animationSecondsLocation, animationSeconds);
             GL20.glUniform1f(this.radiansPerPixelLocation, radiansPerPixel);
             GL20.glUniform1f(this.visibilityLocation, visibility);
@@ -364,14 +353,12 @@ public final class AvelExampleAurora implements AvelExample, AvelListener {
             int previousUnpackBuffer = GL11.glGetInteger(GL21.GL_PIXEL_UNPACK_BUFFER_BINDING);
             GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, NONE);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, this.textureId);
-            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_RGBA16F, halfWidth, halfHeight, 0, GL11.GL_RGBA,
-                    GL11.GL_FLOAT, (ByteBuffer) null);
+            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_RGBA16F, halfWidth, halfHeight, 0, GL11.GL_RGBA, GL11.GL_FLOAT, (ByteBuffer) null);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
-            GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D,
-                    this.textureId, 0);
+            GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, this.textureId, 0);
             GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, previousUnpackBuffer);
             this.width = halfWidth;
             this.height = halfHeight;
@@ -426,8 +413,7 @@ public final class AvelExampleAurora implements AvelExample, AvelListener {
                     texels.put(toByte(activityNoise(ACTIVITY_SEED, u, v)));
                     texels.put(toByte(activityNoise(SECOND_ACTIVITY_SEED, u, v)));
                     texels.put(toByte(cellNoise(RAY_SEED, u, v, RAY_CELLS_ALONG_BAND, RAY_CELLS_ACROSS_BANDS)));
-                    texels.put(toByte(cellNoise(RAY_HEIGHT_SEED, u, v, RAY_HEIGHT_CELLS_ALONG_BAND,
-                            RAY_CELLS_ACROSS_BANDS)));
+                    texels.put(toByte(cellNoise(RAY_HEIGHT_SEED, u, v, RAY_HEIGHT_CELLS_ALONG_BAND, RAY_CELLS_ACROSS_BANDS)));
                 }
             }
             texels.flip();
@@ -437,8 +423,7 @@ public final class AvelExampleAurora implements AvelExample, AvelListener {
             return layeredNoise(seed, u, v, ACTIVITY_CELLS_ALONG_BAND, ACTIVITY_CELLS_ACROSS_BANDS, ACTIVITY_OCTAVES);
         }
 
-        private static float layeredNoise(int seed, float u, float v, int firstOctaveCellsX, int firstOctaveCellsY,
-                int octaves) {
+        private static float layeredNoise(int seed, float u, float v, int firstOctaveCellsX, int firstOctaveCellsY, int octaves) {
             float sum = 0.0f;
             float totalAmplitude = 0.0f;
             float amplitude = FIRST_OCTAVE_AMPLITUDE;
@@ -499,8 +484,7 @@ public final class AvelExampleAurora implements AvelExample, AvelListener {
             GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, NO_BUFFER);
             int textureId = GL11.glGenTextures();
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, textureId);
-            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, SIZE, SIZE, 0, GL11.GL_RGBA,
-                    GL11.GL_UNSIGNED_BYTE, texels);
+            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, SIZE, SIZE, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, texels);
             GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
@@ -568,8 +552,7 @@ public final class AvelExampleAurora implements AvelExample, AvelListener {
         void bindCapturedTarget() {
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.drawFramebufferId);
             GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.readFramebufferId);
-            GL11.glViewport(this.viewport[VIEWPORT_X], this.viewport[VIEWPORT_Y], this.viewport[VIEWPORT_WIDTH],
-                    this.viewport[VIEWPORT_HEIGHT]);
+            GL11.glViewport(this.viewport[VIEWPORT_X], this.viewport[VIEWPORT_Y], this.viewport[VIEWPORT_WIDTH], this.viewport[VIEWPORT_HEIGHT]);
         }
 
         void capture(int auroraTextureUnit) {
@@ -602,8 +585,7 @@ public final class AvelExampleAurora implements AvelExample, AvelListener {
             GL13.glActiveTexture(this.activeTextureUnit);
             setCapability(GL11.GL_BLEND, this.isBlendEnabled);
             GL20.glBlendEquationSeparate(this.blendEquationRgb, this.blendEquationAlpha);
-            GL14.glBlendFuncSeparate(this.blendSourceRgb, this.blendDestinationRgb, this.blendSourceAlpha,
-                    this.blendDestinationAlpha);
+            GL14.glBlendFuncSeparate(this.blendSourceRgb, this.blendDestinationRgb, this.blendSourceAlpha, this.blendDestinationAlpha);
             setCapability(GL11.GL_DEPTH_TEST, this.isDepthTestEnabled);
             GL11.glDepthMask(this.isDepthWriteEnabled);
             setCapability(GL11.GL_CULL_FACE, this.isCullFaceEnabled);

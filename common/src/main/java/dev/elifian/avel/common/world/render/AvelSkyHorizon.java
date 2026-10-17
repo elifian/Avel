@@ -98,8 +98,7 @@ public final class AvelSkyHorizon {
         addFaceCorner(builder, normalAxis, offset, -halfExtent, halfExtent);
     }
 
-    private static void addFaceCorner(BufferBuilder builder, Direction.Axis normalAxis, float offset, float u,
-            float v) {
+    private static void addFaceCorner(BufferBuilder builder, Direction.Axis normalAxis, float offset, float u, float v) {
         switch (normalAxis) {
             case X -> addVertex(builder, offset, u, v);
             case Y -> addVertex(builder, v, offset, u);

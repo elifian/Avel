@@ -34,8 +34,7 @@ public final class AvelTerrainRemesher {
     }
 
     private static boolean hasSodiumFormatMismatch() {
-        return AvelSodiumCompat.isSodiumPresent()
-                && AvelSodiumCompat.usesExtendedVertexFormat() != AvelWorld.isInstalled();
+        return AvelSodiumCompat.isSodiumPresent() && AvelSodiumCompat.usesExtendedVertexFormat() != AvelWorld.isInstalled();
     }
 
     private static void rememberMeshedState(AvelRuntime runtime, int materialVersion) {

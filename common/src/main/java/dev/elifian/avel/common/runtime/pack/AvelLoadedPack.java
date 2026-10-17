@@ -29,8 +29,7 @@ record AvelLoadedPack(String name, AvelPack pack, AvelElementVariantPacks elemen
         List<String> problems, Map<String, String> forcedOptions, Map<String, String> forcedOriginals) {
 
     static AvelLoadedPack none() {
-        return new AvelLoadedPack(null, null, null, AvelGbufferLayout.defaults(), false, null,
-                AvelPackTextures.NONE, List.of(), null, Map.of());
+        return new AvelLoadedPack(null, null, null, AvelGbufferLayout.defaults(), false, null, AvelPackTextures.NONE, List.of(), null, Map.of());
     }
 
     static AvelLoadedPack load(Path settingsFile, Path packPath, String name, Map<String, String> macros,
@@ -40,49 +39,40 @@ record AvelLoadedPack(String name, AvelPack pack, AvelElementVariantPacks elemen
         try {
             source = AvelPackLoader.open(packPath);
             AvelOptionStore.SavedSettings stored = AvelOptionStore.read(settingsFile);
-            AvelPack loaded = AvelPackLoader.load(source, Map.of(), stored.values(), stored.profile(), macros,
-                    supportedFeatures);
+            AvelPack loaded = AvelPackLoader.load(source, Map.of(), stored.values(), stored.profile(), macros, supportedFeatures);
             if (loaded.isNative()) {
-                return new AvelLoadedPack(name, loaded, null, AvelGbufferLayout.avelStandard(), false, source,
-                        AvelPackTextures.read(loaded, source), List.of(), null, Map.of());
+                return new AvelLoadedPack(name, loaded, null, AvelGbufferLayout.avelStandard(), false, source, AvelPackTextures.read(loaded, source), List.of(), null, Map.of());
             }
             List<AvelPackCompatMapping> packMappings = new ArrayList<>(explicitMappings);
-            Map<String, List<AvelSourcePatch>> patches = AvelPackCompat.section(packPath, loaded, packMappings,
-                    AvelCompatSections.PATCHES);
+            Map<String, List<AvelSourcePatch>> patches = AvelPackCompat.section(packPath, loaded, packMappings, AvelCompatSections.PATCHES);
             if (patches != null) {
                 source = new AvelPatchedPackSource(source, patches);
-                loaded = AvelPackLoader.load(source, Map.of(), stored.values(), stored.profile(), macros,
-                        supportedFeatures);
+                loaded = AvelPackLoader.load(source, Map.of(), stored.values(), stored.profile(), macros, supportedFeatures);
             }
             List<AvelPackCompatMapping> mappings = new ArrayList<>();
             mappings.add(AvelInferredCompat.mapping(AvelPackKey.of(name), loaded, source));
             mappings.addAll(packMappings);
             AvelPackSource openSource = source;
-            Map<String, String> defaults = AvelPackCompat.section(packPath, loaded, mappings,
-                    AvelCompatSections.DEFAULTS);
+            Map<String, String> defaults = AvelPackCompat.section(packPath, loaded, mappings, AvelCompatSections.DEFAULTS);
             Map<String, String> optionDefaults = defaults == null ? Map.of() : defaults;
             Map<String, String> temporalOptions = isUpscaling
                     ? AvelPackCompat.section(packPath, loaded, mappings, AvelCompatSections.TEMPORAL_UPSCALE)
                     : null;
             boolean hasTemporalOptions = temporalOptions != null && !temporalOptions.isEmpty();
-            Map<String, String> values = hasTemporalOptions ? withOverrides(stored.values(), temporalOptions)
-                    : stored.values();
+            Map<String, String> values = hasTemporalOptions ? withOverrides(stored.values(), temporalOptions) : stored.values();
             if (hasTemporalOptions || !optionDefaults.isEmpty()) {
-                loaded = AvelPackLoader.load(source, optionDefaults, values, stored.profile(), macros,
-                        supportedFeatures);
+                loaded = AvelPackLoader.load(source, optionDefaults, values, stored.profile(), macros, supportedFeatures);
             }
             Map<String, String> baseValues = values;
             AvelElementVariantPacks elementVariants = AvelPackCompat.elementVariants(packPath, loaded, mappings,
                     overrides -> AvelPackLoader.load(openSource, optionDefaults, withOverrides(baseValues, overrides),
                             stored.profile(), macros, supportedFeatures),
                     Util.backgroundExecutor());
-            AvelGbufferLayout gbuffer = AvelPackCompat.section(packPath, loaded, mappings,
-                    AvelCompatSections.GBUFFER);
+            AvelGbufferLayout gbuffer = AvelPackCompat.section(packPath, loaded, mappings, AvelCompatSections.GBUFFER);
             if (gbuffer == null) {
                 gbuffer = AvelGbufferLayout.defaults();
             }
-            boolean appliesSkyColor = Boolean.TRUE.equals(AvelPackCompat.section(packPath, loaded, mappings,
-                    AvelCompatSections.APPLIES_SKY_COLOR));
+            boolean appliesSkyColor = Boolean.TRUE.equals(AvelPackCompat.section(packPath, loaded, mappings, AvelCompatSections.APPLIES_SKY_COLOR));
             Map<String, String> originals = new HashMap<>();
             if (temporalOptions != null) {
                 for (String option : temporalOptions.keySet()) {
@@ -92,16 +82,14 @@ record AvelLoadedPack(String name, AvelPack pack, AvelElementVariantPacks elemen
                     }
                 }
             }
-            return new AvelLoadedPack(name, loaded, elementVariants, gbuffer, appliesSkyColor, source,
-                    AvelPackTextures.read(loaded, source), List.of(), temporalOptions, originals);
+            return new AvelLoadedPack(name, loaded, elementVariants, gbuffer, appliesSkyColor, source, AvelPackTextures.read(loaded, source), List.of(), temporalOptions, originals);
         } catch (Exception exception) {
             if (source != null) {
                 source.close();
             }
             Avel.LOGGER.error("Cannot load shader pack {}", name, exception);
             String message = exception.getMessage() == null ? exception.toString() : exception.getMessage();
-            return new AvelLoadedPack(name, null, null, AvelGbufferLayout.defaults(), false, null,
-                    AvelPackTextures.NONE, List.of(message.split("\n")), null, Map.of());
+            return new AvelLoadedPack(name, null, null, AvelGbufferLayout.defaults(), false, null, AvelPackTextures.NONE, List.of(message.split("\n")), null, Map.of());
         }
     }
 

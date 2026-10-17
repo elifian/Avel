@@ -3,14 +3,12 @@ package dev.elifian.avel.common.runtime.texture.target;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
 import dev.elifian.avel.common.pack.properties.AvelPackConstants;
 
-record AvelColorBufferSpec(int index, ChaosGpuTextureFormat format, boolean shouldClear, float[] clearColor,
-        boolean hasExplicitClearColor) {
+record AvelColorBufferSpec(int index, ChaosGpuTextureFormat format, boolean shouldClear, float[] clearColor, boolean hasExplicitClearColor) {
     private static final int SCENE_COLOR_INDEX = 0;
     private static final int GDEPTH_INDEX = 1;
     private static final int VEC4_COMPONENTS = 4;
 
-    static AvelColorBufferSpec fromConstants(AvelPackConstants constants, int index,
-            AvelRenderableFormats renderableFormats) {
+    static AvelColorBufferSpec fromConstants(AvelPackConstants constants, int index, AvelRenderableFormats renderableFormats) {
         String prefix = "colortex" + index;
         String formatSetting = prefix + "Format";
         String formatName = constants.raw(formatSetting);

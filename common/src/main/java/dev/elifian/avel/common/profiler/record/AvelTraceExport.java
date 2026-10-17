@@ -53,12 +53,10 @@ public final class AvelTraceExport {
 
     public static Path export(Path profile) throws IOException {
         String name = profile.getFileName().toString();
-        Path trace = profile.resolveSibling(name.substring(0, name.length() - AvelProfileFormat.EXTENSION.length())
-                + EXTENSION);
+        Path trace = profile.resolveSibling(name.substring(0, name.length() - AvelProfileFormat.EXTENSION.length()) + EXTENSION);
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(
                 new InflaterInputStream(Files.newInputStream(profile))));
-             Writer out = new BufferedWriter(new OutputStreamWriter(
-                     new GZIPOutputStream(Files.newOutputStream(trace), 1 << 16), StandardCharsets.UTF_8))) {
+             Writer out = new BufferedWriter(new OutputStreamWriter(new GZIPOutputStream(Files.newOutputStream(trace), 1 << 16), StandardCharsets.UTF_8))) {
             new AvelTraceExport(out).convert(in);
         }
         return trace;
@@ -113,8 +111,7 @@ public final class AvelTraceExport {
         String value = in.readUTF();
         this.metadata.put(key, value);
         if (key.equals("pack")) {
-            event("{\"name\":\"process_name\",\"ph\":\"M\",\"pid\":%d,\"args\":{\"name\":%s}}", PROCESS,
-                    quote("Avel (" + value + ")"));
+            event("{\"name\":\"process_name\",\"ph\":\"M\",\"pid\":%d,\"args\":{\"name\":%s}}", PROCESS, quote("Avel (" + value + ")"));
         }
     }
 
@@ -146,15 +143,12 @@ public final class AvelTraceExport {
             long gc = in.readLong();
             boolean isLag = in.readBoolean();
             long end = start + duration;
-            event("{\"name\":\"frame time\",\"ph\":\"C\",\"pid\":%d,\"ts\":%s,\"args\":{\"ms\":%s}}", PROCESS,
-                    micros(end), millis(duration));
+            event("{\"name\":\"frame time\",\"ph\":\"C\",\"pid\":%d,\"ts\":%s,\"args\":{\"ms\":%s}}", PROCESS, micros(end), millis(duration));
             if (gc > 0) {
-                event("{\"name\":\"GC pause\",\"ph\":\"C\",\"pid\":%d,\"ts\":%s,\"args\":{\"ms\":%s}}", PROCESS,
-                        micros(end), millis(gc));
+                event("{\"name\":\"GC pause\",\"ph\":\"C\",\"pid\":%d,\"ts\":%s,\"args\":{\"ms\":%s}}", PROCESS, micros(end), millis(gc));
             }
             if (isLag) {
-                event("{\"name\":\"lag\",\"ph\":\"i\",\"s\":\"g\",\"pid\":%d,\"tid\":%d,\"ts\":%s,"
-                        + "\"args\":{\"frame ms\":%s}}", PROCESS, FRAMES_THREAD, micros(end), millis(duration));
+                event("{\"name\":\"lag\",\"ph\":\"i\",\"s\":\"g\",\"pid\":%d,\"tid\":%d,\"ts\":%s," + "\"args\":{\"frame ms\":%s}}", PROCESS, FRAMES_THREAD, micros(end), millis(duration));
             }
         }
     }
@@ -195,8 +189,7 @@ public final class AvelTraceExport {
         }
     }
 
-    private void writeScopeTree(FrameScopes frame, long[] durations, int thread, long start, long end)
-            throws IOException {
+    private void writeScopeTree(FrameScopes frame, long[] durations, int thread, long start, long end) throws IOException {
         long cursor = start;
         for (int i = 0; i < frame.scopes.length; i++) {
             if (parentEntry(frame, i) < 0 && durations[i] > 0) {
@@ -205,8 +198,7 @@ public final class AvelTraceExport {
         }
     }
 
-    private long writeScope(FrameScopes frame, long[] durations, int entry, int thread, long start, long limit)
-            throws IOException {
+    private long writeScope(FrameScopes frame, long[] durations, int entry, int thread, long start, long limit) throws IOException {
         long end = Math.min(limit, start + durations[entry]);
         if (end <= start) {
             return start;
@@ -287,15 +279,12 @@ public final class AvelTraceExport {
     }
 
     private void threadName(int thread, String name) throws IOException {
-        event("{\"name\":\"thread_name\",\"ph\":\"M\",\"pid\":%d,\"tid\":%d,\"args\":{\"name\":%s}}", PROCESS, thread,
-                quote(name));
-        event("{\"name\":\"thread_sort_index\",\"ph\":\"M\",\"pid\":%d,\"tid\":%d,\"args\":{\"sort_index\":%d}}",
-                PROCESS, thread, thread);
+        event("{\"name\":\"thread_name\",\"ph\":\"M\",\"pid\":%d,\"tid\":%d,\"args\":{\"name\":%s}}", PROCESS, thread, quote(name));
+        event("{\"name\":\"thread_sort_index\",\"ph\":\"M\",\"pid\":%d,\"tid\":%d,\"args\":{\"sort_index\":%d}}", PROCESS, thread, thread);
     }
 
     private String scopeName(int scope) {
-        return scope < this.scopeNames.size() && this.scopeNames.get(scope) != null ? this.scopeNames.get(scope)
-                : "scope " + scope;
+        return scope < this.scopeNames.size() && this.scopeNames.get(scope) != null ? this.scopeNames.get(scope) : "scope " + scope;
     }
 
     private String scopeKind(int scope) {

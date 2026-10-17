@@ -22,8 +22,7 @@ public final class AvelChunkMatrices {
 
     public void composeStill(Vector3dc camera, Vector3dc previousCamera) {
         this.cameraRelativeModel.identity();
-        this.motion.translation((float) (camera.x() - previousCamera.x()), (float) (camera.y() - previousCamera.y()),
-                (float) (camera.z() - previousCamera.z()));
+        this.motion.translation((float) (camera.x() - previousCamera.x()), (float) (camera.y() - previousCamera.y()), (float) (camera.z() - previousCamera.z()));
     }
 
     public void compose(AvelChunkTransform transform, Vector3dc camera, Vector3dc previousCamera) {

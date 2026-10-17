@@ -110,8 +110,7 @@ public final class AvelMainWrapper {
         String direction = this.stage.isVertex() ? "out " : "in ";
         injection.varyings().forEach((name, type) -> {
             String interpolation = type.isInteger() ? "flat " : "";
-            this.footer.append(interpolation).append(direction).append(type.glslName()).append(' ').append(name)
-                    .append(";\n");
+            this.footer.append(interpolation).append(direction).append(type.glslName()).append(' ').append(name).append(";\n");
         });
     }
 
@@ -132,8 +131,7 @@ public final class AvelMainWrapper {
 
     private void collectSamplers(String declarations) {
         for (ParsedStatement parsed : AvelGlslDeclarations.parse(AvelGlslLexer.tokenize(declarations))) {
-            boolean isOpaqueUniform = parsed.kind() == StatementKind.DECLARATION && parsed.hasQualifier("uniform")
-                    && AvelGlslTypes.isOpaque(parsed.type());
+            boolean isOpaqueUniform = parsed.kind() == StatementKind.DECLARATION && parsed.hasQualifier("uniform") && AvelGlslTypes.isOpaque(parsed.type());
             if (!isOpaqueUniform) {
                 continue;
             }
@@ -189,16 +187,14 @@ public final class AvelMainWrapper {
             appendStatement("avel_swayCurrent = gl_Position");
         }
         if (this.program.writesSwayMotion()) {
-            appendResource(this.program.drawsVanillaEntities() ? "vertex_main_sway_entity_motion"
-                    : "vertex_main_sway_object_motion");
+            appendResource(this.program.drawsVanillaEntities() ? "vertex_main_sway_entity_motion" : "vertex_main_sway_object_motion");
         }
     }
 
     private void appendFragmentMain() {
         boolean isSceneProgram = this.program.isGbuffersProgram();
         if (isSceneProgram) {
-            appendResource("fragment_main_discard_hidden_sky_object",
-                    Map.of("AVEL_SKY_OBJECT_NONE", Integer.toString(AvelFrameLayout.SKY_OBJECT_NONE)));
+            appendResource("fragment_main_discard_hidden_sky_object", Map.of("AVEL_SKY_OBJECT_NONE", Integer.toString(AvelFrameLayout.SKY_OBJECT_NONE)));
         }
         if (this.program.drawsForeignTranslucentGeometry()) {
             appendStatement("if (texelFetch(avel_mainDepth0, ivec2(gl_FragCoord.xy), 0).r < 1.0) discard");
@@ -224,8 +220,7 @@ public final class AvelMainWrapper {
         }
         runHooks(AvelShaderHook.FRAGMENT_AFTER);
         if (this.program.writesSwayMotion()) {
-            appendStatement("avel_swayMotion = (avel_swayCurrent.xy / avel_swayCurrent.w"
-                    + " - avel_swayPrevious.xy / avel_swayPrevious.w) * 0.5");
+            appendStatement("avel_swayMotion = (avel_swayCurrent.xy / avel_swayCurrent.w" + " - avel_swayPrevious.xy / avel_swayPrevious.w) * 0.5");
         }
     }
 
@@ -268,8 +263,7 @@ public final class AvelMainWrapper {
                 continue;
             }
             String hookSource = injection.hookSource(hook);
-            String missingOutput = hook == AvelShaderHook.FRAGMENT_AFTER
-                    ? this.outputs.firstMissingOutput(hookSource) : null;
+            String missingOutput = hook == AvelShaderHook.FRAGMENT_AFTER ? this.outputs.firstMissingOutput(hookSource) : null;
             if (missingOutput != null) {
                 this.stage.warn("FRAGMENT_AFTER injection skipped: the pack writes no " + missingOutput);
                 continue;

@@ -42,10 +42,8 @@
                     //$$ Interpretation.INTEGER));
     //$$ private static final GlVertexFormat<ChunkMeshAttribute> VERTEX_FORMAT = createVertexFormat();
     //$$ private static final GlVertexAttribute[] ATTRIBUTES = createAttributes();
-    //$$ private static final GlVertexAttributeBinding[] EMBEDDIUM_BINDINGS =
-            //$$ createBindings(EMBEDDIUM_FIRST_COMPACT_LOCATION);
-    //$$ private static final GlVertexAttributeBinding[] SODIUM_BINDINGS =
-            //$$ createBindings(SODIUM_FIRST_COMPACT_LOCATION);
+    //$$ private static final GlVertexAttributeBinding[] EMBEDDIUM_BINDINGS = createBindings(EMBEDDIUM_FIRST_COMPACT_LOCATION);
+    //$$ private static final GlVertexAttributeBinding[] SODIUM_BINDINGS = createBindings(SODIUM_FIRST_COMPACT_LOCATION);
 //$$
     //$$ private AvelSodium05ChunkVertex() {
     //$$ }
@@ -68,8 +66,7 @@
         //$$ return EMBEDDIUM_BINDINGS;
     //$$ }
 //$$
-    //$$ public static GlVertexAttributeBinding[] withTerrainAttributeBindings(
-            //$$ GlVertexAttributeBinding[] sodiumBindings) {
+    //$$ public static GlVertexAttributeBinding[] withTerrainAttributeBindings(GlVertexAttributeBinding[] sodiumBindings) {
         //$$ if (sodiumBindings == null) {
             //$$ return EMBEDDIUM_BINDINGS;
         //$$ }
@@ -113,8 +110,7 @@
     //$$ }
 //$$
     //$$ private static GlVertexFormat<ChunkMeshAttribute> createVertexFormat() {
-        //$$ GlVertexFormat.Builder<ChunkMeshAttribute> builder =
-                //$$ GlVertexFormat.builder(ChunkMeshAttribute.class, STRIDE);
+        //$$ GlVertexFormat.Builder<ChunkMeshAttribute> builder = GlVertexFormat.builder(ChunkMeshAttribute.class, STRIDE);
         //$$ for (CompactElement element : COMPACT_ELEMENTS) {
             //$$ builder.addElement(element.attribute(), element.offset(), toSodiumFormat(element.componentType()),
                     //$$ element.componentCount(), element.interpretation().isNormalized(),
@@ -152,8 +148,7 @@
         //$$ return new GlVertexAttributeFormat(componentType.glType(), componentType.sizeBytes());
     //$$ }
 //$$
-    //$$ private record CompactElement(ChunkMeshAttribute attribute, int offset, ComponentType componentType,
-            //$$ int componentCount, Interpretation interpretation) {
+    //$$ private record CompactElement(ChunkMeshAttribute attribute, int offset, ComponentType componentType, int componentCount, Interpretation interpretation) {
     //$$ }
 //$$ }
 //#endif

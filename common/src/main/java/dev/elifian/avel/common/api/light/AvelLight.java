@@ -18,8 +18,7 @@ import net.minecraft.world.phys.Vec3;
  *                  light); without one it shines through them like any dynamic light
  */
 @ChaosApi.Since("0.1.0")
-public record AvelLight(Vec3 position, int color, float radius, float intensity, AvelLightShape shape,
-        boolean occluded) {
+public record AvelLight(Vec3 position, int color, float radius, float intensity, AvelLightShape shape, boolean occluded) {
     public static final int WHITE = 0xFFFFFF;
     private static final int RGB_MASK = 0xFFFFFF;
 

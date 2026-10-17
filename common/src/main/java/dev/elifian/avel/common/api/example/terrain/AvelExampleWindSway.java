@@ -68,15 +68,13 @@ public final class AvelExampleWindSway implements AvelExample {
         if (level == null) {
             return 0.0f;
         }
-        float weather = CALM_WIND + level.getRainLevel(CURRENT_TICK) * EXTRA_WIND_IN_RAIN
-                + level.getThunderLevel(CURRENT_TICK) * EXTRA_WIND_IN_THUNDER;
+        float weather = CALM_WIND + level.getRainLevel(CURRENT_TICK) * EXTRA_WIND_IN_RAIN + level.getThunderLevel(CURRENT_TICK) * EXTRA_WIND_IN_THUNDER;
         return weather * this.fade.strength();
     }
 
     private AvelShaderInjection currentInjection() {
         String leaves = statesOfBlocks(block -> block instanceof LeavesBlock);
-        String plants = statesOfBlocks(block -> block instanceof FlowerBlock || block instanceof TallGrassBlock
-                || block instanceof SaplingBlock);
+        String plants = statesOfBlocks(block -> block instanceof FlowerBlock || block instanceof TallGrassBlock || block instanceof SaplingBlock);
         String foliageIds = leaves + ";" + plants;
         if (!foliageIds.equals(this.foliageIdsOfInjection)) {
             this.foliageIdsOfInjection = foliageIds;

@@ -22,8 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(HumanoidArmorLayer.class)
 public abstract class HumanoidArmorLayerMixin {
 //#if MC >= 1.21.1
-    private static final String TRIM = "renderTrim(Lnet/minecraft/core/Holder;Lcom/mojang/blaze3d/vertex/PoseStack;"
-            + "Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/item/armortrim/ArmorTrim;";
+    private static final String TRIM = "renderTrim(Lnet/minecraft/core/Holder;Lcom/mojang/blaze3d/vertex/PoseStack;" + "Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/item/armortrim/ArmorTrim;";
 //#else
     //$$ private static final String TRIM = "renderTrim(Lnet/minecraft/world/item/ArmorMaterial;"
             //$$ + "Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I"
@@ -35,8 +34,7 @@ public abstract class HumanoidArmorLayerMixin {
 //#endif
 
     @Inject(method = "renderArmorPiece", at = @At("HEAD"))
-    private void avel$beginArmor(PoseStack poseStack, MultiBufferSource buffers, LivingEntity wearer,
-            EquipmentSlot slot, int light, HumanoidModel<?> model, CallbackInfo ci) {
+    private void avel$beginArmor(PoseStack poseStack, MultiBufferSource buffers, LivingEntity wearer, EquipmentSlot slot, int light, HumanoidModel<?> model, CallbackInfo ci) {
         AvelMaterialIds.beginArmor(wearer, slot);
     }
 
@@ -58,8 +56,7 @@ public abstract class HumanoidArmorLayerMixin {
 
 //#if MC >= 1.21.1
     @Inject(method = TRIM_MODEL, at = @At("HEAD"), require = 0)
-    private void avel$beginPatchedTrim(Holder<?> material, PoseStack poseStack, MultiBufferSource buffers,
-            int light, ArmorTrim trim, Model model, boolean inner, CallbackInfo ci) {
+    private void avel$beginPatchedTrim(Holder<?> material, PoseStack poseStack, MultiBufferSource buffers, int light, ArmorTrim trim, Model model, boolean inner, CallbackInfo ci) {
         AvelMaterialIds.beginTrim(trim);
     }
 

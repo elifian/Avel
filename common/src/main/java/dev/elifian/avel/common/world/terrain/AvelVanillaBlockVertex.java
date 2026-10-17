@@ -123,8 +123,7 @@ public final class AvelVanillaBlockVertex {
     }
 
     private static void readCorner(AvelTerrainVertex quad, int corner, long vertexAddress) {
-        long stamp = AvelTerrainVertex.packStamp(MemoryUtil.memGetInt(vertexAddress + ENTITY),
-                MemoryUtil.memGetInt(vertexAddress + MID_BLOCK));
+        long stamp = AvelTerrainVertex.packStamp(MemoryUtil.memGetInt(vertexAddress + ENTITY), MemoryUtil.memGetInt(vertexAddress + MID_BLOCK));
         quad.setCorner(corner, MemoryUtil.memGetFloat(vertexAddress + POSITION_X),
                 MemoryUtil.memGetFloat(vertexAddress + POSITION_Y), MemoryUtil.memGetFloat(vertexAddress + POSITION_Z),
                 MemoryUtil.memGetFloat(vertexAddress + TEXTURE_U), MemoryUtil.memGetFloat(vertexAddress + TEXTURE_V),
@@ -162,8 +161,7 @@ public final class AvelVanillaBlockVertex {
 
     private static final class Mesher {
         private final AvelTerrainVertex quad = new AvelTerrainVertex();
-        private final ByteBuffer scratch =
-                ByteBuffer.allocateDirect(AvelTerrainVertex.CORNER_COUNT * AvelTerrainVertex.EXTRA_BYTES);
+        private final ByteBuffer scratch = ByteBuffer.allocateDirect(AvelTerrainVertex.CORNER_COUNT * AvelTerrainVertex.EXTRA_BYTES);
         private final long scratchAddress = MemoryUtil.memAddress(this.scratch);
     }
 
@@ -172,14 +170,10 @@ public final class AvelVanillaBlockVertex {
         private static final VertexFormatElement ENTITY_ELEMENT = registerHighestFreeIdBelow(
                 VertexFormatElement.MAX_COUNT, UV_INDEX_UNUSED_BY_VANILLA, VertexFormatElement.Type.SHORT,
                 VertexFormatElement.Usage.UV, 2);
-        private static final VertexFormatElement MID_TEX_ELEMENT = registerHighestFreeIdBelow(ENTITY_ELEMENT.id(), 0,
-                VertexFormatElement.Type.USHORT, VertexFormatElement.Usage.NORMAL, 2);
-        private static final VertexFormatElement TANGENT_ELEMENT = registerHighestFreeIdBelow(MID_TEX_ELEMENT.id(), 0,
-                VertexFormatElement.Type.BYTE, VertexFormatElement.Usage.NORMAL, 4);
-        private static final VertexFormatElement MID_BLOCK_ELEMENT = registerHighestFreeIdBelow(TANGENT_ELEMENT.id(),
-                0, VertexFormatElement.Type.BYTE, VertexFormatElement.Usage.POSITION, 4);
-        private static final int EXTRA_ELEMENTS_MASK = ENTITY_ELEMENT.mask() | MID_TEX_ELEMENT.mask()
-                | TANGENT_ELEMENT.mask() | MID_BLOCK_ELEMENT.mask();
+        private static final VertexFormatElement MID_TEX_ELEMENT = registerHighestFreeIdBelow(ENTITY_ELEMENT.id(), 0, VertexFormatElement.Type.USHORT, VertexFormatElement.Usage.NORMAL, 2);
+        private static final VertexFormatElement TANGENT_ELEMENT = registerHighestFreeIdBelow(MID_TEX_ELEMENT.id(), 0, VertexFormatElement.Type.BYTE, VertexFormatElement.Usage.NORMAL, 4);
+        private static final VertexFormatElement MID_BLOCK_ELEMENT = registerHighestFreeIdBelow(TANGENT_ELEMENT.id(), 0, VertexFormatElement.Type.BYTE, VertexFormatElement.Usage.POSITION, 4);
+        private static final int EXTRA_ELEMENTS_MASK = ENTITY_ELEMENT.mask() | MID_TEX_ELEMENT.mask() | TANGENT_ELEMENT.mask() | MID_BLOCK_ELEMENT.mask();
         private static final VertexFormat FORMAT = VertexFormat.builder()
                 .add("Position", VertexFormatElement.POSITION)
                 .add("Color", VertexFormatElement.COLOR)
@@ -204,8 +198,7 @@ public final class AvelVanillaBlockVertex {
         }
 
 //#if MC >= 1.21.1
-        private static VertexFormatElement registerHighestFreeIdBelow(int previousId, int index,
-                VertexFormatElement.Type type, VertexFormatElement.Usage usage, int count) {
+        private static VertexFormatElement registerHighestFreeIdBelow(int previousId, int index, VertexFormatElement.Type type, VertexFormatElement.Usage usage, int count) {
             for (int id = previousId - 1; id >= 0; id--) {
                 if (VertexFormatElement.byId(id) == null) {
                     return VertexFormatElement.register(id, index, type, usage, count);
@@ -221,13 +214,11 @@ public final class AvelVanillaBlockVertex {
             //$$ for (int i = 0; i < blockElements.size(); i++) {
                 //$$ elements.put(blockNames.get(i), blockElements.get(i));
             //$$ }
-            //$$ elements.put(AvelVertexLayouts.ATTR_ENTITY, new VertexFormatElement(UV_INDEX_UNUSED_BY_VANILLA,
-                    //$$ VertexFormatElement.Type.SHORT, VertexFormatElement.Usage.UV, 2));
+            //$$ elements.put(AvelVertexLayouts.ATTR_ENTITY, new VertexFormatElement(UV_INDEX_UNUSED_BY_VANILLA, VertexFormatElement.Type.SHORT, VertexFormatElement.Usage.UV, 2));
             //$$ elements.put(AvelVertexLayouts.ATTR_MID_TEX,
                     //$$ new VertexFormatElement(0, VertexFormatElement.Type.USHORT,
                     //$$ VertexFormatElement.Usage.NORMAL, 2));
-            //$$ elements.put(AvelVertexLayouts.ATTR_TANGENT, new VertexFormatElement(0, VertexFormatElement.Type.BYTE,
-                    //$$ VertexFormatElement.Usage.NORMAL, 4));
+            //$$ elements.put(AvelVertexLayouts.ATTR_TANGENT, new VertexFormatElement(0, VertexFormatElement.Type.BYTE, VertexFormatElement.Usage.NORMAL, 4));
             //$$ elements.put(AvelVertexLayouts.ATTR_MID_BLOCK,
                     //$$ new VertexFormatElement(0, VertexFormatElement.Type.BYTE,
                     //$$ VertexFormatElement.Usage.GENERIC, 4));

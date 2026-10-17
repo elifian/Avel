@@ -44,8 +44,7 @@ public final class AvelModPass {
     private final AvelPassCallback callback;
     private final List<AvelModTarget> targets;
 
-    private AvelModPass(String id, Kind kind, String vertexSource, String source, int[] drawBuffers,
-            int[] workGroups, int[] localSize, AvelPassCallback callback, List<AvelModTarget> targets) {
+    private AvelModPass(String id, Kind kind, String vertexSource, String source, int[] drawBuffers, int[] workGroups, int[] localSize, AvelPassCallback callback, List<AvelModTarget> targets) {
         Objects.requireNonNull(id, "id");
         if (id.isEmpty()) {
             throw new IllegalArgumentException("Mod pass id must not be empty");
@@ -78,8 +77,7 @@ public final class AvelModPass {
                 throw new IllegalArgumentException("colortex index out of range: " + buffer);
             }
         }
-        return new AvelModPass(id, Kind.FULLSCREEN, DEFAULT_VERTEX, fragment, drawBuffers.clone(), null, null, null,
-                List.of());
+        return new AvelModPass(id, Kind.FULLSCREEN, DEFAULT_VERTEX, fragment, drawBuffers.clone(), null, null, null, List.of());
     }
 
     /**
@@ -102,8 +100,7 @@ public final class AvelModPass {
         if (targets.size() > COLOR_TARGET_COUNT) {
             throw new IllegalArgumentException("A pass writes at most " + COLOR_TARGET_COUNT + " targets");
         }
-        return new AvelModPass(id, Kind.FULLSCREEN, DEFAULT_VERTEX, fragment, null, null, null, null,
-                List.copyOf(targets));
+        return new AvelModPass(id, Kind.FULLSCREEN, DEFAULT_VERTEX, fragment, null, null, null, null, List.copyOf(targets));
     }
 
     /**
@@ -117,8 +114,7 @@ public final class AvelModPass {
      * @param fragment fragment shader source
      */
     public static AvelModPass screen(String id, String fragment) {
-        return new AvelModPass(id, Kind.SCREEN, DEFAULT_VERTEX, Objects.requireNonNull(fragment, "fragment"), null,
-                null, null, null, List.of());
+        return new AvelModPass(id, Kind.SCREEN, DEFAULT_VERTEX, Objects.requireNonNull(fragment, "fragment"), null, null, null, null, List.of());
     }
 
     /**
@@ -135,8 +131,7 @@ public final class AvelModPass {
         if (this.kind != Kind.FULLSCREEN && this.kind != Kind.SCREEN) {
             throw new IllegalStateException("Only fullscreen and screen passes have a vertex stage");
         }
-        return new AvelModPass(this.id, this.kind, Objects.requireNonNull(vertexSource, "vertexSource"), this.source,
-                this.drawBuffers, null, null, null, this.targets);
+        return new AvelModPass(this.id, this.kind, Objects.requireNonNull(vertexSource, "vertexSource"), this.source, this.drawBuffers, null, null, null, this.targets);
     }
 
     /** Compute pass dispatched with a fixed number of work groups. */
@@ -144,8 +139,7 @@ public final class AvelModPass {
         if (groupsX < 1 || groupsY < 1 || groupsZ < 1) {
             throw new IllegalArgumentException("Work group counts must be positive");
         }
-        return new AvelModPass(id, Kind.COMPUTE, null, Objects.requireNonNull(source, "source"), null,
-                new int[] {groupsX, groupsY, groupsZ}, null, null, List.of());
+        return new AvelModPass(id, Kind.COMPUTE, null, Objects.requireNonNull(source, "source"), null, new int[] {groupsX, groupsY, groupsZ}, null, null, List.of());
     }
 
     /**
@@ -156,14 +150,12 @@ public final class AvelModPass {
         if (localX < 1 || localY < 1) {
             throw new IllegalArgumentException("Local sizes must be positive");
         }
-        return new AvelModPass(id, Kind.COMPUTE, null, Objects.requireNonNull(source, "source"), null, null,
-                new int[] {localX, localY}, null, List.of());
+        return new AvelModPass(id, Kind.COMPUTE, null, Objects.requireNonNull(source, "source"), null, null, new int[] {localX, localY}, null, List.of());
     }
 
     /** Pass that runs callback with the pack's render targets. */
     public static AvelModPass callback(String id, AvelPassCallback callback) {
-        return new AvelModPass(id, Kind.CALLBACK, null, null, null, null, null,
-                Objects.requireNonNull(callback, "callback"), List.of());
+        return new AvelModPass(id, Kind.CALLBACK, null, null, null, null, null, Objects.requireNonNull(callback, "callback"), List.of());
     }
 
     /** Unique pass id, also the pass name in events and diagnostics. */

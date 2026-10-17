@@ -26,8 +26,7 @@ public abstract class GlStateManagerMixin {
     }
 
     @Inject(method = "_blendFuncSeparate", at = @At("TAIL"))
-    private static void avel$trackSeparateBlendFunction(int sourceRgb, int destinationRgb, int sourceAlpha,
-            int destinationAlpha, CallbackInfo ci) {
+    private static void avel$trackSeparateBlendFunction(int sourceRgb, int destinationRgb, int sourceAlpha, int destinationAlpha, CallbackInfo ci) {
         AvelBlendTracker.blendFuncSeparate(sourceRgb, destinationRgb, sourceAlpha, destinationAlpha);
     }
 
@@ -37,8 +36,7 @@ public abstract class GlStateManagerMixin {
     }
 
     @Inject(method = "_drawElements", at = @At("HEAD"))
-    private static void avel$uploadInterceptedUniforms(int mode, int count, int type, long indices,
-            CallbackInfo ci) {
+    private static void avel$uploadInterceptedUniforms(int mode, int count, int type, long indices, CallbackInfo ci) {
         AvelShaderHooks.beforeDraw();
     }
 }

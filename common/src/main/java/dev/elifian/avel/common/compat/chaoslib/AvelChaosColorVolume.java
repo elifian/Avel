@@ -69,7 +69,6 @@ final class AvelChaosColorVolume {
     }
 
     private static boolean isReadyThisFrame() {
-        return Minecraft.getInstance().level != null && ChaosGpuWorldLightVolumeStorage.isSupported()
-                && ChaosGpuWorldLightVolumeStorage.ensureColorVolumeReady();
+        return Minecraft.getInstance().level != null && ChaosGpuWorldLightVolumeStorage.isSupported() && ChaosGpuWorldLightVolumeStorage.ensureColorVolumeReady();
     }
 }

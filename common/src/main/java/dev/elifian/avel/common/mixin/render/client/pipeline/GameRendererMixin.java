@@ -37,8 +37,7 @@ public abstract class GameRendererMixin {
     }
 
     @WrapWithCondition(method = "renderItemInHand", at = @At(value = "INVOKE", target = RENDER_HANDS_WITH_ITEMS))
-    private boolean avel$shouldVanillaDrawHands(ItemInHandRenderer renderer, float partialTick,
-            PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, LocalPlayer player, int packedLight) {
+    private boolean avel$shouldVanillaDrawHands(ItemInHandRenderer renderer, float partialTick, PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, LocalPlayer player, int packedLight) {
         return AvelHandHooks.shouldVanillaDrawHands();
     }
 

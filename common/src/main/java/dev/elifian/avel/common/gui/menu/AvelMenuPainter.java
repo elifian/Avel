@@ -117,14 +117,12 @@ public final class AvelMenuPainter {
         }
     }
 
-    private void paintCustom(GuiGraphics graphics, PlacedLayer placed, AvelMenuFrame frame, int mouseX,
-            int mouseY) {
+    private void paintCustom(GuiGraphics graphics, PlacedLayer placed, AvelMenuFrame frame, int mouseX, int mouseY) {
         AvelMenuLayer layer = placed.layer();
         if (this.failedRenderers.contains(layer)) {
             return;
         }
-        AvelMenuContext context = new AvelMenuContext(this.screen, this.page, graphics.guiWidth(),
-                graphics.guiHeight(), mouseX, mouseY, frame.seconds(), placed.opacity());
+        AvelMenuContext context = new AvelMenuContext(this.screen, this.page, graphics.guiWidth(), graphics.guiHeight(), mouseX, mouseY, frame.seconds(), placed.opacity());
         try {
             layer.renderer().render(graphics, context);
         } catch (RuntimeException exception) {
@@ -145,14 +143,12 @@ public final class AvelMenuPainter {
     }
 
     private void updateHoverLevels(long nowMillis) {
-        float step = Math.min((nowMillis - this.hoverUpdatedMillis) / MILLIS_PER_SECOND / HOVER_FADE_SECONDS,
-                FULL_WEIGHT);
+        float step = Math.min((nowMillis - this.hoverUpdatedMillis) / MILLIS_PER_SECOND / HOVER_FADE_SECONDS, FULL_WEIGHT);
         this.hoverUpdatedMillis = nowMillis;
         if (this.hoveredOption != null) {
             this.hoverLevels.putIfAbsent(this.hoveredOption, 0.0f);
         }
-        this.hoverLevels.replaceAll((name, level) -> name.equals(this.hoveredOption)
-                ? Math.min(level + step, FULL_WEIGHT) : Math.max(level - step, 0.0f));
+        this.hoverLevels.replaceAll((name, level) -> name.equals(this.hoveredOption) ? Math.min(level + step, FULL_WEIGHT) : Math.max(level - step, 0.0f));
         this.hoverLevels.values().removeIf(level -> level <= 0.0f);
     }
 

@@ -84,14 +84,12 @@ public final class AvelProfileWindow {
                 appendSubtree(row, ROOT_DEPTH, rows, scopes, isListed, tree);
             }
         }
-        AvelProfileReport report = new AvelProfileReport(elapsedNanos / NANOS_PER_SECOND, this.cpuFrames,
-                hasGpuTimer, frameRow, List.copyOf(tree));
+        AvelProfileReport report = new AvelProfileReport(elapsedNanos / NANOS_PER_SECOND, this.cpuFrames, hasGpuTimer, frameRow, List.copyOf(tree));
         reset(nowNanos, scopes.count());
         return report;
     }
 
-    private static void appendSubtree(Row row, int depth, List<Row> sortedRows, AvelProfileScopes scopes,
-            boolean[] isListed, List<Row> tree) {
+    private static void appendSubtree(Row row, int depth, List<Row> sortedRows, AvelProfileScopes scopes, boolean[] isListed, List<Row> tree) {
         tree.add(row.atDepth(depth));
         for (Row child : sortedRows) {
             if (listedParent(child.scope(), scopes, isListed) == row.scope()) {

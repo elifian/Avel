@@ -88,8 +88,7 @@ public final class AvelSkyHooks {
         AvelWorld.runtime().setCurrentSkyObject(null);
         if (isShaderColorTinted) {
             isShaderColorTinted = false;
-            RenderSystem.setShaderColor(SAVED_SHADER_COLOR[RED], SAVED_SHADER_COLOR[GREEN], SAVED_SHADER_COLOR[BLUE],
-                    SAVED_SHADER_COLOR[ALPHA]);
+            RenderSystem.setShaderColor(SAVED_SHADER_COLOR[RED], SAVED_SHADER_COLOR[GREEN], SAVED_SHADER_COLOR[BLUE], SAVED_SHADER_COLOR[ALPHA]);
         }
     }
 
@@ -136,8 +135,7 @@ public final class AvelSkyHooks {
     private static void tintShaderColor(float[] tint) {
         float[] color = RenderSystem.getShaderColor();
         System.arraycopy(color, 0, SAVED_SHADER_COLOR, 0, SAVED_SHADER_COLOR.length);
-        RenderSystem.setShaderColor(color[RED] * tint[RED], color[GREEN] * tint[GREEN], color[BLUE] * tint[BLUE],
-                color[ALPHA]);
+        RenderSystem.setShaderColor(color[RED] * tint[RED], color[GREEN] * tint[GREEN], color[BLUE] * tint[BLUE], color[ALPHA]);
         isShaderColorTinted = true;
     }
 

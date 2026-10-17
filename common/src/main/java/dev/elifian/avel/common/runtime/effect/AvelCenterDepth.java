@@ -41,8 +41,7 @@ public final class AvelCenterDepth {
     private final ChaosGpuPipeline pipeline;
     private int frame;
 
-    private AvelCenterDepth(ChaosGpuExecutor executor, AvelTargets targets, AvelStandardUniforms standardUniforms,
-            ChaosGpuPipeline pipeline) {
+    private AvelCenterDepth(ChaosGpuExecutor executor, AvelTargets targets, AvelStandardUniforms standardUniforms, ChaosGpuPipeline pipeline) {
         this.executor = executor;
         this.targets = targets;
         this.standardUniforms = standardUniforms;
@@ -52,8 +51,7 @@ public final class AvelCenterDepth {
         }
     }
 
-    public static AvelCenterDepth createIfRead(ChaosGpuExecutor executor, AvelPack pack, AvelTargets targets,
-            AvelStandardUniforms standardUniforms, Consumer<String> problemReporter) {
+    public static AvelCenterDepth createIfRead(ChaosGpuExecutor executor, AvelPack pack, AvelTargets targets, AvelStandardUniforms standardUniforms, Consumer<String> problemReporter) {
         if (!isRead(pack)) {
             return null;
         }
@@ -62,8 +60,7 @@ public final class AvelCenterDepth {
             return null;
         }
         try {
-            ChaosGpuPipeline pipeline = executor.createPipeline(ChaosGpuPipelineDescriptor.compute(LABEL,
-                    ChaosGpuShaderSource.raw(LABEL, AvelShaderResources.load(SHADER))));
+            ChaosGpuPipeline pipeline = executor.createPipeline(ChaosGpuPipelineDescriptor.compute(LABEL, ChaosGpuShaderSource.raw(LABEL, AvelShaderResources.load(SHADER))));
             return new AvelCenterDepth(executor, targets, standardUniforms, pipeline);
         } catch (RuntimeException exception) {
             Avel.LOGGER.error("Cannot build {}", LABEL, exception);
@@ -111,8 +108,7 @@ public final class AvelCenterDepth {
         ChaosGpuComputePass pass = this.executor.beginComputePass(LABEL);
         try {
             pass.setPipeline(this.pipeline);
-            pass.bind(this.bindings.clear().storage(DEPTH_BINDING, target)
-                    .texture2D(DEPTH_UNIT, this.targets.depthTexture(AvelTargets.MAIN_DEPTH)));
+            pass.bind(this.bindings.clear().storage(DEPTH_BINDING, target).texture2D(DEPTH_UNIT, this.targets.depthTexture(AvelTargets.MAIN_DEPTH)));
             pass.uniformInt(this.pipeline.uniform("avel_depth"), DEPTH_UNIT);
             pass.dispatch(1, 1, 1);
             pass.barrier(ChaosGpuBarrier.BUFFER_UPDATE);

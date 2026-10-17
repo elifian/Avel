@@ -35,8 +35,7 @@ public final class AvelDimensionUniforms {
         frame.flag("hasSkylight", type.hasSkyLight());
         frame.flag("hasCeiling", type.hasCeiling());
         frame.integer("dimension", dimensionId(level));
-        frame.integer("avelBakedShade", !AvelWorld.hasDirectionalShading() ? NO_BAKED_SHADE
-                : level.effects().constantAmbientLight() ? CONSTANT_BAKED_SHADE : DIRECTIONAL_BAKED_SHADE);
+        frame.integer("avelBakedShade", !AvelWorld.hasDirectionalShading() ? NO_BAKED_SHADE : level.effects().constantAmbientLight() ? CONSTANT_BAKED_SHADE : DIRECTIONAL_BAKED_SHADE);
         writeAmbientLight(frame, type.ambientLight());
     }
 

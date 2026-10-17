@@ -19,17 +19,14 @@ public final class AvelMaterialsParser {
     private AvelMaterialsParser() {
     }
 
-    public static AvelMaterials parse(AvelPackSource source, Map<String, String> macros, List<String> problems)
-            throws IOException {
+    public static AvelMaterials parse(AvelPackSource source, Map<String, String> macros, List<String> problems) throws IOException {
         Map<String, String> blockEntries = readEntries(source, BLOCK_FILE, macros, problems);
         Map<String, String> itemEntries = readEntries(source, ITEM_FILE, macros, problems);
         Map<String, String> entityEntries = readEntries(source, ENTITY_FILE, macros, problems);
-        return new AvelMaterials(matchersById(blockEntries, "block."), matchersById(itemEntries, "item."),
-                matchersById(entityEntries, "entity."), renderLayerOverrides(blockEntries));
+        return new AvelMaterials(matchersById(blockEntries, "block."), matchersById(itemEntries, "item."), matchersById(entityEntries, "entity."), renderLayerOverrides(blockEntries));
     }
 
-    private static Map<String, String> readEntries(AvelPackSource source, String fileName, Map<String, String> macros,
-            List<String> problems) throws IOException {
+    private static Map<String, String> readEntries(AvelPackSource source, String fileName, Map<String, String> macros, List<String> problems) throws IOException {
         String text = source.read(SHADERS_FOLDER + fileName);
         if (text == null) {
             return Map.of();

@@ -42,13 +42,11 @@ public final class AvelFrameMaterialUniforms {
     public static void writeEmissionPalette(AvelFrameWriter frame, AvelEmissionPalette palette) {
         for (int index = 0; index < AvelFrameLayout.EMISSION_PALETTE_SIZE; index++) {
             AvelEmission entry = palette.entry(index);
-            frame.vec4At(EMISSION_PALETTE + index * AvelFrameLayout.VEC4_ARRAY_STRIDE, entry.strength(),
-                    entry.brightnessThreshold(), UNUSED, UNUSED);
+            frame.vec4At(EMISSION_PALETTE + index * AvelFrameLayout.VEC4_ARRAY_STRIDE, entry.strength(), entry.brightnessThreshold(), UNUSED, UNUSED);
         }
     }
 
-    public static void writeHeldItems(AvelFrameWriter frame, AvelMaterialRegistryImpl materials,
-            boolean mainHandCarriesBrighterLight) {
+    public static void writeHeldItems(AvelFrameWriter frame, AvelMaterialRegistryImpl materials, boolean mainHandCarriesBrighterLight) {
         LocalPlayer player = Minecraft.getInstance().player;
         HeldItem mainHand = player == null ? HeldItem.EMPTY_HAND : HeldItem.of(player.getMainHandItem(), materials);
         HeldItem offHand = player == null ? HeldItem.EMPTY_HAND : HeldItem.of(player.getOffhandItem(), materials);
@@ -67,8 +65,7 @@ public final class AvelFrameMaterialUniforms {
         BlockPos outlinedBlock = outlinedBlockPosition(minecraft);
         if (outlinedBlock == null) {
             frame.integer("currentSelectedBlockId", NO_SELECTED_BLOCK_ID);
-            frame.vec3("currentSelectedBlockPos", NO_SELECTION_POSITION, NO_SELECTION_POSITION,
-                    NO_SELECTION_POSITION);
+            frame.vec3("currentSelectedBlockPos", NO_SELECTION_POSITION, NO_SELECTION_POSITION, NO_SELECTION_POSITION);
             return;
         }
         Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();

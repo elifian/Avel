@@ -17,8 +17,7 @@ abstract class GameRendererGuiMixin {
             "Lnet/minecraft/client/gui/Gui;render(Lnet/minecraft/client/gui/GuiGraphics;"
             + "Lnet/minecraft/client/DeltaTracker;)V";
 //#else
-    //$$ private static final String GUI_RENDER = "Lnet/minecraft/client/gui/Gui;"
-            //$$ + "render(Lnet/minecraft/client/gui/GuiGraphics;F)V";
+    //$$ private static final String GUI_RENDER = "Lnet/minecraft/client/gui/Gui;" + "render(Lnet/minecraft/client/gui/GuiGraphics;F)V";
 //#endif
     private static final String GUI_FLUSH = "Lnet/minecraft/client/gui/GuiGraphics;flush()V";
 

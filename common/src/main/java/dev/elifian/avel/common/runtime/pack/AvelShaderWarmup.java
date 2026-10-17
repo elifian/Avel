@@ -89,8 +89,7 @@ public final class AvelShaderWarmup {
 
     public AvelLoadingStatus status() {
         int nextCompilation = Math.min(this.completedCompilations, this.compilations.size() - 1);
-        return new AvelLoadingStatus(this.compilations.get(nextCompilation).stage(), this.completedCompilations,
-                this.compilations.size());
+        return new AvelLoadingStatus(this.compilations.get(nextCompilation).stage(), this.completedCompilations, this.compilations.size());
     }
 
     private static Stage stageOf(AvelProgramKind kind) {
@@ -111,8 +110,7 @@ public final class AvelShaderWarmup {
                     GBUFFERS_DAMAGEDBLOCK, GBUFFERS_BLOCK, GBUFFERS_BLOCK_TRANSLUCENT, GBUFFERS_BEACONBEAM ->
                     Stage.TERRAIN;
             case GBUFFERS_WATER -> Stage.WATER;
-            case GBUFFERS_ENTITIES, GBUFFERS_ENTITIES_TRANSLUCENT, GBUFFERS_ENTITIES_GLOWING, GBUFFERS_LIGHTNING,
-                    GBUFFERS_ITEM, GBUFFERS_SPIDEREYES, GBUFFERS_ARMOR_GLINT -> Stage.ENTITIES;
+            case GBUFFERS_ENTITIES, GBUFFERS_ENTITIES_TRANSLUCENT, GBUFFERS_ENTITIES_GLOWING, GBUFFERS_LIGHTNING, GBUFFERS_ITEM, GBUFFERS_SPIDEREYES, GBUFFERS_ARMOR_GLINT -> Stage.ENTITIES;
             case GBUFFERS_PARTICLES, GBUFFERS_PARTICLES_TRANSLUCENT -> Stage.PARTICLES;
             case GBUFFERS_HAND, GBUFFERS_HAND_WATER -> Stage.HAND;
             case GBUFFERS_WEATHER -> Stage.WEATHER;
@@ -129,8 +127,7 @@ public final class AvelShaderWarmup {
         }
 
         public void addDraw(AvelProgram program, AvelVertexLayout layout, boolean isAlphaTested) {
-            if (program != null
-                    && this.collectedVariants.add(new ProgramVariant(program, layout.name(), isAlphaTested))) {
+            if (program != null && this.collectedVariants.add(new ProgramVariant(program, layout.name(), isAlphaTested))) {
                 List<Supplier<AvelProgram.PendingVariant>> programCompilations = new ArrayList<>();
                 program.collectDrawCompilations(layout, isAlphaTested, programCompilations);
                 addAll(stageOf(program.kind()), programCompilations);

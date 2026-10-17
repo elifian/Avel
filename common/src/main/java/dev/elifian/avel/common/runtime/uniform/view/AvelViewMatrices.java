@@ -58,8 +58,7 @@ public final class AvelViewMatrices {
         this.sceneProjection.set(this.projection);
         if (geometryDepthRange != null) {
             float sceneFar = Math.max(far, geometryDepthRange[1]);
-            this.sceneProjection.m22((sceneFar + near) / (near - sceneFar))
-                    .m32(2.0f * sceneFar * near / (near - sceneFar));
+            this.sceneProjection.m22((sceneFar + near) / (near - sceneFar)).m32(2.0f * sceneFar * near / (near - sceneFar));
             this.sceneDepthPlanes.set(near, far, geometryDepthRange[0], geometryDepthRange[1]);
             frame.vec4("avelSceneDepthPlanes", near, far, geometryDepthRange[0], geometryDepthRange[1]);
         }

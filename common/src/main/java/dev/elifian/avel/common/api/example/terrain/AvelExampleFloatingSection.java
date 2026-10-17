@@ -48,8 +48,7 @@ public final class AvelExampleFloatingSection implements AvelExample {
         if (player == null) {
             return;
         }
-        this.section = SectionPos.of(player.position().add(player.getForward().multiply(1.0, 0.0, 1.0).normalize()
-                .scale(SECTIONS_AHEAD * SECTION_SIZE)).add(0.0, -SECTION_SIZE, 0.0));
+        this.section = SectionPos.of(player.position().add(player.getForward().multiply(1.0, 0.0, 1.0).normalize().scale(SECTIONS_AHEAD * SECTION_SIZE)).add(0.0, -SECTION_SIZE, 0.0));
         this.model.identity();
         move(0.0f);
         api.registerListener(this.frames);

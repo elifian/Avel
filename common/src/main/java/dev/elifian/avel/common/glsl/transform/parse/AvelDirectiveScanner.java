@@ -13,8 +13,7 @@ public final class AvelDirectiveScanner {
     private static final int NO_VERSION = 0;
     private static final Set<String> CORE_PROFILES = Set.of("core", "es");
     private static final String COMPATIBILITY_PROFILE = "compatibility";
-    private static final Set<String> EXTENSIONS_BUILT_INTO_CORE = Set.of("GL_ARB_shader_texture_lod",
-            "GL_EXT_gpu_shader4");
+    private static final Set<String> EXTENSIONS_BUILT_INTO_CORE = Set.of("GL_ARB_shader_texture_lod", "GL_EXT_gpu_shader4");
 
     private AvelDirectiveScanner() {
     }
@@ -41,8 +40,7 @@ public final class AvelDirectiveScanner {
         String[] words = arguments.split(WORD_SEPARATOR);
         int version = leadingNumber(words[0]);
         String profile = words.length > 1 ? words[1] : "";
-        boolean isCompatibilityProfile = profile.equals(COMPATIBILITY_PROFILE)
-                || !CORE_PROFILES.contains(profile) && version < FIRST_VERSION_WITH_PROFILES;
+        boolean isCompatibilityProfile = profile.equals(COMPATIBILITY_PROFILE) || !CORE_PROFILES.contains(profile) && version < FIRST_VERSION_WITH_PROFILES;
         stage.recordPackVersion(version, isCompatibilityProfile);
     }
 

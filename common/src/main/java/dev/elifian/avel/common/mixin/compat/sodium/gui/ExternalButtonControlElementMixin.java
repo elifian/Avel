@@ -62,19 +62,15 @@ abstract class ExternalButtonControlElementMixin extends ControlElement {
     }
 
     @Inject(method = "render", remap = true, at = @At("TAIL"))
-    private void avel$drawShadersCheckbox(GuiGraphics graphics, int mouseX, int mouseY, float delta,
-            CallbackInfo ci) {
+    private void avel$drawShadersCheckbox(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         if (AvelRowCheckbox.isShaderPackRow(this.option)) {
-            AvelRowCheckbox.draw(graphics, this, AvelVideoSettings.get().areShadersEnabled(), this.option.isEnabled(),
-                    this.theme.theme);
+            AvelRowCheckbox.draw(graphics, this, AvelVideoSettings.get().areShadersEnabled(), this.option.isEnabled(), this.theme.theme);
         }
     }
 
     @Inject(method = "mouseClicked", remap = true, at = @At("HEAD"), cancellable = true)
-    private void avel$toggleShaders(double mouseX, double mouseY, int button,
-            CallbackInfoReturnable<Boolean> cir) {
-        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && AvelRowCheckbox.isShaderPackRow(this.option)
-                && this.option.isEnabled() && AvelRowCheckbox.isOver(this, mouseX, mouseY)) {
+    private void avel$toggleShaders(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && AvelRowCheckbox.isShaderPackRow(this.option) && this.option.isEnabled() && AvelRowCheckbox.isOver(this, mouseX, mouseY)) {
             AvelVideoSettings.get().toggleShaders();
             this.playClickSound();
             cir.setReturnValue(true);
@@ -82,10 +78,8 @@ abstract class ExternalButtonControlElementMixin extends ControlElement {
     }
 
     @Inject(method = "keyPressed", remap = true, at = @At("HEAD"), cancellable = true)
-    private void avel$toggleShadersWithSpace(int keyCode, int scanCode, int modifiers,
-            CallbackInfoReturnable<Boolean> cir) {
-        if (keyCode == GLFW.GLFW_KEY_SPACE && this.isFocused() && AvelRowCheckbox.isShaderPackRow(this.option)
-                && this.option.isEnabled()) {
+    private void avel$toggleShadersWithSpace(int keyCode, int scanCode, int modifiers, CallbackInfoReturnable<Boolean> cir) {
+        if (keyCode == GLFW.GLFW_KEY_SPACE && this.isFocused() && AvelRowCheckbox.isShaderPackRow(this.option) && this.option.isEnabled()) {
             AvelVideoSettings.get().toggleShaders();
             this.playClickSound();
             cir.setReturnValue(true);

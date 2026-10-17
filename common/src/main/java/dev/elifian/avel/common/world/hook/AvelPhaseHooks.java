@@ -49,8 +49,7 @@ public final class AvelPhaseHooks {
         finishOpaqueGeometry(holdsEntityDraws);
     }
 //#else
-    //$$ public static void onTranslucentSection(PoseStack poseStack, LightTexture lightTexture, Camera camera,
-            //$$ float partialTick) {
+    //$$ public static void onTranslucentSection(PoseStack poseStack, LightTexture lightTexture, Camera camera, float partialTick) {
         //$$ boolean holdsEntityDraws = AvelTranslucentEntityDraws.endCapture();
         //$$ if (AvelParticles.selectParticlesBeforeDeferred()) {
             //$$ enterPhase(AvelWorldPhase.PARTICLES);

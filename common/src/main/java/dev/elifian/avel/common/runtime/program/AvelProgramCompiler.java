@@ -67,8 +67,7 @@ public final class AvelProgramCompiler {
         this.hasComputeShaders = AvelGpuCapabilities.hasComputeShaders(executor);
     }
 
-    AvelProgram.Variant compileDraw(AvelProgram program, AvelProgramSource source, AvelVertexLayout layout,
-            boolean isAlphaTested) {
+    AvelProgram.Variant compileDraw(AvelProgram program, AvelProgramSource source, AvelVertexLayout layout, boolean isAlphaTested) {
         return beginDraw(program, source, layout, isAlphaTested).finish();
     }
 
@@ -76,14 +75,12 @@ public final class AvelProgramCompiler {
         return beginCompute(program, source).finish();
     }
 
-    Pending beginDraw(AvelProgram program, AvelProgramSource source, AvelVertexLayout layout,
-            boolean isAlphaTested) {
+    Pending beginDraw(AvelProgram program, AvelProgramSource source, AvelVertexLayout layout, boolean isAlphaTested) {
         String layoutLabel = isAlphaTested ? layout.name() : layout.name() + WITHOUT_ALPHA_TEST_LABEL_SUFFIX;
         String label = program.compileLabel(source, layoutLabel);
         try {
             int minimumVersion = AvelGlslTransformer.graphicsGlslVersion(this.maxGlslVersion);
-            AvelTransformedProgram transformed = transform(program, source, layout, isAlphaTested, minimumVersion,
-                    label);
+            AvelTransformedProgram transformed = transform(program, source, layout, isAlphaTested, minimumVersion, label);
             return beginDrawLink(program, source, layout, transformed, label);
         } catch (RuntimeException exception) {
             return new Pending(label, reportFailure(label, exception));
@@ -97,8 +94,7 @@ public final class AvelProgramCompiler {
             return new Pending(label, AvelProgram.Variant.failed());
         }
         try {
-            AvelTransformedProgram transformed = transform(program, source, null, COMPUTE_IS_ALPHA_TESTED,
-                    MINIMUM_COMPUTE_GLSL_VERSION, label);
+            AvelTransformedProgram transformed = transform(program, source, null, COMPUTE_IS_ALPHA_TESTED, MINIMUM_COMPUTE_GLSL_VERSION, label);
             return beginComputeLink(program, transformed, label);
         } catch (RuntimeException exception) {
             return new Pending(label, reportFailure(label, exception));
@@ -110,12 +106,10 @@ public final class AvelProgramCompiler {
             return;
         }
         this.isComputeSkipReported = true;
-        this.problemReporter.accept("Compute programs are skipped (first: " + program.stem()
-                + "): this GPU has no compute shaders");
+        this.problemReporter.accept("Compute programs are skipped (first: " + program.stem() + "): this GPU has no compute shaders");
     }
 
-    private AvelTransformedProgram transform(AvelProgram program, AvelProgramSource source,
-            AvelVertexLayout layout, boolean isAlphaTested, int minimumVersion, String label) {
+    private AvelTransformedProgram transform(AvelProgram program, AvelProgramSource source, AvelVertexLayout layout, boolean isAlphaTested, int minimumVersion, String label) {
         AvelTransformContext context = new AvelTransformContext(program.kind(), layout,
                 source.directives().drawBuffers(), this.customUniforms.declarations(),
                 program.injections(), coreGlslVersion(source, minimumVersion), this.maxGlslVersion,
@@ -136,8 +130,7 @@ public final class AvelProgramCompiler {
         return transformed;
     }
 
-    private Pending beginDrawLink(AvelProgram program, AvelProgramSource source, AvelVertexLayout layout,
-            AvelTransformedProgram transformed, String label) {
+    private Pending beginDrawLink(AvelProgram program, AvelProgramSource source, AvelVertexLayout layout, AvelTransformedProgram transformed, String label) {
         String vertexSource = transformed.stages().get(AvelShaderStage.VERTEX);
         String fragmentSource = transformed.stages().get(AvelShaderStage.FRAGMENT);
         ChaosGpuPipelineDescriptor descriptor = ChaosGpuPipelineDescriptor.draw(label,
@@ -158,14 +151,11 @@ public final class AvelProgramCompiler {
 
     private Pending beginComputeLink(AvelProgram program, AvelTransformedProgram transformed, String label) {
         String computeSource = transformed.stages().get(AvelShaderStage.COMPUTE);
-        ChaosGpuPendingPipeline pipeline = this.executor.beginPipeline(ChaosGpuPipelineDescriptor.compute(label,
-                ChaosGpuShaderSource.raw(label + " csh", computeSource)));
-        return new Pending(label, pipeline, linked -> AvelProgram.Variant.compute(linked,
-                samplerUniforms(program, linked, transformed), transformed.usesCustomBlock()));
+        ChaosGpuPendingPipeline pipeline = this.executor.beginPipeline(ChaosGpuPipelineDescriptor.compute(label, ChaosGpuShaderSource.raw(label + " csh", computeSource)));
+        return new Pending(label, pipeline, linked -> AvelProgram.Variant.compute(linked, samplerUniforms(program, linked, transformed), transformed.usesCustomBlock()));
     }
 
-    private void addIntermediateStages(ChaosGpuPipelineDescriptor descriptor, AvelTransformedProgram transformed,
-            String label) {
+    private void addIntermediateStages(ChaosGpuPipelineDescriptor descriptor, AvelTransformedProgram transformed, String label) {
         String controlSource = transformed.stages().get(AvelShaderStage.TESS_CONTROL);
         String evaluationSource = transformed.stages().get(AvelShaderStage.TESS_EVALUATION);
         if (evaluationSource != null) {
@@ -198,8 +188,7 @@ public final class AvelProgramCompiler {
         return false;
     }
 
-    private static int bindFragmentOutputs(ChaosGpuPipelineDescriptor descriptor,
-            AvelTransformedProgram transformed) {
+    private static int bindFragmentOutputs(ChaosGpuPipelineDescriptor descriptor, AvelTransformedProgram transformed) {
         int highestLocation = -1;
         for (Map.Entry<String, Integer> output : transformed.outputs().entrySet()) {
             descriptor.fragmentOutput(output.getKey(), output.getValue());
@@ -219,14 +208,12 @@ public final class AvelProgramCompiler {
         return outputLocationBuffers;
     }
 
-    private List<AvelProgram.SamplerUniform> samplerUniforms(AvelProgram program, ChaosGpuPipeline pipeline,
-            AvelTransformedProgram transformed) {
+    private List<AvelProgram.SamplerUniform> samplerUniforms(AvelProgram program, ChaosGpuPipeline pipeline, AvelTransformedProgram transformed) {
         List<AvelProgram.SamplerUniform> samplers = new ArrayList<>(transformed.samplerTypes().size());
         for (Map.Entry<String, String> declared : transformed.samplerTypes().entrySet()) {
             String sampler = declared.getKey();
             int location = pipeline.uniform(sampler);
-            samplers.add(new AvelProgram.SamplerUniform(sampler, declared.getValue(), location,
-                    transformed.bindings().getOrDefault(sampler, AvelProgram.SamplerUniform.NO_BINDING)));
+            samplers.add(new AvelProgram.SamplerUniform(sampler, declared.getValue(), location, transformed.bindings().getOrDefault(sampler, AvelProgram.SamplerUniform.NO_BINDING)));
             if (location >= 0 && sampler.equals("depthtex1")) {
                 this.depthSampled.accept(1);
             } else if (location >= 0 && sampler.equals("depthtex2")) {
@@ -237,13 +224,11 @@ public final class AvelProgramCompiler {
         return List.copyOf(samplers);
     }
 
-    private void reportUnknownUniforms(AvelProgram program, ChaosGpuPipeline pipeline,
-            AvelTransformedProgram transformed) {
+    private void reportUnknownUniforms(AvelProgram program, ChaosGpuPipeline pipeline, AvelTransformedProgram transformed) {
         for (String uniform : transformed.unknownUniforms()) {
             boolean isReadByProgram = pipeline.uniform(uniform) >= 0;
             if (isReadByProgram && this.reportedUnknownUniforms.add(uniform)) {
-                Avel.LOGGER.info("Uniform {} (first read by {}) is not provided; it reads as 0",
-                        uniform, program.stem());
+                Avel.LOGGER.info("Uniform {} (first read by {}) is not provided; it reads as 0", uniform, program.stem());
             }
         }
     }
@@ -254,8 +239,7 @@ public final class AvelProgramCompiler {
         private final Function<ChaosGpuPipeline, AvelProgram.Variant> variant;
         private final AvelProgram.Variant failed;
 
-        private Pending(String label, ChaosGpuPendingPipeline pipeline,
-                Function<ChaosGpuPipeline, AvelProgram.Variant> variant) {
+        private Pending(String label, ChaosGpuPendingPipeline pipeline, Function<ChaosGpuPipeline, AvelProgram.Variant> variant) {
             this.label = label;
             this.pipeline = pipeline;
             this.variant = variant;

@@ -38,8 +38,7 @@ import net.minecraft.resources.ResourceLocation;
 public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
     public static final Consumer<Screen> SHOW_VIDEO_MEMORY = parent -> {
     };
-    public static final Consumer<Screen> OPEN_PACK_PICKER = parent -> AvelVideoSettings.openPackPicker(parent,
-            AvelSodiumConfigEntryPoint::doNothingOnReturn);
+    public static final Consumer<Screen> OPEN_PACK_PICKER = parent -> AvelVideoSettings.openPackPicker(parent, AvelSodiumConfigEntryPoint::doNothingOnReturn);
     public static final Consumer<Screen> OPEN_COLOR_CALIBRATION = AvelVideoSettings::openColorCalibration;
 
     public static final ResourceLocation ICON = Avel.id("icon/38.png");
@@ -80,15 +79,12 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
     }
 
     public static boolean isIntegrationPage(Component pageName) {
-        return pageName.getContents() instanceof TranslatableContents translatable
-                && INTEGRATION_PAGE_KEYS.contains(translatable.getKey());
+        return pageName.getContents() instanceof TranslatableContents translatable && INTEGRATION_PAGE_KEYS.contains(translatable.getKey());
     }
 
     public static Component calibrationButtonText(Component sodiumButtonText) {
-        boolean isOpenLabel = sodiumButtonText.getContents() instanceof TranslatableContents translatable
-                && translatable.getKey().equals(OPEN_BUTTON_KEY);
-        MutableComponent relabeled = isOpenLabel ? CALIBRATION_BUTTON_TEXT.copy()
-                : MutableComponent.create(sodiumButtonText.getContents());
+        boolean isOpenLabel = sodiumButtonText.getContents() instanceof TranslatableContents translatable && translatable.getKey().equals(OPEN_BUTTON_KEY);
+        MutableComponent relabeled = isOpenLabel ? CALIBRATION_BUTTON_TEXT.copy() : MutableComponent.create(sodiumButtonText.getContents());
         relabeled.setStyle(sodiumButtonText.getStyle());
         for (Component sibling : sodiumButtonText.getSiblings()) {
             relabeled.append(calibrationButtonText(sibling));
@@ -142,8 +138,7 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
                     .addOption(packPickerButton())
                     .addOption(profileSlider())
                     .addOption(packSettingsButton());
-            OptionGroupBuilder loading = this.builder.createOptionGroup()
-                    .addOption(showLoadingProgressToggle());
+            OptionGroupBuilder loading = this.builder.createOptionGroup().addOption(showLoadingProgressToggle());
             return page("shaders", shaderPack, loading);
         }
 
@@ -192,8 +187,7 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
             OptionGroupBuilder profiler = this.builder.createOptionGroup()
                     .addOption(profilerOverlayToggle())
                     .addOption(profilerRecordingToggle());
-            OptionGroupBuilder modOverrides = this.builder.createOptionGroup()
-                    .addOption(modOverridesButton());
+            OptionGroupBuilder modOverrides = this.builder.createOptionGroup().addOption(modOverridesButton());
             return page("tools", profiler, modOverrides);
         }
 
@@ -224,8 +218,7 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
         }
 
         private ExternalButtonOptionBuilder packPickerButton() {
-            return screenButton("pack")
-                    .setScreenConsumer(OPEN_PACK_PICKER);
+            return screenButton("pack").setScreenConsumer(OPEN_PACK_PICKER);
         }
 
         private IntegerOptionBuilder profileSlider() {
@@ -248,8 +241,7 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
         }
 
         private ExternalButtonOptionBuilder modOverridesButton() {
-            return screenButton("mod_overrides")
-                    .setScreenConsumer(AvelVideoSettings::openModOverrides);
+            return screenButton("mod_overrides").setScreenConsumer(AvelVideoSettings::openModOverrides);
         }
 
         private IntegerOptionBuilder renderScaleSlider() {
@@ -314,8 +306,7 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
         }
 
         private BooleanOptionBuilder showLoadingProgressToggle() {
-            return toggle("show_loading_progress", AvelConfig.SHOW_LOADING_PROGRESS, OptionImpact.LOW)
-                    .setBinding(this.settings::applyShowLoadingProgress, this.settings::loadShowLoadingProgress);
+            return toggle("show_loading_progress", AvelConfig.SHOW_LOADING_PROGRESS, OptionImpact.LOW).setBinding(this.settings::applyShowLoadingProgress, this.settings::loadShowLoadingProgress);
         }
 
         private IntegerOptionBuilder framePacingTargetSlider() {
@@ -351,8 +342,7 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
                     .setImpact(OptionImpact.LOW);
         }
 
-        private IntegerOptionBuilder checkedSlider(ResourceLocation id, String nameKey, String tooltipKey,
-                BooleanSupplier isOn, Consumer<Boolean> set) {
+        private IntegerOptionBuilder checkedSlider(ResourceLocation id, String nameKey, String tooltipKey, BooleanSupplier isOn, Consumer<Boolean> set) {
             AvelRowCheckbox.Toggle toggle = AvelRowCheckbox.addToSlider(id, isOn, set);
             return this.builder.createIntegerOption(id)
                     .setName(text(nameKey))
@@ -362,13 +352,11 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
         }
 
         private BooleanOptionBuilder profilerOverlayToggle() {
-            return toggle("profiler_overlay", AvelConfig.PROFILER_OVERLAY, OptionImpact.LOW)
-                    .setBinding(this.settings::applyProfilerOverlayEnabled, this.settings::loadProfilerOverlayEnabled);
+            return toggle("profiler_overlay", AvelConfig.PROFILER_OVERLAY, OptionImpact.LOW).setBinding(this.settings::applyProfilerOverlayEnabled, this.settings::loadProfilerOverlayEnabled);
         }
 
         private BooleanOptionBuilder menuFollowsCursorToggle() {
-            return toggle("menu_follows_cursor", AvelConfig.MENU_FOLLOWS_CURSOR, OptionImpact.LOW)
-                    .setBinding(this.settings::applyMenuFollowsCursor, this.settings::loadMenuFollowsCursor);
+            return toggle("menu_follows_cursor", AvelConfig.MENU_FOLLOWS_CURSOR, OptionImpact.LOW).setBinding(this.settings::applyMenuFollowsCursor, this.settings::loadMenuFollowsCursor);
         }
 
         private IntegerOptionBuilder brightnessLimitSlider() {
@@ -385,8 +373,7 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
         }
 
         private BooleanOptionBuilder profilerRecordingToggle() {
-            return toggle("profiler_recording", false, OptionImpact.LOW)
-                    .setBinding(this.settings::applyProfilerRecording, this.settings::loadProfilerRecording);
+            return toggle("profiler_recording", false, OptionImpact.LOW).setBinding(this.settings::applyProfilerRecording, this.settings::loadProfilerRecording);
         }
 
         private ExternalButtonOptionBuilder screenButton(String key) {

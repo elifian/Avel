@@ -15,8 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ItemBlockRenderTypes.class)
 abstract class ItemBlockRenderTypesMixin {
     @Inject(method = "getRenderLayer", at = @At("HEAD"), cancellable = true)
-    private static void avel$drawFluidInReferenceLayer(FluidState fluidState,
-            CallbackInfoReturnable<RenderType> cir) {
+    private static void avel$drawFluidInReferenceLayer(FluidState fluidState, CallbackInfoReturnable<RenderType> cir) {
         AvelMaterialRegistryImpl materials = AvelRuntimeManager.get().materials();
         if (!materials.hasFluidReferences() || !AvelWorld.isActive()) {
             return;

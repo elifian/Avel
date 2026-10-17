@@ -13,8 +13,7 @@ public final class AvelElementVariantSelector {
     private final Function<AvelSkyElement, AvelElementMode> currentMode;
     private int currentSet = AvelElementVariantPlan.BASE_SET;
 
-    public AvelElementVariantSelector(AvelElementVariantPacks variants,
-            Function<AvelSkyElement, AvelElementMode> currentMode) {
+    public AvelElementVariantSelector(AvelElementVariantPacks variants, Function<AvelSkyElement, AvelElementMode> currentMode) {
         this.variants = variants;
         this.currentMode = currentMode;
     }

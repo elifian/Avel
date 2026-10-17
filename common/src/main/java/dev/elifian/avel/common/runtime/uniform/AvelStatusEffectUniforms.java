@@ -30,8 +30,7 @@ final class AvelStatusEffectUniforms {
         frame.scalar("nightVision", this.scene.applyFloat(AvelSceneValue.NIGHT_VISION, nightVision));
         frame.scalar("blindness", this.scene.applyFloat(AvelSceneValue.BLINDNESS, blindness));
         frame.scalar("darknessFactor", viewer == null ? 0.0f : darknessFactor(viewer, partialTick));
-        frame.scalar("darknessLightFactor",
-                player == null ? 0.0f : darknessLightFactor(minecraft.options, player, partialTick));
+        frame.scalar("darknessLightFactor", player == null ? 0.0f : darknessLightFactor(minecraft.options, player, partialTick));
     }
 
     private static float nightVision(LivingEntity viewer, LocalPlayer player, float partialTick) {
@@ -65,8 +64,7 @@ final class AvelStatusEffectUniforms {
 //#if MC >= 1.21.1
         return darkness.getBlendFactor(entity, partialTick);
 //#else
-        //$$ return darkness.getFactorData().isPresent()
-                //$$ ? darkness.getFactorData().get().getFactor(entity, partialTick) : 0.0f;
+        //$$ return darkness.getFactorData().isPresent() ? darkness.getFactorData().get().getFactor(entity, partialTick) : 0.0f;
 //#endif
     }
 

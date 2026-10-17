@@ -23,8 +23,7 @@ import net.caffeinemc.mods.sodium.client.render.vertex.VertexFormatAttribute;
 public final class AvelSodiumChunkVertex implements ChunkVertexType {
     public static final AvelSodiumChunkVertex INSTANCE = new AvelSodiumChunkVertex();
 
-    private static final int FIRST_TERRAIN_ATTRIBUTE_LOCATION =
-            ChunkShaderBindingPoints.ATTRIBUTE_LIGHT_MATERIAL_INDEX + 1;
+    private static final int FIRST_TERRAIN_ATTRIBUTE_LOCATION = ChunkShaderBindingPoints.ATTRIBUTE_LIGHT_MATERIAL_INDEX + 1;
     private static final GlVertexFormat VERTEX_FORMAT = createVertexFormat();
 
     private AvelSodiumChunkVertex() {
@@ -61,17 +60,14 @@ public final class AvelSodiumChunkVertex implements ChunkVertexType {
                         ChunkShaderBindingPoints.ATTRIBUTE_LIGHT_MATERIAL_INDEX, LIGHT_OFFSET);
         for (int index = 0; index < TERRAIN_ATTRIBUTES.size(); index++) {
             TerrainAttribute attribute = TERRAIN_ATTRIBUTES.get(index);
-            builder.addElement(toSodiumAttribute(attribute), FIRST_TERRAIN_ATTRIBUTE_LOCATION + index,
-                    attribute.offsetInVertex());
+            builder.addElement(toSodiumAttribute(attribute), FIRST_TERRAIN_ATTRIBUTE_LOCATION + index, attribute.offsetInVertex());
         }
         return builder.build();
     }
 
     private static VertexFormatAttribute toSodiumAttribute(TerrainAttribute attribute) {
-        GlVertexAttributeFormat componentFormat = new GlVertexAttributeFormat(attribute.componentType().glType(),
-                attribute.componentType().sizeBytes());
-        return new VertexFormatAttribute(attribute.name(), componentFormat, attribute.componentCount(),
-                attribute.interpretation().isNormalized(), attribute.interpretation().isInteger());
+        GlVertexAttributeFormat componentFormat = new GlVertexAttributeFormat(attribute.componentType().glType(), attribute.componentType().sizeBytes());
+        return new VertexFormatAttribute(attribute.name(), componentFormat, attribute.componentCount(), attribute.interpretation().isNormalized(), attribute.interpretation().isInteger());
     }
 }
 //#endif

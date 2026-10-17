@@ -46,14 +46,10 @@ public final class AvelPostStack {
     private static final float FULL_WEIGHT = 1.0f;
     private static final long VANILLA_SEQUENCE = Long.MIN_VALUE;
 
-    private final ChaosGpuRenderState mixWithBelowState = AvelPassStates.overlayState(blend(
-            ChaosGpuBlend.Factor.SRC_ALPHA, ChaosGpuBlend.Factor.ONE_MINUS_SRC_ALPHA));
-    private final ChaosGpuRenderState addEffectToBelowState = AvelPassStates.overlayState(blend(
-            ChaosGpuBlend.Factor.ONE, ChaosGpuBlend.Factor.SRC_ALPHA));
-    private final ChaosGpuRenderState multiplyEffectByBelowState = AvelPassStates.overlayState(blend(
-            ChaosGpuBlend.Factor.ZERO, ChaosGpuBlend.Factor.SRC_COLOR));
-    private final ChaosGpuRenderState addRemainingBelowState = AvelPassStates.overlayState(blend(
-            ChaosGpuBlend.Factor.SRC_ALPHA, ChaosGpuBlend.Factor.ONE));
+    private final ChaosGpuRenderState mixWithBelowState = AvelPassStates.overlayState(blend(ChaosGpuBlend.Factor.SRC_ALPHA, ChaosGpuBlend.Factor.ONE_MINUS_SRC_ALPHA));
+    private final ChaosGpuRenderState addEffectToBelowState = AvelPassStates.overlayState(blend(ChaosGpuBlend.Factor.ONE, ChaosGpuBlend.Factor.SRC_ALPHA));
+    private final ChaosGpuRenderState multiplyEffectByBelowState = AvelPassStates.overlayState(blend(ChaosGpuBlend.Factor.ZERO, ChaosGpuBlend.Factor.SRC_COLOR));
+    private final ChaosGpuRenderState addRemainingBelowState = AvelPassStates.overlayState(blend(ChaosGpuBlend.Factor.SRC_ALPHA, ChaosGpuBlend.Factor.ONE));
     private final ChaosGpuExecutor executor;
     private final AvelProgramLibrary library;
     private final AvelFullscreenPass fullscreenPass;
@@ -111,8 +107,7 @@ public final class AvelPostStack {
                 AvelPostEffect.postChain(AvelPostEffects.VANILLA_ENTITY_EFFECT, vanillaEffect),
                 AvelPostEffects.VANILLA_ENTITY_EFFECT_PRIORITY, VANILLA_SEQUENCE, FULL_WEIGHT);
         int insertAt = 0;
-        while (insertAt < applied.size()
-                && applied.get(insertAt).priority() < AvelPostEffects.VANILLA_ENTITY_EFFECT_PRIORITY) {
+        while (insertAt < applied.size() && applied.get(insertAt).priority() < AvelPostEffects.VANILLA_ENTITY_EFFECT_PRIORITY) {
             insertAt++;
         }
         stack.addAll(applied);
@@ -131,8 +126,7 @@ public final class AvelPostStack {
 
     private void apply(AppliedPostEffect applied) {
         AvelPostEffect effect = applied.effect();
-        boolean needsBelowImage = effect.kind() == AvelPostEffect.Kind.SHADER
-                || needsBlendDraw(effect, applied.weight());
+        boolean needsBelowImage = effect.kind() == AvelPostEffect.Kind.SHADER || needsBlendDraw(effect, applied.weight());
         if (needsBelowImage) {
             this.screenCopy.copyMainTarget();
         }
@@ -142,8 +136,7 @@ public final class AvelPostStack {
         };
         if (hasRendered) {
             blendWithBelow(effect.blend(), applied.weight());
-            this.executed.add(new AvelPostEffectInfo(applied.owner(), effect.id(), effect.kind(), effect.blend(),
-                    applied.priority(), applied.weight()));
+            this.executed.add(new AvelPostEffectInfo(applied.owner(), effect.id(), effect.kind(), effect.blend(), applied.priority(), applied.weight()));
         }
         this.screenCopy.stopSampling();
     }

@@ -16,8 +16,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-record AvelManifestOptions(Map<String, AvelOption> options, Map<String, Map<String, String>> profiles,
-        Map<String, String> layoutEntries) {
+record AvelManifestOptions(Map<String, AvelOption> options, Map<String, Map<String, String>> profiles, Map<String, String> layoutEntries) {
     private static final Pattern NAME = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
     private static final Set<String> OPTION_KEYS = Set.of("value", "values", "range", "slider");
     private static final int RANGE_PARTS = 3;
@@ -41,8 +40,7 @@ record AvelManifestOptions(Map<String, AvelOption> options, Map<String, Map<Stri
         }
         parseScreens(root, options, profiles, layoutEntries);
         parseRoles(root.object("roles"), options, layoutEntries);
-        return new AvelManifestOptions(Collections.unmodifiableMap(options), Collections.unmodifiableMap(profiles),
-                layoutEntries);
+        return new AvelManifestOptions(Collections.unmodifiableMap(options), Collections.unmodifiableMap(profiles), layoutEntries);
     }
 
     static boolean isName(String text) {
@@ -57,8 +55,7 @@ record AvelManifestOptions(Map<String, AvelOption> options, Map<String, Map<Stri
                 continue;
             }
             JsonElement element = section.get(name);
-            AvelOption option = AvelManifestObject.isBoolean(element) ? toggle(name, element.getAsString())
-                    : element.isJsonObject() ? valued(section.object(name), name, sliders) : null;
+            AvelOption option = AvelManifestObject.isBoolean(element) ? toggle(name, element.getAsString()) : element.isJsonObject() ? valued(section.object(name), name, sliders) : null;
             if (option == null && !element.isJsonObject()) {
                 section.problem(name, "must be true, false or an object with value and values");
             }
@@ -70,8 +67,7 @@ record AvelManifestOptions(Map<String, AvelOption> options, Map<String, Map<Stri
     }
 
     private static AvelOption toggle(String name, String defaultValue) {
-        return new AvelOption(name, Kind.TOGGLE, BOOL_TYPE, defaultValue, List.of(),
-                AvelManifestLoading.MANIFEST_PATH);
+        return new AvelOption(name, Kind.TOGGLE, BOOL_TYPE, defaultValue, List.of(), AvelManifestLoading.MANIFEST_PATH);
     }
 
     private static AvelOption valued(AvelManifestObject definition, String name, List<String> sliders) {
@@ -81,8 +77,7 @@ record AvelManifestOptions(Map<String, AvelOption> options, Map<String, Map<Stri
             definition.problem("value", "must be a number or a boolean");
             return null;
         }
-        if (definition.has("slider") && AvelManifestObject.isBoolean(definition.get("slider"))
-                && definition.get("slider").getAsBoolean()) {
+        if (definition.has("slider") && AvelManifestObject.isBoolean(definition.get("slider")) && definition.get("slider").getAsBoolean()) {
             sliders.add(name);
         }
         if (AvelManifestObject.isBoolean(value)) {
@@ -98,8 +93,7 @@ record AvelManifestOptions(Map<String, AvelOption> options, Map<String, Map<Stri
         }
         String listKey = definition.has("values") ? "values" : "range";
         for (JsonElement listed : definition.get(listKey).getAsJsonArray()) {
-            boolean isSameType = AvelManifestObject.isNumber(listed)
-                    && numberType(listed.getAsJsonPrimitive()).equals(type);
+            boolean isSameType = AvelManifestObject.isNumber(listed) && numberType(listed.getAsJsonPrimitive()).equals(type);
             if (!isSameType) {
                 definition.problem(listKey, "must all be " + type + " numbers like value, got " + listed);
                 return null;
@@ -110,13 +104,11 @@ record AvelManifestOptions(Map<String, AvelOption> options, Map<String, Map<Stri
             definition.problem(listKey, "must give the values a player can pick");
             return null;
         }
-        String defaultValue = listKey.equals("values") ? value.getAsString()
-                : sameScale(value.getAsString(), allowed.get(0));
+        String defaultValue = listKey.equals("values") ? value.getAsString() : sameScale(value.getAsString(), allowed.get(0));
         if (!allowed.contains(defaultValue)) {
             definition.problem("value", value.getAsString() + " is not one of the allowed values");
         }
-        return new AvelOption(name, Kind.DEFINE, type, defaultValue, List.copyOf(allowed),
-                AvelManifestLoading.MANIFEST_PATH);
+        return new AvelOption(name, Kind.DEFINE, type, defaultValue, List.copyOf(allowed), AvelManifestLoading.MANIFEST_PATH);
     }
 
     private static List<String> range(AvelManifestObject definition) {
@@ -129,10 +121,8 @@ record AvelManifestOptions(Map<String, AvelOption> options, Map<String, Map<Stri
         BigDecimal max = new BigDecimal(parts.get(1));
         BigDecimal step = new BigDecimal(parts.get(2));
         int scale = Math.max(min.scale(), Math.max(max.scale(), step.scale()));
-        if (step.signum() <= 0 || max.compareTo(min) < 0
-                || max.subtract(min).divide(step, 0, RoundingMode.DOWN).intValue() >= MAX_RANGE_VALUES) {
-            definition.problem("range", "needs min <= max, a positive step and under " + MAX_RANGE_VALUES
-                    + " values");
+        if (step.signum() <= 0 || max.compareTo(min) < 0 || max.subtract(min).divide(step, 0, RoundingMode.DOWN).intValue() >= MAX_RANGE_VALUES) {
+            definition.problem("range", "needs min <= max, a positive step and under " + MAX_RANGE_VALUES + " values");
             return List.of();
         }
         List<String> values = new ArrayList<>();
@@ -155,8 +145,7 @@ record AvelManifestOptions(Map<String, AvelOption> options, Map<String, Map<Stri
         return isFloat ? FLOAT_TYPE : INT_TYPE;
     }
 
-    private static Map<String, Map<String, String>> parseProfiles(AvelManifestObject section,
-            Map<String, AvelOption> options) {
+    private static Map<String, Map<String, String>> parseProfiles(AvelManifestObject section, Map<String, AvelOption> options) {
         Map<String, Map<String, String>> profiles = new LinkedHashMap<>();
         for (String profile : section.keys()) {
             Map<String, String> values = new LinkedHashMap<>();
@@ -177,8 +166,7 @@ record AvelManifestOptions(Map<String, AvelOption> options, Map<String, Map<Stri
         return profiles;
     }
 
-    private static void parseRoles(AvelManifestObject section, Map<String, AvelOption> options,
-            Map<String, String> layoutEntries) {
+    private static void parseRoles(AvelManifestObject section, Map<String, AvelOption> options, Map<String, String> layoutEntries) {
         Set<String> roles = new HashSet<>();
         for (AvelOptionRole role : AvelOptionRole.values()) {
             roles.add(role.key());
@@ -195,8 +183,7 @@ record AvelManifestOptions(Map<String, AvelOption> options, Map<String, Map<Stri
         }
     }
 
-    private static void parseScreens(AvelManifestObject root, Map<String, AvelOption> options,
-            Map<String, Map<String, String>> profiles, Map<String, String> layoutEntries) {
+    private static void parseScreens(AvelManifestObject root, Map<String, AvelOption> options, Map<String, Map<String, String>> profiles, Map<String, String> layoutEntries) {
         AvelManifestObject screens = root.object("screens");
         if (!screens.keys().isEmpty() && !screens.has(MAIN_SCREEN)) {
             screens.problem(MAIN_SCREEN, "is missing; it is the first screen players see");
@@ -215,8 +202,7 @@ record AvelManifestOptions(Map<String, AvelOption> options, Map<String, Map<Stri
             }
             for (String item : items) {
                 if (!isScreenItem(item, screens, options, profiles)) {
-                    screens.problem(screen, "lists " + item + ", which is not an option, a screen, "
-                            + PROFILE_ITEM + " or " + EMPTY_ITEM);
+                    screens.problem(screen, "lists " + item + ", which is not an option, a screen, " + PROFILE_ITEM + " or " + EMPTY_ITEM);
                 }
             }
             String key = screen.equals(MAIN_SCREEN) ? "screen" : "screen." + screen;
@@ -227,8 +213,7 @@ record AvelManifestOptions(Map<String, AvelOption> options, Map<String, Map<Stri
         }
     }
 
-    private static boolean isScreenItem(String item, AvelManifestObject screens, Map<String, AvelOption> options,
-            Map<String, Map<String, String>> profiles) {
+    private static boolean isScreenItem(String item, AvelManifestObject screens, Map<String, AvelOption> options, Map<String, Map<String, String>> profiles) {
         if (item.equals(EMPTY_ITEM)) {
             return true;
         }

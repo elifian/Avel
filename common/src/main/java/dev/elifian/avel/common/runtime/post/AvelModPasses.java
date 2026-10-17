@@ -208,8 +208,7 @@ public final class AvelModPasses {
         stages.put(AvelShaderStage.VERTEX, pass.vertexSource());
         String fragment = pass.source();
         if (pass.kind() == AvelModPass.Kind.FULLSCREEN) {
-            int[] drawBuffers = pass.targets().isEmpty() ? pass.drawBuffers()
-                    : IntStream.range(0, pass.targets().size()).toArray();
+            int[] drawBuffers = pass.targets().isEmpty() ? pass.drawBuffers() : IntStream.range(0, pass.targets().size()).toArray();
             fragment += renderTargetsDirective(drawBuffers);
         }
         stages.put(AvelShaderStage.FRAGMENT, fragment);

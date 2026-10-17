@@ -14,8 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(EntityRenderDispatcher.class)
 public abstract class EntityRenderDispatcherMixin {
     @Inject(method = "render", at = @At("HEAD"))
-    private void avel$beginEntity(Entity entity, double x, double y, double z, float yaw, float partialTick,
-            PoseStack poseStack, MultiBufferSource buffers, int light, CallbackInfo ci) {
+    private void avel$beginEntity(Entity entity, double x, double y, double z, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, CallbackInfo ci) {
         AvelMaterialIds.beginEntity(entity, partialTick);
     }
 

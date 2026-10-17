@@ -38,8 +38,7 @@ public final class AvelPackCompatParser {
     private static final String PATCHES_KEY = "patches";
     private static final String FIND_KEY = "find";
     private static final String REPLACE_KEY = "replace";
-    private static final List<AvelElementMode> REPLACED_MODES = List.of(AvelElementMode.VANILLA,
-            AvelElementMode.MOD, AvelElementMode.HIDDEN);
+    private static final List<AvelElementMode> REPLACED_MODES = List.of(AvelElementMode.VANILLA, AvelElementMode.MOD, AvelElementMode.HIDDEN);
 
     private AvelPackCompatParser() {
     }
@@ -54,13 +53,11 @@ public final class AvelPackCompatParser {
             }
             AvelCompatSection<?> section = AvelCompatSections.byKey(key);
             if (section == null) {
-                throw new IllegalArgumentException("unknown key '" + key + "', expected " + VERSIONS_KEY + ", "
-                        + SHA256_KEY + " or one of " + AvelCompatSections.keys());
+                throw new IllegalArgumentException("unknown key '" + key + "', expected " + VERSIONS_KEY + ", " + SHA256_KEY + " or one of " + AvelCompatSections.keys());
             }
             sections.put(section, section.parser().parse(origin, entry.getValue()));
         }
-        return new AvelPackCompatMapping(origin, packKey, lowercaseStrings(root, VERSIONS_KEY),
-                lowercaseStrings(root, SHA256_KEY), Collections.unmodifiableMap(sections));
+        return new AvelPackCompatMapping(origin, packKey, lowercaseStrings(root, VERSIONS_KEY), lowercaseStrings(root, SHA256_KEY), Collections.unmodifiableMap(sections));
     }
 
     private static JsonElement parseJson(String json) {
@@ -90,8 +87,7 @@ public final class AvelPackCompatParser {
         Map<AvelSkyElement, AvelPackCompatMapping.ElementMapping> elements = new LinkedHashMap<>();
         for (Map.Entry<String, JsonElement> element : object(ELEMENTS_KEY, value).entrySet()) {
             AvelSkyElement skyElement = skyElement(element.getKey());
-            AvelPackCompatMapping.ElementMapping mapping = new AvelPackCompatMapping.ElementMapping(skyElement,
-                    optionsByMode(skyElement, object(element.getKey(), element.getValue())));
+            AvelPackCompatMapping.ElementMapping mapping = new AvelPackCompatMapping.ElementMapping(skyElement, optionsByMode(skyElement, object(element.getKey(), element.getValue())));
             if (elements.put(skyElement, mapping) != null) {
                 throw new IllegalArgumentException("element " + skyElement + " is mapped twice");
             }
@@ -103,8 +99,7 @@ public final class AvelPackCompatParser {
         JsonObject section = object(key, value);
         for (String sectionKey : section.keySet()) {
             if (!sectionKey.equals(OPTIONS_KEY)) {
-                throw new IllegalArgumentException(key + " has unknown key '" + sectionKey + "', expected '"
-                        + OPTIONS_KEY + "'");
+                throw new IllegalArgumentException(key + " has unknown key '" + sectionKey + "', expected '" + OPTIONS_KEY + "'");
             }
         }
         return section.has(OPTIONS_KEY) ? options(key, section) : Map.of();
@@ -123,8 +118,7 @@ public final class AvelPackCompatParser {
                 JsonElement find = edit.get(FIND_KEY);
                 JsonElement replace = edit.get(REPLACE_KEY);
                 if (find == null || replace == null || edit.size() != 2) {
-                    throw new IllegalArgumentException(path + " entries need exactly '" + FIND_KEY + "' and '"
-                            + REPLACE_KEY + "'");
+                    throw new IllegalArgumentException(path + " entries need exactly '" + FIND_KEY + "' and '" + REPLACE_KEY + "'");
                 }
                 patches.add(new AvelSourcePatch(string(path, find), string(path, replace)));
             }
@@ -151,8 +145,7 @@ public final class AvelPackCompatParser {
         JsonObject channel = object(path, value);
         for (String key : channel.keySet()) {
             if (!CHANNEL_KEYS.contains(key)) {
-                throw new IllegalArgumentException(path + " has unknown key '" + key + "', expected one of "
-                        + CHANNEL_KEYS);
+                throw new IllegalArgumentException(path + " has unknown key '" + key + "', expected one of " + CHANNEL_KEYS);
             }
         }
         JsonElement target = channel.get(TARGET_KEY);
@@ -176,8 +169,7 @@ public final class AvelPackCompatParser {
         try {
             return AvelSurfaceField.valueOf(name.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException exception) {
-            throw new IllegalArgumentException("unknown G-buffer field '" + name + "', expected " + FORWARD_LIT_KEY
-                    + " or one of " + List.of(AvelSurfaceField.values()), exception);
+            throw new IllegalArgumentException("unknown G-buffer field '" + name + "', expected " + FORWARD_LIT_KEY + " or one of " + List.of(AvelSurfaceField.values()), exception);
         }
     }
 
@@ -185,15 +177,13 @@ public final class AvelPackCompatParser {
         try {
             return AvelSurfaceEncoding.valueOf(name.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException exception) {
-            throw new IllegalArgumentException(path + " has unknown encoding '" + name + "', expected one of "
-                    + List.of(AvelSurfaceEncoding.values()), exception);
+            throw new IllegalArgumentException(path + " has unknown encoding '" + name + "', expected one of " + List.of(AvelSurfaceEncoding.values()), exception);
         }
     }
 
     private static boolean isViewSpace(String path, String space) {
         if (!space.equals(VIEW_SPACE) && !space.equals(WORLD_SPACE)) {
-            throw new IllegalArgumentException(path + "." + SPACE_KEY + " must be '" + WORLD_SPACE + "' or '"
-                    + VIEW_SPACE + "'");
+            throw new IllegalArgumentException(path + "." + SPACE_KEY + " must be '" + WORLD_SPACE + "' or '" + VIEW_SPACE + "'");
         }
         return space.equals(VIEW_SPACE);
     }
@@ -212,8 +202,7 @@ public final class AvelPackCompatParser {
         return value.getAsBoolean();
     }
 
-    private static Map<AvelElementMode, Map<String, String>> optionsByMode(AvelSkyElement element,
-            JsonObject states) {
+    private static Map<AvelElementMode, Map<String, String>> optionsByMode(AvelSkyElement element, JsonObject states) {
         Map<AvelElementMode, Map<String, String>> optionsByMode = new EnumMap<>(AvelElementMode.class);
         JsonElement replaced = states.get(REPLACED_STATE);
         if (replaced != null) {
@@ -224,8 +213,7 @@ public final class AvelPackCompatParser {
         }
         for (Map.Entry<String, JsonElement> state : states.entrySet()) {
             if (!state.getKey().equals(REPLACED_STATE)) {
-                optionsByMode.put(mode(element, state.getKey()),
-                        options(element + "." + state.getKey(), state.getValue()));
+                optionsByMode.put(mode(element, state.getKey()), options(element + "." + state.getKey(), state.getValue()));
             }
         }
         return Collections.unmodifiableMap(optionsByMode);
@@ -247,8 +235,7 @@ public final class AvelPackCompatParser {
         try {
             return AvelSkyElement.valueOf(name.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException exception) {
-            throw new IllegalArgumentException("unknown element '" + name + "', expected one of "
-                    + List.of(AvelSkyElement.values()), exception);
+            throw new IllegalArgumentException("unknown element '" + name + "', expected one of " + List.of(AvelSkyElement.values()), exception);
         }
     }
 
@@ -258,8 +245,7 @@ public final class AvelPackCompatParser {
                 return mode;
             }
         }
-        throw new IllegalArgumentException("unknown state '" + state + "' of " + element + ", expected "
-                + REPLACED_STATE + ", hidden, vanilla or mod");
+        throw new IllegalArgumentException("unknown state '" + state + "' of " + element + ", expected " + REPLACED_STATE + ", hidden, vanilla or mod");
     }
 
     private static JsonObject object(String path, JsonElement value) {

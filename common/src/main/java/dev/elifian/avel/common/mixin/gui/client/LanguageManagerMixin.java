@@ -12,8 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(LanguageManager.class)
 public abstract class LanguageManagerMixin {
     @Inject(method = "onResourceManagerReload", at = @At("TAIL"))
-    private void avel$refreshPackOverlaysAfterResourceReload(ResourceManager resourceManager,
-            CallbackInfo ci) {
+    private void avel$refreshPackOverlaysAfterResourceReload(ResourceManager resourceManager, CallbackInfo ci) {
         AvelPackLang.invalidate();
         AvelRuntimeManager.get().clientResourcesReloaded();
     }

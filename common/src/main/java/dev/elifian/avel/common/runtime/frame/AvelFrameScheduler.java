@@ -153,8 +153,7 @@ public final class AvelFrameScheduler {
     }
 
     private boolean hasEnteredGbuffersPhase(AvelWorldPhase phase) {
-        return this.frameState.isFrameActive() && this.frameState.isGbuffersPhase()
-                && this.frameState.worldPhase() == phase;
+        return this.frameState.isFrameActive() && this.frameState.isGbuffersPhase() && this.frameState.worldPhase() == phase;
     }
 
     private void runPhaseIfFrameActive(AvelWorldPhase phase, AvelFrameInput frameInput) {

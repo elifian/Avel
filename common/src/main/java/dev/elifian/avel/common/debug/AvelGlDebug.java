@@ -40,8 +40,7 @@ public final class AvelGlDebug {
             repeat.total++;
             repeat.sinceSummary++;
             if (now - repeat.lastSummary >= SUMMARY_INTERVAL_NANOS) {
-                Avel.LOGGER.warn("OpenGL debug message repeated {} times in the last {} s ({} total): {} [{}]",
-                        repeat.sinceSummary, (now - repeat.lastSummary) / 1_000_000_000L, repeat.total, key, context());
+                Avel.LOGGER.warn("OpenGL debug message repeated {} times in the last {} s ({} total): {} [{}]", repeat.sinceSummary, (now - repeat.lastSummary) / 1_000_000_000L, repeat.total, key, context());
                 repeat.sinceSummary = 0;
                 repeat.lastSummary = now;
             }

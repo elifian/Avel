@@ -21,8 +21,7 @@ public final class AvelKeys {
     public static final KeyMapping RELOAD_PACK = createKey("avel.key.reload", GLFW.GLFW_KEY_R);
     public static final KeyMapping NEXT_PACK = createAltCombo("avel.key.next_pack", GLFW.GLFW_KEY_DOWN);
     public static final KeyMapping PREVIOUS_PACK = createAltCombo("avel.key.previous_pack", GLFW.GLFW_KEY_UP);
-    public static final List<KeyMapping> ALL = List.of(OPEN_PACKS, TOGGLE_PROFILER, RECORD_PROFILE, TOGGLE_SHADERS,
-            RELOAD_PACK, NEXT_PACK, PREVIOUS_PACK);
+    public static final List<KeyMapping> ALL = List.of(OPEN_PACKS, TOGGLE_PROFILER, RECORD_PROFILE, TOGGLE_SHADERS, RELOAD_PACK, NEXT_PACK, PREVIOUS_PACK);
 
     private AvelKeys() {
     }

@@ -41,22 +41,19 @@ public final class AvelStandardUniforms {
     private final AvelEyeUniforms eye;
     private final AvelFogUniforms fog;
     private final AvelSceneUniforms scene;
-    private final AvelDynamicLightUniforms dynamicLights =
-            new AvelDynamicLightUniforms(AvelRuntimeManager.get().lights());
+    private final AvelDynamicLightUniforms dynamicLights = new AvelDynamicLightUniforms(AvelRuntimeManager.get().lights());
 
     private ClientLevel level;
     private AvelViewMatrices viewMatrices;
     private boolean areDrawDefaultsWritten;
     private boolean isFogWritten;
 
-    public AvelStandardUniforms(AvelPack pack, AvelSceneControlImpl sceneControl,
-            AvelElementControlImpl elements, IntSupplier geometryShadowReach, boolean reusesShadowMap) {
+    public AvelStandardUniforms(AvelPack pack, AvelSceneControlImpl sceneControl, AvelElementControlImpl elements, IntSupplier geometryShadowReach, boolean reusesShadowMap) {
         AvelPackConstants constants = pack == null ? AvelPackConstants.EMPTY : pack.constants();
         float sunPathRotationDegrees = constants.number("sunPathRotation", 0.0f);
         this.view = new AvelViewUniforms(constants);
         this.celestial = new AvelCelestialUniforms(sceneControl, sunPathRotationDegrees);
-        this.shadow = new AvelShadowMatrices(constants, sunPathRotationDegrees, geometryShadowReach,
-                new AvelShadowReuse(reusesShadowMap));
+        this.shadow = new AvelShadowMatrices(constants, sunPathRotationDegrees, geometryShadowReach, new AvelShadowReuse(reusesShadowMap));
         this.dimension = new AvelDimensionUniforms(sceneControl);
         this.weather = new AvelWeatherUniforms(sceneControl, constants);
         this.statusEffects = new AvelStatusEffectUniforms(sceneControl);
@@ -81,8 +78,7 @@ public final class AvelStandardUniforms {
         this.view.recordCenterDepth(rawDepth);
     }
 
-    public boolean writeFrameUniforms(AvelFrameWriter frame, AvelFrameInput input, float renderScale,
-            int frameCounter, int viewWidth, int viewHeight, boolean isShadowFrame) {
+    public boolean writeFrameUniforms(AvelFrameWriter frame, AvelFrameInput input, float renderScale, int frameCounter, int viewWidth, int viewHeight, boolean isShadowFrame) {
         Minecraft minecraft = Minecraft.getInstance();
         resetHistoryOnLevelChange(minecraft.level);
         writeOneTimeDefaults(frame);
@@ -100,14 +96,12 @@ public final class AvelStandardUniforms {
         writeSceneDepthUniforms(frame, null, 0);
         camera.write(frame, activeCamera.getPosition(), history.hasHistory);
         this.celestial.write(frame, this.level, partialTick, viewMatrices);
-        boolean drawsShadowMap = this.shadow.write(frame, this.celestial, viewMatrices, camera.position(),
-                isShadowFrame);
+        boolean drawsShadowMap = this.shadow.write(frame, this.celestial, viewMatrices, camera.position(), isShadowFrame);
         this.dimension.write(frame, this.level);
         this.weather.write(frame, minecraft, this.level, partialTick, frameSeconds, camera.position());
         AvelPlayerUniforms.write(frame, minecraft, activeCamera);
         this.statusEffects.write(frame, minecraft, partialTick);
-        this.eye.write(frame, minecraft.getCameraEntity(), this.level, partialTick, frameSeconds,
-                camera.position());
+        this.eye.write(frame, minecraft.getCameraEntity(), this.level, partialTick, frameSeconds, camera.position());
         this.scene.write(frame);
         this.dynamicLights.write(frame, activeCamera.getPosition(), partialTick);
         this.view.writeCenterDepth(frame, frameSeconds);

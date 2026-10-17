@@ -32,8 +32,7 @@ public final class AvelChunkVertexLayout {
     private AvelChunkVertexLayout() {
     }
 
-    private static TerrainAttribute terrainAttribute(String name, ComponentType componentType, int componentCount,
-            Interpretation interpretation, int offsetInTerrainBytes) {
+    private static TerrainAttribute terrainAttribute(String name, ComponentType componentType, int componentCount, Interpretation interpretation, int offsetInTerrainBytes) {
         int offsetInVertex = TERRAIN_ATTRIBUTES_OFFSET + offsetInTerrainBytes;
         return new TerrainAttribute(name, componentType, componentCount, interpretation, offsetInVertex);
     }
@@ -75,7 +74,6 @@ public final class AvelChunkVertexLayout {
         }
     }
 
-    public record TerrainAttribute(String name, ComponentType componentType, int componentCount,
-            Interpretation interpretation, int offsetInVertex) {
+    public record TerrainAttribute(String name, ComponentType componentType, int componentCount, Interpretation interpretation, int offsetInVertex) {
     }
 }

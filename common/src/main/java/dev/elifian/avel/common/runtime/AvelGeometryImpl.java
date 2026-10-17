@@ -49,12 +49,9 @@ public final class AvelGeometryImpl implements AvelGeometry {
 
     @Override
     public void register(AvelGeometrySource source) {
-        AvelVertexLayouts.registerAddon(source.format().name(), source.format().attributes(),
-                source.format().declarations(), source.format().init());
-        AvelAddonPrograms.register(source.opaqueProgram(), AvelProgramKind.GBUFFERS_TERRAIN,
-                source.projectionUniform());
-        AvelAddonPrograms.register(source.translucentProgram(), AvelProgramKind.GBUFFERS_WATER,
-                source.projectionUniform());
+        AvelVertexLayouts.registerAddon(source.format().name(), source.format().attributes(), source.format().declarations(), source.format().init());
+        AvelAddonPrograms.register(source.opaqueProgram(), AvelProgramKind.GBUFFERS_TERRAIN, source.projectionUniform());
+        AvelAddonPrograms.register(source.translucentProgram(), AvelProgramKind.GBUFFERS_WATER, source.projectionUniform());
         if (source.shadow() != null) {
             AvelAddonPrograms.register(source.shadow().program(), AvelProgramKind.SHADOW_SOLID, null);
             AvelPropertyKeys.registerAddonFlag(source.shadow().enabledFlag());
@@ -80,8 +77,7 @@ public final class AvelGeometryImpl implements AvelGeometry {
         }
     }
 
-    private static void addDraw(AvelProgramLibrary library, AvelShaderWarmup.Builder warmup,
-            AvelVertexLayout layout, String programName, TerrainLayer layer) {
+    private static void addDraw(AvelProgramLibrary library, AvelShaderWarmup.Builder warmup, AvelVertexLayout layout, String programName, TerrainLayer layer) {
         AvelProgram program = library.addonProgram(programName);
         if (program != null) {
             warmup.addDraw(program, layout, AvelProgramLibrary.terrainAlphaTest(program, layer).canDiscard());
@@ -91,8 +87,7 @@ public final class AvelGeometryImpl implements AvelGeometry {
     @Override
     public AvelGeometryDraw begin(String sourceId, AvelGeometryLayer layer) {
         AvelGeometrySource source = this.sources.get(sourceId);
-        if (source == null || this.draw.pass != null
-                || !(AvelWorld.runtime() instanceof AvelPipelineRuntime runtime)) {
+        if (source == null || this.draw.pass != null || !(AvelWorld.runtime() instanceof AvelPipelineRuntime runtime)) {
             return null;
         }
         boolean isShadow = layer == AvelGeometryLayer.SHADOW;
@@ -100,10 +95,8 @@ public final class AvelGeometryImpl implements AvelGeometry {
             return null;
         }
         boolean isOpaque = layer == AvelGeometryLayer.OPAQUE;
-        String programName = isShadow ? source.shadow().program()
-                : isOpaque ? source.opaqueProgram() : source.translucentProgram();
-        AvelTerrainProgram program = runtime.addonProgram(programName,
-                layer == AvelGeometryLayer.TRANSLUCENT ? TerrainLayer.TRANSLUCENT : TerrainLayer.SOLID, isShadow);
+        String programName = isShadow ? source.shadow().program() : isOpaque ? source.opaqueProgram() : source.translucentProgram();
+        AvelTerrainProgram program = runtime.addonProgram(programName, layer == AvelGeometryLayer.TRANSLUCENT ? TerrainLayer.TRANSLUCENT : TerrainLayer.SOLID, isShadow);
         if (program == null || this.failedPrograms.contains(program)) {
             return null;
         }
@@ -132,8 +125,7 @@ public final class AvelGeometryImpl implements AvelGeometry {
         } finally {
             runtime.setBindingForeignGeometry(false, false);
         }
-        this.draw.open(runtime, sourceId, isOpaque, isShadow, program, pass, program.pipeline(layout), profiler,
-                scope);
+        this.draw.open(runtime, sourceId, isOpaque, isShadow, program, pass, program.pipeline(layout), profiler, scope);
         return this.draw;
     }
 

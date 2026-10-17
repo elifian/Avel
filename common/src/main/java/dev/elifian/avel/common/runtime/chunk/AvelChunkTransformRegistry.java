@@ -93,8 +93,7 @@ public final class AvelChunkTransformRegistry implements AvelChunkTransforms {
         if (this.openScopes.isEmpty()) {
             return;
         }
-        Avel.LOGGER.warn("{} chunk transform scope(s) were left open over a frame; closing them",
-                this.openScopes.size());
+        Avel.LOGGER.warn("{} chunk transform scope(s) were left open over a frame; closing them", this.openScopes.size());
         this.openScopes.clear();
         this.scopeGeneration++;
     }

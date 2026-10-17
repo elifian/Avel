@@ -42,8 +42,7 @@ public final class AvelSceneUniforms {
         frame.integer("avelPackElements", this.elements.packMask());
         writeTint(frame, "avelSunColor", AvelSceneValue.SUN_COLOR);
         writeTint(frame, "avelMoonColor", AvelSceneValue.MOON_COLOR);
-        frame.scalar("avelBlockLightTint",
-                Math.max(0.0f, this.scene.applyFloat(AvelSceneValue.BLOCK_LIGHT_TINT, 1.0f)));
+        frame.scalar("avelBlockLightTint", Math.max(0.0f, this.scene.applyFloat(AvelSceneValue.BLOCK_LIGHT_TINT, 1.0f)));
         frame.scalar("avelExposure", exposure());
         float skyTintCoverage = skyTintCoverage();
         frame.vec4("avelSkyTint", this.skyTint[0], this.skyTint[1], this.skyTint[2], skyTintCoverage);

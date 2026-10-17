@@ -20,8 +20,7 @@ public final class AvelVideoMemoryLabel {
         if (capabilities.GL_NVX_gpu_memory_info) {
             int totalKilobytes = GL11.glGetInteger(NVXGPUMemoryInfo.GL_GPU_MEMORY_INFO_DEDICATED_VIDMEM_NVX);
             int freeKilobytes = GL11.glGetInteger(NVXGPUMemoryInfo.GL_GPU_MEMORY_INFO_CURRENT_AVAILABLE_VIDMEM_NVX);
-            return Component.translatable("avel.video.video_memory.used",
-                    gigabytes(totalKilobytes - freeKilobytes), gigabytes(totalKilobytes));
+            return Component.translatable("avel.video.video_memory.used", gigabytes(totalKilobytes - freeKilobytes), gigabytes(totalKilobytes));
         }
         if (capabilities.GL_ATI_meminfo) {
             int[] textureMemory = new int[ATI_MEMINFO_VALUES];

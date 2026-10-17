@@ -99,18 +99,15 @@ public final class AvelRuntimeManager implements AvelApi {
     private final List<AvelInjectionProvider> injectionProviders = new CopyOnWriteArrayList<>();
     private final List<AvelUniformProvider> uniformProviders = new CopyOnWriteArrayList<>();
     private final AvelFramePacer framePacer = new AvelFramePacer(this::config, this::isActive);
-    private final AvelProfiler profiler = new AvelProfiler(() -> setting(AvelConfig.PROFILER_OVERLAY),
-            this.framePacer::pacedFrameNanos, this::selectedPackName, () -> configDirectory().resolve("profiles"));
+    private final AvelProfiler profiler = new AvelProfiler(() -> setting(AvelConfig.PROFILER_OVERLAY), this.framePacer::pacedFrameNanos, this::selectedPackName, () -> configDirectory().resolve("profiles"));
     private final AvelExampleSwitch examples = new AvelExampleSwitch(this);
     private final AvelShadowControlImpl shadows = new AvelShadowControlImpl();
     private final AvelPhaseRenderers phaseRenderers = new AvelPhaseRenderers(this::problem);
     private final AvelLightRegistry lights = new AvelLightRegistry();
-    private final AvelParticleControlImpl particles =
-            new AvelParticleControlImpl(this::registerParticleShadowCasters);
+    private final AvelParticleControlImpl particles = new AvelParticleControlImpl(this::registerParticleShadowCasters);
     private final AvelHandControlImpl hands = new AvelHandControlImpl(this.clock);
     private final AvelLightmapImpl lightmap = new AvelLightmapImpl(this.clock);
-    private final AvelDecalRegistry decals =
-            new AvelDecalRegistry(this::registerInjectionProvider, this.clock::liveMillis);
+    private final AvelDecalRegistry decals = new AvelDecalRegistry(this::registerInjectionProvider, this.clock::liveMillis);
     private final AvelObjectEffectsImpl objects = new AvelObjectEffectsImpl(this.clock);
     private final AvelViewsImpl views = new AvelViewsImpl();
     private final AvelGeometryImpl geometry = new AvelGeometryImpl();
@@ -385,16 +382,14 @@ public final class AvelRuntimeManager implements AvelApi {
         boolean sky = false;
         boolean shadows = false;
         for (AvelDimension dimension : current.dimensions()) {
-            sky |= current.resolve(dimension, AvelProgramKind.GBUFFERS_SKYBASIC) != null
-                    || current.resolve(dimension, AvelProgramKind.GBUFFERS_SKYTEXTURED) != null;
+            sky |= current.resolve(dimension, AvelProgramKind.GBUFFERS_SKYBASIC) != null || current.resolve(dimension, AvelProgramKind.GBUFFERS_SKYTEXTURED) != null;
             shadows |= current.resolve(dimension, AvelProgramKind.SHADOW) != null;
         }
         boolean compute = false;
         for (Map<?, ?> chains : current.computeChains().values()) {
             compute |= !chains.isEmpty();
         }
-        return new AvelPackInfo(current.name(), current.options().profile(), sky, shadows, compute, lastProblems(),
-                current.isNative());
+        return new AvelPackInfo(current.name(), current.options().profile(), sky, shadows, compute, lastProblems(), current.isNative());
     }
 
     @Override
@@ -688,7 +683,6 @@ public final class AvelRuntimeManager implements AvelApi {
     }
 
     private void registerParticleShadowCasters() {
-        registerPhaseRenderer(AvelPhaseRenderer.Registration.inPhase(Avel.MOD_ID, AvelPhase.PARTICLES,
-                AvelProgramFamily.PARTICLES, new AvelParticleShadowCasters(this.particles)).castingShadow());
+        registerPhaseRenderer(AvelPhaseRenderer.Registration.inPhase(Avel.MOD_ID, AvelPhase.PARTICLES, AvelProgramFamily.PARTICLES, new AvelParticleShadowCasters(this.particles)).castingShadow());
     }
 }

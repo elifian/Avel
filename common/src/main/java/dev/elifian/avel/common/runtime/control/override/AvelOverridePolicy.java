@@ -6,8 +6,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 
-public record AvelOverridePolicy(boolean areModOverridesEnabled, Set<String> blockedOwners,
-        Map<String, Set<AvelOverrideTarget>> blockedTargetsByOwner) {
+public record AvelOverridePolicy(boolean areModOverridesEnabled, Set<String> blockedOwners, Map<String, Set<AvelOverrideTarget>> blockedTargetsByOwner) {
     public AvelOverridePolicy {
         blockedOwners = Set.copyOf(blockedOwners);
         Map<String, Set<AvelOverrideTarget>> nonEmptyTargets = new TreeMap<>();
@@ -53,8 +52,7 @@ public record AvelOverridePolicy(boolean areModOverridesEnabled, Set<String> blo
     }
 
     public AvelOverrideFilter toFilter() {
-        boolean isEverythingAccepted = this.areModOverridesEnabled && this.blockedOwners.isEmpty()
-                && this.blockedTargetsByOwner.isEmpty();
+        boolean isEverythingAccepted = this.areModOverridesEnabled && this.blockedOwners.isEmpty() && this.blockedTargetsByOwner.isEmpty();
         if (isEverythingAccepted) {
             return AvelOverrideFilter.ACCEPT_ALL;
         }
@@ -62,7 +60,6 @@ public record AvelOverridePolicy(boolean areModOverridesEnabled, Set<String> blo
     }
 
     private boolean accepts(String owner, AvelOverrideTarget target) {
-        return this.areModOverridesEnabled && !this.blockedOwners.contains(owner)
-                && !blockedTargetsOf(owner).contains(target);
+        return this.areModOverridesEnabled && !this.blockedOwners.contains(owner) && !blockedTargetsOf(owner).contains(target);
     }
 }

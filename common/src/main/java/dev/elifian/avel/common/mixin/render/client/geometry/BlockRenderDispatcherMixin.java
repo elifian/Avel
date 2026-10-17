@@ -20,16 +20,13 @@ abstract class BlockRenderDispatcherMixin {
             + "Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;Z"
             + "Lnet/minecraft/util/RandomSource;";
 //#if MC >= 1.21.1
-    private static final String LOADER_RENDER_BATCHED = RENDER_BATCHED
-            + "Lnet/neoforged/neoforge/client/model/data/ModelData;Lnet/minecraft/client/renderer/RenderType;)V";
+    private static final String LOADER_RENDER_BATCHED = RENDER_BATCHED + "Lnet/neoforged/neoforge/client/model/data/ModelData;Lnet/minecraft/client/renderer/RenderType;)V";
 //#else
-    //$$ private static final String LOADER_RENDER_BATCHED = RENDER_BATCHED
-            //$$ + "Lnet/minecraftforge/client/model/data/ModelData;Lnet/minecraft/client/renderer/RenderType;)V";
+    //$$ private static final String LOADER_RENDER_BATCHED = RENDER_BATCHED + "Lnet/minecraftforge/client/model/data/ModelData;Lnet/minecraft/client/renderer/RenderType;)V";
 //#endif
 
     @Inject(method = "renderLiquid", at = @At("HEAD"))
-    private void avel$beginFluidContext(BlockPos pos, BlockAndTintGetter level, VertexConsumer consumer,
-            BlockState state, FluidState fluid, CallbackInfo ci) {
+    private void avel$beginFluidContext(BlockPos pos, BlockAndTintGetter level, VertexConsumer consumer, BlockState state, FluidState fluid, CallbackInfo ci) {
         AvelVanillaBlockVertex.beginFluidContext(state, fluid, pos);
     }
 

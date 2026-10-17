@@ -33,8 +33,7 @@ final class AvelStageAssembler {
     private AssembledStage assembleStage() {
         String packCode = this.stage.edits().render();
         String version = selectVersion();
-        String code = generatedPrelude() + swayTimePrelude() + RESTART_LINE_NUMBERS + endingWithNewline(packCode)
-                + AvelMainWrapper.wrapPackMain(this.stage);
+        String code = generatedPrelude() + swayTimePrelude() + RESTART_LINE_NUMBERS + endingWithNewline(packCode) + AvelMainWrapper.wrapPackMain(this.stage);
         boolean usesFrameBlock = false;
         boolean usesCustomBlock = false;
         List<Token> tokens = AvelGlslLexer.tokenize(code);
@@ -52,8 +51,7 @@ final class AvelStageAssembler {
     }
 
     private String swayTimePrelude() {
-        return this.stage.isVertex() && this.program.writesSwayMotion()
-                ? AvelShaderResources.load(AvelMainWrapper.SWAY_TIME_PRELUDE) : "";
+        return this.stage.isVertex() && this.program.writesSwayMotion() ? AvelShaderResources.load(AvelMainWrapper.SWAY_TIME_PRELUDE) : "";
     }
 
     private String generatedPrelude() {
@@ -88,10 +86,8 @@ final class AvelStageAssembler {
         if (customUniforms.isEmpty()) {
             return;
         }
-        header.append(declaresBinding ? "layout(std140, binding = " + AvelGlslTransformer.CUSTOM_BLOCK_BINDING + ")"
-                : "layout(std140)").append(" uniform ").append(AvelGlslTransformer.CUSTOM_BLOCK_NAME).append(" {\n");
-        customUniforms.forEach((name, type) -> header.append("    ").append(type).append(' ').append(name)
-                .append(";\n"));
+        header.append(declaresBinding ? "layout(std140, binding = " + AvelGlslTransformer.CUSTOM_BLOCK_BINDING + ")" : "layout(std140)").append(" uniform ").append(AvelGlslTransformer.CUSTOM_BLOCK_NAME).append(" {\n");
+        customUniforms.forEach((name, type) -> header.append("    ").append(type).append(' ').append(name).append(";\n"));
         header.append("};\n");
     }
 
@@ -101,8 +97,7 @@ final class AvelStageAssembler {
             if (resource.isImage()) {
                 header.append(", ").append(resource.imageFormat());
             }
-            header.append(") uniform ").append(resource.type()).append(' ').append(resource.uniform())
-                    .append(";\n#define ").append(name).append(' ').append(resource.uniform()).append('\n');
+            header.append(") uniform ").append(resource.type()).append(' ').append(resource.uniform()).append(";\n#define ").append(name).append(' ').append(resource.uniform()).append('\n');
         });
     }
 
@@ -134,8 +129,7 @@ final class AvelStageAssembler {
     private String nativeVersion() {
         int maxVersion = this.program.maxGlslVersion();
         if (maxVersion < AvelGlslTransformer.NATIVE_GLSL_VERSION) {
-            this.stage.fail("native packs need GLSL " + AvelGlslTransformer.NATIVE_GLSL_VERSION
-                    + "; this GPU supports GLSL " + maxVersion);
+            this.stage.fail("native packs need GLSL " + AvelGlslTransformer.NATIVE_GLSL_VERSION + "; this GPU supports GLSL " + maxVersion);
         }
         return AvelGlslTransformer.NATIVE_GLSL_VERSION + CORE_PROFILE_SUFFIX;
     }
@@ -143,8 +137,7 @@ final class AvelStageAssembler {
     private int raiseToVersion430(int version, String requested) {
         String feature = this.stage.isCompute() ? "compute shaders" : "images/SSBOs/shared memory";
         if (!this.program.supportsVersion430()) {
-            this.stage.fail("uses " + feature + ", which need GLSL 430; this GPU supports GLSL "
-                    + this.program.maxGlslVersion());
+            this.stage.fail("uses " + feature + ", which need GLSL 430; this GPU supports GLSL " + this.program.maxGlslVersion());
             return version;
         }
         if (version >= AvelProgramState.COMPUTE_AND_STORAGE_GLSL_VERSION) {

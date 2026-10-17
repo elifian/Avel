@@ -45,7 +45,6 @@ public abstract class VideoSettingsScreenMixin extends OptionsSubScreen {
 //#endif
 
     private Button avel$createShaderPacksButton() {
-        return Button.builder(Component.translatable("avel.button.shader_packs"),
-                button -> this.minecraft.setScreen(new AvelPackScreen(this))).build();
+        return Button.builder(Component.translatable("avel.button.shader_packs"), button -> this.minecraft.setScreen(new AvelPackScreen(this))).build();
     }
 }

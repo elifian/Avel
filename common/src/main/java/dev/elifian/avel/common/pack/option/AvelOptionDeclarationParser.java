@@ -50,8 +50,7 @@ final class AvelOptionDeclarationParser {
         return null;
     }
 
-    private static AvelOptionDeclaration parseDefineOption(AvelTextCursor line, boolean isCommentedOut,
-            int declarationStart, String sourcePath) {
+    private static AvelOptionDeclaration parseDefineOption(AvelTextCursor line, boolean isCommentedOut, int declarationStart, String sourcePath) {
         if (!line.isAtSpace()) {
             return null;
         }
@@ -78,15 +77,13 @@ final class AvelOptionDeclarationParser {
         return line.isAtEnd() || line.isAt(COMMENT_MARKER);
     }
 
-    private static AvelOptionDeclaration parseToggleOption(String name, boolean isCommentedOut, int declarationStart,
-            String sourcePath) {
+    private static AvelOptionDeclaration parseToggleOption(String name, boolean isCommentedOut, int declarationStart, String sourcePath) {
         String defaultValue = Boolean.toString(!isCommentedOut);
         AvelOption option = new AvelOption(name, Kind.TOGGLE, UNTYPED, defaultValue, NO_ALLOWED_VALUES, sourcePath);
         return AvelOptionDeclaration.toggle(option, isCommentedOut, declarationStart);
     }
 
-    private static AvelOptionDeclaration parseValueDefineOption(AvelTextCursor line, String name,
-            int declarationStart, String sourcePath) {
+    private static AvelOptionDeclaration parseValueDefineOption(AvelTextCursor line, String name, int declarationStart, String sourcePath) {
         int valueStart = line.position();
         skipDefineValue(line);
         int valueEnd = line.position();
@@ -114,8 +111,7 @@ final class AvelOptionDeclarationParser {
         return line.remaining();
     }
 
-    private static AvelOptionDeclaration parseConstOption(AvelTextCursor line, int declarationStart,
-            String sourcePath) {
+    private static AvelOptionDeclaration parseConstOption(AvelTextCursor line, int declarationStart, String sourcePath) {
         if (!line.isAtSpace()) {
             return null;
         }
@@ -137,8 +133,7 @@ final class AvelOptionDeclarationParser {
         return parseConstValue(line, type, name, declarationStart, sourcePath);
     }
 
-    private static AvelOptionDeclaration parseConstValue(AvelTextCursor line, String type, String name,
-            int declarationStart, String sourcePath) {
+    private static AvelOptionDeclaration parseConstValue(AvelTextCursor line, String type, String name, int declarationStart, String sourcePath) {
         int valueStart = line.position();
         int statementEnd = line.text().indexOf(STATEMENT_END, valueStart);
         if (statementEnd == NOT_FOUND) {

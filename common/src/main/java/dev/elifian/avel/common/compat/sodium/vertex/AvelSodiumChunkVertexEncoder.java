@@ -29,16 +29,14 @@ final class AvelSodiumChunkVertexEncoder implements ChunkVertexEncoder {
         for (int corner = 0; corner < CORNERS_PER_QUAD; corner++) {
             ChunkVertexEncoder.Vertex vertex = vertices[corner];
             int tintWithAmbientOcclusion = ColorABGR.withAlpha(vertex.color, vertex.ao);
-            AvelChunkVertexWriter.writeColor(AvelChunkVertexWriter.cornerAddress(quadAddress, corner),
-                    tintWithAmbientOcclusion);
+            AvelChunkVertexWriter.writeColor(AvelChunkVertexWriter.cornerAddress(quadAddress, corner), tintWithAmbientOcclusion);
         }
     }
 
     private void writeTerrainAttributes(long quadAddress, ChunkVertexEncoder.Vertex[] vertices) {
         for (int corner = 0; corner < CORNERS_PER_QUAD; corner++) {
             ChunkVertexEncoder.Vertex vertex = vertices[corner];
-            this.quad.setCorner(corner, vertex.x, vertex.y, vertex.z, vertex.u, vertex.v,
-                    AvelStampedVertex.stampOf(vertex));
+            this.quad.setCorner(corner, vertex.x, vertex.y, vertex.z, vertex.u, vertex.v, AvelStampedVertex.stampOf(vertex));
         }
         AvelChunkVertexWriter.writeTerrainAttributes(this.quad, quadAddress);
     }

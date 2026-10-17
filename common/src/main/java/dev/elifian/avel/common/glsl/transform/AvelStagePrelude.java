@@ -84,8 +84,7 @@ public final class AvelStagePrelude {
     }
 
     private void declareFragmentVariables() {
-        this.prelude.append("const bool ").append(ALPHA_TESTED_CONSTANT).append(" = ")
-                .append(this.program.isAlphaTested()).append(";\n");
+        this.prelude.append("const bool ").append(ALPHA_TESTED_CONSTANT).append(" = ").append(this.program.isAlphaTested()).append(";\n");
         if (this.program.testsDepthEarly()) {
             this.prelude.append("layout(early_fragment_tests) in;\n");
         }
@@ -127,8 +126,7 @@ public final class AvelStagePrelude {
             declare(this.program.outputLocationQualifier(location) + OUTPUT_QUALIFIER, "vec4", name);
             this.program.outputs().put(name, location);
             if (drawBuffers != null && location >= drawBuffers.length) {
-                this.stage.warn("gl_FragData[" + location + "] has no draw buffer (" + drawBuffers.length
-                        + " listed); the write is discarded");
+                this.stage.warn("gl_FragData[" + location + "] has no draw buffer (" + drawBuffers.length + " listed); the write is discarded");
             }
         }
     }

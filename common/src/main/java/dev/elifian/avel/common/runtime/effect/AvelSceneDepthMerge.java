@@ -99,22 +99,18 @@ public final class AvelSceneDepthMerge {
             pass.setPipeline(pipeline);
             this.bindings.clear();
             for (int index = 0; index < AvelTargets.SCENE_DEPTH_COUNT; index++) {
-                this.bindings.texture2D(index, this.targets.depthTexture(index))
-                        .image(index, merged[index], 0, true, ChaosGpuTextureFormat.R32F);
+                this.bindings.texture2D(index, this.targets.depthTexture(index)).image(index, merged[index], 0, true, ChaosGpuTextureFormat.R32F);
                 pass.uniformInt(pipeline.uniform("avel_mainDepth" + index), index);
             }
-            pass.bind(this.bindings.texture2D(GEOMETRY_UNIT, this.targets.drawnGeometryDepth())
-                    .texture2D(GEOMETRY_OPAQUE_UNIT, this.targets.drawnGeometryOpaqueDepth()));
+            pass.bind(this.bindings.texture2D(GEOMETRY_UNIT, this.targets.drawnGeometryDepth()).texture2D(GEOMETRY_OPAQUE_UNIT, this.targets.drawnGeometryOpaqueDepth()));
             pass.uniformInt(pipeline.uniform("avel_geometryDepth"), GEOMETRY_UNIT);
             pass.uniformInt(pipeline.uniform("avel_geometryOpaqueDepth"), GEOMETRY_OPAQUE_UNIT);
             Vector4fc planes = this.standardUniforms.sceneDepthPlanes();
-            pass.uniformFloat4(pipeline.uniform("avel_sceneDepthPlanes"), planes.x(), planes.y(), planes.z(),
-                    planes.w());
+            pass.uniformFloat4(pipeline.uniform("avel_sceneDepthPlanes"), planes.x(), planes.y(), planes.z(), planes.w());
             int width = merged[0].width();
             int height = merged[0].height();
             pass.uniformInt2(pipeline.uniform("avel_size"), width, height);
-            pass.dispatch((width + WORK_GROUP_SIZE - 1) / WORK_GROUP_SIZE,
-                    (height + WORK_GROUP_SIZE - 1) / WORK_GROUP_SIZE, 1);
+            pass.dispatch((width + WORK_GROUP_SIZE - 1) / WORK_GROUP_SIZE, (height + WORK_GROUP_SIZE - 1) / WORK_GROUP_SIZE, 1);
             pass.barrier(ChaosGpuBarrier.TEXTURE_FETCH);
         } finally {
             pass.close();
@@ -123,12 +119,10 @@ public final class AvelSceneDepthMerge {
 
     private ChaosGpuPipeline computePipeline() {
         if (this.computePipeline == null && !this.hasComputeFailed) {
-            this.hasComputeFailed = !this.executor.supports(ChaosGpuFeature.COMPUTE)
-                    || !this.executor.supports(ChaosGpuFeature.SHADER_IMAGE);
+            this.hasComputeFailed = !this.executor.supports(ChaosGpuFeature.COMPUTE) || !this.executor.supports(ChaosGpuFeature.SHADER_IMAGE);
             if (!this.hasComputeFailed) {
                 try {
-                    this.computePipeline = this.executor.createPipeline(ChaosGpuPipelineDescriptor.compute(LABEL,
-                            ChaosGpuShaderSource.raw(LABEL, AvelShaderResources.load(COMPUTE_SHADER))));
+                    this.computePipeline = this.executor.createPipeline(ChaosGpuPipelineDescriptor.compute(LABEL, ChaosGpuShaderSource.raw(LABEL, AvelShaderResources.load(COMPUTE_SHADER))));
                 } catch (RuntimeException exception) {
                     Avel.LOGGER.warn("The scene depth merge falls back to a fragment pass", exception);
                     this.hasComputeFailed = true;

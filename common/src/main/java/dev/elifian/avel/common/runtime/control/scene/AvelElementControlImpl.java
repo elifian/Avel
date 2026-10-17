@@ -41,8 +41,7 @@ public final class AvelElementControlImpl implements AvelElementControl {
     private final Map<AvelSkyElement, ElementOverrides> overridesByElement = new EnumMap<>(AvelSkyElement.class);
     private final RenderContext renderContext = new RenderContext();
 
-    public AvelElementControlImpl(AvelOverrideClock clock, AvelSceneControlImpl scene,
-            Consumer<String> problemReporter) {
+    public AvelElementControlImpl(AvelOverrideClock clock, AvelSceneControlImpl scene, Consumer<String> problemReporter) {
         this.clock = clock;
         this.scene = scene;
         this.problemReporter = problemReporter;
@@ -57,8 +56,7 @@ public final class AvelElementControlImpl implements AvelElementControl {
     }
 
     @Override
-    public void setRenderer(AvelOverride override, AvelSkyElement element, AvelElementRenderer renderer,
-            boolean packShaded) {
+    public void setRenderer(AvelOverride override, AvelSkyElement element, AvelElementRenderer renderer, boolean packShaded) {
         setRenderer(override, AvelScope.EVERYWHERE, element, renderer, packShaded);
     }
 
@@ -186,16 +184,14 @@ public final class AvelElementControlImpl implements AvelElementControl {
         addOverride(override, scope, element, new ElementOverride(mode, null, false));
     }
 
-    private void setRenderer(AvelOverride override, AvelScope scope, AvelSkyElement element,
-            AvelElementRenderer renderer, boolean packShaded) {
+    private void setRenderer(AvelOverride override, AvelScope scope, AvelSkyElement element, AvelElementRenderer renderer, boolean packShaded) {
         if (renderer == null) {
             throw new IllegalArgumentException("renderer must not be null; use clear()");
         }
         addOverride(override, scope, element, new ElementOverride(AvelElementMode.MOD, renderer, packShaded));
     }
 
-    private void addOverride(AvelOverride override, AvelScope scope, AvelSkyElement element,
-            ElementOverride elementOverride) {
+    private void addOverride(AvelOverride override, AvelScope scope, AvelSkyElement element, ElementOverride elementOverride) {
         ElementOverrides overrides = this.overridesByElement.get(element);
         long nowMillis = this.clock.liveMillis();
         long sequence = this.clock.nextSequenceForNewOverride(override.owner(), overrides.stack.target());
@@ -213,8 +209,7 @@ public final class AvelElementControlImpl implements AvelElementControl {
     }
 
     private boolean wouldBeCoveredByOverriddenSky(AvelSkyElement element) {
-        return currentMode(element) == AvelElementMode.PACK && element.isInSky() && element != AvelSkyElement.SKY
-                && isUnshaded(AvelSkyElement.SKY);
+        return currentMode(element) == AvelElementMode.PACK && element.isInSky() && element != AvelSkyElement.SKY && isUnshaded(AvelSkyElement.SKY);
     }
 
     private void reportRendererFailure(String owner, AvelSkyElement element, RuntimeException exception) {
@@ -259,8 +254,7 @@ public final class AvelElementControlImpl implements AvelElementControl {
         private AvelElementMode mode = AvelElementMode.PACK;
 
         ElementOverrides(AvelSkyElement element) {
-            this.stack = new AvelOverrideStack<>(new AvelOverrideTarget(AvelOverrideInfo.Kind.ELEMENT,
-                    element.name()));
+            this.stack = new AvelOverrideStack<>(new AvelOverrideTarget(AvelOverrideInfo.Kind.ELEMENT, element.name()));
         }
     }
 
@@ -277,8 +271,7 @@ public final class AvelElementControlImpl implements AvelElementControl {
         }
 
         @Override
-        public void setRenderer(AvelOverride override, AvelSkyElement element, AvelElementRenderer renderer,
-                boolean packShaded) {
+        public void setRenderer(AvelOverride override, AvelSkyElement element, AvelElementRenderer renderer, boolean packShaded) {
             AvelElementControlImpl.this.setRenderer(override, this.scope, element, renderer, packShaded);
         }
 

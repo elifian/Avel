@@ -17,10 +17,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(targets = "com.seibel.distanthorizons.core.render.renderer.LodRenderer", remap = false)
 abstract class LodRendererMixin {
-    private static final String RENDER_TERRAIN = "renderTerrain(Lcom/seibel/distanthorizons/core/render/RenderParams;"
-            + "Lcom/seibel/distanthorizons/core/wrapperInterfaces/minecraft/IProfilerWrapper;Z)V";
-    private static final String META_RENDERER = "Lcom/seibel/distanthorizons/core/wrapperInterfaces/render/renderPass/"
-            + "IDhMetaRenderer;";
+    private static final String RENDER_TERRAIN = "renderTerrain(Lcom/seibel/distanthorizons/core/render/RenderParams;" + "Lcom/seibel/distanthorizons/core/wrapperInterfaces/minecraft/IProfilerWrapper;Z)V";
+    private static final String META_RENDERER = "Lcom/seibel/distanthorizons/core/wrapperInterfaces/render/renderPass/" + "IDhMetaRenderer;";
     private static final String PARAMS = "(Lcom/seibel/distanthorizons/core/render/RenderParams;)V";
 
     @WrapOperation(method = RENDER_TERRAIN, at = @At(value = "INVOKE",
@@ -52,8 +50,7 @@ abstract class LodRendererMixin {
     private void avel$profileGenericObjects(IDhGenericRenderer renderer, RenderParams params,
             IProfilerWrapper profiler,
                                                   boolean opaque, Operation<Void> original) {
-        AvelForeignRenderScopes.measure("Distant Horizons: generic objects",
-                () -> original.call(renderer, params, profiler, opaque));
+        AvelForeignRenderScopes.measure("Distant Horizons: generic objects", () -> original.call(renderer, params, profiler, opaque));
     }
 
     @WrapOperation(method = RENDER_TERRAIN, at = @At(value = "INVOKE",

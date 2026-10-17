@@ -60,11 +60,9 @@ public final class AvelExampleGlowingOres implements AvelExample {
     }
 
     private AvelShaderInjection currentInjection() {
-        String gemOre = isAnyOf(Blocks.DIAMOND_ORE, Blocks.DEEPSLATE_DIAMOND_ORE, Blocks.EMERALD_ORE,
-                Blocks.DEEPSLATE_EMERALD_ORE, Blocks.REDSTONE_ORE, Blocks.DEEPSLATE_REDSTONE_ORE);
+        String gemOre = isAnyOf(Blocks.DIAMOND_ORE, Blocks.DEEPSLATE_DIAMOND_ORE, Blocks.EMERALD_ORE, Blocks.DEEPSLATE_EMERALD_ORE, Blocks.REDSTONE_ORE, Blocks.DEEPSLATE_REDSTONE_ORE);
         boolean hasEmission = canStoreEmission(this.gbuffer.describe());
-        if (this.injection == null || !gemOre.equals(this.oreConditionOfInjection)
-                || hasEmission != this.hadEmissionOfInjection) {
+        if (this.injection == null || !gemOre.equals(this.oreConditionOfInjection) || hasEmission != this.hadEmissionOfInjection) {
             this.oreConditionOfInjection = gemOre;
             this.hadEmissionOfInjection = hasEmission;
             this.injection = AvelShaderInjection.builder("example_ores")
@@ -85,8 +83,7 @@ public final class AvelExampleGlowingOres implements AvelExample {
     }
 
     private String isAnyOf(Block... ores) {
-        return AvelExampleBlockIds.glslCondition(this.materials,
-                Stream.of(ores).flatMap(ore -> ore.getStateDefinition().getPossibleStates().stream()));
+        return AvelExampleBlockIds.glslCondition(this.materials, Stream.of(ores).flatMap(ore -> ore.getStateDefinition().getPossibleStates().stream()));
     }
 
     private final class OreGlow implements AvelInjectionProvider {

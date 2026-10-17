@@ -37,8 +37,7 @@ public final class AvelPhaseRenderers {
     private final Consumer<String> problemReporter;
     private final List<AvelPhaseRenderer.Registration> registrations = new ArrayList<>();
     private final Map<AvelPhase, List<AvelPhaseRenderer.Registration>> byPhase = new EnumMap<>(AvelPhase.class);
-    private final Map<AvelTranslucentLayer, List<AvelPhaseRenderer.Registration>> byLayer =
-            new EnumMap<>(AvelTranslucentLayer.class);
+    private final Map<AvelTranslucentLayer, List<AvelPhaseRenderer.Registration>> byLayer = new EnumMap<>(AvelTranslucentLayer.class);
     private final DrawContext context = new DrawContext();
     private final Matrix4f shadowProjection = new Matrix4f();
     private List<AvelPhaseRenderer.Registration> shadowCasters = List.of();
@@ -87,13 +86,11 @@ public final class AvelPhaseRenderers {
 
     public void phaseEntered(AvelPhase entered) {
         if (entered == AvelPhase.TERRAIN_TRANSLUCENT && !this.registrations.isEmpty()) {
-            drawAll(this.byLayer.get(AvelTranslucentLayer.BEFORE_WATER), entered,
-                    AvelTranslucentLayer.BEFORE_WATER);
+            drawAll(this.byLayer.get(AvelTranslucentLayer.BEFORE_WATER), entered, AvelTranslucentLayer.BEFORE_WATER);
         }
     }
 
-    public void drawShadowCasters(boolean isTranslucentPass, Camera camera, Matrix4fc shadowModelView,
-            Matrix4fc projection, Consumer<AvelWorldPhase> enterShadowPhase) {
+    public void drawShadowCasters(boolean isTranslucentPass, Camera camera, Matrix4fc shadowModelView, Matrix4fc projection, Consumer<AvelWorldPhase> enterShadowPhase) {
         if (this.shadowCasters.isEmpty()) {
             return;
         }
@@ -109,15 +106,12 @@ public final class AvelPhaseRenderers {
     }
 
     private static boolean isLeavingWorldTranslucents(AvelPhase ending, AvelPhase next) {
-        boolean isWorldTranslucentPhase = ending.ordinal() >= AvelPhase.TERRAIN_TRANSLUCENT.ordinal()
-                && ending != AvelPhase.HAND_TRANSLUCENT;
-        boolean isLeavingThem = next == null || next == AvelPhase.HAND_TRANSLUCENT
-                || next == AvelPhase.COMPOSITE || next == AvelPhase.FINAL;
+        boolean isWorldTranslucentPhase = ending.ordinal() >= AvelPhase.TERRAIN_TRANSLUCENT.ordinal() && ending != AvelPhase.HAND_TRANSLUCENT;
+        boolean isLeavingThem = next == null || next == AvelPhase.HAND_TRANSLUCENT || next == AvelPhase.COMPOSITE || next == AvelPhase.FINAL;
         return isWorldTranslucentPhase && isLeavingThem;
     }
 
-    private void drawAll(List<AvelPhaseRenderer.Registration> renderers, AvelPhase phase,
-            AvelTranslucentLayer layer) {
+    private void drawAll(List<AvelPhaseRenderer.Registration> renderers, AvelPhase phase, AvelTranslucentLayer layer) {
         if (renderers == null || renderers.isEmpty()) {
             return;
         }
@@ -126,8 +120,7 @@ public final class AvelPhaseRenderers {
             return;
         }
         for (AvelPhaseRenderer.Registration registration : sortedThisFrame(renderers)) {
-            int translucentDepth = registration.readsTranslucentDepth()
-                    ? AvelWorld.runtime().copyTranslucentDepth() : NO_TEXTURE;
+            int translucentDepth = registration.readsTranslucentDepth() ? AvelWorld.runtime().copyTranslucentDepth() : NO_TEXTURE;
             this.context.prepareMain(registration, phase, layer, frameInput, translucentDepth);
             drawWithIdentityModelView(registration);
         }
@@ -190,8 +183,7 @@ public final class AvelPhaseRenderers {
             if (registration.phase() != null) {
                 this.byPhase.computeIfAbsent(registration.phase(), phase -> new ArrayList<>()).add(registration);
             } else {
-                this.byLayer.computeIfAbsent(registration.translucentLayer(), layer -> new ArrayList<>())
-                        .add(registration);
+                this.byLayer.computeIfAbsent(registration.translucentLayer(), layer -> new ArrayList<>()).add(registration);
             }
             if (registration.castsShadow()) {
                 casters.add(registration);
@@ -202,8 +194,7 @@ public final class AvelPhaseRenderers {
         this.shadowCasters = List.copyOf(casters);
     }
 
-    private static List<AvelPhaseRenderer.Registration> sortedThisFrame(
-            List<AvelPhaseRenderer.Registration> renderers) {
+    private static List<AvelPhaseRenderer.Registration> sortedThisFrame(List<AvelPhaseRenderer.Registration> renderers) {
         if (renderers.size() < 2) {
             return renderers;
         }
@@ -267,16 +258,14 @@ public final class AvelPhaseRenderers {
         private boolean isShadowPass;
         private int translucentDepthTexture;
 
-        void prepareMain(AvelPhaseRenderer.Registration registration, AvelPhase phase, AvelTranslucentLayer layer,
-                AvelFrameInput frameInput, int translucentDepthTexture) {
+        void prepareMain(AvelPhaseRenderer.Registration registration, AvelPhase phase, AvelTranslucentLayer layer, AvelFrameInput frameInput, int translucentDepthTexture) {
             prepare(registration, phase, layer, frameInput.camera, frameInput.modelView, frameInput.projection);
             this.partialTick = frameInput.partialTick;
             this.isShadowPass = false;
             this.translucentDepthTexture = translucentDepthTexture;
         }
 
-        void prepareShadow(AvelPhaseRenderer.Registration registration, Camera camera, Matrix4fc shadowModelView,
-                Matrix4fc projection) {
+        void prepareShadow(AvelPhaseRenderer.Registration registration, Camera camera, Matrix4fc shadowModelView, Matrix4fc projection) {
             AvelPhase phase = registration.phase() != null ? registration.phase() : AvelPhase.TERRAIN_TRANSLUCENT;
             prepare(registration, phase, registration.translucentLayer(), camera, shadowModelView, projection);
             this.partialTick = AvelFrameHooks.frameInput().partialTick;
@@ -284,8 +273,7 @@ public final class AvelPhaseRenderers {
             this.translucentDepthTexture = NO_TEXTURE;
         }
 
-        private void prepare(AvelPhaseRenderer.Registration registration, AvelPhase phase,
-                AvelTranslucentLayer layer, Camera camera, Matrix4fc modelView, Matrix4fc projection) {
+        private void prepare(AvelPhaseRenderer.Registration registration, AvelPhase phase, AvelTranslucentLayer layer, Camera camera, Matrix4fc modelView, Matrix4fc projection) {
             this.registration = registration;
             this.phase = phase;
             this.layer = layer;

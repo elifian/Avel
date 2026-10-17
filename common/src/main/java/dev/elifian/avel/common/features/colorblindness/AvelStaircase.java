@@ -64,8 +64,7 @@ public final class AvelStaircase {
     }
 
     public boolean isFinished() {
-        return this.reversals.size() >= this.reversalsToFinish || this.trials >= this.maxTrials
-                || this.isAtCeiling() || this.isAtFloor();
+        return this.reversals.size() >= this.reversalsToFinish || this.trials >= this.maxTrials || this.isAtCeiling() || this.isAtFloor();
     }
 
     public boolean isAtCeiling() {

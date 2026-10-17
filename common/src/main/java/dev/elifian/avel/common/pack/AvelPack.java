@@ -64,8 +64,7 @@ public record AvelPack(String name, AvelPackProperties properties, AvelPackConst
         return resolve(dimension, kind, source -> true);
     }
 
-    public AvelProgramSource resolve(AvelDimension dimension, AvelProgramKind kind,
-            Predicate<AvelProgramSource> accept) {
+    public AvelProgramSource resolve(AvelDimension dimension, AvelProgramKind kind, Predicate<AvelProgramSource> accept) {
         for (AvelProgramKind candidate = kind; candidate != null; candidate = candidate.fallback()) {
             AvelProgramSource source = program(dimension, AvelProgramId.of(candidate));
             if (source != null && accept.test(source)) {
@@ -112,8 +111,7 @@ public record AvelPack(String name, AvelPackProperties properties, AvelPackConst
         return !hasNamespace && (VANILLA_NAMESPACE + listedId).equals(dimensionId);
     }
 
-    private static <K, T> T findWithRootFallback(Map<AvelDimension, Map<K, T>> byDimension,
-            AvelDimension dimension, K id) {
+    private static <K, T> T findWithRootFallback(Map<AvelDimension, Map<K, T>> byDimension, AvelDimension dimension, K id) {
         T found = findIn(byDimension, dimension, id);
         if (found == null && !AvelDimension.ROOT.equals(dimension)) {
             return findIn(byDimension, AvelDimension.ROOT, id);

@@ -22,8 +22,7 @@ public final class AvelMenuStyle {
     private final Map<AvelMenuColor, Integer> colors;
     private final List<AvelMenuLayer> layers;
 
-    private AvelMenuStyle(String id, Set<AvelMenuScreen> screens, Map<AvelMenuColor, Integer> colors,
-            List<AvelMenuLayer> layers) {
+    private AvelMenuStyle(String id, Set<AvelMenuScreen> screens, Map<AvelMenuColor, Integer> colors, List<AvelMenuLayer> layers) {
         this.id = id;
         this.screens = screens;
         this.colors = colors;
@@ -36,14 +35,12 @@ public final class AvelMenuStyle {
         if (id.isEmpty()) {
             throw new IllegalArgumentException("Menu style id must not be empty");
         }
-        return new AvelMenuStyle(id, Collections.unmodifiableSet(EnumSet.allOf(AvelMenuScreen.class)), Map.of(),
-                List.of());
+        return new AvelMenuStyle(id, Collections.unmodifiableSet(EnumSet.allOf(AvelMenuScreen.class)), Map.of(), List.of());
     }
 
     /** Same style limited to screens. */
     public AvelMenuStyle on(AvelMenuScreen first, AvelMenuScreen... rest) {
-        return new AvelMenuStyle(this.id, Collections.unmodifiableSet(EnumSet.of(first, rest)), this.colors,
-                this.layers);
+        return new AvelMenuStyle(this.id, Collections.unmodifiableSet(EnumSet.of(first, rest)), this.colors, this.layers);
     }
 
     public AvelMenuStyle color(AvelMenuColor color, int argb) {

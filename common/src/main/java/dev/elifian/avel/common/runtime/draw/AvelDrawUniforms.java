@@ -302,8 +302,7 @@ public final class AvelDrawUniforms {
 
     private void writeBlendFunction() {
         if (AvelBlendTracker.isEnabled()) {
-            this.frame.ivec4At(BLEND_FUNC, AvelBlendTracker.sourceRgb(), AvelBlendTracker.destinationRgb(),
-                    AvelBlendTracker.sourceAlpha(), AvelBlendTracker.destinationAlpha());
+            this.frame.ivec4At(BLEND_FUNC, AvelBlendTracker.sourceRgb(), AvelBlendTracker.destinationRgb(), AvelBlendTracker.sourceAlpha(), AvelBlendTracker.destinationAlpha());
         } else {
             this.frame.ivec4At(BLEND_FUNC, 0, 0, 0, 0);
         }
@@ -320,8 +319,7 @@ public final class AvelDrawUniforms {
             writeUntransformedModelView(drawModelView);
             return;
         }
-        writeUntransformedModelView(drawModelView.mul(AvelChunkDrawTransform.cameraRelativeModel(),
-                this.transformedModelView));
+        writeUntransformedModelView(drawModelView.mul(AvelChunkDrawTransform.cameraRelativeModel(), this.transformedModelView));
     }
 
     private void writeUntransformedModelView(Matrix4fc modelView) {

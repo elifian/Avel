@@ -32,8 +32,7 @@ final class AvelSourceComparison {
             int firstEnd = lineEnd(first, firstLine);
             int secondEnd = lineEnd(second, secondLine);
             boolean areBothLineDirectives = isLineDirective(first, firstLine) && isLineDirective(second, secondLine);
-            boolean isSameLine = firstEnd - firstLine == secondEnd - secondLine
-                    && first.regionMatches(firstLine, second, secondLine, firstEnd - firstLine);
+            boolean isSameLine = firstEnd - firstLine == secondEnd - secondLine && first.regionMatches(firstLine, second, secondLine, firstEnd - firstLine);
             if (!areBothLineDirectives && !isSameLine) {
                 return false;
             }

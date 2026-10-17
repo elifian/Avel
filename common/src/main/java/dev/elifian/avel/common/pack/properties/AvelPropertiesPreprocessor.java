@@ -25,8 +25,7 @@ public final class AvelPropertiesPreprocessor {
     private final boolean expandsMacros;
     private StringBuilder continuedLine;
 
-    private AvelPropertiesPreprocessor(String fileName, List<String> problems, int expectedOutputLength,
-            boolean expandsMacros) {
+    private AvelPropertiesPreprocessor(String fileName, List<String> problems, int expectedOutputLength, boolean expandsMacros) {
         this.table = new AvelMacroTable(problems);
         this.fileName = fileName;
         this.problems = problems;
@@ -38,15 +37,12 @@ public final class AvelPropertiesPreprocessor {
         return run(text, macros, fileName, problems, true);
     }
 
-    public static String selectBranches(String text, Map<String, String> macros, String fileName,
-            List<String> problems) {
+    public static String selectBranches(String text, Map<String, String> macros, String fileName, List<String> problems) {
         return run(text, macros, fileName, problems, false);
     }
 
-    private static String run(String text, Map<String, String> macros, String fileName, List<String> problems,
-            boolean expandsMacros) {
-        AvelPropertiesPreprocessor preprocessor = new AvelPropertiesPreprocessor(fileName, problems, text.length(),
-                expandsMacros);
+    private static String run(String text, Map<String, String> macros, String fileName, List<String> problems, boolean expandsMacros) {
+        AvelPropertiesPreprocessor preprocessor = new AvelPropertiesPreprocessor(fileName, problems, text.length(), expandsMacros);
         preprocessor.defineMacros(macros);
         preprocessor.processLines(AvelTextLines.split(text));
         preprocessor.reportUnterminatedConditionals();
@@ -105,8 +101,7 @@ public final class AvelPropertiesPreprocessor {
     private void emit(String line) {
         String logicalLine = line.strip();
         if (!logicalLine.isEmpty()) {
-            String emitted = this.expandsMacros ? expandPropertyLine(logicalLine)
-                    : codeBeforeComment(logicalLine).stripTrailing();
+            String emitted = this.expandsMacros ? expandPropertyLine(logicalLine) : codeBeforeComment(logicalLine).stripTrailing();
             this.output.append(emitted).append('\n');
         }
     }

@@ -32,8 +32,7 @@ public final class AvelLogicalLineReader {
     }
 
     void appendNextLine(int keptLength) {
-        this.text = this.text.substring(0, keptLength) + JOINED_LINE_SEPARATOR
-                + this.physicalLines.get(this.nextPhysicalIndex++);
+        this.text = this.text.substring(0, keptLength) + JOINED_LINE_SEPARATOR + this.physicalLines.get(this.nextPhysicalIndex++);
         this.physicalLineCount++;
         joinContinuationLines();
     }

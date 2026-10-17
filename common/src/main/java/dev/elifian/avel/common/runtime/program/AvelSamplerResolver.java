@@ -49,15 +49,13 @@ final class AvelSamplerResolver {
         this.customUniforms = customUniforms;
     }
 
-    List<AvelSamplerSource> sources(AvelProgram program, AvelProgram.Variant variant, int writtenColorBuffers,
-            boolean isBindingForeignGeometry) {
+    List<AvelSamplerSource> sources(AvelProgram program, AvelProgram.Variant variant, int writtenColorBuffers, boolean isBindingForeignGeometry) {
         AvelProgramKind.Group group = program.kind().group();
         int hiddenOverrides = isGeometryGroup(group) ? 0 : writtenColorBuffers;
         ResolvedSources resolved = this.sourcesByVariant.get(variant);
         if (resolved == null || resolved.hiddenOverrides() != hiddenOverrides) {
             boolean readsGeometryDepth = isBindingForeignGeometry && program.source().id().addonName() == null;
-            resolved = new ResolvedSources(hiddenOverrides,
-                    resolveSources(group, variant.samplerUniforms(), hiddenOverrides, readsGeometryDepth));
+            resolved = new ResolvedSources(hiddenOverrides, resolveSources(group, variant.samplerUniforms(), hiddenOverrides, readsGeometryDepth));
             this.sourcesByVariant.put(variant, resolved);
         }
         return resolved.sources();
@@ -67,8 +65,7 @@ final class AvelSamplerResolver {
         this.sourcesByVariant.clear();
     }
 
-    private List<AvelSamplerSource> resolveSources(AvelProgramKind.Group group,
-            List<AvelProgram.SamplerUniform> samplers, int hiddenOverrides, boolean readsGeometryDepth) {
+    private List<AvelSamplerSource> resolveSources(AvelProgramKind.Group group, List<AvelProgram.SamplerUniform> samplers, int hiddenOverrides, boolean readsGeometryDepth) {
         boolean isGeometryProgram = isGeometryGroup(group);
         boolean readsSceneDepth = group.isFullscreen();
         String textureStage = customTextureStage(group);
@@ -83,15 +80,13 @@ final class AvelSamplerResolver {
         return List.copyOf(sources);
     }
 
-    private AvelSamplerSource declaredSource(AvelProgram.SamplerUniform sampler, String textureStage,
-            int hiddenOverrides) {
+    private AvelSamplerSource declaredSource(AvelProgram.SamplerUniform sampler, String textureStage, int hiddenOverrides) {
         String name = sampler.name();
         if (AvelModTargets.isDeclared(name)) {
             return new ModTarget(name);
         }
         int dimensions = samplerDimensions(sampler.type());
-        ChaosGpuTexture typedTexture = dimensions == NOT_A_TEXTURE_SAMPLER ? null
-                : this.targets.typedCustomTexture(textureStage, name, dimensions);
+        ChaosGpuTexture typedTexture = dimensions == NOT_A_TEXTURE_SAMPLER ? null : this.targets.typedCustomTexture(textureStage, name, dimensions);
         if (typedTexture != null) {
             return new CustomTexture(typedTexture, textureShape(dimensions));
         }
@@ -103,8 +98,7 @@ final class AvelSamplerResolver {
         if (sampledImage != null) {
             return new SampledImage(sampledImage);
         }
-        ChaosGpuTexture customTexture = isOverrideHidden(name, hiddenOverrides) ? null
-                : this.targets.customTexture(textureStage, name);
+        ChaosGpuTexture customTexture = isOverrideHidden(name, hiddenOverrides) ? null : this.targets.customTexture(textureStage, name);
         if (customTexture != null) {
             return new CustomTexture(customTexture, TextureShape.TWO_DIMENSIONAL);
         }
@@ -114,8 +108,7 @@ final class AvelSamplerResolver {
         return null;
     }
 
-    private static AvelSamplerSource builtInSource(String name, boolean isGeometryProgram, boolean readsSceneDepth,
-            boolean readsGeometryDepth, boolean declaresWaterShadow) {
+    private static AvelSamplerSource builtInSource(String name, boolean isGeometryProgram, boolean readsSceneDepth, boolean readsGeometryDepth, boolean declaresWaterShadow) {
         return switch (name) {
             case "gtexture", "texture", "tex" -> isGeometryProgram ? Fixed.ALBEDO : new ColorBuffer(0);
             case "avel_surfaceTexture" -> Fixed.ALBEDO;

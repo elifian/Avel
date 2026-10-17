@@ -43,8 +43,7 @@ final class AvelPlayerUniforms {
         writeStatus(frame, player);
         frame.vec3("heldBlockLightColor", 1.0f, 1.0f, 1.0f);
         frame.vec3("heldBlockLightColor2", 1.0f, 1.0f, 1.0f);
-        float mood = minecraft.getCameraEntity() instanceof LocalPlayer cameraPlayer
-                ? Mth.clamp(cameraPlayer.getCurrentMood(), 0.0f, 1.0f) : 0.0f;
+        float mood = minecraft.getCameraEntity() instanceof LocalPlayer cameraPlayer ? Mth.clamp(cameraPlayer.getCurrentMood(), 0.0f, 1.0f) : 0.0f;
         frame.scalar("playerMood", mood);
         frame.scalar("constantMood", mood);
     }
@@ -143,8 +142,7 @@ final class AvelPlayerUniforms {
         writeOptiFineHardcodedStatus(frame, player, isBurning, isHurt, isOnGround);
     }
 
-    private static void writeOptiFineHardcodedStatus(AvelFrameWriter frame, LocalPlayer player, boolean isBurning,
-            boolean isHurt, boolean isOnGround) {
+    private static void writeOptiFineHardcodedStatus(AvelFrameWriter frame, LocalPlayer player, boolean isBurning, boolean isHurt, boolean isOnGround) {
         frame.flag("is_burning", isBurning);
         frame.flag("is_hurt", isHurt);
         frame.flag("is_on_ground", isOnGround);

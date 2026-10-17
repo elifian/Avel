@@ -49,8 +49,7 @@ final class AvelProfileWriter {
     private void open() {
         try {
             Files.createDirectories(this.file.getParent());
-            this.output = new DeflaterOutputStream(new BufferedOutputStream(Files.newOutputStream(this.file)),
-                    new Deflater(Deflater.BEST_SPEED), true);
+            this.output = new DeflaterOutputStream(new BufferedOutputStream(Files.newOutputStream(this.file)), new Deflater(Deflater.BEST_SPEED), true);
         } catch (IOException exception) {
             fail(exception);
         }

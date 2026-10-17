@@ -34,10 +34,8 @@ public final class AvelSamplerBindings {
     }
 
     private static boolean isUnboundOpaqueUniform(List<Token> tokens, ParsedStatement parsed) {
-        boolean isOpaqueUniform = parsed.kind() == StatementKind.DECLARATION && parsed.hasQualifier("uniform")
-                && AvelGlslTypes.isOpaque(parsed.type());
-        return isOpaqueUniform && (!parsed.hasLayout() || AvelGlslDeclarations.layoutIntegerValue(tokens,
-                parsed.layoutFrom(), parsed.layoutTo(), BINDING) == NO_BINDING);
+        boolean isOpaqueUniform = parsed.kind() == StatementKind.DECLARATION && parsed.hasQualifier("uniform") && AvelGlslTypes.isOpaque(parsed.type());
+        return isOpaqueUniform && (!parsed.hasLayout() || AvelGlslDeclarations.layoutIntegerValue(tokens, parsed.layoutFrom(), parsed.layoutTo(), BINDING) == NO_BINDING);
     }
 
     private static void bindDeclaration(AvelStageContext stage, AvelTokenEdits edits, ParsedStatement parsed) {
@@ -53,8 +51,7 @@ public final class AvelSamplerBindings {
         }
     }
 
-    private static void bindStorageBlock(AvelStageContext stage, AvelTokenEdits edits, List<Token> tokens,
-            ParsedStatement parsed, Map<String, Integer> storageBuffers) {
+    private static void bindStorageBlock(AvelStageContext stage, AvelTokenEdits edits, List<Token> tokens, ParsedStatement parsed, Map<String, Integer> storageBuffers) {
         String name = blockName(tokens, parsed);
         if (name == null) {
             return;
@@ -65,17 +62,14 @@ public final class AvelSamplerBindings {
             return;
         }
         if (!parsed.hasLayout()) {
-            edits.insertBefore(parsed.statement().significant().get(0),
-                    "layout(" + STORAGE_LAYOUT + ", " + BINDING + " = " + binding + ") ");
+            edits.insertBefore(parsed.statement().significant().get(0), "layout(" + STORAGE_LAYOUT + ", " + BINDING + " = " + binding + ") ");
             return;
         }
-        if (AvelGlslDeclarations.layoutIntegerValue(tokens, parsed.layoutFrom(), parsed.layoutTo(), BINDING)
-                != NO_BINDING) {
+        if (AvelGlslDeclarations.layoutIntegerValue(tokens, parsed.layoutFrom(), parsed.layoutTo(), BINDING) != NO_BINDING) {
             stage.fail("buffer " + name + " sets its own binding; leave it out, Avel assigns it");
             return;
         }
-        boolean namesBlockLayout = BLOCK_LAYOUTS.stream().anyMatch(layout -> AvelGlslDeclarations
-                .layoutContains(tokens, parsed.layoutFrom(), parsed.layoutTo(), layout));
+        boolean namesBlockLayout = BLOCK_LAYOUTS.stream().anyMatch(layout -> AvelGlslDeclarations.layoutContains(tokens, parsed.layoutFrom(), parsed.layoutTo(), layout));
         String blockLayout = namesBlockLayout ? "" : ", " + STORAGE_LAYOUT;
         edits.insertBefore(parsed.layoutTo(), blockLayout + ", " + BINDING + " = " + binding);
     }

@@ -29,8 +29,7 @@ final class AvelConstantOverrides {
         }
     }
 
-    private static void replaceInitializer(AvelStageContext stage, String type, Declarator declarator,
-            String value) {
+    private static void replaceInitializer(AvelStageContext stage, String type, Declarator declarator, String value) {
         AvelTokenEdits edits = stage.edits();
         int equalsSign = initializerStart(edits, declarator);
         if (equalsSign == NO_INITIALIZER) {

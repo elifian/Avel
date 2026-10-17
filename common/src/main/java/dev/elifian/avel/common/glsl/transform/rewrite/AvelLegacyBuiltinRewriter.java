@@ -14,12 +14,10 @@ public final class AvelLegacyBuiltinRewriter {
     private static final int NO_TOKEN = -1;
     private static final int MAIN_TEXTURE_UNIT = 0;
     private static final Set<Integer> LIGHTMAP_TEXTURE_UNITS = Set.of(1, 2);
-    private static final String LIGHTMAP_TEXTURE_MATRIX = "mat4(vec4(0.00390625, 0.0, 0.0, 0.0), "
-            + "vec4(0.0, 0.00390625, 0.0, 0.0), vec4(0.0, 0.0, 0.00390625, 0.0), vec4(0.03125, 0.03125, 0.03125, 1.0))";
+    private static final String LIGHTMAP_TEXTURE_MATRIX = "mat4(vec4(0.00390625, 0.0, 0.0, 0.0), " + "vec4(0.0, 0.00390625, 0.0, 0.0), vec4(0.0, 0.0, 0.00390625, 0.0), vec4(0.03125, 0.03125, 0.03125, 1.0))";
     private static final String IDENTITY_MATRIX = "mat4(1.0)";
     private static final String NORMALIZED_LIGHTMAP_INPUT = "vec4(avel_vertex_uv2(), 0.0, 1.0)";
-    private static final String FIXED_FUNCTION_POSITION =
-            "(projectionMatrix * modelViewMatrix * avel_vertex_position())";
+    private static final String FIXED_FUNCTION_POSITION = "(projectionMatrix * modelViewMatrix * avel_vertex_position())";
     private static final String UNSUPPLIED_TEX_COORD = "vec4(0.0, 0.0, 0.0, 1.0)";
     private static final String ALBEDO_VARIABLE = "avel_albedo";
     private static final String MAIN_TEXTURE_SAMPLER = "gtexture";
@@ -46,8 +44,7 @@ public final class AvelLegacyBuiltinRewriter {
             "gl_MultiTexCoord2", "vec4(avel_vertex_uv2() * 256.0 - 8.0, 0.0, 1.0)",
             "gl_MultiTexCoord3", "vec4(avel_vertex_mid_tex(), 0.0, 1.0)");
 
-    private static final Set<String> UNSUPPLIED_TEX_COORDS = Set.of("gl_MultiTexCoord4", "gl_MultiTexCoord5",
-            "gl_MultiTexCoord6", "gl_MultiTexCoord7");
+    private static final Set<String> UNSUPPLIED_TEX_COORDS = Set.of("gl_MultiTexCoord4", "gl_MultiTexCoord5", "gl_MultiTexCoord6", "gl_MultiTexCoord7");
 
     private static final Map<String, String> TEXTURE_FUNCTIONS = Map.ofEntries(
             Map.entry("texture1D", "texture"),
@@ -343,8 +340,7 @@ public final class AvelLegacyBuiltinRewriter {
             }
         }
         String coreFunction = TEXTURE_FUNCTIONS.get(name);
-        String lookup = isAlbedoMipmapLookup(next, coreFunction) ? ALBEDO_MIPMAP_LOOKUPS.get(coreFunction)
-                : coreFunction;
+        String lookup = isAlbedoMipmapLookup(next, coreFunction) ? ALBEDO_MIPMAP_LOOKUPS.get(coreFunction) : coreFunction;
         return this.edits.replaceToken(index, lookup);
     }
 
@@ -390,8 +386,7 @@ public final class AvelLegacyBuiltinRewriter {
     }
 
     private boolean isAlbedoMipmapLookup(int open, String coreFunction) {
-        return ALBEDO_MIPMAP_LOOKUPS.containsKey(coreFunction) && this.stage.isFragment()
-                && this.stage.program().choosesAlbedoMipmapsPerVertex() && isAlbedoSamplerCall(open);
+        return ALBEDO_MIPMAP_LOOKUPS.containsKey(coreFunction) && this.stage.isFragment() && this.stage.program().choosesAlbedoMipmapsPerVertex() && isAlbedoSamplerCall(open);
     }
 
     private boolean isAlbedoSamplerCall(int open) {
@@ -401,8 +396,7 @@ public final class AvelLegacyBuiltinRewriter {
         int sampler = this.edits.nextSignificant(open + 1);
         int comma = this.edits.nextSignificant(sampler + 1);
         Token samplerToken = this.edits.token(sampler);
-        boolean isAlbedoSampler = samplerToken.kind() == Kind.IDENTIFIER
-                && ALBEDO_SAMPLERS.contains(samplerToken.text());
+        boolean isAlbedoSampler = samplerToken.kind() == Kind.IDENTIFIER && ALBEDO_SAMPLERS.contains(samplerToken.text());
         return isAlbedoSampler && this.edits.token(comma).isPunctuation(",");
     }
 }

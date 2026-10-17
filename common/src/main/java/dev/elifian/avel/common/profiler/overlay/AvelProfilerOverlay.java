@@ -42,8 +42,7 @@ public final class AvelProfilerOverlay {
     private static final int RECORDING_DOT_SIZE = 4;
     private static final int RECORDING_SPACE = RECORDING_DOT_SIZE + PADDING;
     private static final long RECORDING_BLINK_MILLIS = 500L;
-    private static final FormattedCharSequence WAITING_TEXT =
-            Component.literal("Avel profiler: waiting for shader pack frames").getVisualOrderText();
+    private static final FormattedCharSequence WAITING_TEXT = Component.literal("Avel profiler: waiting for shader pack frames").getVisualOrderText();
     private static final Matrix4f TEXT_MATRIX = new Matrix4f();
 
     private static int waitingTextWidth = UNMEASURED;
@@ -99,14 +98,12 @@ public final class AvelProfilerOverlay {
         int hoveredRow = isRowHovered ? table.rowAt(mouseY - top - PADDING, firstRow) : AvelProfilerTable.NO_ROW;
         drawTable(graphics, font, top, hoveredRow, ABOVE_CHAT_Z);
         if (hoveredRow != AvelProfilerTable.NO_ROW) {
-            drawTooltip(graphics, font, table.tooltip(hoveredRow, font), panelRight(table.width()) + TOOLTIP_GAP,
-                    top + table.rowY(hoveredRow, firstRow) - 1);
+            drawTooltip(graphics, font, table.tooltip(hoveredRow, font), panelRight(table.width()) + TOOLTIP_GAP, top + table.rowY(hoveredRow, firstRow) - 1);
         }
     }
 
     public static boolean scroll(double mouseX, double mouseY, double amount) {
-        if (inspectedTop == NOT_INSPECTED || amount == 0.0
-                || !isOverPanel((int) mouseX, (int) mouseY, inspectedTop)) {
+        if (inspectedTop == NOT_INSPECTED || amount == 0.0 || !isOverPanel((int) mouseX, (int) mouseY, inspectedTop)) {
             return false;
         }
         firstRow = Mth.clamp(amount > 0.0 ? firstRow - 1 : firstRow + 1, 0, table.maxFirstRow());
@@ -114,8 +111,7 @@ public final class AvelProfilerOverlay {
     }
 
     public static boolean click(double mouseX, double mouseY, int button) {
-        if (inspectedTop == NOT_INSPECTED || button != LEFT_BUTTON
-                || !isOverPanel((int) mouseX, (int) mouseY, inspectedTop)) {
+        if (inspectedTop == NOT_INSPECTED || button != LEFT_BUTTON || !isOverPanel((int) mouseX, (int) mouseY, inspectedTop)) {
             return false;
         }
         int x = (int) mouseX;
@@ -135,8 +131,7 @@ public final class AvelProfilerOverlay {
     }
 
     private static boolean isOverScrollBar(int mouseX, int mouseY, int top) {
-        return hasScrollBar() && mouseX >= panelRight(table.width()) - SCROLL_BAR_HIT_WIDTH
-                && mouseY >= scrollTrackTop(top);
+        return hasScrollBar() && mouseX >= panelRight(table.width()) - SCROLL_BAR_HIT_WIDTH && mouseY >= scrollTrackTop(top);
     }
 
     private static void dragScrollBar(int mouseY, int top) {
@@ -167,10 +162,8 @@ public final class AvelProfilerOverlay {
 
     private static boolean isShown(Minecraft minecraft) {
         boolean isHiddenByScreen = minecraft.screen != null && !(minecraft.screen instanceof ChatScreen);
-        boolean isEnabled = AvelRuntimeManager.get().setting(AvelConfig.PROFILER_OVERLAY)
-                || AvelRuntimeManager.get().profiler().isRecordingToFile();
-        return !isHiddenByScreen && isEnabled && !minecraft.options.hideGui
-                && !isDebugScreenShown(minecraft);
+        boolean isEnabled = AvelRuntimeManager.get().setting(AvelConfig.PROFILER_OVERLAY) || AvelRuntimeManager.get().profiler().isRecordingToFile();
+        return !isHiddenByScreen && isEnabled && !minecraft.options.hideGui && !isDebugScreenShown(minecraft);
     }
 
     private static boolean isDebugScreenShown(Minecraft minecraft) {
@@ -182,18 +175,15 @@ public final class AvelProfilerOverlay {
     }
 
     private static int mouseX(Minecraft minecraft) {
-        return (int) (minecraft.mouseHandler.xpos() * minecraft.getWindow().getGuiScaledWidth()
-                / minecraft.getWindow().getScreenWidth());
+        return (int) (minecraft.mouseHandler.xpos() * minecraft.getWindow().getGuiScaledWidth() / minecraft.getWindow().getScreenWidth());
     }
 
     private static int mouseY(Minecraft minecraft) {
-        return (int) (minecraft.mouseHandler.ypos() * minecraft.getWindow().getGuiScaledHeight()
-                / minecraft.getWindow().getScreenHeight());
+        return (int) (minecraft.mouseHandler.ypos() * minecraft.getWindow().getGuiScaledHeight() / minecraft.getWindow().getScreenHeight());
     }
 
     private static boolean isOverPanel(int mouseX, int mouseY, int top) {
-        return mouseX >= MARGIN && mouseX < panelRight(table.width()) && mouseY >= top
-                && mouseY < top + table.height() + 2 * PADDING;
+        return mouseX >= MARGIN && mouseX < panelRight(table.width()) && mouseY >= top && mouseY < top + table.height() + 2 * PADDING;
     }
 
     private static void drawTooltip(GuiGraphics graphics, Font font, List<FormattedCharSequence> lines, int x, int y) {
@@ -209,8 +199,7 @@ public final class AvelProfilerOverlay {
         TEXT_MATRIX.set(graphics.pose().last().pose()).translate(0.0F, 0.0F, TOOLTIP_Z);
         int lineTop = top + PADDING;
         for (FormattedCharSequence line : lines) {
-            font.drawInBatch(line, left + PADDING, lineTop, TOOLTIP_TEXT_COLOR, false, TEXT_MATRIX,
-                    graphics.bufferSource(), Font.DisplayMode.NORMAL, NO_BACKGROUND, LightTexture.FULL_BRIGHT);
+            font.drawInBatch(line, left + PADDING, lineTop, TOOLTIP_TEXT_COLOR, false, TEXT_MATRIX, graphics.bufferSource(), Font.DisplayMode.NORMAL, NO_BACKGROUND, LightTexture.FULL_BRIGHT);
             lineTop += LINE_HEIGHT;
         }
         graphics.flush();
@@ -222,8 +211,7 @@ public final class AvelProfilerOverlay {
         }
         drawPanel(graphics, top, waitingTextWidth, LINE_HEIGHT, HUD_Z);
         TEXT_MATRIX.set(graphics.pose().last().pose()).translate(0.0F, 0.0F, HUD_Z);
-        font.drawInBatch(WAITING_TEXT, MARGIN + PADDING, top + PADDING, WAITING_COLOR, false, TEXT_MATRIX,
-                graphics.bufferSource(), Font.DisplayMode.NORMAL, NO_BACKGROUND, LightTexture.FULL_BRIGHT);
+        font.drawInBatch(WAITING_TEXT, MARGIN + PADDING, top + PADDING, WAITING_COLOR, false, TEXT_MATRIX, graphics.bufferSource(), Font.DisplayMode.NORMAL, NO_BACKGROUND, LightTexture.FULL_BRIGHT);
         graphics.flush();
     }
 
@@ -279,8 +267,7 @@ public final class AvelProfilerOverlay {
     }
 
     private static void drawPanel(GuiGraphics graphics, int top, int contentWidth, int contentHeight, int z) {
-        graphics.fill(MARGIN, top, panelRight(contentWidth), top + contentHeight + 2 * PADDING, z,
-                BACKGROUND_COLOR);
+        graphics.fill(MARGIN, top, panelRight(contentWidth), top + contentHeight + 2 * PADDING, z, BACKGROUND_COLOR);
     }
 
     private static int panelRight(int contentWidth) {

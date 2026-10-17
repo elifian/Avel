@@ -8,11 +8,9 @@ public record AvelProgramSource(AvelDimension dimension, AvelProgramId id, Strin
         Map<AvelShaderStage, String> stages,
         AvelProgramDirectives directives) {
 
-    public static AvelProgramSource synthetic(AvelDimension dimension, AvelProgramKind kind,
-            Map<AvelShaderStage, String> stages) {
+    public static AvelProgramSource synthetic(AvelDimension dimension, AvelProgramKind kind, Map<AvelShaderStage, String> stages) {
         Map<AvelShaderStage, String> stagesCopy = Map.copyOf(stages);
-        return new AvelProgramSource(dimension, AvelProgramId.of(kind), kind.fileName(), stagesCopy,
-                AvelDirectiveParser.parse(stagesCopy));
+        return new AvelProgramSource(dimension, AvelProgramId.of(kind), kind.fileName(), stagesCopy, AvelDirectiveParser.parse(stagesCopy));
     }
 
     public boolean isCompute() {

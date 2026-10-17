@@ -81,8 +81,7 @@ public final class AvelWeatherColumns {
         return isSameQuery ? column.precipitation : null;
     }
 
-    public static Biome.Precipitation rememberPrecipitation(Biome biome, BlockPos position,
-            Biome.Precipitation precipitation) {
+    public static Biome.Precipitation rememberPrecipitation(Biome biome, BlockPos position, Biome.Precipitation precipitation) {
         Column column = column(position.getX(), position.getZ());
         column.precipitationY = position.getY();
         column.precipitationBiome = biome;
@@ -111,10 +110,8 @@ public final class AvelWeatherColumns {
     }
 
     private static void forgetIfInsideArea(int minBlockX, int minBlockZ, int maxBlockX, int maxBlockZ) {
-        boolean overlapsX = maxBlockX >= areaCenterX - AREA_REACH_BLOCKS
-                && minBlockX <= areaCenterX + AREA_REACH_BLOCKS;
-        boolean overlapsZ = maxBlockZ >= areaCenterZ - AREA_REACH_BLOCKS
-                && minBlockZ <= areaCenterZ + AREA_REACH_BLOCKS;
+        boolean overlapsX = maxBlockX >= areaCenterX - AREA_REACH_BLOCKS && minBlockX <= areaCenterX + AREA_REACH_BLOCKS;
+        boolean overlapsZ = maxBlockZ >= areaCenterZ - AREA_REACH_BLOCKS && minBlockZ <= areaCenterZ + AREA_REACH_BLOCKS;
         if (overlapsX && overlapsZ) {
             forgetAll();
         }

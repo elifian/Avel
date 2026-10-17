@@ -135,8 +135,7 @@ final class AvelOptionRows {
             return new SectionRow(screen, page, null);
         }
 
-        static SectionRow searchResultHeader(AvelOptionsScreen screen, AvelOptionPage page,
-                String firstResultOptionName) {
+        static SectionRow searchResultHeader(AvelOptionsScreen screen, AvelOptionPage page, String firstResultOptionName) {
             return new SectionRow(screen, page, firstResultOptionName);
         }
 
@@ -211,8 +210,7 @@ final class AvelOptionRows {
         final AvelOptionSet.AvelOption option;
         final List<String> candidates;
 
-        OptionRow(AvelOptionsScreen screen, AvelOptionsState state, AvelOptionSet.AvelOption option,
-                List<String> candidates) {
+        OptionRow(AvelOptionsScreen screen, AvelOptionsState state, AvelOptionSet.AvelOption option, List<String> candidates) {
             super(screen, state.optionName(option.name()));
             this.state = state;
             this.option = option;
@@ -278,8 +276,7 @@ final class AvelOptionRows {
     }
 
     static final class ToggleRow extends OptionRow {
-        ToggleRow(AvelOptionsScreen screen, AvelOptionsState state, AvelOptionSet.AvelOption option,
-                List<String> candidates) {
+        ToggleRow(AvelOptionsScreen screen, AvelOptionsState state, AvelOptionSet.AvelOption option, List<String> candidates) {
             super(screen, state, option, candidates);
         }
 
@@ -306,8 +303,7 @@ final class AvelOptionRows {
     }
 
     static final class CycleRow extends OptionRow {
-        CycleRow(AvelOptionsScreen screen, AvelOptionsState state, AvelOptionSet.AvelOption option,
-                List<String> candidates) {
+        CycleRow(AvelOptionsScreen screen, AvelOptionsState state, AvelOptionSet.AvelOption option, List<String> candidates) {
             super(screen, state, option, candidates);
         }
 
@@ -328,15 +324,13 @@ final class AvelOptionRows {
     }
 
     static final class SliderRow extends OptionRow {
-        SliderRow(AvelOptionsScreen screen, AvelOptionsState state, AvelOptionSet.AvelOption option,
-                List<String> candidates) {
+        SliderRow(AvelOptionsScreen screen, AvelOptionsState state, AvelOptionSet.AvelOption option, List<String> candidates) {
             super(screen, state, option, candidates);
         }
 
         @Override
         int renderControl(GuiGraphics graphics, int right, int y, int maxValueWidth, boolean isHovered) {
-            return this.screen.renderSlider(graphics, right, y, this.currentValueName(), maxValueWidth,
-                    this.currentPosition(), isHovered);
+            return this.screen.renderSlider(graphics, right, y, this.currentValueName(), maxValueWidth, this.currentPosition(), isHovered);
         }
 
         @Override
@@ -384,8 +378,7 @@ final class AvelOptionRows {
             if (!isHovered) {
                 return valueWidth;
             }
-            return valueWidth + this.screen.renderValue(graphics, right - valueWidth, y, PROFILE_HINT,
-                    maxValueWidth - valueWidth, color(MUTED));
+            return valueWidth + this.screen.renderValue(graphics, right - valueWidth, y, PROFILE_HINT, maxValueWidth - valueWidth, color(MUTED));
         }
 
         @Override

@@ -65,8 +65,7 @@ public final class AvelStorageBuffers {
 
     private ChaosGpuBuffer allocateZeroedBuffer(AvelPassDirectives.BufferObject declaration, int width, int height) {
         long bytes = roundUpToClearWords(declaration.bytes(width, height));
-        ChaosGpuBuffer buffer = this.executor.createBuffer(LABEL_PREFIX + declaration.index(), bytes,
-                ChaosGpuBufferUsage.DYNAMIC);
+        ChaosGpuBuffer buffer = this.executor.createBuffer(LABEL_PREFIX + declaration.index(), bytes, ChaosGpuBufferUsage.DYNAMIC);
         this.executor.clearBuffer(buffer);
         return buffer;
     }

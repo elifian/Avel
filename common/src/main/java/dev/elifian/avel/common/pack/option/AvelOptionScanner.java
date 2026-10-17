@@ -57,8 +57,7 @@ public final class AvelOptionScanner {
         return applyValue(line, declaration, value);
     }
 
-    private static void scanFile(String text, String file, Map<String, AvelOption> options,
-            Set<String> testedMacros) {
+    private static void scanFile(String text, String file, Map<String, AvelOption> options, Set<String> testedMacros) {
         for (String line : AvelTextLines.split(text)) {
             AvelOptionDeclaration declaration = AvelOptionDeclarationParser.parse(line, file);
             if (declaration != null) {
@@ -147,8 +146,7 @@ public final class AvelOptionScanner {
     }
 
     private static String commentOutDeclaration(String line, int declarationStart) {
-        return line.substring(0, declarationStart) + AvelOptionDeclarationParser.COMMENT_MARKER
-                + line.substring(declarationStart);
+        return line.substring(0, declarationStart) + AvelOptionDeclarationParser.COMMENT_MARKER + line.substring(declarationStart);
     }
 
     private static String applyValue(String line, AvelOptionDeclaration declaration, String value) {

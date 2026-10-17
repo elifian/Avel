@@ -211,8 +211,7 @@ public final class AvelShadowMatrices {
     }
 
     private void followRenderDistance() {
-        boolean followsRenderDistance = this.orthoNearPlane == RENDER_DISTANCE_PLANE
-                || this.orthoFarPlane == RENDER_DISTANCE_PLANE;
+        boolean followsRenderDistance = this.orthoNearPlane == RENDER_DISTANCE_PLANE || this.orthoFarPlane == RENDER_DISTANCE_PLANE;
         int renderDistance = followsRenderDistance
                 ? Math.max(Minecraft.getInstance().options.getEffectiveRenderDistance() * BLOCKS_PER_CHUNK,
                         this.geometryShadowReach.getAsInt())

@@ -36,8 +36,7 @@ final class AvelChlorideFpsOverlay {
 //#if MC >= 1.21.1
     private static ChlorideFpsSettings findChlorideFpsSettings() {
         try {
-            Class<?> config = Class.forName(CHLORIDE_CONFIG_CLASS, false,
-                    AvelChlorideFpsOverlay.class.getClassLoader());
+            Class<?> config = Class.forName(CHLORIDE_CONFIG_CLASS, false, AvelChlorideFpsOverlay.class.getClassLoader());
             return new ChlorideFpsSettings(config.getField("fpsDisplayMode"), config.getField("fpsDisplaySystemMode"),
                     config.getField("fpsDisplayVAlign"), config.getField("fpsDisplayVMargin"),
                     config.getField("fpsDisplayShadow"));
@@ -46,8 +45,7 @@ final class AvelChlorideFpsOverlay {
         }
     }
 
-    private record ChlorideFpsSettings(Field fpsMode, Field detailsMode, Field verticalAlignment,
-            Field verticalMargin, Field hasShadow) {
+    private record ChlorideFpsSettings(Field fpsMode, Field detailsMode, Field verticalAlignment, Field verticalMargin, Field hasShadow) {
         int occupiedTopHeight(Minecraft minecraft) throws IllegalAccessException {
             if (!isShown() || !isTopAligned()) {
                 return NOT_OCCUPIED;

@@ -31,8 +31,7 @@ final class AvelSkySunUniforms {
     void write(AvelFrameWriter frame, float sunAngle, Vector3fc sunPosition, Matrix4fc celestialRotation) {
         float glow = Mth.clamp(this.scene.applyFloat(AvelSceneValue.SUN_GLOW, FULL_GLOW), NO_GLOW, FULL_GLOW);
         float sinkTurns = turnsToMirrorBelowNearerHorizon(sunAngle) * (FULL_GLOW - glow);
-        Vector3fc skySunPosition = sinkTurns == NO_TURN ? sunPosition
-                : sinkAlongSunPath(sunPosition, celestialRotation, sinkTurns);
+        Vector3fc skySunPosition = sinkTurns == NO_TURN ? sunPosition : sinkAlongSunPath(sunPosition, celestialRotation, sinkTurns);
         frame.scalar("avelSunGlow", glow);
         frame.scalar("avelSkySunAngle", Mth.frac(sunAngle + sinkTurns));
         frame.vec3("avelSkySunPosition", skySunPosition.x(), skySunPosition.y(), skySunPosition.z());

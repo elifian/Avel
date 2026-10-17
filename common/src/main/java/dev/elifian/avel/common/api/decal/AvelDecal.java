@@ -26,8 +26,7 @@ import org.joml.Vector3fc;
  * @param fadeOutMillis  fade-out time after the duration or after removal
  */
 @ChaosApi.Since("0.1.0")
-public record AvelDecal(Vec3 center, Vector3fc normal, Vector3fc up, float width, float height, float depth,
-        AvelDecalTexture texture, int argb, float emission, long durationMillis, long fadeOutMillis) {
+public record AvelDecal(Vec3 center, Vector3fc normal, Vector3fc up, float width, float height, float depth, AvelDecalTexture texture, int argb, float emission, long durationMillis, long fadeOutMillis) {
     /** Duration of decals that stay until removed. */
     public static final long PERMANENT = -1L;
 
@@ -158,8 +157,7 @@ public record AvelDecal(Vec3 center, Vector3fc normal, Vector3fc up, float width
         }
 
         public AvelDecal build() {
-            return new AvelDecal(this.center, this.normal, this.up, this.width, this.height, this.depth, this.texture,
-                    this.argb, this.emission, this.durationMillis, this.fadeOutMillis);
+            return new AvelDecal(this.center, this.normal, this.up, this.width, this.height, this.depth, this.texture, this.argb, this.emission, this.durationMillis, this.fadeOutMillis);
         }
     }
 }

@@ -224,8 +224,7 @@ public final class AvelPassChains {
     }
 
     private void drawFinalProgramOrSceneColor(AvelProgram finalProgram) {
-        AvelProgram.Variant variant = finalProgram == null ? null
-                : finalProgram.drawVariant(AvelVertexLayouts.fullscreen());
+        AvelProgram.Variant variant = finalProgram == null ? null : finalProgram.drawVariant(AvelVertexLayouts.fullscreen());
         if (variant == null || variant.isFailed()) {
             this.fullscreenPass.presentSceneColor();
             return;

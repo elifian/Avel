@@ -59,8 +59,7 @@ final class AvelProfilerTable {
     private final int sortColumn;
     private final List<List<FormattedCharSequence>> tooltips;
 
-    private AvelProfilerTable(List<AvelProfileReport.Row> rows, int textCount, int width, int[] columnWidths,
-            int sortColumn) {
+    private AvelProfilerTable(List<AvelProfileReport.Row> rows, int textCount, int width, int[] columnWidths, int sortColumn) {
         this.rows = rows;
         this.texts = new FormattedCharSequence[textCount];
         this.textXs = new int[textCount];
@@ -91,20 +90,17 @@ final class AvelProfilerTable {
         return layOut(rows, report, font, this.columnWidths, this.width, this.sortColumn);
     }
 
-    private static AvelProfilerTable layOut(List<AvelProfileReport.Row> rows, AvelProfileReport report, Font font,
-            int[] minColumnWidths, int minWidth, int sortColumn) {
+    private static AvelProfilerTable layOut(List<AvelProfileReport.Row> rows, AvelProfileReport report, Font font, int[] minColumnWidths, int minWidth, int sortColumn) {
         String[][] lines = tableLines(rows, report, font, sortColumn);
         int[] indents = nameIndents(rows);
         int[] columnWidths = columnWidths(lines, indents, font, minColumnWidths);
         int[] columnEnds = columnEnds(columnWidths);
         int width = Math.max(minWidth, columnEnds[HEADER.length - 1]);
-        AvelProfilerTable table = new AvelProfilerTable(rows, lines.length * HEADER.length, width,
-                columnWidths, sortColumn);
+        AvelProfilerTable table = new AvelProfilerTable(rows, lines.length * HEADER.length, width, columnWidths, sortColumn);
         int text = 0;
         for (int line = 0; line < lines.length; line++) {
             int y = line * LINE_HEIGHT;
-            int color = line == 0 ? HEADER_COLOR : line == 1 ? TITLE_COLOR
-                    : rowColor(rows, line - LINES_ABOVE_ROW_LINES);
+            int color = line == 0 ? HEADER_COLOR : line == 1 ? TITLE_COLOR : rowColor(rows, line - LINES_ABOVE_ROW_LINES);
             table.place(text++, lines[line][0], indents[line], y, line == 0 ? TITLE_COLOR : color);
             for (int column = 1; column < HEADER.length; column++) {
                 String cell = lines[line][column];
@@ -167,8 +163,7 @@ final class AvelProfilerTable {
     void drawText(Font font, Matrix4f matrix, MultiBufferSource buffers, int left, int top, int firstRow) {
         drawTexts(font, matrix, buffers, left, top, 0, FIRST_ROW_TEXT);
         int lastRow = firstRow + visibleRowCount();
-        drawTexts(font, matrix, buffers, left, top - firstRow * LINE_HEIGHT,
-                FIRST_ROW_TEXT + firstRow * HEADER.length, FIRST_ROW_TEXT + lastRow * HEADER.length);
+        drawTexts(font, matrix, buffers, left, top - firstRow * LINE_HEIGHT, FIRST_ROW_TEXT + firstRow * HEADER.length, FIRST_ROW_TEXT + lastRow * HEADER.length);
     }
 
     List<FormattedCharSequence> tooltip(int row, Font font) {
@@ -180,8 +175,7 @@ final class AvelProfilerTable {
         return lines;
     }
 
-    private void drawTexts(Font font, Matrix4f matrix, MultiBufferSource buffers, int left, int top, int firstText,
-            int endText) {
+    private void drawTexts(Font font, Matrix4f matrix, MultiBufferSource buffers, int left, int top, int firstText, int endText) {
         for (int text = firstText; text < endText; text++) {
             font.drawInBatch(this.texts[text], left + this.textXs[text], top + this.textYs[text],
                     this.textColors[text], false, matrix, buffers, Font.DisplayMode.NORMAL, NO_BACKGROUND,
@@ -197,23 +191,20 @@ final class AvelProfilerTable {
     }
 
     private static AvelProfileReport.Row idle(AvelProfileReport.Row row) {
-        return new AvelProfileReport.Row(row.label(), row.hasGpuTime() ? 0.0 : Double.NaN, 0.0, 0.0, 0.0, 0.0,
-                row.scope(), row.depth());
+        return new AvelProfileReport.Row(row.label(), row.hasGpuTime() ? 0.0 : Double.NaN, 0.0, 0.0, 0.0, 0.0, row.scope(), row.depth());
     }
 
     private static List<AvelProfileReport.Row> sorted(List<AvelProfileReport.Row> tree, int sortColumn) {
         if (sortColumn == TREE_ORDER) {
             return tree;
         }
-        Comparator<AvelProfileReport.Row> order = Comparator.comparingDouble(
-                (AvelProfileReport.Row row) -> sortKey(row, sortColumn)).reversed();
+        Comparator<AvelProfileReport.Row> order = Comparator.comparingDouble((AvelProfileReport.Row row) -> sortKey(row, sortColumn)).reversed();
         List<AvelProfileReport.Row> sorted = new ArrayList<>(tree.size());
         appendSortedSiblings(tree, 0, tree.size(), order, sorted);
         return sorted;
     }
 
-    private static void appendSortedSiblings(List<AvelProfileReport.Row> tree, int from, int to,
-            Comparator<AvelProfileReport.Row> order, List<AvelProfileReport.Row> sorted) {
+    private static void appendSortedSiblings(List<AvelProfileReport.Row> tree, int from, int to, Comparator<AvelProfileReport.Row> order, List<AvelProfileReport.Row> sorted) {
         List<int[]> subtrees = new ArrayList<>();
         int start = from;
         while (start < to) {
@@ -262,8 +253,7 @@ final class AvelProfilerTable {
         return shown;
     }
 
-    private static String[][] tableLines(List<AvelProfileReport.Row> rows, AvelProfileReport report, Font font,
-            int sortColumn) {
+    private static String[][] tableLines(List<AvelProfileReport.Row> rows, AvelProfileReport report, Font font, int sortColumn) {
         Language language = Language.getInstance();
         String[][] lines = new String[rows.size() + LINES_ABOVE_ROW_LINES][];
         lines[0] = HEADER.clone();
@@ -275,15 +265,13 @@ final class AvelProfilerTable {
         for (int row = 0; row < rows.size(); row++) {
             AvelProfileReport.Row shownRow = rows.get(row);
             String name = translatedName(language, shownRow.label());
-            lines[row + LINES_ABOVE_ROW_LINES] = cells(truncated(font, name, shownRow.depth() * INDENT_WIDTH),
-                    shownRow);
+            lines[row + LINES_ABOVE_ROW_LINES] = cells(truncated(font, name, shownRow.depth() * INDENT_WIDTH), shownRow);
         }
         return lines;
     }
 
     private static String[] cells(String name, AvelProfileReport.Row row) {
-        return new String[] {name, gpuText(row), format(MILLIS_FORMAT, row.cpuMillis()),
-                format(COUNT_FORMAT, row.draws())};
+        return new String[] {name, gpuText(row), format(MILLIS_FORMAT, row.cpuMillis()), format(COUNT_FORMAT, row.draws())};
     }
 
     private static int[] nameIndents(List<AvelProfileReport.Row> rows) {
@@ -322,13 +310,10 @@ final class AvelProfilerTable {
         Language language = Language.getInstance();
         AvelProfileLabel label = row.label();
         List<FormattedCharSequence> lines = new ArrayList<>();
-        lines.addAll(font.split(Component.literal(translatedName(language, label)).withStyle(ChatFormatting.YELLOW),
-                TOOLTIP_WIDTH));
+        lines.addAll(font.split(Component.literal(translatedName(language, label)).withStyle(ChatFormatting.YELLOW), TOOLTIP_WIDTH));
         lines.add(Component.literal(label.scopeId()).withStyle(ChatFormatting.DARK_GRAY).getVisualOrderText());
-        lines.add(Component.literal(String.format(Locale.ROOT, TIMES_FORMAT, row.formattedGpuMillis(),
-                row.cpuMillis())).getVisualOrderText());
-        lines.add(Component.literal(String.format(Locale.ROOT, COUNTS_FORMAT, row.runs(), row.draws(),
-                row.stateChanges())).getVisualOrderText());
+        lines.add(Component.literal(String.format(Locale.ROOT, TIMES_FORMAT, row.formattedGpuMillis(), row.cpuMillis())).getVisualOrderText());
+        lines.add(Component.literal(String.format(Locale.ROOT, COUNTS_FORMAT, row.runs(), row.draws(), row.stateChanges())).getVisualOrderText());
         String help = language.getOrDefault(label.helpTranslationKey(), label.englishHelp());
         if (!help.isEmpty()) {
             lines.addAll(font.split(Component.literal(help).withStyle(ChatFormatting.GRAY), TOOLTIP_WIDTH));

@@ -21,8 +21,7 @@ import net.minecraft.network.chat.Component;
 
 public final class AvelPostEffectsImpl implements AvelPostEffects {
     private static final float NO_WEIGHT = 0.0f;
-    private static final Comparator<AppliedPostEffect> STACK_ORDER =
-            Comparator.comparingInt(AppliedPostEffect::priority).thenComparingLong(AppliedPostEffect::sequence);
+    private static final Comparator<AppliedPostEffect> STACK_ORDER = Comparator.comparingInt(AppliedPostEffect::priority).thenComparingLong(AppliedPostEffect::sequence);
 
     private final AvelOverrideClock clock;
     private final Map<EffectKey, AvelOverrideStack<AvelPostEffect>> effectsByKey = new LinkedHashMap<>();
@@ -84,8 +83,7 @@ public final class AvelPostEffectsImpl implements AvelPostEffects {
             }
             float weight = winner.weight(nowMillis) * winner.value.strength();
             if (weight > NO_WEIGHT) {
-                next.add(new AppliedPostEffect(winner.owner(), winner.value, winner.priority(),
-                        winner.registrationSequence, weight));
+                next.add(new AppliedPostEffect(winner.owner(), winner.value, winner.priority(), winner.registrationSequence, weight));
             }
         }
         next.sort(STACK_ORDER);
@@ -104,8 +102,7 @@ public final class AvelPostEffectsImpl implements AvelPostEffects {
         long nowMillis = this.clock.frameMillis();
         for (AvelOverrideStack<AvelPostEffect> stack : this.effectsByKey.values()) {
             for (AvelOverrideStack.Entry<AvelPostEffect> entry : stack.entriesInBlendOrder()) {
-                boolean isEffective = this.clock.isAccepted(entry.owner(), stack.target())
-                        && entry.isVisible(nowMillis);
+                boolean isEffective = this.clock.isAccepted(entry.owner(), stack.target()) && entry.isVisible(nowMillis);
                 into.add(new AvelOverrideInfo(entry.owner(), AvelOverrideInfo.Kind.POST, entry.value.id(),
                         describe(entry.value), entry.priority(), entry.weight(nowMillis),
                         entry.remainingMillis(nowMillis), isEffective));
@@ -126,8 +123,7 @@ public final class AvelPostEffectsImpl implements AvelPostEffects {
 
     private static Component describe(AvelPostEffect effect) {
         String blendKey = "avel.overrides.value.post_blend." + effect.blend().name().toLowerCase(Locale.ROOT);
-        return Component.translatable("avel.overrides.value.post_effect", Component.translatable(blendKey),
-                Math.round(effect.strength() * 100.0f));
+        return Component.translatable("avel.overrides.value.post_effect", Component.translatable(blendKey), Math.round(effect.strength() * 100.0f));
     }
 
     private record EffectKey(String owner, String effectId) {

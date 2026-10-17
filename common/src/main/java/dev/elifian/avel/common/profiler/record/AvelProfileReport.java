@@ -12,15 +12,13 @@ public record AvelProfileReport(double seconds, int frames, boolean hasGpuTimer,
         return this.frames / this.seconds;
     }
 
-    public record Row(AvelProfileLabel label, double gpuMillis, double cpuMillis, double runs, double draws,
-            double stateChanges, int scope, int depth) {
+    public record Row(AvelProfileLabel label, double gpuMillis, double cpuMillis, double runs, double draws, double stateChanges, int scope, int depth) {
         public boolean hasGpuTime() {
             return !Double.isNaN(this.gpuMillis);
         }
 
         public Row atDepth(int treeDepth) {
-            return new Row(this.label, this.gpuMillis, this.cpuMillis, this.runs, this.draws, this.stateChanges,
-                    this.scope, treeDepth);
+            return new Row(this.label, this.gpuMillis, this.cpuMillis, this.runs, this.draws, this.stateChanges, this.scope, treeDepth);
         }
 
         public String formattedGpuMillis() {

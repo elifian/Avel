@@ -28,11 +28,9 @@ import org.joml.Vector3fc;
 public final class AvelExampleBloodMoon implements AvelExample, AvelListener {
     private static final String OWNER = "avel:example_blood_moon";
 //#if MC >= 1.21.1
-    private static final ResourceLocation MOON_PHASES_TEXTURE =
-            ResourceLocation.withDefaultNamespace("textures/environment/moon_phases.png");
+    private static final ResourceLocation MOON_PHASES_TEXTURE = ResourceLocation.withDefaultNamespace("textures/environment/moon_phases.png");
 //#else
-    //$$ private static final ResourceLocation MOON_PHASES_TEXTURE =
-            //$$ new ResourceLocation("textures/environment/moon_phases.png");
+    //$$ private static final ResourceLocation MOON_PHASES_TEXTURE = new ResourceLocation("textures/environment/moon_phases.png");
 //#endif
     private static final Duration FADE = Duration.ofSeconds(3);
     private static final int EVENT_PRIORITY = 100;
@@ -91,8 +89,7 @@ public final class AvelExampleBloodMoon implements AvelExample, AvelListener {
         this.api.sceneControl().setFloat(bloodMoon, AvelSceneValue.SUN_GLOW, NO_SUN_GLOW);
         this.api.elementControl().setMode(bloodMoon, AvelSkyElement.SUN, AvelElementMode.HIDDEN);
         this.api.elementControl().setMode(bloodMoon, AvelSkyElement.CLOUDS, AvelElementMode.HIDDEN);
-        this.api.elementControl().setRenderer(bloodMoon, AvelSkyElement.MOON, AvelExampleBloodMoon::drawFullMoon,
-                false);
+        this.api.elementControl().setRenderer(bloodMoon, AvelSkyElement.MOON, AvelExampleBloodMoon::drawFullMoon, false);
     }
 
     private static void drawFullMoon(AvelElementRenderer.Context context) {
@@ -102,8 +99,7 @@ public final class AvelExampleBloodMoon implements AvelExample, AvelListener {
         }
         Matrix4f pose = moonPathPose(context, level);
         RenderSystem.enableBlend();
-        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
-                GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         RenderSystem.setShaderTexture(0, MOON_PHASES_TEXTURE);
         RenderSystem.setShaderColor(MOON_SPRITE_TINT.x(), MOON_SPRITE_TINT.y(), MOON_SPRITE_TINT.z(), context.weight());
@@ -124,8 +120,7 @@ public final class AvelExampleBloodMoon implements AvelExample, AvelListener {
         float size = MOON_HALF_SIZE;
         float below = -SKY_SPRITE_DISTANCE;
 //#if MC >= 1.21.1
-        BufferBuilder builder = Tesselator.getInstance()
-                .begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
         builder.addVertex(pose, -size, below, size).setUv(FULL_MOON_U_END, FULL_MOON_V_END);
         builder.addVertex(pose, size, below, size).setUv(0.0f, FULL_MOON_V_END);
         builder.addVertex(pose, size, below, -size).setUv(0.0f, 0.0f);

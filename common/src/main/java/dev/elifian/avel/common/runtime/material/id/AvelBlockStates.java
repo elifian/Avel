@@ -23,8 +23,7 @@ public final class AvelBlockStates {
         return targetState;
     }
 
-    private static <T extends Comparable<T>> BlockState withValueName(BlockState state, Property<T> property,
-            String valueName) {
+    private static <T extends Comparable<T>> BlockState withValueName(BlockState state, Property<T> property, String valueName) {
         return property.getValue(valueName).map(value -> state.setValue(property, value)).orElse(state);
     }
 }

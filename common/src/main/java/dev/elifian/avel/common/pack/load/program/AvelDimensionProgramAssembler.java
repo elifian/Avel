@@ -27,7 +27,6 @@ public final class AvelDimensionProgramAssembler {
         Map<String, String> constants = new HashMap<>();
         Map<AvelProgramId, AvelProgramSource> drawPrograms = this.drawProgramAssembler.assemble(folder, constants);
         Map<AvelProgramId, AvelComputeChain> computeChains = this.computeChainAssembler.assemble(folder, constants);
-        return new AvelDimensionPrograms(folder.dimension(), Collections.unmodifiableMap(drawPrograms),
-                Collections.unmodifiableMap(computeChains), constants);
+        return new AvelDimensionPrograms(folder.dimension(), Collections.unmodifiableMap(drawPrograms), Collections.unmodifiableMap(computeChains), constants);
     }
 }

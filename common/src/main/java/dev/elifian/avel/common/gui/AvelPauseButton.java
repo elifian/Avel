@@ -45,8 +45,7 @@ public final class AvelPauseButton extends Button {
                 int rowLeft = anchor.getX();
                 int rowRight = right(anchor);
                 for (AbstractWidget widget : widgets) {
-                    if (widget.getY() == anchor.getY() && right(widget) + GAP >= rowLeft
-                            && widget.getX() - GAP <= rowRight) {
+                    if (widget.getY() == anchor.getY() && right(widget) + GAP >= rowLeft && widget.getX() - GAP <= rowRight) {
                         rowLeft = Math.min(rowLeft, widget.getX());
                         rowRight = Math.max(rowRight, right(widget));
                     }
@@ -68,14 +67,12 @@ public final class AvelPauseButton extends Button {
     @Override
     public void renderString(GuiGraphics graphics, Font font, int color) {
         int inset = (SIZE - ICON_SIZE) / 2;
-        graphics.blit(ICON, this.getX() + inset, this.getY() + inset, 0, 0, ICON_SIZE, ICON_SIZE, ICON_SIZE,
-                ICON_SIZE);
+        graphics.blit(ICON, this.getX() + inset, this.getY() + inset, 0, 0, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE);
     }
 
     private static AbstractWidget findByKey(List<AbstractWidget> widgets, String key) {
         for (AbstractWidget widget : widgets) {
-            if (widget.getMessage().getContents() instanceof TranslatableContents translatable
-                    && translatable.getKey().equals(key)) {
+            if (widget.getMessage().getContents() instanceof TranslatableContents translatable && translatable.getKey().equals(key)) {
                 return widget;
             }
         }
@@ -87,8 +84,7 @@ public final class AvelPauseButton extends Button {
             return false;
         }
         for (AbstractWidget widget : widgets) {
-            if (x < right(widget) && x + SIZE > widget.getX() && y < widget.getY() + widget.getHeight()
-                    && y + SIZE > widget.getY()) {
+            if (x < right(widget) && x + SIZE > widget.getX() && y < widget.getY() + widget.getHeight() && y + SIZE > widget.getY()) {
                 return false;
             }
         }

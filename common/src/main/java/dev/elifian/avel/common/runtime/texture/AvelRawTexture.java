@@ -5,8 +5,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Locale;
 
-record AvelRawTexture(String path, int dimensions, ChaosGpuTextureFormat format, int width, int height, int depth,
-        PixelFormat pixelFormat, PixelType pixelType) {
+record AvelRawTexture(String path, int dimensions, ChaosGpuTextureFormat format, int width, int height, int depth, PixelFormat pixelFormat, PixelType pixelType) {
     private static final int RED_CHANNEL = 0;
     private static final int GREEN_CHANNEL = 1;
     private static final int BLUE_CHANNEL = 2;
@@ -71,8 +70,7 @@ record AvelRawTexture(String path, int dimensions, ChaosGpuTextureFormat format,
             throw new IllegalArgumentException("file holds " + data.length + " bytes, " + sourceBytes + " needed");
         }
         UploadLayout upload = UploadLayout.of(this.format);
-        ByteBuffer converted = ByteBuffer.allocateDirect(upload.bytesPerTexel() * texelCount())
-                .order(ByteOrder.nativeOrder());
+        ByteBuffer converted = ByteBuffer.allocateDirect(upload.bytesPerTexel() * texelCount()).order(ByteOrder.nativeOrder());
         if (canCopyWithoutConversion(upload)) {
             return converted.put(data, 0, sourceBytes).flip();
         }
@@ -88,8 +86,7 @@ record AvelRawTexture(String path, int dimensions, ChaosGpuTextureFormat format,
 
     private static void requireWordCount(String[] words, int dimensions) {
         if (words.length != WORD_COUNT_WITHOUT_SIZES + dimensions) {
-            throw new IllegalArgumentException("expected <path> " + words[TEXTURE_TYPE_WORD] + " <internalFormat> "
-                    + dimensions + " size(s) <pixelFormat> <pixelType>");
+            throw new IllegalArgumentException("expected <path> " + words[TEXTURE_TYPE_WORD] + " <internalFormat> " + dimensions + " size(s) <pixelFormat> <pixelType>");
         }
     }
 
@@ -120,11 +117,9 @@ record AvelRawTexture(String path, int dimensions, ChaosGpuTextureFormat format,
         return size;
     }
 
-    private static void requireDataFitsFormat(String internalFormatWord, ChaosGpuTextureFormat format,
-            PixelFormat pixelFormat, PixelType pixelType) {
+    private static void requireDataFitsFormat(String internalFormatWord, ChaosGpuTextureFormat format, PixelFormat pixelFormat, PixelType pixelType) {
         if (pixelFormat.isInteger() != format.isInteger()) {
-            throw new IllegalArgumentException(pixelFormat + " cannot fill " + internalFormatWord
-                    + integerMismatchReason(format));
+            throw new IllegalArgumentException(pixelFormat + " cannot fill " + internalFormatWord + integerMismatchReason(format));
         }
         if (pixelFormat.isInteger() && pixelType.isFloatingPoint()) {
             throw new IllegalArgumentException(pixelFormat + " data cannot be " + pixelType);
@@ -182,8 +177,7 @@ record AvelRawTexture(String path, int dimensions, ChaosGpuTextureFormat format,
 
     private void readTexel(ByteBuffer source, double[] rgba, boolean shouldNormalize) {
         switch (this.pixelType) {
-            case UNSIGNED_INT_8_8_8_8, UNSIGNED_INT_8_8_8_8_REV -> readPackedBytes(source.getInt(), rgba,
-                    shouldNormalize);
+            case UNSIGNED_INT_8_8_8_8, UNSIGNED_INT_8_8_8_8_REV -> readPackedBytes(source.getInt(), rgba, shouldNormalize);
             case UNSIGNED_INT_2_10_10_10_REV -> readPackedRgb10A2(source.getInt(), rgba, shouldNormalize);
             case UNSIGNED_INT_10F_11F_11F_REV -> readPackedR11G11B10Float(source.getInt(), rgba);
             default -> readSeparateComponents(source, rgba, shouldNormalize);
@@ -236,8 +230,7 @@ record AvelRawTexture(String path, int dimensions, ChaosGpuTextureFormat format,
             case UNSIGNED_SHORT ->
                     unsignedValue(Short.toUnsignedInt(source.getShort()), UNSIGNED_SHORT_MAX, shouldNormalize);
             case SHORT -> signedValue(source.getShort(), Short.MAX_VALUE, shouldNormalize);
-            case UNSIGNED_INT -> unsignedValue(Integer.toUnsignedLong(source.getInt()), UNSIGNED_INT_MAX,
-                    shouldNormalize);
+            case UNSIGNED_INT -> unsignedValue(Integer.toUnsignedLong(source.getInt()), UNSIGNED_INT_MAX, shouldNormalize);
             case INT -> signedValue(source.getInt(), Integer.MAX_VALUE, shouldNormalize);
             case HALF_FLOAT -> AvelHalfFloat.toFloat(Short.toUnsignedInt(source.getShort()));
             case FLOAT -> source.getFloat();
@@ -346,8 +339,7 @@ record AvelRawTexture(String path, int dimensions, ChaosGpuTextureFormat format,
         }
     }
 
-    private record UploadLayout(ChaosGpuTextureFormat format, int channelCount, PixelType pixelType,
-            int bytesPerTexel) {
+    private record UploadLayout(ChaosGpuTextureFormat format, int channelCount, PixelType pixelType, int bytesPerTexel) {
         static UploadLayout of(ChaosGpuTextureFormat format) {
             PixelType pixelType = uploadPixelType(format);
             int channelCount = format.channels();
@@ -399,10 +391,8 @@ record AvelRawTexture(String path, int dimensions, ChaosGpuTextureFormat format,
 
         private void writeComponent(ByteBuffer target, double value, boolean isIntegerFormat) {
             switch (this.pixelType) {
-                case UNSIGNED_BYTE -> target.put((byte) (isIntegerFormat ? roundAndClamp(value, 0, UNSIGNED_BYTE_MAX)
-                        : toUnsignedNormalized(value, UNSIGNED_BYTE_MAX)));
-                case BYTE -> target.put((byte) (isIntegerFormat ? roundAndClamp(value, Byte.MIN_VALUE, Byte.MAX_VALUE)
-                        : toSignedNormalized(value, Byte.MAX_VALUE)));
+                case UNSIGNED_BYTE -> target.put((byte) (isIntegerFormat ? roundAndClamp(value, 0, UNSIGNED_BYTE_MAX) : toUnsignedNormalized(value, UNSIGNED_BYTE_MAX)));
+                case BYTE -> target.put((byte) (isIntegerFormat ? roundAndClamp(value, Byte.MIN_VALUE, Byte.MAX_VALUE) : toSignedNormalized(value, Byte.MAX_VALUE)));
                 case UNSIGNED_SHORT -> target.putShort((short) (isIntegerFormat
                         ? roundAndClamp(value, 0, UNSIGNED_SHORT_MAX)
                         : toUnsignedNormalized(value, UNSIGNED_SHORT_MAX)));

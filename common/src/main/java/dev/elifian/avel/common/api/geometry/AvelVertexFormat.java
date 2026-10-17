@@ -15,8 +15,7 @@ import java.util.List;
  *        avel_uv0 of 1.0 spans 16 blocks at 4 texels per block
  */
 @ChaosApi.Since("0.1.0")
-public record AvelVertexFormat(String name, List<String> attributes, String declarations, String init,
-        boolean usesSurfaceDetail) {
+public record AvelVertexFormat(String name, List<String> attributes, String declarations, String init, boolean usesSurfaceDetail) {
     public AvelVertexFormat {
         attributes = List.copyOf(attributes);
     }

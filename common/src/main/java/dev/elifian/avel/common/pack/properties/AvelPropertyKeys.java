@@ -52,10 +52,8 @@ public final class AvelPropertyKeys {
 
     private static void checkWeather(String value, List<String> diagnostics) {
         List<String> words = AvelPropertiesReader.splitWords(value);
-        if (words.isEmpty() || words.size() > MAX_WEATHER_WORDS
-                || !words.stream().allMatch(AvelLiterals::isBoolean)) {
-            diagnostics.add(WEATHER_KEY + " must be one or two of true/false (rain, then particles), got '" + value
-                    + "'");
+        if (words.isEmpty() || words.size() > MAX_WEATHER_WORDS || !words.stream().allMatch(AvelLiterals::isBoolean)) {
+            diagnostics.add(WEATHER_KEY + " must be one or two of true/false (rain, then particles), got '" + value + "'");
         }
     }
 

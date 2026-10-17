@@ -145,15 +145,12 @@ public final class AvelPipelineRuntime implements AvelRuntime {
         this.writesWeatherDepth = this.properties.flag("rain.depth", false);
         this.sunPathRotation = pack.constants().number("sunPathRotation", 0.0f);
         this.elementControl = manager.elements();
-        AvelStandardUniforms standardUniforms = new AvelStandardUniforms(pack, manager.scene(), this.elementControl,
-                manager.geometrySources()::shadowReach, !this.voxelizesLightBlocks);
+        AvelStandardUniforms standardUniforms = new AvelStandardUniforms(pack, manager.scene(), this.elementControl, manager.geometrySources()::shadowReach, !this.voxelizesLightBlocks);
         AvelCustomUniforms customUniforms = new AvelCustomUniforms(this.properties, manager.uniformProviders());
         AvelFamilyInjections familyInjections = new AvelFamilyInjections(manager.injectionProviders());
         this.uniformBlocks = new AvelUniformBlocks(executor, customUniforms);
-        this.targets = createTargets(executor, pack, packTextures, shadowLimits.maxMapResolution(),
-                this.uniformBlocks);
-        this.pbrTextures = new AvelPbrTextures(executor, this.targets.defaultNormalsTexture(),
-                this.targets.blackTexture());
+        this.targets = createTargets(executor, pack, packTextures, shadowLimits.maxMapResolution(), this.uniformBlocks);
+        this.pbrTextures = new AvelPbrTextures(executor, this.targets.defaultNormalsTexture(), this.targets.blackTexture());
         List<AvelImage> imagesClearedEachFrame = imagesClearedEachFrame(this.properties, this.targets);
         reportLoadProblems(pack, customUniforms, problemReporter);
         this.storageBuffers = createStorageBuffers(executor, passDirectives, problemReporter);
@@ -339,8 +336,7 @@ public final class AvelPipelineRuntime implements AvelRuntime {
 
     @Override
     public void jitterKeptVanillaShader(ShaderInstance shader) {
-        if (shader.PROJECTION_MATRIX != null && this.frameState.isDrawingGeometry()
-                && !this.frameState.isShadowPass()) {
+        if (shader.PROJECTION_MATRIX != null && this.frameState.isDrawingGeometry() && !this.frameState.isShadowPass()) {
             this.drawUniforms.jitterProjection(shader.PROJECTION_MATRIX);
         }
     }
@@ -351,17 +347,13 @@ public final class AvelPipelineRuntime implements AvelRuntime {
     }
 
     @Override
-    public ChaosGpuPipeline bindRetainedGeometry(ChaosGpuRenderPass pass, ShaderInstance shader,
-            List<AvelShaderInjection> injections) {
-        return countDraw(this.vanillaShaderBinding.canTakeOverDraws()
-                ? this.vanillaShaderBinding.bindRetained(pass, shader, injections) : null);
+    public ChaosGpuPipeline bindRetainedGeometry(ChaosGpuRenderPass pass, ShaderInstance shader, List<AvelShaderInjection> injections) {
+        return countDraw(this.vanillaShaderBinding.canTakeOverDraws() ? this.vanillaShaderBinding.bindRetained(pass, shader, injections) : null);
     }
 
     @Override
-    public ChaosGpuPipeline bindEffectGeometry(ChaosGpuRenderPass pass, ShaderInstance shader,
-            List<AvelShaderInjection> injections) {
-        return countDraw(this.vanillaShaderBinding.canTakeOverDraws()
-                ? this.vanillaShaderBinding.bindEffect(pass, shader, injections) : null);
+    public ChaosGpuPipeline bindEffectGeometry(ChaosGpuRenderPass pass, ShaderInstance shader, List<AvelShaderInjection> injections) {
+        return countDraw(this.vanillaShaderBinding.canTakeOverDraws() ? this.vanillaShaderBinding.bindEffect(pass, shader, injections) : null);
     }
 
     private ChaosGpuPipeline countDraw(ChaosGpuPipeline pipeline) {
@@ -502,8 +494,7 @@ public final class AvelPipelineRuntime implements AvelRuntime {
         }
         this.vanillaShaderBinding.release();
         this.skyOverride.bind();
-        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
-                GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         return true;
     }
 
@@ -531,8 +522,7 @@ public final class AvelPipelineRuntime implements AvelRuntime {
     }
 
     public AvelTerrainProgram addonProgram(String name, TerrainLayer layer, boolean isShadow) {
-        if (!this.frameState.isFrameActive() || !this.frameState.isDrawingGeometry()
-                || this.frameState.isShadowPass() != isShadow) {
+        if (!this.frameState.isFrameActive() || !this.frameState.isDrawingGeometry() || this.frameState.isShadowPass() != isShadow) {
             return null;
         }
         AvelProgram program = this.library.addonProgram(name);
@@ -602,8 +592,7 @@ public final class AvelPipelineRuntime implements AvelRuntime {
 
     @Override
     public int sceneDepthTexture() {
-        return drawsMainView() ? ChaosGlInterop.id(this.targets.depthTexture(AvelTargets.MAIN_DEPTH))
-                : AvelShaderHooks.NO_SCENE_DEPTH;
+        return drawsMainView() ? ChaosGlInterop.id(this.targets.depthTexture(AvelTargets.MAIN_DEPTH)) : AvelShaderHooks.NO_SCENE_DEPTH;
     }
 
     @Override
@@ -618,8 +607,7 @@ public final class AvelPipelineRuntime implements AvelRuntime {
         return this.frameState.isDrawingGbuffers() && !this.frameState.isShadowPass();
     }
 
-    private static AvelTargets createTargets(ChaosGpuExecutor executor, AvelPack pack,
-            AvelPackTextures packTextures, int maxShadowMapResolution, AvelUniformBlocks uniformBlocks) {
+    private static AvelTargets createTargets(ChaosGpuExecutor executor, AvelPack pack, AvelPackTextures packTextures, int maxShadowMapResolution, AvelUniformBlocks uniformBlocks) {
         try {
             return new AvelTargets(executor, pack, packTextures, maxShadowMapResolution);
         } catch (RuntimeException exception) {
@@ -649,21 +637,18 @@ public final class AvelPipelineRuntime implements AvelRuntime {
         return images;
     }
 
-    private void reportLoadProblems(AvelPack pack, AvelCustomUniforms customUniforms,
-            Consumer<String> problemReporter) {
+    private void reportLoadProblems(AvelPack pack, AvelCustomUniforms customUniforms, Consumer<String> problemReporter) {
         this.targets.problems().forEach(problemReporter);
         customUniforms.problems().forEach(problemReporter);
         pack.diagnostics().forEach(problemReporter);
     }
 
-    private static AvelStorageBuffers createStorageBuffers(ChaosGpuExecutor executor,
-            AvelPassDirectives passDirectives, Consumer<String> problemReporter) {
+    private static AvelStorageBuffers createStorageBuffers(ChaosGpuExecutor executor, AvelPassDirectives passDirectives, Consumer<String> problemReporter) {
         if (passDirectives.bufferObjects().isEmpty()) {
             return null;
         }
         if (!AvelGpuCapabilities.hasStorageBuffers(executor)) {
-            problemReporter.accept(
-                    "bufferObject.* storage buffers are unavailable: the GPU has no shader storage buffers");
+            problemReporter.accept("bufferObject.* storage buffers are unavailable: the GPU has no shader storage buffers");
             return null;
         }
         return new AvelStorageBuffers(executor, passDirectives.bufferObjects().values());
@@ -722,8 +707,7 @@ public final class AvelPipelineRuntime implements AvelRuntime {
     }
 
     private void writeTerrainDrawUniforms(TerrainLayer layer, AvelAlphaTest alphaTest) {
-        this.drawUniforms.writeDrawRenderStage(AvelRenderStage.forTerrainLayer(layer),
-                AvelFrameLayout.SKY_OBJECT_NONE);
+        this.drawUniforms.writeDrawRenderStage(AvelRenderStage.forTerrainLayer(layer), AvelFrameLayout.SKY_OBJECT_NONE);
         this.drawUniforms.resetChunkOffset();
         this.drawUniforms.writeAlphaTest(alphaTest);
     }

@@ -251,11 +251,9 @@ public final class AvelShadowPass {
             return false;
         }
         Vec3 camera = view.cameraPosition();
-        boolean isSodiumDrawingTerrain = AvelSodiumCompat.beginShadowTerrain(view.modelView(), view.projection(),
-                camera.x, camera.y, camera.z, this.terrainCasterBounds);
+        boolean isSodiumDrawingTerrain = AvelSodiumCompat.beginShadowTerrain(view.modelView(), view.projection(), camera.x, camera.y, camera.z, this.terrainCasterBounds);
         if (!isSodiumDrawingTerrain) {
-            AvelVanillaTerrain.beginShadow(view.modelView(), view.projection(), camera.x, camera.y, camera.z,
-                    this.terrainCasterBounds);
+            AvelVanillaTerrain.beginShadow(view.modelView(), view.projection(), camera.x, camera.y, camera.z, this.terrainCasterBounds);
         }
         return isSodiumDrawingTerrain;
     }
@@ -323,8 +321,7 @@ public final class AvelShadowPass {
         if (packBlockEntities != PackCasters.NONE || casters.hasForcedBlockEntityCasters()) {
             int scope = this.profiler.begin(AvelProfileKind.SHADOW, "block_entities");
             enterCasterPhase(AvelWorldPhase.BLOCK_ENTITIES, AvelRenderStage.BLOCK_ENTITIES);
-            AvelShadowEntities.renderBlockEntities(camera, view.modelView(), view.projection(), packBlockEntities,
-                    this.entityShadowDistance, casters);
+            AvelShadowEntities.renderBlockEntities(camera, view.modelView(), view.projection(), packBlockEntities, this.entityShadowDistance, casters);
             this.vanillaShaderBinding.release();
             this.profiler.end(scope);
         }
@@ -373,8 +370,7 @@ public final class AvelShadowPass {
         String culling = pack.properties().flags().get(SHADOW_CULLING_FLAG);
         if (culling != null && culling.trim().equalsIgnoreCase(REVERSED_CULLING)) {
             double voxelDistance = pack.constants().number("voxelDistance", DEFAULT_VOXEL_DISTANCE);
-            return new AvelShadowCasterBounds(Math.min(Math.max(shadowDistance, voxelDistance), maxCasterDistance),
-                    voxelDistance);
+            return new AvelShadowCasterBounds(Math.min(Math.max(shadowDistance, voxelDistance), maxCasterDistance), voxelDistance);
         }
         double maxDistance = Math.min(shadowDistance, maxCasterDistance);
         boolean isCulled = pack.properties().flag(SHADOW_CULLING_FLAG, true);

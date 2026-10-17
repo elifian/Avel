@@ -47,8 +47,7 @@ public final class AvelShadowEntities {
     private AvelShadowEntities() {
     }
 
-    public static void renderEntities(Camera camera, Matrix4fc modelView, Matrix4fc projection,
-            PackCasters packCasters, double distance, AvelShadowControl casters) {
+    public static void renderEntities(Camera camera, Matrix4fc modelView, Matrix4fc projection, PackCasters packCasters, double distance, AvelShadowControl casters) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
         if (level == null) {
@@ -97,8 +96,7 @@ public final class AvelShadowEntities {
         int centerChunkZ = SectionPos.blockToSectionCoord(Mth.floor(view.cameraPosition().z));
         float partialTick = blockEntityPartialTick(minecraft);
         MultiBufferSource.BufferSource buffers = beginShadowDraw(modelView);
-        BlockEntityPass pass = new BlockEntityPass(level, view, dispatcher, packCasters, casters, partialTick, buffers,
-                castingBuffers(buffers, casters));
+        BlockEntityPass pass = new BlockEntityPass(level, view, dispatcher, packCasters, casters, partialTick, buffers, castingBuffers(buffers, casters));
         try {
             for (int chunkX = centerChunkX - chunkRadius; chunkX <= centerChunkX + chunkRadius; chunkX++) {
                 for (int chunkZ = centerChunkZ - chunkRadius; chunkZ <= centerChunkZ + chunkRadius; chunkZ++) {
@@ -221,8 +219,7 @@ public final class AvelShadowEntities {
         }
 
         boolean contains(Entity entity, EntityRenderDispatcher dispatcher) {
-            return isWithinDistance(entity.getBoundingBoxForCulling()) && dispatcher.shouldRender(entity, this.frustum,
-                    this.cameraPosition.x, this.cameraPosition.y, this.cameraPosition.z);
+            return isWithinDistance(entity.getBoundingBoxForCulling()) && dispatcher.shouldRender(entity, this.frustum, this.cameraPosition.x, this.cameraPosition.y, this.cameraPosition.z);
         }
 
         boolean contains(AABB box) {
@@ -258,8 +255,7 @@ public final class AvelShadowEntities {
         private AABB chunkColumnBox(ChunkPos chunkPos) {
             int minX = chunkPos.getMinBlockX();
             int minZ = chunkPos.getMinBlockZ();
-            return new AABB(minX, this.level.getMinBuildHeight(), minZ, minX + CHUNK_SIZE,
-                    this.level.getMaxBuildHeight(), minZ + CHUNK_SIZE);
+            return new AABB(minX, this.level.getMinBuildHeight(), minZ, minX + CHUNK_SIZE, this.level.getMaxBuildHeight(), minZ + CHUNK_SIZE);
         }
 
         private boolean isSelected(BlockEntity blockEntity) {
@@ -269,8 +265,7 @@ public final class AvelShadowEntities {
             return this.casters.castsShadow(blockEntity, isPackCaster);
         }
 
-        private boolean isInView(BlockEntity blockEntity, BlockEntityRenderer<BlockEntity> renderer,
-                boolean isChunkVisible) {
+        private boolean isInView(BlockEntity blockEntity, BlockEntityRenderer<BlockEntity> renderer, boolean isChunkVisible) {
             if (renderer.shouldRenderOffScreen(blockEntity)) {
                 return true;
             }
@@ -282,8 +277,7 @@ public final class AvelShadowEntities {
             BlockPos pos = blockEntity.getBlockPos();
             Vec3 cameraPosition = this.view.cameraPosition();
             SHADOW_POSE.pushPose();
-            SHADOW_POSE.translate(pos.getX() - cameraPosition.x, pos.getY() - cameraPosition.y,
-                    pos.getZ() - cameraPosition.z);
+            SHADOW_POSE.translate(pos.getX() - cameraPosition.x, pos.getY() - cameraPosition.y, pos.getZ() - cameraPosition.z);
             this.dispatcher.render(blockEntity, this.partialTick, SHADOW_POSE, this.castingBuffers);
             SHADOW_POSE.popPose();
         }

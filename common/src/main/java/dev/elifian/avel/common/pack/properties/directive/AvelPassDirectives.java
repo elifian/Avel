@@ -7,8 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 public final class AvelPassDirectives {
-    public static final AvelPassDirectives NONE = new AvelPassDirectives(Map.of(), Map.of(), Map.of(), Map.of(),
-            Map.of(), Map.of());
+    public static final AvelPassDirectives NONE = new AvelPassDirectives(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
     public static final int MAX_BUFFER_OBJECT = 8;
     private static final int NO_ATTACHMENT = -1;
 

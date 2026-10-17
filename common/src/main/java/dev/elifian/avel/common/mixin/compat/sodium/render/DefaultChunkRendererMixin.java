@@ -107,12 +107,9 @@ abstract class DefaultChunkRendererMixin {
             MultiDrawBatch batch, Operation<Void> executeDrawBatch) {
         boolean isDrawn = AvelSodiumSectionDraws.drawTransformed(batch, batch.size, (first, count) -> {
             MultiDrawBatch run = this.avel$sectionRunBatch(batch.size);
-            MemoryUtil.memCopy(batch.pElementCount + (long) first * AVEL$INT_BYTES, run.pElementCount,
-                    (long) count * AVEL$INT_BYTES);
-            MemoryUtil.memCopy(batch.pBaseVertex + (long) first * AVEL$INT_BYTES, run.pBaseVertex,
-                    (long) count * AVEL$INT_BYTES);
-            MemoryUtil.memCopy(batch.pElementPointer + ((long) first << Pointer.POINTER_SHIFT), run.pElementPointer,
-                    (long) count << Pointer.POINTER_SHIFT);
+            MemoryUtil.memCopy(batch.pElementCount + (long) first * AVEL$INT_BYTES, run.pElementCount, (long) count * AVEL$INT_BYTES);
+            MemoryUtil.memCopy(batch.pBaseVertex + (long) first * AVEL$INT_BYTES, run.pBaseVertex, (long) count * AVEL$INT_BYTES);
+            MemoryUtil.memCopy(batch.pElementPointer + ((long) first << Pointer.POINTER_SHIFT), run.pElementPointer, (long) count << Pointer.POINTER_SHIFT);
             run.size = count;
             executeDrawBatch.call(commandList, tessellation, run);
         });

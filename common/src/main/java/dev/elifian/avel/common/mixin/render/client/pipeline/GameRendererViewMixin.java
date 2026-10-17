@@ -29,8 +29,7 @@ abstract class GameRendererViewMixin {
             target = "Lnet/minecraft/client/renderer/GameRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;)V"))
     private void avel$renderExtraViewsFirst(GameRenderer renderer, DeltaTracker deltaTracker,
             Operation<Void> original) {
-        views().renderDueViews(deltaTracker.getGameTimeDeltaPartialTick(true),
-                () -> original.call(renderer, deltaTracker));
+        views().renderDueViews(deltaTracker.getGameTimeDeltaPartialTick(true), () -> original.call(renderer, deltaTracker));
         original.call(renderer, deltaTracker);
     }
 //#else
@@ -39,8 +38,7 @@ abstract class GameRendererViewMixin {
             //$$ + "renderLevel(FJLcom/mojang/blaze3d/vertex/PoseStack;)V"))
     //$$ private void avel$renderExtraViewsFirst(GameRenderer renderer, float partialTick, long finishNanos,
             //$$ PoseStack poseStack, Operation<Void> original) {
-        //$$ views().renderDueViews(partialTick,
-                //$$ () -> original.call(renderer, partialTick, finishNanos, new PoseStack()));
+        //$$ views().renderDueViews(partialTick, () -> original.call(renderer, partialTick, finishNanos, new PoseStack()));
         //$$ original.call(renderer, partialTick, finishNanos, poseStack);
     //$$ }
 //#endif
@@ -66,8 +64,7 @@ abstract class GameRendererViewMixin {
     }
 
     @Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
-    private void avel$useExtraViewFov(Camera camera, float partialTick, boolean useFovSetting,
-            CallbackInfoReturnable<Double> cir) {
+    private void avel$useExtraViewFov(Camera camera, float partialTick, boolean useFovSetting, CallbackInfoReturnable<Double> cir) {
         Double fov = views().viewFov();
         if (fov != null) {
             cir.setReturnValue(fov);

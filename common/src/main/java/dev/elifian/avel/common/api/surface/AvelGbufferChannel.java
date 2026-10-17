@@ -10,8 +10,7 @@ import java.util.Objects;
  * meaningful for AvelSurfaceField.NORMAL: the pack stores view-space instead of world-space normals.
  */
 @ChaosApi.Since("0.1.0")
-public record AvelGbufferChannel(AvelSurfaceField field, int colorTarget, String components,
-        AvelSurfaceEncoding encoding, boolean isViewSpace) {
+public record AvelGbufferChannel(AvelSurfaceField field, int colorTarget, String components, AvelSurfaceEncoding encoding, boolean isViewSpace) {
     /** Highest colortex index a channel may name. */
     public static final int MAX_COLOR_TARGET = 15;
 
@@ -21,8 +20,7 @@ public record AvelGbufferChannel(AvelSurfaceField field, int colorTarget, String
         Objects.requireNonNull(field, "field");
         Objects.requireNonNull(encoding, "encoding");
         if (colorTarget < 0 || colorTarget > MAX_COLOR_TARGET) {
-            throw new IllegalArgumentException("target " + colorTarget + " is not a colortex index 0.."
-                    + MAX_COLOR_TARGET);
+            throw new IllegalArgumentException("target " + colorTarget + " is not a colortex index 0.." + MAX_COLOR_TARGET);
         }
         if (!encoding.canStore(field)) {
             throw new IllegalArgumentException(encoding + " cannot store " + field);
@@ -32,17 +30,14 @@ public record AvelGbufferChannel(AvelSurfaceField field, int colorTarget, String
 
     private static void validateComponents(AvelSurfaceField field, String components, AvelSurfaceEncoding encoding) {
         Objects.requireNonNull(components, "components");
-        if (components.chars().anyMatch(component -> COMPONENT_NAMES.indexOf(component) < 0)
-                || components.chars().distinct().count() != components.length()) {
-            throw new IllegalArgumentException("components '" + components + "' must be distinct letters of "
-                    + COMPONENT_NAMES);
+        if (components.chars().anyMatch(component -> COMPONENT_NAMES.indexOf(component) < 0) || components.chars().distinct().count() != components.length()) {
+            throw new IllegalArgumentException("components '" + components + "' must be distinct letters of " + COMPONENT_NAMES);
         }
         int count = components.length();
         int stored = encoding.storedComponentCount(field);
         boolean hasExactNormalCount = field != AvelSurfaceField.NORMAL || count == stored;
         if (count < field.minimumStoredComponents() || count > stored || !hasExactNormalCount) {
-            throw new IllegalArgumentException(field + " encoded as " + encoding + " cannot be stored in "
-                    + count + " component(s)");
+            throw new IllegalArgumentException(field + " encoded as " + encoding + " cannot be stored in " + count + " component(s)");
         }
     }
 }

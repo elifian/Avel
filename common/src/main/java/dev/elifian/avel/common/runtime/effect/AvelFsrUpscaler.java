@@ -69,10 +69,8 @@ public final class AvelFsrUpscaler {
     public ChaosGpuRenderTarget input(int width, int height) {
         if (this.input == null || this.input.width() != width || this.input.height() != height) {
             closeTarget(this.inputTarget, this.input);
-            this.input = this.executor.createTexture2D("avel fsr input", ChaosGpuTextureFormat.RGBA8, width, height,
-                    SINGLE_LEVEL);
-            this.inputTarget = this.executor.createRenderTarget("avel fsr input",
-                    new ChaosGpuTexture[] {this.input}, null);
+            this.input = this.executor.createTexture2D("avel fsr input", ChaosGpuTextureFormat.RGBA8, width, height, SINGLE_LEVEL);
+            this.inputTarget = this.executor.createRenderTarget("avel fsr input", new ChaosGpuTexture[] {this.input}, null);
         }
         return this.inputTarget;
     }
@@ -81,16 +79,13 @@ public final class AvelFsrUpscaler {
         AvelTemporalUpscaler active = activeTemporal();
         if (active != null) {
             float sharpness = this.input.width() < outputWidth ? sharpness() : sharpness() * NATIVE_SHARPNESS;
-            sharpenToMainTarget(active.resolve(this.input, targets, outputWidth, outputHeight), outputWidth,
-                    outputHeight, sharpness);
+            sharpenToMainTarget(active.resolve(this.input, targets, outputWidth, outputHeight), outputWidth, outputHeight, sharpness);
             return;
         }
         if (this.upscaled == null || this.upscaled.width() != outputWidth || this.upscaled.height() != outputHeight) {
             closeTarget(this.upscaledTarget, this.upscaled);
-            this.upscaled = this.executor.createTexture2D("avel fsr upscaled", ChaosGpuTextureFormat.RGBA8,
-                    outputWidth, outputHeight, SINGLE_LEVEL);
-            this.upscaledTarget = this.executor.createRenderTarget("avel fsr upscaled",
-                    new ChaosGpuTexture[] {this.upscaled}, null);
+            this.upscaled = this.executor.createTexture2D("avel fsr upscaled", ChaosGpuTextureFormat.RGBA8, outputWidth, outputHeight, SINGLE_LEVEL);
+            this.upscaledTarget = this.executor.createRenderTarget("avel fsr upscaled", new ChaosGpuTexture[] {this.upscaled}, null);
         }
         ChaosGpuRenderPass pass = this.executor.beginRenderPass("avel fsr");
         try {

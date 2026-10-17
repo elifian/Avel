@@ -22,8 +22,7 @@ public final class AvelGbufferBinding {
     private final ChaosGpuTexture[][] attachmentsByCount = AvelAttachments.reusableTextureArrays();
     private ChaosGpuTexture depthOverride;
 
-    public AvelGbufferBinding(AvelTargets targets, AvelFrameState frameState, AvelPassStates passStates,
-            AvelDrawUniforms drawUniforms, AvelMainTargetRedirect mainTarget, AvelProgramResources resources) {
+    public AvelGbufferBinding(AvelTargets targets, AvelFrameState frameState, AvelPassStates passStates, AvelDrawUniforms drawUniforms, AvelMainTargetRedirect mainTarget, AvelProgramResources resources) {
         this.targets = targets;
         this.frameState = frameState;
         this.passStates = passStates;

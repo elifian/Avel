@@ -37,8 +37,7 @@ import java.util.TreeMap;
 
 public final class AvelPackLoading {
     private static final String SHADERS_FOLDER = "shaders";
-    private static final List<String> SHADER_SOURCE_EXTENSIONS =
-            List.of(".vsh", ".tcs", ".tes", ".gsh", ".fsh", ".csh", ".glsl");
+    private static final List<String> SHADER_SOURCE_EXTENSIONS = List.of(".vsh", ".tcs", ".tes", ".gsh", ".fsh", ".csh", ".glsl");
     private static final String GL_VERSION_MACRO = "MC_GL_VERSION";
     private static final int MAJOR_VERSION_DIVISOR = 100;
     private static final int MINOR_VERSION_DIVISOR = 10;
@@ -48,20 +47,17 @@ public final class AvelPackLoading {
     private final Set<AvelPackFeature> supportedFeatures;
     private final List<String> problems = new ArrayList<>();
 
-    AvelPackLoading(AvelPackSource source, Map<String, String> environment,
-            Set<AvelPackFeature> supportedFeatures) {
+    AvelPackLoading(AvelPackSource source, Map<String, String> environment, Set<AvelPackFeature> supportedFeatures) {
         this.source = source;
         this.environment = environment;
         this.supportedFeatures = supportedFeatures;
     }
 
-    AvelPack load(Map<String, String> optionDefaults, Map<String, String> userValues, String requestedProfile)
-            throws IOException, AvelPackException {
+    AvelPack load(Map<String, String> optionDefaults, Map<String, String> userValues, String requestedProfile) throws IOException, AvelPackException {
         List<String> shaderPaths = this.source.list(SHADERS_FOLDER);
         Map<String, AvelOption> options = AvelOptionScanner.scan(this.source, shaderSourceFiles(shaderPaths));
         AvelPackPropertiesReader propertiesReader = AvelPackPropertiesReader.open(this.source, this.problems);
-        AvelOptionSelection selection = AvelOptionSelection.select(options, propertiesReader.profiles(),
-                requestedProfile, optionDefaults, userValues);
+        AvelOptionSelection selection = AvelOptionSelection.select(options, propertiesReader.profiles(), requestedProfile, optionDefaults, userValues);
         Map<String, String> propertyMacros = selection.propertyMacros(this.environment);
         AvelPackProperties properties = propertiesReader.read(propertyMacros, selection.disabledPrograms());
         rejectIfGpuLacksRequiredFeatures(properties);
@@ -69,14 +65,11 @@ public final class AvelPackLoading {
         AvelPassDirectives passes = AvelPassDirectives.parse(properties, diagnostics);
         AvelIncludeResolver resolver = new AvelIncludeResolver(this.source, selection.options(), selection.values());
         AvelPropertyKeys.check(properties, diagnostics);
-        Map<String, String> sourceMacros = AvelEnvironmentMacros.withOptionalFeatures(this.environment,
-                AvelPackFeatures.usableOptionalFeatures(properties, this.supportedFeatures));
-        List<AvelDimensionPrograms> programsByDimension = assemblePrograms(shaderPaths, properties, resolver,
-                sourceMacros);
+        Map<String, String> sourceMacros = AvelEnvironmentMacros.withOptionalFeatures(this.environment, AvelPackFeatures.usableOptionalFeatures(properties, this.supportedFeatures));
+        List<AvelDimensionPrograms> programsByDimension = assemblePrograms(shaderPaths, properties, resolver, sourceMacros);
         AvelMaterials materials = AvelMaterialsParser.parse(this.source, propertyMacros, this.problems);
         throwIfAnyProblem(this.source.name(), this.problems);
-        Map<AvelDimension, Map<AvelProgramId, AvelComputeChain>> computeChains = computeChainsByDimension(
-                programsByDimension);
+        Map<AvelDimension, Map<AvelProgramId, AvelComputeChain>> computeChains = computeChainsByDimension(programsByDimension);
         diagnostics.addAll(AvelPackFeatures.diagnose(properties));
         return new AvelPack(this.source.name(), properties, mergePackConstants(programsByDimension),
                 drawProgramsByDimension(programsByDimension), selection.toOptionSet(), materials,
@@ -85,14 +78,12 @@ public final class AvelPackLoading {
     }
 
     private void rejectIfGpuLacksRequiredFeatures(AvelPackProperties properties) throws AvelPackException {
-        Set<AvelPackFeature> missingFeatures = AvelPackFeatures.missingRequiredFeatures(properties,
-                this.supportedFeatures);
+        Set<AvelPackFeature> missingFeatures = AvelPackFeatures.missingRequiredFeatures(properties, this.supportedFeatures);
         if (missingFeatures.isEmpty()) {
             return;
         }
         List<String> featureNames = missingFeatures.stream().map(AvelPackFeature::name).toList();
-        String message = "Shader pack " + this.source.name() + " requires " + String.join(", ", featureNames)
-                + ", which this GPU (GL " + glVersionLabel() + ") does not support";
+        String message = "Shader pack " + this.source.name() + " requires " + String.join(", ", featureNames) + ", which this GPU (GL " + glVersionLabel() + ") does not support";
         throw new AvelPackException(message, List.of(message));
     }
 
@@ -125,11 +116,9 @@ public final class AvelPackLoading {
         return false;
     }
 
-    private List<AvelDimensionPrograms> assemblePrograms(List<String> shaderPaths, AvelPackProperties properties,
-            AvelIncludeResolver resolver, Map<String, String> sourceMacros) throws IOException {
+    private List<AvelDimensionPrograms> assemblePrograms(List<String> shaderPaths, AvelPackProperties properties, AvelIncludeResolver resolver, Map<String, String> sourceMacros) throws IOException {
         AvelStageSourceReader stageReader = new AvelStageSourceReader(resolver, sourceMacros, this.problems);
-        AvelDimensionProgramAssembler assembler = new AvelDimensionProgramAssembler(
-                new AvelProgramToggles(properties), stageReader);
+        AvelDimensionProgramAssembler assembler = new AvelDimensionProgramAssembler(new AvelProgramToggles(properties), stageReader);
         List<AvelDimensionPrograms> programsByDimension = new ArrayList<>();
         for (AvelDimensionFolder folder : AvelDimensionFolderScanner.scan(shaderPaths)) {
             programsByDimension.add(assembler.assemble(folder));
@@ -142,12 +131,10 @@ public final class AvelPackLoading {
             return;
         }
         List<String> uniqueProblems = List.copyOf(new LinkedHashSet<>(problems));
-        throw new AvelPackException("Shader pack " + packName + " has " + uniqueProblems.size()
-                + " problem(s): " + uniqueProblems.get(0), uniqueProblems);
+        throw new AvelPackException("Shader pack " + packName + " has " + uniqueProblems.size() + " problem(s): " + uniqueProblems.get(0), uniqueProblems);
     }
 
-    private static Map<AvelDimension, Map<AvelProgramId, AvelComputeChain>> computeChainsByDimension(
-            List<AvelDimensionPrograms> programsByDimension) {
+    private static Map<AvelDimension, Map<AvelProgramId, AvelComputeChain>> computeChainsByDimension(List<AvelDimensionPrograms> programsByDimension) {
         Map<AvelDimension, Map<AvelProgramId, AvelComputeChain>> computeChains = new LinkedHashMap<>();
         for (AvelDimensionPrograms programs : programsByDimension) {
             computeChains.put(programs.dimension(), programs.computeChains());
@@ -165,8 +152,7 @@ public final class AvelPackLoading {
         return new AvelPackConstants(Collections.unmodifiableMap(constants));
     }
 
-    private static Map<AvelDimension, Map<AvelProgramId, AvelProgramSource>> drawProgramsByDimension(
-            List<AvelDimensionPrograms> programsByDimension) {
+    private static Map<AvelDimension, Map<AvelProgramId, AvelProgramSource>> drawProgramsByDimension(List<AvelDimensionPrograms> programsByDimension) {
         Map<AvelDimension, Map<AvelProgramId, AvelProgramSource>> drawPrograms = new LinkedHashMap<>();
         for (AvelDimensionPrograms programs : programsByDimension) {
             drawPrograms.put(programs.dimension(), programs.drawPrograms());

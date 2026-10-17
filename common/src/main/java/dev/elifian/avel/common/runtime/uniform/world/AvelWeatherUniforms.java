@@ -49,8 +49,7 @@ public final class AvelWeatherUniforms {
         this.skyColorLevel = null;
     }
 
-    public void write(AvelFrameWriter frame, Minecraft minecraft, ClientLevel level, float partialTick,
-            float frameSeconds, Vector3dc cameraPosition) {
+    public void write(AvelFrameWriter frame, Minecraft minecraft, ClientLevel level, float partialTick, float frameSeconds, Vector3dc cameraPosition) {
         if (level == null) {
             writeWithoutLevel(frame, frameSeconds);
             return;
@@ -83,8 +82,7 @@ public final class AvelWeatherUniforms {
     }
 
     private void writePuddleWetness(AvelFrameWriter frame, float rainReachingGround, float frameSeconds) {
-        float smoothedPuddles = this.puddleWetness.update(rainReachingGround, this.wetnessDecayRate,
-                this.drynessDecayRate, frameSeconds);
+        float smoothedPuddles = this.puddleWetness.update(rainReachingGround, this.wetnessDecayRate, this.drynessDecayRate, frameSeconds);
         float puddles = this.scene.applyFloat(AvelSceneValue.PUDDLE_WETNESS, smoothedPuddles);
         frame.scalar("avelPuddleWetness", Mth.clamp(puddles, 0.0f, 1.0f));
     }

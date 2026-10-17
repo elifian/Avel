@@ -23,8 +23,7 @@ public final class AvelPackFeatures {
         return List.copyOf(diagnostics);
     }
 
-    public static Set<AvelPackFeature> missingRequiredFeatures(AvelPackProperties properties,
-            Set<AvelPackFeature> supportedFeatures) {
+    public static Set<AvelPackFeature> missingRequiredFeatures(AvelPackProperties properties, Set<AvelPackFeature> supportedFeatures) {
         Set<AvelPackFeature> missingFeatures = EnumSet.noneOf(AvelPackFeature.class);
         for (String name : requiredFeatureNames(properties)) {
             AvelPackFeature feature = AvelPackFeature.named(name);
@@ -35,8 +34,7 @@ public final class AvelPackFeatures {
         return missingFeatures;
     }
 
-    public static List<String> usableOptionalFeatures(AvelPackProperties properties,
-            Set<AvelPackFeature> supportedFeatures) {
+    public static List<String> usableOptionalFeatures(AvelPackProperties properties, Set<AvelPackFeature> supportedFeatures) {
         List<String> usable = new ArrayList<>();
         for (String name : featureNames(properties, OPTIONAL_FEATURES_KEY)) {
             AvelPackFeature feature = AvelPackFeature.named(name);

@@ -21,8 +21,7 @@ public final class AvelHandItems {
         if (hands.isHidden(hand)) {
             return true;
         }
-        AvelHandItemRenderer renderer = heldItem.isEmpty() || !hands.hasItemRenderers()
-                ? null : hands.itemRenderer(heldItem.getItem());
+        AvelHandItemRenderer renderer = heldItem.isEmpty() || !hands.hasItemRenderers() ? null : hands.itemRenderer(heldItem.getItem());
         if (renderer == null) {
             return false;
         }

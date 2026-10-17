@@ -9,7 +9,6 @@ import net.neoforged.neoforge.client.settings.KeyModifier;
 public final class AvelNeoForgeKeyFactory implements AvelKeyFactory {
     @Override
     public KeyMapping createAltCombo(String name, int key, String category) {
-        return new KeyMapping(name, KeyConflictContext.IN_GAME, KeyModifier.ALT, InputConstants.Type.KEYSYM, key,
-                category);
+        return new KeyMapping(name, KeyConflictContext.IN_GAME, KeyModifier.ALT, InputConstants.Type.KEYSYM, key, category);
     }
 }

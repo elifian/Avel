@@ -16,6 +16,5 @@ import java.util.List;
  * @param isNative     whether the pack uses the native Avel layout rather than the shaders.properties one
  */
 @ChaosApi.Since("0.1.0")
-public record AvelPackInfo(String name, String profile, boolean replacesSky, boolean hasShadows, boolean hasCompute,
-        List<String> warnings, boolean isNative) {
+public record AvelPackInfo(String name, String profile, boolean replacesSky, boolean hasShadows, boolean hasCompute, List<String> warnings, boolean isNative) {
 }

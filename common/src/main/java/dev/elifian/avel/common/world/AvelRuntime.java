@@ -29,13 +29,11 @@ public interface AvelRuntime {
         return true;
     }
 
-    default ChaosGpuPipeline bindRetainedGeometry(ChaosGpuRenderPass pass, ShaderInstance shader,
-            List<AvelShaderInjection> injections) {
+    default ChaosGpuPipeline bindRetainedGeometry(ChaosGpuRenderPass pass, ShaderInstance shader, List<AvelShaderInjection> injections) {
         return null;
     }
 
-    default ChaosGpuPipeline bindEffectGeometry(ChaosGpuRenderPass pass, ShaderInstance shader,
-            List<AvelShaderInjection> injections) {
+    default ChaosGpuPipeline bindEffectGeometry(ChaosGpuRenderPass pass, ShaderInstance shader, List<AvelShaderInjection> injections) {
         return null;
     }
 

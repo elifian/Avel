@@ -18,8 +18,7 @@ final class AvelPackPropertiesBuilder {
     private static final String CUSTOM_UNIFORM_PREFIX = "uniform.";
     private static final String VARIABLE_PREFIX = "variable.";
     private static final char KEY_SEPARATOR = '.';
-    private static final List<String> RENDER_TARGET_PREFIXES = List.of("flip.", "scale.", "size.buffer.", "blend.",
-            "alphaTest.");
+    private static final List<String> RENDER_TARGET_PREFIXES = List.of("flip.", "scale.", "size.buffer.", "blend.", "alphaTest.");
     private static final String SLIDERS_KEY = "sliders";
     private static final String MAIN_SCREEN_KEY = "screen";
     private static final String MAIN_SCREEN_COLUMNS_KEY = "screen.columns";
@@ -45,8 +44,7 @@ final class AvelPackPropertiesBuilder {
     private final Map<String, String> raw;
     private List<String> sliders = List.of();
 
-    private AvelPackPropertiesBuilder(Map<String, String> preprocessed, Map<String, Map<String, String>> profiles,
-            Predicate<String> isProgramEnabled) {
+    private AvelPackPropertiesBuilder(Map<String, String> preprocessed, Map<String, Map<String, String>> profiles, Predicate<String> isProgramEnabled) {
         this.isProgramEnabled = isProgramEnabled;
         this.profiles = profiles;
         this.raw = new LinkedHashMap<>(preprocessed);

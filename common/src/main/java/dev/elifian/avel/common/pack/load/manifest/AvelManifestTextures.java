@@ -20,13 +20,11 @@ final class AvelManifestTextures {
     private AvelManifestTextures() {
     }
 
-    static Map<String, BoundResource> read(AvelManifestObject section, Predicate<String> isUsableName,
-            Set<String> packFiles, Map<String, String> entries) {
+    static Map<String, BoundResource> read(AvelManifestObject section, Predicate<String> isUsableName, Set<String> packFiles, Map<String, String> entries) {
         Map<String, BoundResource> textures = new LinkedHashMap<>();
         for (String name : section.keys()) {
             if (!isUsableName.test(name)) {
-                section.problem(name, "is not a usable texture name; it is taken by another resource or a "
-                        + "built-in sampler");
+                section.problem(name, "is not a usable texture name; it is taken by another resource or a " + "built-in sampler");
                 continue;
             }
             AvelManifestObject definition = section.isString(name) ? null : section.object(name);
@@ -56,8 +54,7 @@ final class AvelManifestTextures {
         return textures;
     }
 
-    private static BoundResource rawTexture(AvelManifestObject definition, String file, String uniform,
-            Map<String, String> entries) {
+    private static BoundResource rawTexture(AvelManifestObject definition, String file, String uniform, Map<String, String> entries) {
         if (file.contains(RESOURCE_SEPARATOR)) {
             definition.problem("file", "must be in the pack; raw textures can't come from resource locations");
             return null;
@@ -65,13 +62,11 @@ final class AvelManifestTextures {
         String formatName = definition.string("format", null);
         ChaosGpuTextureFormat format = formatName == null ? null : format(formatName);
         if (format == null) {
-            definition.problem("format", (formatName == null ? "is required" : formatName
-                    + " is not a texture format") + " for a raw texture file");
+            definition.problem("format", (formatName == null ? "is required" : formatName + " is not a texture format") + " for a raw texture file");
             return null;
         }
         List<String> size = definition.literals("size");
-        boolean isValidSize = !size.isEmpty() && size.size() <= MAX_SIZE_COMPONENTS
-                && size.stream().allMatch(value -> value.matches("[1-9][0-9]*"));
+        boolean isValidSize = !size.isEmpty() && size.size() <= MAX_SIZE_COMPONENTS && size.stream().allMatch(value -> value.matches("[1-9][0-9]*"));
         if (!isValidSize) {
             definition.problem("size", "must be one to three whole numbers above zero");
             return null;
@@ -83,8 +78,7 @@ final class AvelManifestTextures {
             return null;
         }
         String shape = size.size() + "D";
-        entries.put("customTexture." + uniform, file + " TEXTURE_" + shape + " " + format.name() + " "
-                + String.join(" ", size) + " " + pixelFormat + " " + pixelType);
+        entries.put("customTexture." + uniform, file + " TEXTURE_" + shape + " " + format.name() + " " + String.join(" ", size) + " " + pixelFormat + " " + pixelType);
         return new BoundResource(uniform, AvelManifestImages.typePrefix(format) + "sampler" + shape, null);
     }
 

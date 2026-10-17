@@ -44,12 +44,10 @@ public final class AvelProgramState {
     private final boolean usesSurface;
     private final AvelLegacyVaryings legacyVaryings;
 
-    AvelProgramState(AvelProgramSource source, AvelTransformContext context,
-            Map<AvelShaderStage, List<Token>> tokensByStage) {
+    AvelProgramState(AvelProgramSource source, AvelTransformContext context, Map<AvelShaderStage, List<Token>> tokensByStage) {
         this.source = source;
         this.context = context;
-        this.hasIntermediateStage = tokensByStage.containsKey(AvelShaderStage.GEOMETRY)
-                || tokensByStage.containsKey(AvelShaderStage.TESS_EVALUATION);
+        this.hasIntermediateStage = tokensByStage.containsKey(AvelShaderStage.GEOMETRY) || tokensByStage.containsKey(AvelShaderStage.TESS_EVALUATION);
         this.injections = applicableInjections(context.injections());
         this.replacesAlbedo = this.injections.stream().anyMatch(AvelShaderInjection::replacesAlbedo);
         this.usesSurface = this.injections.stream().anyMatch(injection -> injection.hasHook(AvelShaderHook.SURFACE));
@@ -62,8 +60,7 @@ public final class AvelProgramState {
         }
         this.legacyVaryings = AvelLegacyVaryings.find(tokensByStage);
         if (this.hasIntermediateStage && this.legacyVaryings.isReadByFragmentStage()) {
-            this.warnings.add("legacy varyings (gl_Color/gl_FogFragCoord/gl_TexCoord) are not forwarded through "
-                    + "geometry or tessellation stages");
+            this.warnings.add("legacy varyings (gl_Color/gl_FogFragCoord/gl_TexCoord) are not forwarded through " + "geometry or tessellation stages");
         }
     }
 
@@ -123,11 +120,9 @@ public final class AvelProgramState {
 
     public int binding(String uniform, String type) {
         if (AvelGlslTypes.isImage(type)) {
-            return this.imageBindings.computeIfAbsent(uniform,
-                    unbound -> FIRST_IMAGE_BINDING + this.imageBindings.size());
+            return this.imageBindings.computeIfAbsent(uniform, unbound -> FIRST_IMAGE_BINDING + this.imageBindings.size());
         }
-        return this.samplerBindings.computeIfAbsent(uniform,
-                unbound -> FIRST_SAMPLER_BINDING + this.samplerBindings.size());
+        return this.samplerBindings.computeIfAbsent(uniform, unbound -> FIRST_SAMPLER_BINDING + this.samplerBindings.size());
     }
 
     public Set<String> unknownUniforms() {
@@ -212,8 +207,7 @@ public final class AvelProgramState {
     }
 
     public boolean forwardsVertexAlpha() {
-        return replacesVanillaGeometryShader() && isAlphaTested() && !this.hasIntermediateStage
-                && !drawsSodiumTerrain();
+        return replacesVanillaGeometryShader() && isAlphaTested() && !this.hasIntermediateStage && !drawsSodiumTerrain();
     }
 
     public boolean forwardsEntityColor() {
@@ -239,8 +233,7 @@ public final class AvelProgramState {
                 continue;
             }
             if (this.hasIntermediateStage && !injection.varyings().isEmpty()) {
-                this.warnings.add("injection with varyings " + injection.varyings().keySet()
-                        + " skipped: the program has a geometry or tessellation stage");
+                this.warnings.add("injection with varyings " + injection.varyings().keySet() + " skipped: the program has a geometry or tessellation stage");
                 continue;
             }
             if (injection.hasHook(AvelShaderHook.SURFACE) && !canDecodeSurface()) {
@@ -252,8 +245,7 @@ public final class AvelProgramState {
     }
 
     private boolean canDecodeSurface() {
-        return isGbuffersProgram() && !shadesSkyOrScreen() && !this.hasIntermediateStage
-                && this.context.vertexLayout() != null;
+        return isGbuffersProgram() && !shadesSkyOrScreen() && !this.hasIntermediateStage && this.context.vertexLayout() != null;
     }
 
     private void collectCustomUniforms(Map<String, String> requested) {

@@ -22,16 +22,14 @@ public final class AvelFrameHooks {
     private AvelFrameHooks() {
     }
 
-    public static void beginFrame(Matrix4f modelView, Matrix4f projection, Camera camera, float partialTick,
-            float handPartialTick) {
+    public static void beginFrame(Matrix4f modelView, Matrix4f projection, Camera camera, float partialTick, float handPartialTick) {
         AvelParticles.beginFrame();
         RenderTarget mainTarget = Minecraft.getInstance().getMainRenderTarget();
         isInFrame = true;
         hasEnteredFinalPhase = false;
         AvelHandHooks.beginFrame(handPartialTick);
         AvelSkyHooks.beginFrame();
-        FRAME_INPUT.set(modelView, projection, camera, partialTick, Util.getNanos(), mainTarget.width,
-                mainTarget.height);
+        FRAME_INPUT.set(modelView, projection, camera, partialTick, Util.getNanos(), mainTarget.width, mainTarget.height);
         AvelTerrainRemesher.remeshIfStale();
         AvelWorld.control().beginFrame(partialTick);
         announcePhase(AvelWorldPhase.FRAME_BEGIN, FRAME_INPUT);

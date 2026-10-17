@@ -5,8 +5,7 @@ import dev.elifian.avel.common.api.AvelApi;
 
 public final class AvelDistantHorizons {
     private static final String DH_API_CLASS = "com.seibel.distanthorizons.api.DhApi";
-    private static final String INTEGRATION_CLASS =
-            "dev.elifian.avel.common.compat.distanthorizons.AvelDhIntegration";
+    private static final String INTEGRATION_CLASS = "dev.elifian.avel.common.compat.distanthorizons.AvelDhIntegration";
     private static final boolean IS_PRESENT = isApiPresent();
 
     private AvelDistantHorizons() {

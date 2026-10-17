@@ -38,8 +38,7 @@ public final class AvelEntityMotion {
             track.motionX = wasDrawnLastFrame ? x - track.x : 0.0;
             track.motionY = wasDrawnLastFrame ? y - track.y : 0.0;
             track.motionZ = wasDrawnLastFrame ? z - track.z : 0.0;
-            if (track.motionX * track.motionX + track.motionY * track.motionY + track.motionZ * track.motionZ
-                    < STILL_DISTANCE_SQUARED) {
+            if (track.motionX * track.motionX + track.motionY * track.motionY + track.motionZ * track.motionZ < STILL_DISTANCE_SQUARED) {
                 track.motionX = 0.0;
                 track.motionY = 0.0;
                 track.motionZ = 0.0;

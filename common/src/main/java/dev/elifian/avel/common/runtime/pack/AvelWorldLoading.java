@@ -36,8 +36,7 @@ public final class AvelWorldLoading {
             return null;
         }
         ResourceKey<Level> dimension = savedPlayerDimension(server.getWorldData().getLoadedPlayerTag());
-        LevelStem stem = server.registryAccess().registryOrThrow(Registries.LEVEL_STEM)
-                .get(dimension.location());
+        LevelStem stem = server.registryAccess().registryOrThrow(Registries.LEVEL_STEM).get(dimension.location());
         if (stem == null) {
             return null;
         }

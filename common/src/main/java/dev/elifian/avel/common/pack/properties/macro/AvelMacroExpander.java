@@ -69,8 +69,7 @@ final class AvelMacroExpander {
         return true;
     }
 
-    private boolean replaceFunctionLikeInvocation(Token name, AvelMacroDefinition definition,
-            ArrayDeque<Token> pending) {
+    private boolean replaceFunctionLikeInvocation(Token name, AvelMacroDefinition definition, ArrayDeque<Token> pending) {
         if (pending.isEmpty() || !pending.peekFirst().isPunctuator(OPEN_PARENTHESIS)) {
             return false;
         }
@@ -106,18 +105,15 @@ final class AvelMacroExpander {
         return null;
     }
 
-    private static boolean isEmptyCallOfParameterlessMacro(List<List<Token>> arguments,
-            AvelMacroDefinition definition) {
+    private static boolean isEmptyCallOfParameterlessMacro(List<List<Token>> arguments, AvelMacroDefinition definition) {
         return arguments.size() == 1 && arguments.get(0).isEmpty() && definition.parameterCount() == 0;
     }
 
     private void reportArgumentCountMismatch(AvelMacroDefinition definition, int argumentCount) {
-        this.problems.report("macro " + definition.name() + " expects " + definition.parameterCount()
-                + " arguments, got " + argumentCount);
+        this.problems.report("macro " + definition.name() + " expects " + definition.parameterCount() + " arguments, got " + argumentCount);
     }
 
-    private List<Token> substituteArguments(AvelMacroDefinition definition, List<List<Token>> arguments,
-            Set<String> hideSet) {
+    private List<Token> substituteArguments(AvelMacroDefinition definition, List<List<Token>> arguments, Set<String> hideSet) {
         List<Token> substituted = new ArrayList<>();
         List<Token> body = definition.body();
         for (int i = 0; i < body.size(); i++) {

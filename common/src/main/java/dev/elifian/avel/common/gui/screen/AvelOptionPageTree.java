@@ -77,15 +77,13 @@ final class AvelOptionPageTree {
         return entries;
     }
 
-    private void collectPagesDepthFirst(String screenKey, int depth, Component parentBreadcrumb,
-            Set<String> visitedScreenKeys) {
+    private void collectPagesDepthFirst(String screenKey, int depth, Component parentBreadcrumb, Set<String> visitedScreenKeys) {
         if (!visitedScreenKeys.add(screenKey)) {
             return;
         }
         boolean isMainScreen = screenKey.equals(MAIN_SCREEN_KEY);
         Component title = isMainScreen ? Component.translatable(MAIN_PAGE_TITLE_KEY) : this.state.screenName(screenKey);
-        Component breadcrumb = parentBreadcrumb == null ? title
-                : parentBreadcrumb.copy().append(AvelStyledScreen.PATH_SEPARATOR).append(title);
+        Component breadcrumb = parentBreadcrumb == null ? title : parentBreadcrumb.copy().append(AvelStyledScreen.PATH_SEPARATOR).append(title);
         this.pages.add(new AvelOptionPage(screenKey, depth, title, breadcrumb));
         Component breadcrumbOmittingMainPage = isMainScreen ? null : breadcrumb;
         for (String entry : this.layoutEntries(screenKey)) {
@@ -98,8 +96,7 @@ final class AvelOptionPageTree {
 
     private static boolean isScreenLink(String entry) {
         int bracketsLength = SCREEN_LINK_OPENER.length() + SCREEN_LINK_CLOSER.length();
-        return entry.length() > bracketsLength && entry.startsWith(SCREEN_LINK_OPENER)
-                && entry.endsWith(SCREEN_LINK_CLOSER);
+        return entry.length() > bracketsLength && entry.startsWith(SCREEN_LINK_OPENER) && entry.endsWith(SCREEN_LINK_CLOSER);
     }
 
     private List<String> layoutOfUndefinedScreen(String screenKey) {

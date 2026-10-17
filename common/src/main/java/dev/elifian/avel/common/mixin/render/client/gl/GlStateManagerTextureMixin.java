@@ -18,8 +18,7 @@ public abstract class GlStateManagerTextureMixin {
     }
 
     @Inject(method = "_texImage2D", at = @At("HEAD"))
-    private static void avel$trackBaseLevelSize(int target, int mipLevel, int internalFormat, int width,
-            int height, int border, int format, int type, IntBuffer pixels, CallbackInfo ci) {
+    private static void avel$trackBaseLevelSize(int target, int mipLevel, int internalFormat, int width, int height, int border, int format, int type, IntBuffer pixels, CallbackInfo ci) {
         if (mipLevel == BASE_MIP_LEVEL) {
             AvelTextureSizes.allocated(target, GlStateManager._getActiveTexture(), width, height);
         }

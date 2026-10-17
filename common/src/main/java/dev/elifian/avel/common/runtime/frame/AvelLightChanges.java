@@ -17,22 +17,19 @@ public final class AvelLightChanges {
     private AvelLightChanges() {
     }
 
-    public static void onBlockChanged(BlockGetter level, BlockPos position, BlockState oldState,
-            BlockState newState) {
+    public static void onBlockChanged(BlockGetter level, BlockPos position, BlockState oldState, BlockState newState) {
         if (!changesLight(level, position, oldState, newState)) {
             return;
         }
         Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
-        if (!camera.isInitialized()
-                || camera.getPosition().distanceToSqr(position.getCenter()) > NEAR_DISTANCE_SQUARED) {
+        if (!camera.isInitialized() || camera.getPosition().distanceToSqr(position.getCenter()) > NEAR_DISTANCE_SQUARED) {
             return;
         }
         lastNearChangeNanos = System.nanoTime();
         hasNearChange = true;
     }
 
-    private static boolean changesLight(BlockGetter level, BlockPos position, BlockState oldState,
-            BlockState newState) {
+    private static boolean changesLight(BlockGetter level, BlockPos position, BlockState oldState, BlockState newState) {
         return oldState != newState && (oldState.getLightEmission() != newState.getLightEmission()
                 || oldState.getLightBlock(level, position) != newState.getLightBlock(level, position)
                 || oldState.propagatesSkylightDown(level, position) != newState.propagatesSkylightDown(level,

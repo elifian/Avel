@@ -81,8 +81,7 @@ public final class AvelImageClears {
         if (isImageStoreFormat(image.format())) {
             pipeline = compileClearPipeline(image, key);
         } else {
-            this.problemReporter.accept("Image " + image.name() + " has format " + image.format().name()
-                    + ", which cannot be cleared as an image");
+            this.problemReporter.accept("Image " + image.name() + " has format " + image.format().name() + ", which cannot be cleared as an image");
         }
         this.pipelinesByKey.put(key, pipeline);
         return pipeline;
@@ -92,8 +91,7 @@ public final class AvelImageClears {
         String label = "avel clear " + key.label();
         String source = AvelShaderResources.withDefines(AvelShaderResources.load(CLEAR_SHADER), key.defines());
         try {
-            return this.executor.createPipeline(ChaosGpuPipelineDescriptor.compute(label,
-                    ChaosGpuShaderSource.raw(label, source)));
+            return this.executor.createPipeline(ChaosGpuPipelineDescriptor.compute(label, ChaosGpuShaderSource.raw(label, source)));
         } catch (RuntimeException exception) {
             Avel.LOGGER.error("Cannot build {}", label, exception);
             this.problemReporter.accept("Cannot clear image " + image.name() + ": " + exception.getMessage());
@@ -103,8 +101,7 @@ public final class AvelImageClears {
 
     private static boolean isImageStoreFormat(ChaosGpuTextureFormat format) {
         String name = format.name();
-        boolean isThreeChannel = name.startsWith("RGB") && !name.startsWith("RGBA")
-                && !name.equals(PACKED_RGB_WITH_ALPHA);
+        boolean isThreeChannel = name.startsWith("RGB") && !name.startsWith("RGBA") && !name.equals(PACKED_RGB_WITH_ALPHA);
         return !isThreeChannel && !format.isDepth();
     }
 

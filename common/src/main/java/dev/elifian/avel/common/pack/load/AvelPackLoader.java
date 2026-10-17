@@ -59,22 +59,19 @@ public final class AvelPackLoader {
         throw new NoSuchFileException(packPath.toString());
     }
 
-    public static AvelPack load(AvelPackSource source, Map<String, String> optionValues, String profile)
-            throws AvelPackException {
+    public static AvelPack load(AvelPackSource source, Map<String, String> optionValues, String profile) throws AvelPackException {
         return load(source, Map.of(), optionValues, profile, Map.of(), AvelPackFeature.all());
     }
 
     public static AvelPack load(AvelPackSource source, Map<String, String> optionDefaults,
             Map<String, String> optionValues, String profile, Map<String, String> environmentMacros,
             Set<AvelPackFeature> supportedFeatures) throws AvelPackException {
-        Map<String, String> environment = AvelEnvironmentMacros.standardWithOverrides(environmentMacros,
-                supportedFeatures);
+        Map<String, String> environment = AvelEnvironmentMacros.standardWithOverrides(environmentMacros, supportedFeatures);
         try {
             if (AvelManifestLoading.isManifestPack(source)) {
                 return new AvelManifestLoading(source, environment).load(optionDefaults, optionValues, profile);
             }
-            return new AvelPackLoading(source, environment, supportedFeatures).load(optionDefaults, optionValues,
-                    profile);
+            return new AvelPackLoading(source, environment, supportedFeatures).load(optionDefaults, optionValues, profile);
         } catch (IOException exception) {
             throw new AvelPackException("Cannot read shader pack " + source.name() + ": " + exception, exception);
         }

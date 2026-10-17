@@ -18,8 +18,7 @@ import net.minecraft.network.chat.Component;
  *                        false when overruled or when the player blocked the owner or this target
  */
 @ChaosApi.Since("0.1.0")
-public record AvelOverrideInfo(String owner, Kind kind, String target, Component value, int priority, float weight,
-        long remainingMillis, boolean isEffective) {
+public record AvelOverrideInfo(String owner, Kind kind, String target, Component value, int priority, float weight, long remainingMillis, boolean isEffective) {
     /** Control surface an override belongs to. */
     public enum Kind {
         SCENE,

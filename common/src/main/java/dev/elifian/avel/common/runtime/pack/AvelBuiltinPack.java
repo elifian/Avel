@@ -27,8 +27,7 @@ public final class AvelBuiltinPack {
     }
 
     public String upgrade(String packName, Path shaderpacksDirectory) {
-        boolean isOlderBuiltin = this.name != null && packName != null && packName.startsWith(NAME_PREFIX)
-                && !packName.equals(this.name) && !Files.exists(shaderpacksDirectory.resolve(packName));
+        boolean isOlderBuiltin = this.name != null && packName != null && packName.startsWith(NAME_PREFIX) && !packName.equals(this.name) && !Files.exists(shaderpacksDirectory.resolve(packName));
         return isOlderBuiltin ? this.name : packName;
     }
 

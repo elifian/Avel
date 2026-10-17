@@ -35,8 +35,7 @@ public sealed interface AvelDecalTexture permits AvelDecalTexture.Sprite, AvelDe
      * A texture file loaded into Avel's decal texture (up to 2048x2048 for all images together), so it does not
      * have to be in any atlas. The first decal using a file loads it; resource reloads load it again.
      */
-    record Image(ResourceLocation texture, float minU, float minV, float maxU, float maxV)
-            implements AvelDecalTexture {
+    record Image(ResourceLocation texture, float minU, float minV, float maxU, float maxV) implements AvelDecalTexture {
         public Image {
             Objects.requireNonNull(texture, "texture");
             if (!(minU >= 0.0f && minU < maxU && maxU <= 1.0f && minV >= 0.0f && minV < maxV && maxV <= 1.0f)) {

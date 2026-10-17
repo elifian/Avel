@@ -24,8 +24,7 @@ public final class AvelMainTargetRedirect {
         }
         ChaosGpuTexture depth = this.targets.depthTexture(0);
         int gbuffers = ChaosGlInterop.id(this.targets.framebuffer(this.targets.colorBuffer(0).readTexture(), depth));
-        if (GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING) != gbuffers
-                || GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING) != gbuffers) {
+        if (GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING) != gbuffers || GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING) != gbuffers) {
             GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, gbuffers);
         }
         RenderSystem.viewport(0, 0, depth.width(), depth.height());

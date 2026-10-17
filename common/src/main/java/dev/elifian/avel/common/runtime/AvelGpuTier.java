@@ -14,8 +14,7 @@ public enum AvelGpuTier {
     private static final Pattern INTEGRATED_PATTERN = Pattern.compile(
             "intel|llvmpipe|softpipe|mali|adreno|\\buhd\\b|iris xe|apple m\\d|radeon\\(tm\\) graphics|vega \\d+ "
             + "graphics");
-    private static final Pattern MAINSTREAM_PATTERN = Pattern.compile(
-            "gtx (9\\d\\d|10\\d\\d)|gt \\d+|rx 5\\d\\d|\\brx 4\\d\\d|vega|r9 |hd \\d{4}|quadro k");
+    private static final Pattern MAINSTREAM_PATTERN = Pattern.compile("gtx (9\\d\\d|10\\d\\d)|gt \\d+|rx 5\\d\\d|\\brx 4\\d\\d|vega|r9 |hd \\d{4}|quadro k");
 
     private final float renderScale;
     private final int shadowCadence;

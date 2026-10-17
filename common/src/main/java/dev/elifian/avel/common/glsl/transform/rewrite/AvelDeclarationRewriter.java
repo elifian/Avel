@@ -106,8 +106,7 @@ public final class AvelDeclarationRewriter {
     }
 
     private void recordFragmentOutputs(ParsedStatement parsed) {
-        int location = parsed.hasLayout() ? AvelGlslDeclarations.layoutIntegerValue(this.edits.tokens(),
-                parsed.layoutFrom(), parsed.layoutTo(), "location") : NO_EXPLICIT_LOCATION;
+        int location = parsed.hasLayout() ? AvelGlslDeclarations.layoutIntegerValue(this.edits.tokens(), parsed.layoutFrom(), parsed.layoutTo(), "location") : NO_EXPLICIT_LOCATION;
         if (location < FIRST_OUTPUT_LOCATION) {
             this.unlocatedOutputs.add(parsed);
             return;
@@ -161,8 +160,7 @@ public final class AvelDeclarationRewriter {
         String addonName = this.program.source().id().addonName();
         String addonMember = addonName == null ? null : AvelAddonPrograms.drawProjectionMember(addonName, name);
         boolean isCustomUniform = this.program.customUniforms().containsKey(name);
-        String overriddenFrameMember = addonMember != null ? addonMember
-                : isCustomUniform ? null : frameMemberReadInstead(name);
+        String overriddenFrameMember = addonMember != null ? addonMember : isCustomUniform ? null : frameMemberReadInstead(name);
         if (overriddenFrameMember != null) {
             readFrameMemberInstead(packType, declarator, overriddenFrameMember, keptDeclarators);
             return true;
@@ -180,8 +178,7 @@ public final class AvelDeclarationRewriter {
     }
 
     private boolean isForwardedEntityColor(String name) {
-        return name.equals(ENTITY_COLOR_UNIFORM) && this.program.forwardsEntityColor()
-                && (this.stage.isVertex() || this.stage.isFragment());
+        return name.equals(ENTITY_COLOR_UNIFORM) && this.program.forwardsEntityColor() && (this.stage.isVertex() || this.stage.isFragment());
     }
 
     private void readForwardedEntityColor(String packType, Declarator declarator, List<Declarator> keptDeclarators) {
@@ -212,8 +209,7 @@ public final class AvelDeclarationRewriter {
         return readsSkySun ? skyProgramMember : AvelFrameLayout.overridable(name);
     }
 
-    private void readFrameMemberInstead(String packType, Declarator declarator, String frameMember,
-            List<Declarator> keptDeclarators) {
+    private void readFrameMemberInstead(String packType, Declarator declarator, String frameMember, List<Declarator> keptDeclarators) {
         String frameMemberType = AvelGlslTypes.frameMemberType(frameMember);
         String adapter = AvelGlslTypes.convertUniform(frameMemberType, packType, frameMember);
         if (adapter != null) {
@@ -233,22 +229,19 @@ public final class AvelDeclarationRewriter {
         return customType == null ? null : new BlockMember(AvelGlslTransformer.CUSTOM_BLOCK_NAME, customType);
     }
 
-    private void adaptBlockMember(String packType, Declarator declarator, BlockMember blockMember,
-            List<Declarator> keptDeclarators) {
+    private void adaptBlockMember(String packType, Declarator declarator, BlockMember blockMember, List<Declarator> keptDeclarators) {
         String name = declarator.name();
         String packUniform = "uniform " + packType + " " + name;
         String adapter = AvelGlslTypes.convertUniform(blockMember.type(), packType, name);
         if (adapter != null) {
             this.stage.adapters().put(name, adapter);
-            this.stage.warn(packUniform + " reads " + blockMember.blockName() + " " + blockMember.type() + " " + name
-                    + " as " + adapter);
+            this.stage.warn(packUniform + " reads " + blockMember.blockName() + " " + blockMember.type() + " " + name + " as " + adapter);
             return;
         }
         String renamed = AvelGlslTransformer.RENAMED_PREFIX + name;
         this.stage.renames().put(name, renamed);
         keptDeclarators.add(declarator);
-        this.stage.warn(packUniform + " is incompatible with " + blockMember.blockName() + " " + blockMember.type()
-                + "; kept as plain uniform " + renamed);
+        this.stage.warn(packUniform + " is incompatible with " + blockMember.blockName() + " " + blockMember.type() + "; kept as plain uniform " + renamed);
     }
 
     private Set<String> removeLayoutSuppliedAttributes(ParsedStatement parsed) {
@@ -309,8 +302,7 @@ public final class AvelDeclarationRewriter {
         int nextLocation = FIRST_OUTPUT_LOCATION;
         for (ParsedStatement parsed : this.unlocatedOutputs) {
             if (parsed.declarators().size() != 1) {
-                this.stage.warn("fragment output declaration with several names has no layout(location); left "
-                        + "unlocated");
+                this.stage.warn("fragment output declaration with several names has no layout(location); left " + "unlocated");
                 continue;
             }
             while (usedLocations.contains(nextLocation)) {

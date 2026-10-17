@@ -50,8 +50,7 @@ public final class AvelBlendTracker {
     }
 
     public static void blendFuncSeparate(int sourceRgb, int destinationRgb, int sourceAlpha, int destinationAlpha) {
-        boolean differsFromCache = sourceRgb != cachedSourceRgb || destinationRgb != cachedDestinationRgb
-                || sourceAlpha != cachedSourceAlpha || destinationAlpha != cachedDestinationAlpha;
+        boolean differsFromCache = sourceRgb != cachedSourceRgb || destinationRgb != cachedDestinationRgb || sourceAlpha != cachedSourceAlpha || destinationAlpha != cachedDestinationAlpha;
         if (differsFromCache) {
             cachedSourceRgb = sourceRgb;
             cachedDestinationRgb = destinationRgb;
@@ -83,8 +82,7 @@ public final class AvelBlendTracker {
 
     public static ChaosGpuBlend current() {
         if (currentBlend == null) {
-            currentBlend = isEnabled ? new ChaosGpuBlend(gpuFactor(sourceRgb), gpuFactor(destinationRgb),
-                    gpuFactor(sourceAlpha), gpuFactor(destinationAlpha)) : ChaosGpuBlend.OFF;
+            currentBlend = isEnabled ? new ChaosGpuBlend(gpuFactor(sourceRgb), gpuFactor(destinationRgb), gpuFactor(sourceAlpha), gpuFactor(destinationAlpha)) : ChaosGpuBlend.OFF;
         }
         return currentBlend;
     }
@@ -101,8 +99,7 @@ public final class AvelBlendTracker {
         if (hasPerAttachmentBlending) {
             invalidateGlStateManagerCache();
         }
-        RenderSystem.blendFuncSeparate(saved.sourceRgb, saved.destinationRgb, saved.sourceAlpha,
-                saved.destinationAlpha);
+        RenderSystem.blendFuncSeparate(saved.sourceRgb, saved.destinationRgb, saved.sourceAlpha, saved.destinationAlpha);
         if (saved.isEnabled) {
             RenderSystem.enableBlend();
         } else {
@@ -123,8 +120,7 @@ public final class AvelBlendTracker {
         return factors;
     }
 
-    private static void setGlFactors(int newSourceRgb, int newDestinationRgb, int newSourceAlpha,
-            int newDestinationAlpha) {
+    private static void setGlFactors(int newSourceRgb, int newDestinationRgb, int newSourceAlpha, int newDestinationAlpha) {
         sourceRgb = newSourceRgb;
         destinationRgb = newDestinationRgb;
         sourceAlpha = newSourceAlpha;
@@ -135,8 +131,7 @@ public final class AvelBlendTracker {
     private static void invalidateGlStateManagerCache() {
         RenderSystem.disableBlend();
         int factorDifferingFromCache = cachedSourceRgb == GL_ZERO ? GL_ONE : GL_ZERO;
-        RenderSystem.blendFuncSeparate(factorDifferingFromCache, factorDifferingFromCache, factorDifferingFromCache,
-                factorDifferingFromCache);
+        RenderSystem.blendFuncSeparate(factorDifferingFromCache, factorDifferingFromCache, factorDifferingFromCache, factorDifferingFromCache);
     }
 
     private static ChaosGpuBlend.Factor gpuFactor(int glFactor) {

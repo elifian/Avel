@@ -16,15 +16,12 @@ import java.util.Map;
  * @param origin       resource the mapping came from, "default" without one
  */
 @ChaosApi.Since("0.1.0")
-public record AvelGbufferLayout(Map<AvelSurfaceField, AvelGbufferChannel> channels, boolean isForwardLit,
-        String origin) {
+public record AvelGbufferLayout(Map<AvelSurfaceField, AvelGbufferChannel> channels, boolean isForwardLit, String origin) {
     /** Origin of the layout used when no compat file describes the pack. */
     public static final String DEFAULT_ORIGIN = "default";
 
-    private static final AvelGbufferChannel DEFAULT_ALBEDO = new AvelGbufferChannel(AvelSurfaceField.ALBEDO, 0,
-            "rgba", AvelSurfaceEncoding.RAW, false);
-    private static final AvelGbufferLayout DEFAULTS = new AvelGbufferLayout(
-            Map.of(AvelSurfaceField.ALBEDO, DEFAULT_ALBEDO), true, DEFAULT_ORIGIN);
+    private static final AvelGbufferChannel DEFAULT_ALBEDO = new AvelGbufferChannel(AvelSurfaceField.ALBEDO, 0, "rgba", AvelSurfaceEncoding.RAW, false);
+    private static final AvelGbufferLayout DEFAULTS = new AvelGbufferLayout(Map.of(AvelSurfaceField.ALBEDO, DEFAULT_ALBEDO), true, DEFAULT_ORIGIN);
     private static final AvelGbufferLayout AVEL_STANDARD = new AvelGbufferLayout(Map.of(
             AvelSurfaceField.NORMAL,
             new AvelGbufferChannel(AvelSurfaceField.NORMAL, 1, "rgb", AvelSurfaceEncoding.SIGNED_UNORM, false),

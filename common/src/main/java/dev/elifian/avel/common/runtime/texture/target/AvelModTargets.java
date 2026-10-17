@@ -44,8 +44,7 @@ public final class AvelModTargets {
         }
         int width = Math.max(1, Math.round(screenWidth * spec.scale()));
         int height = Math.max(1, Math.round(screenHeight * spec.scale()));
-        ChaosGpuTexture texture = this.executor.createTexture2D("avel mod target " + name, format(spec.format()),
-                width, height, 1);
+        ChaosGpuTexture texture = this.executor.createTexture2D("avel mod target " + name, format(spec.format()), width, height, 1);
         this.executor.setSampler(texture, spec.linear() ? ChaosGpuSampler.LINEAR_CLAMP : ChaosGpuSampler.NEAREST_CLAMP);
         this.framebuffers.clearColor(texture, BLACK);
         this.allocated.put(name, new Allocated(spec, texture));

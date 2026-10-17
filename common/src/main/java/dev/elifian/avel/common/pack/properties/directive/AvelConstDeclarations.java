@@ -15,8 +15,7 @@ final class AvelConstDeclarations {
     private static final String ARGUMENT_SEPARATOR = ",";
     private static final char DECIMAL_POINT = '.';
     private static final int SIGN_LENGTH = 1;
-    private static final Set<String> CONST_TYPES = Set.of("int", "uint", "float", "bool", "vec2", "vec3", "vec4",
-            "ivec2", "ivec3", "ivec4", "uvec2", "uvec3", "uvec4", "bvec2", "bvec3", "bvec4");
+    private static final Set<String> CONST_TYPES = Set.of("int", "uint", "float", "bool", "vec2", "vec3", "vec4", "ivec2", "ivec3", "ivec4", "uvec2", "uvec3", "uvec4", "bvec2", "bvec3", "bvec4");
 
     private AvelConstDeclarations() {
     }

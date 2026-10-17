@@ -24,8 +24,7 @@ public final class AvelComputeDispatch {
     private final AvelPassDirectives passDirectives;
     private final AvelStorageBuffers storageBuffers;
 
-    AvelComputeDispatch(ChaosGpuExecutor executor, AvelTargets targets, AvelProgramResources resources,
-            AvelPassDirectives passDirectives, AvelStorageBuffers storageBuffers) {
+    AvelComputeDispatch(ChaosGpuExecutor executor, AvelTargets targets, AvelProgramResources resources, AvelPassDirectives passDirectives, AvelStorageBuffers storageBuffers) {
         this.executor = executor;
         this.targets = targets;
         this.resources = resources;
@@ -65,8 +64,7 @@ public final class AvelComputeDispatch {
     }
 
     public void dispatchPerPixel(AvelProgram program, int localSizeX, int localSizeY) {
-        WorkGroups groups = new WorkGroups(groupsCovering(this.targets.width(), localSizeX),
-                groupsCovering(this.targets.height(), localSizeY), 1);
+        WorkGroups groups = new WorkGroups(groupsCovering(this.targets.width(), localSizeX), groupsCovering(this.targets.height(), localSizeY), 1);
         dispatch(program, program.computeVariant(), groups);
     }
 
@@ -99,8 +97,7 @@ public final class AvelComputeDispatch {
         float[] renderFraction = directives.workGroupsRender();
         int coveredWidth = Math.max(1, (int) Math.ceil(width * fractionOrFull(renderFraction, 0)));
         int coveredHeight = Math.max(1, (int) Math.ceil(height * fractionOrFull(renderFraction, 1)));
-        return new WorkGroups(groupsCovering(coveredWidth, atLeastOne(localSize, 0)),
-                groupsCovering(coveredHeight, atLeastOne(localSize, 1)), 1);
+        return new WorkGroups(groupsCovering(coveredWidth, atLeastOne(localSize, 0)), groupsCovering(coveredHeight, atLeastOne(localSize, 1)), 1);
     }
 
     private static int atLeastOne(int[] values, int index) {

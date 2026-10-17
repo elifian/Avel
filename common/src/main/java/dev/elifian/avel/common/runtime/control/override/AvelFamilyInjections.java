@@ -13,14 +13,10 @@ import java.util.Set;
 
 public final class AvelFamilyInjections {
     private final List<AvelInjectionProvider> providersInApplicationOrder;
-    private final Map<AvelProgramFamily, List<AvelShaderInjection>> mainPassInjections =
-            new EnumMap<>(AvelProgramFamily.class);
-    private final Map<AvelProgramFamily, List<AvelShaderInjection>> shadowPassInjections =
-            new EnumMap<>(AvelProgramFamily.class);
-    private final Map<AvelProgramFamily, List<AvelShaderInjection>> activeMainPassInjections =
-            new EnumMap<>(AvelProgramFamily.class);
-    private final Map<AvelProgramFamily, List<AvelShaderInjection>> activeShadowPassInjections =
-            new EnumMap<>(AvelProgramFamily.class);
+    private final Map<AvelProgramFamily, List<AvelShaderInjection>> mainPassInjections = new EnumMap<>(AvelProgramFamily.class);
+    private final Map<AvelProgramFamily, List<AvelShaderInjection>> shadowPassInjections = new EnumMap<>(AvelProgramFamily.class);
+    private final Map<AvelProgramFamily, List<AvelShaderInjection>> activeMainPassInjections = new EnumMap<>(AvelProgramFamily.class);
+    private final Map<AvelProgramFamily, List<AvelShaderInjection>> activeShadowPassInjections = new EnumMap<>(AvelProgramFamily.class);
     private final Set<AvelShaderInjection> conditionalInjections = identitySet();
     private final Set<AvelShaderInjection> inactiveInjections = identitySet();
     private int selectionVersion;
@@ -33,8 +29,7 @@ public final class AvelFamilyInjections {
         if (family == null) {
             return List.of();
         }
-        Map<AvelProgramFamily, List<AvelShaderInjection>> activeCache =
-                isShadowPass ? this.activeShadowPassInjections : this.activeMainPassInjections;
+        Map<AvelProgramFamily, List<AvelShaderInjection>> activeCache = isShadowPass ? this.activeShadowPassInjections : this.activeMainPassInjections;
         List<AvelShaderInjection> active = activeCache.get(family);
         if (active == null) {
             active = withoutInactive(all(family, isShadowPass));
@@ -86,8 +81,7 @@ public final class AvelFamilyInjections {
     }
 
     private List<AvelShaderInjection> all(AvelProgramFamily family, boolean isShadowPass) {
-        Map<AvelProgramFamily, List<AvelShaderInjection>> cache =
-                isShadowPass ? this.shadowPassInjections : this.mainPassInjections;
+        Map<AvelProgramFamily, List<AvelShaderInjection>> cache = isShadowPass ? this.shadowPassInjections : this.mainPassInjections;
         List<AvelShaderInjection> injections = cache.get(family);
         if (injections == null) {
             injections = collectFromProviders(family, isShadowPass);

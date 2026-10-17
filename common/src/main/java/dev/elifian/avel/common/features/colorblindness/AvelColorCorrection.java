@@ -92,8 +92,7 @@ public final class AvelColorCorrection {
         this.executor.captureHostState(this.hostState, ChaosGpuHostState.ALL);
         ChaosGpuRenderPass pass = null;
         try {
-            this.executor.blitColor(this.executor.mainRenderTarget(), COLOR_ATTACHMENT, this.copyTarget,
-                    COLOR_ATTACHMENT, false);
+            this.executor.blitColor(this.executor.mainRenderTarget(), COLOR_ATTACHMENT, this.copyTarget, COLOR_ATTACHMENT, false);
             pass = this.executor.beginRenderPass(LABEL);
             pass.setPipeline(this.pipeline);
             pass.setRenderTarget(this.executor.mainRenderTarget());

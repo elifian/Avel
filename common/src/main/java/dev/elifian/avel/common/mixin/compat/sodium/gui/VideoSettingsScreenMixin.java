@@ -12,8 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = VideoSettingsScreen.class, remap = false)
 abstract class VideoSettingsScreenMixin {
     @Inject(method = "render", at = @At("HEAD"), cancellable = true, remap = true)
-    private void avel$showOnlyHeldPreviewSlider(GuiGraphics graphics, int mouseX, int mouseY, float delta,
-            CallbackInfo ci) {
+    private void avel$showOnlyHeldPreviewSlider(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         if (AvelSodiumSliderPreview.renderHeldSliderOnly(graphics, mouseX, mouseY, delta)) {
             ci.cancel();
         }

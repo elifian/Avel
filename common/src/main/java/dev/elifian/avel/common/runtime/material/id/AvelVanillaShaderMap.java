@@ -67,8 +67,7 @@ public final class AvelVanillaShaderMap {
             case GBUFFERS_SKYBASIC -> AvelProgramFamily.SKY_BASIC;
             case GBUFFERS_SKYTEXTURED -> AvelProgramFamily.SKY_TEXTURED;
             case GBUFFERS_CLOUDS -> AvelProgramFamily.CLOUDS;
-            case GBUFFERS_TERRAIN, GBUFFERS_TERRAIN_SOLID, GBUFFERS_TERRAIN_CUTOUT_MIP,
-                    GBUFFERS_TERRAIN_CUTOUT, SHADOW_SOLID, SHADOW_CUTOUT -> AvelProgramFamily.TERRAIN;
+            case GBUFFERS_TERRAIN, GBUFFERS_TERRAIN_SOLID, GBUFFERS_TERRAIN_CUTOUT_MIP, GBUFFERS_TERRAIN_CUTOUT, SHADOW_SOLID, SHADOW_CUTOUT -> AvelProgramFamily.TERRAIN;
             case GBUFFERS_DAMAGEDBLOCK -> AvelProgramFamily.DAMAGED_BLOCK;
             case GBUFFERS_BLOCK, SHADOW_BLOCK -> AvelProgramFamily.BLOCK;
             case GBUFFERS_BLOCK_TRANSLUCENT -> AvelProgramFamily.BLOCK_TRANSLUCENT;
@@ -96,8 +95,7 @@ public final class AvelVanillaShaderMap {
             case GBUFFERS_TERRAIN_SOLID -> AvelProgramKind.SHADOW_SOLID;
             case GBUFFERS_TERRAIN_CUTOUT, GBUFFERS_TERRAIN_CUTOUT_MIP -> AvelProgramKind.SHADOW_CUTOUT;
             case GBUFFERS_WATER -> AvelProgramKind.SHADOW_WATER;
-            case GBUFFERS_ENTITIES, GBUFFERS_ENTITIES_TRANSLUCENT, GBUFFERS_ENTITIES_GLOWING, GBUFFERS_SPIDEREYES,
-                    GBUFFERS_ARMOR_GLINT, GBUFFERS_ITEM, GBUFFERS_BEACONBEAM -> AvelProgramKind.SHADOW_ENTITIES;
+            case GBUFFERS_ENTITIES, GBUFFERS_ENTITIES_TRANSLUCENT, GBUFFERS_ENTITIES_GLOWING, GBUFFERS_SPIDEREYES, GBUFFERS_ARMOR_GLINT, GBUFFERS_ITEM, GBUFFERS_BEACONBEAM -> AvelProgramKind.SHADOW_ENTITIES;
             case GBUFFERS_BLOCK, GBUFFERS_BLOCK_TRANSLUCENT -> AvelProgramKind.SHADOW_BLOCK;
             case GBUFFERS_LIGHTNING -> AvelProgramKind.SHADOW_LIGHTNING;
             default -> AvelProgramKind.SHADOW;
@@ -116,10 +114,8 @@ public final class AvelVanillaShaderMap {
             case "position_color", "rendertype_outline" -> AvelAlphaTest.NON_ZERO;
             case "position_tex" -> isSky ? AvelAlphaTest.OFF : AvelAlphaTest.NON_ZERO;
             case "position_tex_color" -> isSky ? AvelAlphaTest.OFF : AvelAlphaTest.CUTOUT;
-            case "rendertype_solid", "rendertype_translucent", "rendertype_translucent_moving_block",
-                    "rendertype_tripwire" -> blockModelAlphaTest(phase, isShadowPass);
-            case "rendertype_entity_solid" -> isShadowPass || isBlockEntities || isHand(phase)
-                    ? AvelAlphaTest.CUTOUT : AvelAlphaTest.OFF;
+            case "rendertype_solid", "rendertype_translucent", "rendertype_translucent_moving_block", "rendertype_tripwire" -> blockModelAlphaTest(phase, isShadowPass);
+            case "rendertype_entity_solid" -> isShadowPass || isBlockEntities || isHand(phase) ? AvelAlphaTest.CUTOUT : AvelAlphaTest.OFF;
             case "rendertype_entity_alpha" -> isShadowPass ? AvelAlphaTest.CUTOUT : AvelAlphaTest.VERTEX_ALPHA;
             case "rendertype_eyes" -> isShadowPass || isBlockEntities ? AvelAlphaTest.CUTOUT : AvelAlphaTest.NON_ZERO;
             default -> alphaTestByShaderPrefix(shader, phase, isShadowPass);
@@ -158,8 +154,7 @@ public final class AvelVanillaShaderMap {
     }
 
     private static AvelProgramKind blockEntityKind(String shader, AvelWorldPhase phase) {
-        boolean isBlockEntityGeometry = isEntityLike(shader) || shader.startsWith("rendertype_solid")
-                || shader.startsWith("rendertype_cutout");
+        boolean isBlockEntityGeometry = isEntityLike(shader) || shader.startsWith("rendertype_solid") || shader.startsWith("rendertype_cutout");
         if (!isBlockEntityGeometry) {
             return kindByShaderName(shader, phase);
         }
@@ -209,8 +204,7 @@ public final class AvelVanillaShaderMap {
     }
 
     private static AvelAlphaTest blockModelAlphaTest(AvelWorldPhase phase, boolean isShadowPass) {
-        boolean cutsOutLikeMovingBlock = isShadowPass || phase == AvelWorldPhase.BLOCK_ENTITIES
-                || phase == AvelWorldPhase.ENTITIES;
+        boolean cutsOutLikeMovingBlock = isShadowPass || phase == AvelWorldPhase.BLOCK_ENTITIES || phase == AvelWorldPhase.ENTITIES;
         return cutsOutLikeMovingBlock ? AvelAlphaTest.CUTOUT : AvelAlphaTest.OFF;
     }
 
@@ -229,8 +223,7 @@ public final class AvelVanillaShaderMap {
     }
 
     private static boolean isGlint(String shader) {
-        return shader.startsWith("rendertype_glint") || shader.startsWith("rendertype_entity_glint")
-                || shader.startsWith("rendertype_armor_glint") || shader.startsWith("rendertype_armor_entity_glint");
+        return shader.startsWith("rendertype_glint") || shader.startsWith("rendertype_entity_glint") || shader.startsWith("rendertype_armor_glint") || shader.startsWith("rendertype_armor_entity_glint");
     }
 
     private static boolean isText(String shader) {

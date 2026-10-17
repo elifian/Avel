@@ -69,8 +69,7 @@ public final class AvelExampleEclipse implements AvelExample {
             return;
         }
         float sunAngleDegrees = level.getTimeOfDay(context.partialTick()) * DEGREES_PER_DAY;
-        Matrix4f pose = new Matrix4f(context.modelView()).rotateY((float) Math.toRadians(SUN_PATH_YAW_DEGREES))
-                .rotateX((float) Math.toRadians(sunAngleDegrees));
+        Matrix4f pose = new Matrix4f(context.modelView()).rotateY((float) Math.toRadians(SUN_PATH_YAW_DEGREES)).rotateX((float) Math.toRadians(sunAngleDegrees));
         RenderSystem.enableBlend();
         blendOverWithCoverage();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
@@ -80,8 +79,7 @@ public final class AvelExampleEclipse implements AvelExample {
 
     private static void drawDiscAndCorona(Matrix4f pose, float weight) {
 //#if MC >= 1.21.1
-        BufferBuilder builder =
-                Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 //#else
         //$$ BufferBuilder builder = Tesselator.getInstance().getBuilder();
         //$$ builder.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
@@ -99,15 +97,13 @@ public final class AvelExampleEclipse implements AvelExample {
 //#endif
     }
 
-    private static void addDiscSlice(BufferBuilder builder, Matrix4f pose, double startAngle, double endAngle,
-            float weight) {
+    private static void addDiscSlice(BufferBuilder builder, Matrix4f pose, double startAngle, double endAngle, float weight) {
         addVertex(builder, pose, 0.0, 0.0f, DISC_SHADE, DISC_SHADE, DISC_SHADE, weight);
         addVertex(builder, pose, startAngle, DISC_RADIUS, DISC_SHADE, DISC_SHADE, DISC_SHADE, weight);
         addVertex(builder, pose, endAngle, DISC_RADIUS, DISC_SHADE, DISC_SHADE, DISC_SHADE, weight);
     }
 
-    private static void addCoronaSlice(BufferBuilder builder, Matrix4f pose, double startAngle, double endAngle,
-            float weight) {
+    private static void addCoronaSlice(BufferBuilder builder, Matrix4f pose, double startAngle, double endAngle, float weight) {
         float innerAlpha = CORONA_INNER_ALPHA * weight;
         float red = CORONA_COLOR.x();
         float green = CORONA_COLOR.y();
@@ -120,8 +116,7 @@ public final class AvelExampleEclipse implements AvelExample {
         addVertex(builder, pose, endAngle, DISC_RADIUS, red, green, blue, innerAlpha);
     }
 
-    private static void addVertex(BufferBuilder builder, Matrix4f pose, double angle, float radius, float red,
-            float green, float blue, float alpha) {
+    private static void addVertex(BufferBuilder builder, Matrix4f pose, double angle, float radius, float red, float green, float blue, float alpha) {
         float x = (float) Math.cos(angle) * radius;
         float z = (float) Math.sin(angle) * radius;
 //#if MC >= 1.21.1
@@ -138,7 +133,6 @@ public final class AvelExampleEclipse implements AvelExample {
     }
 
     private static void restoreVanillaSkySpriteBlend() {
-        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
-                GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
     }
 }

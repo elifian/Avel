@@ -32,8 +32,7 @@ public final class AvelEyeUniforms {
     private final BlockPos.MutableBlockPos eyeBlock = new BlockPos.MutableBlockPos();
 
     public AvelEyeUniforms(AvelPackConstants constants, AvelSceneControlImpl scene) {
-        this.eyeBrightnessDecayRate = AvelSmoothedFloat.decayRateForHalfLife(
-                constants.number("eyeBrightnessHalflife", 10.0f));
+        this.eyeBrightnessDecayRate = AvelSmoothedFloat.decayRateForHalfLife(constants.number("eyeBrightnessHalflife", 10.0f));
         this.scene = scene;
     }
 
@@ -42,8 +41,7 @@ public final class AvelEyeUniforms {
         this.smoothedSkyBrightness.reset();
     }
 
-    public void write(AvelFrameWriter frame, Entity cameraEntity, ClientLevel level, float partialTick,
-            float frameSeconds, Vector3dc cameraPosition) {
+    public void write(AvelFrameWriter frame, Entity cameraEntity, ClientLevel level, float partialTick, float frameSeconds, Vector3dc cameraPosition) {
         if (cameraEntity == null) {
             writeWithoutCameraEntity(frame, cameraPosition);
             writeEyeBrightness(frame, 0, 0, frameSeconds);
@@ -80,8 +78,7 @@ public final class AvelEyeUniforms {
     private void writeEyePosition(AvelFrameWriter frame, Vector3dc cameraPosition) {
         Vector3d eye = this.eyePosition;
         frame.vec3("eyePosition", (float) eye.x, (float) eye.y, (float) eye.z);
-        frame.vec3("relativeEyePosition", (float) (cameraPosition.x() - eye.x),
-                (float) (cameraPosition.y() - eye.y), (float) (cameraPosition.z() - eye.z));
+        frame.vec3("relativeEyePosition", (float) (cameraPosition.x() - eye.x), (float) (cameraPosition.y() - eye.y), (float) (cameraPosition.z() - eye.z));
         frame.scalar("eyeAltitude", (float) eye.y);
     }
 
@@ -103,14 +100,10 @@ public final class AvelEyeUniforms {
         this.viewVector.set(Mth.sin(yaw) * horizontalLength, -Mth.sin(pitch), Mth.cos(yaw) * horizontalLength);
     }
 
-    private void writeEyeBrightness(AvelFrameWriter frame, int blockBrightness, int skyBrightness,
-            float frameSeconds) {
-        int smoothedBlock =
-                (int) this.smoothedBlockBrightness.update(blockBrightness, this.eyeBrightnessDecayRate, frameSeconds);
-        int smoothedSky =
-                (int) this.smoothedSkyBrightness.update(skyBrightness, this.eyeBrightnessDecayRate, frameSeconds);
-        float normalizedSky = this.smoothedNormalizedSkyBrightness.update(
-                skyBrightness / MAX_EYE_BRIGHTNESS, NORMALIZED_SKY_BRIGHTNESS_DECAY_RATE, frameSeconds);
+    private void writeEyeBrightness(AvelFrameWriter frame, int blockBrightness, int skyBrightness, float frameSeconds) {
+        int smoothedBlock = (int) this.smoothedBlockBrightness.update(blockBrightness, this.eyeBrightnessDecayRate, frameSeconds);
+        int smoothedSky = (int) this.smoothedSkyBrightness.update(skyBrightness, this.eyeBrightnessDecayRate, frameSeconds);
+        float normalizedSky = this.smoothedNormalizedSkyBrightness.update(skyBrightness / MAX_EYE_BRIGHTNESS, NORMALIZED_SKY_BRIGHTNESS_DECAY_RATE, frameSeconds);
         if (this.scene.isOverridden(AvelSceneValue.CAVE_FOG)) {
             skyBrightness = Math.round(skyLightOfCaveFog(skyBrightness / MAX_EYE_BRIGHTNESS) * MAX_EYE_BRIGHTNESS);
             smoothedSky = Math.round(skyLightOfCaveFog(smoothedSky / MAX_EYE_BRIGHTNESS) * MAX_EYE_BRIGHTNESS);

@@ -34,8 +34,7 @@ final class AvelChaosMovedLights implements AvelLightRegistry.FrameRefresh {
                 this.seen.add(storedPos);
             });
         }
-        for (ObjectIterator<Long2ObjectMap.Entry<AvelLightHandle>> iterator =
-                this.handles.long2ObjectEntrySet().fastIterator(); iterator.hasNext(); ) {
+        for (ObjectIterator<Long2ObjectMap.Entry<AvelLightHandle>> iterator = this.handles.long2ObjectEntrySet().fastIterator(); iterator.hasNext(); ) {
             Long2ObjectMap.Entry<AvelLightHandle> entry = iterator.next();
             if (!this.seen.contains(entry.getLongKey())) {
                 entry.getValue().remove();
@@ -51,7 +50,6 @@ final class AvelChaosMovedLights implements AvelLightRegistry.FrameRefresh {
     private static boolean isAt(AvelLight light, double x, double y, double z, int rgb, int lightLevel) {
         Vec3 position = light.position();
         float level = Math.max(0, Math.min(AvelLights.MAX_LIGHT_LEVEL, lightLevel));
-        return position.x == x && position.y == y && position.z == z && light.color() == rgb
-                && light.intensity() == level / AvelLights.MAX_LIGHT_LEVEL;
+        return position.x == x && position.y == y && position.z == z && light.color() == rgb && light.intensity() == level / AvelLights.MAX_LIGHT_LEVEL;
     }
 }

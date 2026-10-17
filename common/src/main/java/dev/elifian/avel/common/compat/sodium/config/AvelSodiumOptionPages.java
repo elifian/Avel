@@ -100,8 +100,7 @@
         //$$ return Page.of("distant_horizons", distantHorizons);
     //$$ }
 //$$
-    //$$ private static OptionImpl<AvelVideoSettings, Boolean> toggle(String key, AvelSetting<Boolean> setting,
-            //$$ BiConsumer<AvelVideoSettings, Boolean> apply, Function<AvelVideoSettings, Boolean> load) {
+    //$$ private static OptionImpl<AvelVideoSettings, Boolean> toggle(String key, AvelSetting<Boolean> setting, BiConsumer<AvelVideoSettings, Boolean> apply, Function<AvelVideoSettings, Boolean> load) {
         //$$ return OptionImpl.createBuilder(boolean.class, STORAGE)
                 //$$ .setName(text(key))
                 //$$ .setTooltip(toggleTooltip(key, setting))
@@ -331,13 +330,11 @@
                 //$$ .setBinding(AvelSodiumOptionPages::ignoreButtonValue, AvelSodiumOptionPages::buttonHasNoValue);
     //$$ }
 //$$
-    //$$ private static Function<OptionImpl<AvelVideoSettings, Integer>, Control<Integer>> slider(int max,
-            //$$ ControlValueFormatter formatter) {
+    //$$ private static Function<OptionImpl<AvelVideoSettings, Integer>, Control<Integer>> slider(int max, ControlValueFormatter formatter) {
         //$$ return slider(SLIDER_MIN, max, SLIDER_STEP, formatter);
     //$$ }
 //$$
-    //$$ private static Function<OptionImpl<AvelVideoSettings, Integer>, Control<Integer>> slider(int min, int max,
-            //$$ int step, ControlValueFormatter formatter) {
+    //$$ private static Function<OptionImpl<AvelVideoSettings, Integer>, Control<Integer>> slider(int min, int max, int step, ControlValueFormatter formatter) {
         //$$ return option -> new SliderControl(option, min, max, step, formatter);
     //$$ }
 //$$
@@ -361,14 +358,12 @@
     //$$ }
 //$$
     //$$ private static Component toggleTooltip(String key, boolean defaultValue) {
-        //$$ return Component.translatable("avel.video.default_tooltip", tooltip(key),
-                //$$ defaultValue ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF);
+        //$$ return Component.translatable("avel.video.default_tooltip", tooltip(key), defaultValue ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF);
     //$$ }
 //$$
     //$$ public record Page(String id, Component title, ImmutableList<OptionGroup> groups) {
         //$$ private static Page of(String id, OptionGroup... groups) {
-            //$$ return new Page(id, Component.translatable("avel.video.page." + id),
-                    //$$ ImmutableList.copyOf(groups));
+            //$$ return new Page(id, Component.translatable("avel.video.page." + id), ImmutableList.copyOf(groups));
         //$$ }
     //$$ }
 //$$
@@ -384,8 +379,7 @@
         //$$ }
     //$$ }
 //$$
-    //$$ private record ScreenButtonControl(Option<Boolean> option, Consumer<Screen> opener, boolean showsCurrentPack,
-            //$$ Component label) implements Control<Boolean> {
+    //$$ private record ScreenButtonControl(Option<Boolean> option, Consumer<Screen> opener, boolean showsCurrentPack, Component label) implements Control<Boolean> {
         //$$ private static final int ARROW_ONLY_WIDTH = 30;
         //$$ private static final int WIDTH_WITH_PACK_LABEL = 120;
 //$$
@@ -424,8 +418,7 @@
         //$$ private final boolean showsCurrentPack;
         //$$ private final Component label;
 //$$
-        //$$ ScreenButtonElement(Option<Boolean> option, Dim2i dim, Consumer<Screen> opener, boolean showsCurrentPack,
-                //$$ Component label) {
+        //$$ ScreenButtonElement(Option<Boolean> option, Dim2i dim, Consumer<Screen> opener, boolean showsCurrentPack, Component label) {
             //$$ super(option, dim);
             //$$ this.opener = opener;
             //$$ this.showsCurrentPack = showsCurrentPack;
@@ -435,10 +428,8 @@
         //$$ @Override
         //$$ public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
             //$$ if (this.showsCurrentPack) {
-                //$$ graphics.fill(this.dim.x(), this.dim.y(), this.dim.getLimitX(), this.dim.getLimitY(),
-                        //$$ HIGHLIGHT_COLOR);
-                //$$ graphics.fill(this.dim.x(), this.dim.y(), this.dim.x() + ACCENT_WIDTH, this.dim.getLimitY(),
-                        //$$ ACCENT_COLOR);
+                //$$ graphics.fill(this.dim.x(), this.dim.y(), this.dim.getLimitX(), this.dim.getLimitY(), HIGHLIGHT_COLOR);
+                //$$ graphics.fill(this.dim.x(), this.dim.y(), this.dim.x() + ACCENT_WIDTH, this.dim.getLimitY(), ACCENT_COLOR);
             //$$ }
             //$$ super.render(graphics, mouseX, mouseY, delta);
             //$$ int textColor = this.option.isAvailable() ? AVAILABLE_TEXT_COLOR : UNAVAILABLE_TEXT_COLOR;
@@ -452,8 +443,7 @@
             //$$ if (this.showsCurrentPack) {
                 //$$ this.drawCurrentPackLeftOfArrow(graphics, arrowX, textY, textColor);
             //$$ } else if (this.label != null) {
-                //$$ this.drawString(graphics, this.label, arrowX - GAP_BEFORE_ARROW - this.getStringWidth(this.label),
-                        //$$ textY, textColor);
+                //$$ this.drawString(graphics, this.label, arrowX - GAP_BEFORE_ARROW - this.getStringWidth(this.label), textY, textColor);
             //$$ }
         //$$ }
 //$$
@@ -489,11 +479,9 @@
             //$$ int x2 = x1 + CHECKBOX_SIZE;
             //$$ int y2 = y1 + CHECKBOX_SIZE;
             //$$ boolean isChecked = AvelVideoSettings.get().areShadersEnabled();
-            //$$ int color = !this.option.isAvailable() ? UNAVAILABLE_TEXT_COLOR : isChecked ? ACCENT_COLOR
-                    //$$ : AVAILABLE_TEXT_COLOR;
+            //$$ int color = !this.option.isAvailable() ? UNAVAILABLE_TEXT_COLOR : isChecked ? ACCENT_COLOR : AVAILABLE_TEXT_COLOR;
             //$$ if (isChecked) {
-                //$$ graphics.fill(x1 + CHECKBOX_INSET, y1 + CHECKBOX_INSET, x2 - CHECKBOX_INSET, y2 - CHECKBOX_INSET,
-                        //$$ color);
+                //$$ graphics.fill(x1 + CHECKBOX_INSET, y1 + CHECKBOX_INSET, x2 - CHECKBOX_INSET, y2 - CHECKBOX_INSET, color);
             //$$ }
             //$$ graphics.renderOutline(x1, y1, CHECKBOX_SIZE, CHECKBOX_SIZE, color);
         //$$ }
@@ -509,8 +497,7 @@
 //$$
         //$$ private void drawCurrentPackLeftOfArrow(GuiGraphics graphics, int arrowX, int textY, int textColor) {
             //$$ Font font = Minecraft.getInstance().font;
-            //$$ Component packLabel = Component.literal(AvelPackButtonLabel.currentPackFittingHalfRow(font,
-                    //$$ this.dim.width()));
+            //$$ Component packLabel = Component.literal(AvelPackButtonLabel.currentPackFittingHalfRow(font, this.dim.width()));
             //$$ int labelX = arrowX - GAP_BEFORE_ARROW - this.getStringWidth(packLabel);
             //$$ this.drawString(graphics, packLabel, labelX, textY, textColor);
         //$$ }

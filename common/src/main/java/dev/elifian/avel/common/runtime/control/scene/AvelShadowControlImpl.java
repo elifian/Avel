@@ -31,8 +31,7 @@ public final class AvelShadowControlImpl implements AvelShadowControl {
 
     @Override
     public void setCastsShadow(String owner, RenderType renderType, boolean castsShadow) {
-        this.renderTypeDecisions.put(Objects.requireNonNull(renderType, "renderType"),
-                new Decision(owner, castsShadow));
+        this.renderTypeDecisions.put(Objects.requireNonNull(renderType, "renderType"), new Decision(owner, castsShadow));
     }
 
     @Override
@@ -78,8 +77,7 @@ public final class AvelShadowControlImpl implements AvelShadowControl {
 
     @Override
     public boolean hasForcedCasters() {
-        return !this.filtersNewestFirst.isEmpty() || containsCastingDecision(this.entityTypeDecisions)
-                || containsCastingDecision(this.blockEntityTypeDecisions);
+        return !this.filtersNewestFirst.isEmpty() || containsCastingDecision(this.entityTypeDecisions) || containsCastingDecision(this.blockEntityTypeDecisions);
     }
 
     public boolean hasForcedEntityCasters() {

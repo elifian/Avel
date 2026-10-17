@@ -80,12 +80,9 @@ public final class AvelSceneHooks {
 
     public static void overrideFogRange() {
         AvelWorldControl control = AvelWorld.control();
-        RenderSystem.setShaderFogStart(
-                control.overrideSceneFloat(AvelSceneValue.FOG_START, RenderSystem.getShaderFogStart()));
-        RenderSystem.setShaderFogEnd(control.overrideSceneFloat(AvelSceneValue.FOG_END,
-                RenderSystem.getShaderFogEnd()));
-        int vanillaShape = RenderSystem.getShaderFogShape() == FogShape.CYLINDER ? CYLINDER_FOG_SHAPE
-                : SPHERE_FOG_SHAPE;
+        RenderSystem.setShaderFogStart(control.overrideSceneFloat(AvelSceneValue.FOG_START, RenderSystem.getShaderFogStart()));
+        RenderSystem.setShaderFogEnd(control.overrideSceneFloat(AvelSceneValue.FOG_END, RenderSystem.getShaderFogEnd()));
+        int vanillaShape = RenderSystem.getShaderFogShape() == FogShape.CYLINDER ? CYLINDER_FOG_SHAPE : SPHERE_FOG_SHAPE;
         int shape = control.overrideSceneInt(AvelSceneValue.FOG_SHAPE, vanillaShape);
         if (shape != vanillaShape) {
             RenderSystem.setShaderFogShape(shape == CYLINDER_FOG_SHAPE ? FogShape.CYLINDER : FogShape.SPHERE);

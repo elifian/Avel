@@ -24,7 +24,6 @@ abstract class LightTextureMixin {
     @Inject(method = "updateLightTexture", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/texture/DynamicTexture;upload()V"))
     private void avel$applyLightmapGenerators(float partialTick, CallbackInfo ci) {
-        AvelLightmapPixels.applyGenerators(this.lightPixels, partialTick,
-                this.blockLightRedFlicker + VANILLA_FLICKER_BASE);
+        AvelLightmapPixels.applyGenerators(this.lightPixels, partialTick, this.blockLightRedFlicker + VANILLA_FLICKER_BASE);
     }
 }

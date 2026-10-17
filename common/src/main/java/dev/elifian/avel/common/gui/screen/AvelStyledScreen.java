@@ -82,8 +82,7 @@ public abstract class AvelStyledScreen extends Screen {
         AvelMenuPainter painter = AvelMenuPainter.get();
         painter.begin(this.menuScreen(), this.menuPage(), this.menuOptionValues);
         if (this.isPreviewing) {
-            graphics.drawCenteredString(this.font, PREVIEW_HINT, this.width / 2,
-                    this.height - MARGIN - this.font.lineHeight, color(MUTED));
+            graphics.drawCenteredString(this.font, PREVIEW_HINT, this.width / 2, this.height - MARGIN - this.font.lineHeight, color(MUTED));
             return;
         }
 //#if MC < 1.21.1
@@ -205,8 +204,7 @@ public abstract class AvelStyledScreen extends Screen {
 
     void renderTitleHeader(GuiGraphics graphics, int x, int y, int width, Component title, Component detail) {
         graphics.fill(x, y, x + width, y + ROW_HEIGHT, color(TITLE));
-        int detailWidth = detail == null ? 0
-                : this.renderValue(graphics, x + width, y, detail, width / 2, color(MUTED));
+        int detailWidth = detail == null ? 0 : this.renderValue(graphics, x + width, y, detail, width / 2, color(MUTED));
         this.renderLabel(graphics, x, y, width, title, color(ACCENT_LIGHT), detailWidth);
     }
 
@@ -223,8 +221,7 @@ public abstract class AvelStyledScreen extends Screen {
     int renderValue(GuiGraphics graphics, int right, int y, Component value, int maxWidth, int color) {
         if (AvelTextEffects.isShaking(value)) {
             int shakingWidth = this.font.width(value);
-            AvelTextEffects.drawShaking(graphics, this.font, value, right - TEXT_PADDING - shakingWidth,
-                    y + TEXT_TOP, color);
+            AvelTextEffects.drawShaking(graphics, this.font, value, right - TEXT_PADDING - shakingWidth, y + TEXT_TOP, color);
             return TEXT_PADDING + shakingWidth;
         }
         FormattedCharSequence text = this.fitToWidth(value, maxWidth);
@@ -234,8 +231,7 @@ public abstract class AvelStyledScreen extends Screen {
     }
 
     void renderDetailLine(GuiGraphics graphics, int x, int y, int width, Component text) {
-        graphics.drawString(this.font, this.fitToWidth(text, width - 2 * TEXT_PADDING), x + TEXT_PADDING,
-                y + DETAIL_TEXT_TOP, color(MUTED));
+        graphics.drawString(this.font, this.fitToWidth(text, width - 2 * TEXT_PADDING), x + TEXT_PADDING, y + DETAIL_TEXT_TOP, color(MUTED));
     }
 
     static int renderTickBox(GuiGraphics graphics, int right, int y, boolean isChecked, boolean isEnabled) {
@@ -245,8 +241,7 @@ public abstract class AvelStyledScreen extends Screen {
         int boxBottom = top + TICK_BOX_SIZE;
         int color = tickBoxColor(isChecked, isEnabled);
         if (isChecked) {
-            graphics.fill(left + TICK_BOX_CHECK_INSET, top + TICK_BOX_CHECK_INSET, boxRight - TICK_BOX_CHECK_INSET,
-                    boxBottom - TICK_BOX_CHECK_INSET, color);
+            graphics.fill(left + TICK_BOX_CHECK_INSET, top + TICK_BOX_CHECK_INSET, boxRight - TICK_BOX_CHECK_INSET, boxBottom - TICK_BOX_CHECK_INSET, color);
         }
         if (isEnabled) {
             renderBorder(graphics, left, top, boxRight, boxBottom, color);
@@ -283,8 +278,7 @@ public abstract class AvelStyledScreen extends Screen {
         graphics.fill(right - line, bottom - corner, right, bottom, color);
     }
 
-    int renderSlider(GuiGraphics graphics, int right, int y, Component value, int maxWidth, double position,
-            boolean isActive) {
+    int renderSlider(GuiGraphics graphics, int right, int y, Component value, int maxWidth, double position, boolean isActive) {
         int sliderControlWidth = TEXT_PADDING + SLIDER_WIDTH;
         if (!isActive) {
             return this.renderValue(graphics, right, y, value, maxWidth, color(TEXT)) + sliderControlWidth;
@@ -323,8 +317,7 @@ public abstract class AvelStyledScreen extends Screen {
         graphics.fill(x, thumbTop, x + SCROLLBAR_WIDTH, thumbTop + thumbHeight, color(SCROLL_THUMB));
     }
 
-    void renderTooltip(GuiGraphics graphics, int rowX, int rowY, int rowWidth, int rowHeight, int listTop,
-            int listBottom, Component description, Component footer) {
+    void renderTooltip(GuiGraphics graphics, int rowX, int rowY, int rowWidth, int rowHeight, int listTop, int listBottom, Component description, Component footer) {
         int boxLeft = rowX + ROW_INSET;
         int boxWidth = rowWidth - 2 * ROW_INSET;
         int textWidth = boxWidth - 2 * TOOLTIP_PADDING;
@@ -381,7 +374,6 @@ public abstract class AvelStyledScreen extends Screen {
     }
 
     void playClickSound() {
-        this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK,
-                CLICK_SOUND_PITCH));
+        this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, CLICK_SOUND_PITCH));
     }
 }

@@ -28,8 +28,7 @@ final class AvelPackPropertiesReader {
         this.source = source;
         this.problems = problems;
         this.shadersPropertiesText = shadersPropertiesText;
-        this.originalEntries = shadersPropertiesText == null ? Map.of()
-                : AvelPropertiesParser.readEntries(shadersPropertiesText);
+        this.originalEntries = shadersPropertiesText == null ? Map.of() : AvelPropertiesParser.readEntries(shadersPropertiesText);
         this.profiles = AvelPropertiesParser.flattenProfiles(this.originalEntries);
     }
 
@@ -42,22 +41,18 @@ final class AvelPackPropertiesReader {
     }
 
     AvelPackProperties read(Map<String, String> propertyMacros, Set<String> disabledPrograms) throws IOException {
-        Map<String, String> preprocessedEntries = preprocessedEntries(this.shadersPropertiesText, SHADERS_PROPERTIES,
-                propertyMacros);
+        Map<String, String> preprocessedEntries = preprocessedEntries(this.shadersPropertiesText, SHADERS_PROPERTIES, propertyMacros);
         String dimensionPropertiesText = this.source.read(SHADERS_FOLDER + DIMENSION_PROPERTIES);
-        Map<String, String> dimensionEntries = preprocessedEntries(dimensionPropertiesText, DIMENSION_PROPERTIES,
-                propertyMacros);
+        Map<String, String> dimensionEntries = preprocessedEntries(dimensionPropertiesText, DIMENSION_PROPERTIES, propertyMacros);
         AvelMacroTable toggleExpressions = programToggleExpressions(propertyMacros);
-        return AvelPropertiesParser.buildProperties(this.originalEntries, toggleConditions(propertyMacros),
-                preprocessedEntries, dimensionEntries, this.profiles, toggleExpressions::evaluate, disabledPrograms);
+        return AvelPropertiesParser.buildProperties(this.originalEntries, toggleConditions(propertyMacros), preprocessedEntries, dimensionEntries, this.profiles, toggleExpressions::evaluate, disabledPrograms);
     }
 
     private Map<String, String> toggleConditions(Map<String, String> macros) {
         if (this.shadersPropertiesText == null) {
             return Map.of();
         }
-        String activeBranches = AvelPropertiesPreprocessor.selectBranches(this.shadersPropertiesText, macros,
-                SHADERS_PROPERTIES, new ArrayList<>());
+        String activeBranches = AvelPropertiesPreprocessor.selectBranches(this.shadersPropertiesText, macros, SHADERS_PROPERTIES, new ArrayList<>());
         return AvelPropertiesParser.readEntries(activeBranches);
     }
 
@@ -65,8 +60,7 @@ final class AvelPackPropertiesReader {
         if (text == null) {
             return Map.of();
         }
-        return AvelPropertiesParser.readEntries(AvelPropertiesPreprocessor.preprocess(text, macros, fileName,
-                this.problems));
+        return AvelPropertiesParser.readEntries(AvelPropertiesPreprocessor.preprocess(text, macros, fileName, this.problems));
     }
 
     private AvelMacroTable programToggleExpressions(Map<String, String> propertyMacros) {

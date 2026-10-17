@@ -61,8 +61,7 @@ public final class AvelCelestialUniforms {
         view.modelView().transformDirection(0.0f, CELESTIAL_DISTANCE, 0.0f, this.upPosition);
 
         frame.integer("worldTime", worldTime);
-        frame.integer("moonPhase", level == null ? this.scene.applyInt(AvelSceneValue.MOON_PHASE, 0)
-                : level.getMoonPhase());
+        frame.integer("moonPhase", level == null ? this.scene.applyInt(AvelSceneValue.MOON_PHASE, 0) : level.getMoonPhase());
         frame.scalar("sunAngle", sunAngle);
         frame.scalar("shadowAngle", this.shadowAngle);
         writePosition(frame, "sunPosition", this.sunPosition);
@@ -73,8 +72,7 @@ public final class AvelCelestialUniforms {
     }
 
     private float skyAngle(ClientLevel level, float partialTick, int worldTime) {
-        boolean isSkyAngleDrivenByWorldTime = this.scene.isOverridden(AvelSceneValue.WORLD_TIME)
-                && !this.scene.isOverridden(AvelSceneValue.CELESTIAL_ANGLE);
+        boolean isSkyAngleDrivenByWorldTime = this.scene.isOverridden(AvelSceneValue.WORLD_TIME) && !this.scene.isOverridden(AvelSceneValue.CELESTIAL_ANGLE);
         if (isSkyAngleDrivenByWorldTime) {
             return celestialAngleWithoutFixedTime(worldTime);
         }
@@ -101,14 +99,12 @@ public final class AvelCelestialUniforms {
             return false;
         }
         float[] direction = this.scene.applyVec3(value, new float[] {viewPosition.x, viewPosition.y, viewPosition.z});
-        float length = (float) Math.sqrt(direction[0] * direction[0] + direction[1] * direction[1]
-                + direction[2] * direction[2]);
+        float length = (float) Math.sqrt(direction[0] * direction[0] + direction[1] * direction[1] + direction[2] * direction[2]);
         if (length <= MIN_OVERRIDE_DIRECTION_LENGTH) {
             return false;
         }
         float scaleToCelestialDistance = CELESTIAL_DISTANCE / length;
-        viewPosition.set(direction[0] * scaleToCelestialDistance, direction[1] * scaleToCelestialDistance,
-                direction[2] * scaleToCelestialDistance);
+        viewPosition.set(direction[0] * scaleToCelestialDistance, direction[1] * scaleToCelestialDistance, direction[2] * scaleToCelestialDistance);
         return true;
     }
 

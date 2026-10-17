@@ -16,8 +16,7 @@ public final class AvelFeaturePipelines {
     }
 
     public static ChaosGpuPipeline compile(ChaosGpuExecutor executor, String label, String fragmentShader) {
-        String fragment = AvelShaderResources.load(fragmentShader)
-                .replace(CORRECTION_INCLUDE, AvelShaderResources.load(CORRECTION_LIBRARY));
+        String fragment = AvelShaderResources.load(fragmentShader).replace(CORRECTION_INCLUDE, AvelShaderResources.load(CORRECTION_LIBRARY));
         try {
             return executor.createPipeline(ChaosGpuPipelineDescriptor.draw(label,
                     ChaosGpuShaderSource.raw(label + " vertex", AvelShaderResources.load(VERTEX_SHADER)),

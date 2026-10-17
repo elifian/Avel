@@ -31,8 +31,7 @@ public final class AvelFrameControl implements AvelWorldControl {
         this.manager.config();
         AvelEvents events = this.manager.events();
         Minecraft minecraft = Minecraft.getInstance();
-        this.scopeCamera = AvelScopeCamera.capture(minecraft.level, minecraft.gameRenderer.getMainCamera(),
-                this.scopeCamera);
+        this.scopeCamera = AvelScopeCamera.capture(minecraft.level, minecraft.gameRenderer.getMainCamera(), this.scopeCamera);
         this.manager.scene().beginFrame(partialTick, this.scopeCamera);
         this.manager.elements().beginFrame(events, this.scopeCamera);
         this.manager.programs().beginFrame();
@@ -42,8 +41,7 @@ public final class AvelFrameControl implements AvelWorldControl {
             events.frameBegin(partialTick);
         }
         this.worldStateEvents.update(minecraft.level, events);
-        boolean needsSurfaceEffects = this.manager.materials().hasEmissions()
-                || this.manager.objects().hasEverApplied();
+        boolean needsSurfaceEffects = this.manager.materials().hasEmissions() || this.manager.objects().hasEverApplied();
         if (needsSurfaceEffects && this.surfaceEffects.activate()) {
             this.manager.registerInjectionProvider(this.surfaceEffects);
         }

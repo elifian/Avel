@@ -42,8 +42,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 final class AvelRenderableFormats {
-    private static final Set<ChaosGpuTextureFormat> FLOAT_FORMATS = EnumSet.of(R16F, R32F, RG16F, RG32F, RGB16F,
-            RGB32F, R11F_G11F_B10F, RGBA16F, RGBA32F);
+    private static final Set<ChaosGpuTextureFormat> FLOAT_FORMATS = EnumSet.of(R16F, R32F, RG16F, RG32F, RGB16F, RGB32F, R11F_G11F_B10F, RGBA16F, RGBA32F);
     private static final Map<ChaosGpuTextureFormat, List<ChaosGpuTextureFormat>> FALLBACKS = fallbackChains();
 
     private final Predicate<ChaosGpuTextureFormat> isColorRenderable;
@@ -51,16 +50,14 @@ final class AvelRenderableFormats {
     private final Consumer<String> problemReporter;
     private final Set<String> reportedSubstitutions = new HashSet<>();
 
-    AvelRenderableFormats(Predicate<ChaosGpuTextureFormat> isColorRenderable, boolean hasFloatTargets,
-            Consumer<String> problemReporter) {
+    AvelRenderableFormats(Predicate<ChaosGpuTextureFormat> isColorRenderable, boolean hasFloatTargets, Consumer<String> problemReporter) {
         this.isColorRenderable = isColorRenderable;
         this.hasFloatTargets = hasFloatTargets;
         this.problemReporter = problemReporter;
     }
 
     static AvelRenderableFormats of(ChaosGpuExecutor executor, Consumer<String> problemReporter) {
-        return new AvelRenderableFormats(executor::isColorRenderable,
-                executor.supports(ChaosGpuFeature.FLOAT_RENDER_TARGET), problemReporter);
+        return new AvelRenderableFormats(executor::isColorRenderable, executor.supports(ChaosGpuFeature.FLOAT_RENDER_TARGET), problemReporter);
     }
 
     ChaosGpuTextureFormat resolve(String settingName, ChaosGpuTextureFormat requested) {
@@ -73,8 +70,7 @@ final class AvelRenderableFormats {
                 return candidate;
             }
         }
-        throw new IllegalStateException(settingName + " " + requested + " is not renderable on this GPU"
-                + " and has no renderable fallback");
+        throw new IllegalStateException(settingName + " " + requested + " is not renderable on this GPU" + " and has no renderable fallback");
     }
 
     private boolean isUsable(ChaosGpuTextureFormat format) {
@@ -82,8 +78,7 @@ final class AvelRenderableFormats {
         return isFloatAllowed && this.isColorRenderable.test(format);
     }
 
-    private void reportSubstitution(String settingName, ChaosGpuTextureFormat requested,
-            ChaosGpuTextureFormat substitute) {
+    private void reportSubstitution(String settingName, ChaosGpuTextureFormat requested, ChaosGpuTextureFormat substitute) {
         String message = settingName + " " + requested + " is not renderable on this GPU, using " + substitute;
         if (this.reportedSubstitutions.add(message)) {
             this.problemReporter.accept(message);

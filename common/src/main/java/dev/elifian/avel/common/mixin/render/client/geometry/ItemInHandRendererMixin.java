@@ -19,8 +19,7 @@ abstract class ItemInHandRendererMixin {
     private void avel$replaceOrSkipArm(AbstractClientPlayer player, float partialTick, float pitch,
             InteractionHand hand, float swingProgress, ItemStack heldItem, float equippedProgress, PoseStack poseStack,
             MultiBufferSource buffers, int packedLight, CallbackInfo ci) {
-        if (AvelHandItems.replacesVanillaArm(player, hand, heldItem, poseStack, buffers, packedLight, partialTick,
-                swingProgress, equippedProgress) || AvelHandRenderer.shouldSkipArm(heldItem)) {
+        if (AvelHandItems.replacesVanillaArm(player, hand, heldItem, poseStack, buffers, packedLight, partialTick, swingProgress, equippedProgress) || AvelHandRenderer.shouldSkipArm(heldItem)) {
             ci.cancel();
         }
     }

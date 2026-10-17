@@ -31,8 +31,7 @@ public final class AvelPostEffect {
     private final AvelPostBlend blend;
     private final float strength;
 
-    private AvelPostEffect(String id, Kind kind, AvelModPass shader, List<AvelModPass> passesBefore,
-            ResourceLocation postChain, AvelPostBlend blend, float strength) {
+    private AvelPostEffect(String id, Kind kind, AvelModPass shader, List<AvelModPass> passesBefore, ResourceLocation postChain, AvelPostBlend blend, float strength) {
         this.id = id;
         this.kind = kind;
         this.shader = shader;
@@ -47,14 +46,12 @@ public final class AvelPostEffect {
      * gl_FragData[0]; every pack sampler and uniform is available like in an AvelModPass.screen pass.
      */
     public static AvelPostEffect shader(String id, String fragment) {
-        return new AvelPostEffect(requireId(id), Kind.SHADER, AvelModPass.screen(id, fragment), List.of(), null,
-                AvelPostBlend.REPLACE, FULL_STRENGTH);
+        return new AvelPostEffect(requireId(id), Kind.SHADER, AvelModPass.screen(id, fragment), List.of(), null, AvelPostBlend.REPLACE, FULL_STRENGTH);
     }
 
     /** Shader effect read from assets/<namespace>/<path> of the classpath. */
     public static AvelPostEffect shader(String id, ResourceLocation fragmentFile) {
-        return new AvelPostEffect(requireId(id), Kind.SHADER, AvelModPass.screen(id, fragmentFile), List.of(), null,
-                AvelPostBlend.REPLACE, FULL_STRENGTH);
+        return new AvelPostEffect(requireId(id), Kind.SHADER, AvelModPass.screen(id, fragmentFile), List.of(), null, AvelPostBlend.REPLACE, FULL_STRENGTH);
     }
 
     /**
@@ -84,21 +81,18 @@ public final class AvelPostEffect {
             throw new IllegalStateException("Only shader effects run passes");
         }
         for (AvelModPass pass : passes) {
-            boolean isOffscreen = pass.kind() == AvelModPass.Kind.COMPUTE
-                    || pass.kind() == AvelModPass.Kind.FULLSCREEN && !pass.targets().isEmpty();
+            boolean isOffscreen = pass.kind() == AvelModPass.Kind.COMPUTE || pass.kind() == AvelModPass.Kind.FULLSCREEN && !pass.targets().isEmpty();
             if (!isOffscreen) {
                 throw new IllegalArgumentException("Pass " + pass.id() + " must be a compute or intoTargets pass");
             }
         }
-        return new AvelPostEffect(this.id, this.kind, this.shader, List.of(passes), this.postChain, this.blend,
-                this.strength);
+        return new AvelPostEffect(this.id, this.kind, this.shader, List.of(passes), this.postChain, this.blend, this.strength);
     }
 
     /** Same effect with its weight multiplied by strength, clamped to 0..1. */
     public AvelPostEffect withStrength(float strength) {
         float clamped = Math.max(0.0f, Math.min(FULL_STRENGTH, strength));
-        return new AvelPostEffect(this.id, this.kind, this.shader, this.passesBefore, this.postChain, this.blend,
-                clamped);
+        return new AvelPostEffect(this.id, this.kind, this.shader, this.passesBefore, this.postChain, this.blend, clamped);
     }
 
     public String id() {

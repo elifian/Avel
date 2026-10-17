@@ -31,16 +31,14 @@ public final class AvelSableSingleBlocks {
     private AvelSableSingleBlocks() {
     }
 
-    public static boolean drawSeparately(Object renderData, BlockPos blockPos, RenderType layer,
-            Consumer<VertexConsumer> tesselate) {
+    public static boolean drawSeparately(Object renderData, BlockPos blockPos, RenderType layer, Consumer<VertexConsumer> tesselate) {
         AvelRuntimeManager runtime = AvelRuntimeManager.get();
         ClientLevel level = Minecraft.getInstance().level;
         if (isDrawing || blockPos == null || level == null || !runtime.isActive() || !AvelChaosLib.isPresent()) {
             return false;
         }
         float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
-        Matrix4d model = ChaosRenderSpaces.storageToWorld(level, blockPos.getX(), blockPos.getY(), blockPos.getZ(),
-                partialTick);
+        Matrix4d model = ChaosRenderSpaces.storageToWorld(level, blockPos.getX(), blockPos.getY(), blockPos.getZ(), partialTick);
         if (model == null) {
             return false;
         }
@@ -59,8 +57,7 @@ public final class AvelSableSingleBlocks {
             return true;
         }
         AvelChunkTransformRegistry transforms = runtime.chunkTransforms();
-        AvelChunkTransform transform = AvelChunkTransform.alreadyMoved(model,
-                transforms.previousModel(renderData, model));
+        AvelChunkTransform transform = AvelChunkTransform.alreadyMoved(model, transforms.previousModel(renderData, model));
         try (AvelChunkTransforms.Scope ignored = transforms.push(transform)) {
             layer.draw(mesh);
         }

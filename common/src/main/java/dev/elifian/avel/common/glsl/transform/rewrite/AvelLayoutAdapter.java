@@ -67,8 +67,7 @@ final class AvelLayoutAdapter {
         }
         droppedKeys.add(BINDING_KEY);
         if (!isSamplerUniform(parsed)) {
-            this.stage.warn("layout(binding) dropped from " + declaredNames(parsed) + ": GLSL "
-                    + this.program.maxGlslVersion() + " has no binding layouts");
+            this.stage.warn("layout(binding) dropped from " + declaredNames(parsed) + ": GLSL " + this.program.maxGlslVersion() + " has no binding layouts");
         }
     }
 
@@ -76,14 +75,12 @@ final class AvelLayoutAdapter {
         boolean isFragmentOutput = this.stage.isFragment() && parsed.hasQualifier("out");
         boolean isVertexAttribute = this.stage.isVertex() && parsed.hasQualifier("in");
         if (!isFragmentOutput && !isVertexAttribute) {
-            this.stage.warn("layout(location) dropped from " + declaredNames(parsed) + ": GLSL "
-                    + this.program.maxGlslVersion() + " has no explicit locations; matched by name");
+            this.stage.warn("layout(location) dropped from " + declaredNames(parsed) + ": GLSL " + this.program.maxGlslVersion() + " has no explicit locations; matched by name");
         }
     }
 
     private static boolean isSamplerUniform(ParsedStatement parsed) {
-        return parsed.kind() == StatementKind.DECLARATION && parsed.hasQualifier("uniform")
-                && AvelGlslTypes.isOpaque(parsed.type());
+        return parsed.kind() == StatementKind.DECLARATION && parsed.hasQualifier("uniform") && AvelGlslTypes.isOpaque(parsed.type());
     }
 
     private static String declaredNames(ParsedStatement parsed) {
@@ -98,16 +95,14 @@ final class AvelLayoutAdapter {
     }
 
     private boolean layoutContains(ParsedStatement parsed, String identifier) {
-        return AvelGlslDeclarations.layoutContains(this.edits.tokens(), parsed.layoutFrom(), parsed.layoutTo(),
-                identifier);
+        return AvelGlslDeclarations.layoutContains(this.edits.tokens(), parsed.layoutFrom(), parsed.layoutTo(), identifier);
     }
 
     private void removeLayoutKeys(ParsedStatement parsed, Set<String> droppedKeys) {
         int index = parsed.layoutFrom();
         while (index <= parsed.layoutTo()) {
             int open = this.edits.nextSignificant(index + 1);
-            boolean isLayoutQualifier = this.edits.token(index).isIdentifier(LAYOUT_KEYWORD)
-                    && this.edits.token(open).isPunctuation("(");
+            boolean isLayoutQualifier = this.edits.token(index).isIdentifier(LAYOUT_KEYWORD) && this.edits.token(open).isPunctuation("(");
             if (!isLayoutQualifier) {
                 index++;
                 continue;

@@ -80,8 +80,7 @@ final class AvelStageOutput {
 
     private void appendLineMarker(StringBuilder target, int lineNumber, int fileIndex) {
         String displayName = AvelIncludePaths.displayName(this.lineFileIndex.pathOf(fileIndex));
-        target.append(LINE_MARKER).append(lineNumber).append(' ').append(fileIndex)
-                .append(FILE_NAME_COMMENT).append(displayName).append(NEWLINE);
+        target.append(LINE_MARKER).append(lineNumber).append(' ').append(fileIndex).append(FILE_NAME_COMMENT).append(displayName).append(NEWLINE);
     }
 
     private StringBuilder extensionLines() {

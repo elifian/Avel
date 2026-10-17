@@ -44,13 +44,10 @@ public final class AvelInferredCompat {
             "VOLUMETRIC", "PLANAR", "BLOCKY", "VANILLA", "GBUFFERS", "SHADER", "ROUND", "CUSTOM", "PROCEDURAL",
             "REALISTIC", "NIGHT", "SHOOTING", "LAYER", "STYLE", "MODE", "QUALITY", "AMOUNT", "TYPE", "DEFINE",
             "WEATHER", "ALWAYS", "VISIBLE", "WAY", "LENS", "DISC", "DISK", "NORMAL", "SNOW");
-    private static final Set<String> TAA_WORDS = Set.of(TAA, "ENABLE", "ENABLED", "USE", "MODE", "TYPE",
-            "DEFINE", "QUALITY");
-    private static final Set<String> OFF_LABELS = Set.of("OFF", "NONE", "DISABLED", "DISABLE", "NEVER", "NO",
-            "HIDDEN");
+    private static final Set<String> TAA_WORDS = Set.of(TAA, "ENABLE", "ENABLED", "USE", "MODE", "TYPE", "DEFINE", "QUALITY");
+    private static final Set<String> OFF_LABELS = Set.of("OFF", "NONE", "DISABLED", "DISABLE", "NEVER", "NO", "HIDDEN");
     private static final Set<String> ON_LABELS = Set.of("ON", "ENABLED", "ENABLE", "YES");
-    private static final List<AvelElementMode> REPLACED_MODES = List.of(AvelElementMode.VANILLA,
-            AvelElementMode.MOD, AvelElementMode.HIDDEN);
+    private static final List<AvelElementMode> REPLACED_MODES = List.of(AvelElementMode.VANILLA, AvelElementMode.MOD, AvelElementMode.HIDDEN);
 
     private AvelInferredCompat() {
     }
@@ -59,8 +56,7 @@ public final class AvelInferredCompat {
         return mapping(packKey, pack.options(), pack.properties().screens(), englishLang(source));
     }
 
-    static AvelPackCompatMapping mapping(String packKey, AvelOptionSet options, Map<String, List<String>> screens,
-            Properties lang) {
+    static AvelPackCompatMapping mapping(String packKey, AvelOptionSet options, Map<String, List<String>> screens, Properties lang) {
         Map<AvelSkyElement, Map<String, String>> optionsByElement = new EnumMap<>(AvelSkyElement.class);
         Map<String, String> temporal = new LinkedHashMap<>();
         Set<String> visibleOptions = visibleOptions(options, screens);
@@ -73,8 +69,7 @@ public final class AvelInferredCompat {
             if (!elements.isEmpty()) {
                 String value = replacedValue(option, words, lang);
                 if (value != null) {
-                    elements.forEach(element -> optionsByElement
-                            .computeIfAbsent(element, ignored -> new LinkedHashMap<>()).put(option.name(), value));
+                    elements.forEach(element -> optionsByElement.computeIfAbsent(element, ignored -> new LinkedHashMap<>()).put(option.name(), value));
                 }
             } else if (words.contains(TAA) && TAA_WORDS.containsAll(words)) {
                 String value = offValue(option, words, lang);
@@ -95,8 +90,7 @@ public final class AvelInferredCompat {
         return new AvelPackCompatMapping(ORIGIN, packKey, List.of(), List.of(), sections);
     }
 
-    private static AvelPackCompatMapping.ElementMapping replaced(AvelSkyElement element,
-            Map<String, String> overrides) {
+    private static AvelPackCompatMapping.ElementMapping replaced(AvelSkyElement element, Map<String, String> overrides) {
         Map<AvelElementMode, Map<String, String>> optionsByMode = new EnumMap<>(AvelElementMode.class);
         REPLACED_MODES.forEach(mode -> optionsByMode.put(mode, overrides));
         return new AvelPackCompatMapping.ElementMapping(element, optionsByMode);
@@ -151,16 +145,14 @@ public final class AvelInferredCompat {
                 return value;
             }
         }
-        boolean namesOnlyTheFeature = words.stream().allMatch(word -> ELEMENT_WORDS.containsKey(word)
-                || word.equals(TAA));
+        boolean namesOnlyTheFeature = words.stream().allMatch(word -> ELEMENT_WORDS.containsKey(word) || word.equals(TAA));
         return namesOnlyTheFeature ? acceptedOrNull(option, ZERO) : null;
     }
 
     private static String labelledValue(AvelOption option, Properties lang, Set<String> labels) {
         for (String value : option.allowed()) {
             String label = lang.getProperty(VALUE_LABEL_PREFIX + option.name() + "." + value);
-            if (label != null && labels.contains(LABEL_DECORATION.matcher(label).replaceAll("").trim()
-                    .toUpperCase(Locale.ROOT))) {
+            if (label != null && labels.contains(LABEL_DECORATION.matcher(label).replaceAll("").trim().toUpperCase(Locale.ROOT))) {
                 return value;
             }
         }
@@ -210,8 +202,7 @@ public final class AvelInferredCompat {
 
     private static Map<String, Set<AvelSkyElement>> elementWords() {
         Map<String, Set<AvelSkyElement>> words = new LinkedHashMap<>();
-        for (String word : List.of("CLOUD", "CLOUDS", "CUMULUS", "ALTOCUMULUS", "CIRRUS", "CIRROCUMULUS", "STRATUS",
-                "NOCTILUCENT", "CONGESTUS")) {
+        for (String word : List.of("CLOUD", "CLOUDS", "CUMULUS", "ALTOCUMULUS", "CIRRUS", "CIRROCUMULUS", "STRATUS", "NOCTILUCENT", "CONGESTUS")) {
             words.put(word, Set.of(AvelSkyElement.CLOUDS));
         }
         for (String word : List.of("STAR", "STARS", "AURORA", "AURORAS", "NEBULA", "NEBULAE", "GALAXY", "MILKY")) {

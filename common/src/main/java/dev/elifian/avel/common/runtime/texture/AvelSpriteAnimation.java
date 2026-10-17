@@ -37,21 +37,17 @@ public final class AvelSpriteAnimation {
         this.cycleTicks = cycleTicks;
     }
 
-    public static AvelSpriteAnimation of(AnimationMetadataSection metadata, int frameWidth, int frameHeight,
-            int imageWidth, int imageHeight) {
+    public static AvelSpriteAnimation of(AnimationMetadataSection metadata, int frameWidth, int frameHeight, int imageWidth, int imageHeight) {
         List<Frame> listedFrames = new ArrayList<>();
         metadata.forEachFrame((sourceIndex, durationTicks) -> listedFrames.add(new Frame(sourceIndex, durationTicks)));
         int frameColumns = Math.max(1, imageWidth / Math.max(MIN_FRAME_SIZE, frameWidth));
         int frameRows = Math.max(1, imageHeight / Math.max(MIN_FRAME_SIZE, frameHeight));
-        return fromListedFrames(listedFrames, metadata.getDefaultFrameTime(), metadata.isInterpolatedFrames(),
-                frameColumns, frameRows);
+        return fromListedFrames(listedFrames, metadata.getDefaultFrameTime(), metadata.isInterpolatedFrames(), frameColumns, frameRows);
     }
 
-    static AvelSpriteAnimation fromListedFrames(List<Frame> listedFrames, int defaultDurationTicks,
-            boolean isInterpolated, int frameColumns, int frameRows) {
+    static AvelSpriteAnimation fromListedFrames(List<Frame> listedFrames, int defaultDurationTicks, boolean isInterpolated, int frameColumns, int frameRows) {
         int imageFrameCount = frameColumns * frameRows;
-        List<Frame> frames = listedFrames.isEmpty() ? everyImageFrame(imageFrameCount, defaultDurationTicks)
-                : validListedFrames(listedFrames, imageFrameCount);
+        List<Frame> frames = listedFrames.isEmpty() ? everyImageFrame(imageFrameCount, defaultDurationTicks) : validListedFrames(listedFrames, imageFrameCount);
         if (frames.size() < MIN_FRAMES_TO_ANIMATE || hasFrameThatNeverAdvances(frames)) {
             return null;
         }

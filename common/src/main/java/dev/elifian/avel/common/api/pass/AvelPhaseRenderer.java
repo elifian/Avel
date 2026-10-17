@@ -81,23 +81,18 @@ public interface AvelPhaseRenderer {
         }
 
         /** Draws at the end of phase (after its vanilla geometry), shaded by family. */
-        public static Registration inPhase(String owner, AvelPhase phase, AvelProgramFamily family,
-                AvelPhaseRenderer renderer) {
-            return new Registration(owner, Objects.requireNonNull(phase, "phase"), null, family, renderer, false,
-                    UNSORTED, false);
+        public static Registration inPhase(String owner, AvelPhase phase, AvelProgramFamily family, AvelPhaseRenderer renderer) {
+            return new Registration(owner, Objects.requireNonNull(phase, "phase"), null, family, renderer, false, UNSORTED, false);
         }
 
         /** Draws translucent geometry in layer, shaded by family (usually WATER/BLOCK). */
-        public static Registration translucent(String owner, AvelTranslucentLayer layer, AvelProgramFamily family,
-                AvelPhaseRenderer renderer) {
-            return new Registration(owner, null, Objects.requireNonNull(layer, "layer"), family, renderer, false,
-                    UNSORTED, false);
+        public static Registration translucent(String owner, AvelTranslucentLayer layer, AvelProgramFamily family, AvelPhaseRenderer renderer) {
+            return new Registration(owner, null, Objects.requireNonNull(layer, "layer"), family, renderer, false, UNSORTED, false);
         }
 
         /** Also draws into the pack's shadow map (with Context.isShadowPass() true). */
         public Registration castingShadow() {
-            return new Registration(this.owner, this.phase, this.translucentLayer, this.family, this.renderer, true,
-                    this.sortKey, this.readsTranslucentDepth);
+            return new Registration(this.owner, this.phase, this.translucentLayer, this.family, this.renderer, true, this.sortKey, this.readsTranslucentDepth);
         }
 
         /**
@@ -105,14 +100,12 @@ public interface AvelPhaseRenderer {
          * from the camera for back-to-front translucency.
          */
         public Registration sortedBy(DoubleSupplier key) {
-            return new Registration(this.owner, this.phase, this.translucentLayer, this.family, this.renderer,
-                    this.castsShadow, key, this.readsTranslucentDepth);
+            return new Registration(this.owner, this.phase, this.translucentLayer, this.family, this.renderer, this.castsShadow, key, this.readsTranslucentDepth);
         }
 
         /** Requests Context.translucentDepthTexture() (one depth copy per renderer and frame). */
         public Registration readingTranslucentDepth() {
-            return new Registration(this.owner, this.phase, this.translucentLayer, this.family, this.renderer,
-                    this.castsShadow, this.sortKey, true);
+            return new Registration(this.owner, this.phase, this.translucentLayer, this.family, this.renderer, this.castsShadow, this.sortKey, true);
         }
 
         private static boolean isGeometryPhase(AvelPhase phase) {

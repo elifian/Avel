@@ -18,8 +18,7 @@ import net.minecraft.client.Minecraft;
 import org.joml.Matrix4f;
 
 public final class AvelViewsImpl implements AvelViews {
-    private static final Comparator<AvelViewImpl> LONGEST_WAITING_FIRST =
-            Comparator.comparingInt(AvelViewImpl::framesWaiting).reversed();
+    private static final Comparator<AvelViewImpl> LONGEST_WAITING_FIRST = Comparator.comparingInt(AvelViewImpl::framesWaiting).reversed();
 
     private final List<AvelViewImpl> views = new ArrayList<>();
     private RenderTarget scratchTarget;
@@ -33,8 +32,7 @@ public final class AvelViewsImpl implements AvelViews {
         Objects.requireNonNull(camera, "camera");
         requirePositiveSize(width, height);
         this.createdViewCount++;
-        AvelViewImpl view = new AvelViewImpl(owner, Avel.id("view/" + this.createdViewCount), width, height,
-                camera);
+        AvelViewImpl view = new AvelViewImpl(owner, Avel.id("view/" + this.createdViewCount), width, height, camera);
         this.views.add(view);
         return view;
     }

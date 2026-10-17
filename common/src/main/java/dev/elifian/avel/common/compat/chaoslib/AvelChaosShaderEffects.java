@@ -19,10 +19,8 @@ final class AvelChaosShaderEffects {
     private static final String CHAOSLIB_ID = "chaoslib";
     private static final String SHADER_FOLDER = "shaders/compat/chaoslib/shader_effect/";
     private static final ResourceLocation EFFECT_API = ChaosLib.id("shaders/internal/engine/effect_api.glsl");
-    private static final ResourceLocation EFFECT_INSTANCES =
-            ChaosLib.id("shaders/internal/shaderpack_inject/effect_instances.glsl");
-    private static final String VERTEX_HOOK_STUB =
-            "void chaosEffectVertex(inout ChaosEffectVertex v, vec4 params, float time) {}\n";
+    private static final ResourceLocation EFFECT_INSTANCES = ChaosLib.id("shaders/internal/shaderpack_inject/effect_instances.glsl");
+    private static final String VERTEX_HOOK_STUB = "void chaosEffectVertex(inout ChaosEffectVertex v, vec4 params, float time) {}\n";
     private static final String MASK_SAMPLER = "avel_shaderTexture" + ChaosGpuLayout.UNIT_ENGINE_EFFECT_MASK;
 
     private final AvelShaderInjection engineInputs = varyings(AvelShaderInjection.builder(CHAOSLIB_ID))

@@ -84,8 +84,7 @@ public final class AvelTranslucentEntityDraws {
         private void draw() {
             this.type.setupRenderState();
             this.buffer.bind();
-            this.buffer.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(),
-                    RenderSystem.getShader());
+            this.buffer.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
             this.type.clearRenderState();
         }
     }

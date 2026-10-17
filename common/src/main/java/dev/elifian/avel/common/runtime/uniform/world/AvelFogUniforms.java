@@ -31,13 +31,11 @@ public final class AvelFogUniforms {
     public void write(AvelFrameWriter frame) {
         float[] color = RenderSystem.getShaderFogColor();
         frame.vec3("fogColor", color[0], color[1], color[2]);
-        float densityMultiplier = Math.max(MIN_DENSITY_MULTIPLIER,
-                this.scene.applyFloat(AvelSceneValue.FOG_DENSITY, 1.0f));
+        float densityMultiplier = Math.max(MIN_DENSITY_MULTIPLIER, this.scene.applyFloat(AvelSceneValue.FOG_DENSITY, 1.0f));
         writeFogMode(frame, Minecraft.getInstance(), densityMultiplier);
         frame.scalar("fogStart", scaledFogDistance(RenderSystem.getShaderFogStart(), densityMultiplier));
         frame.scalar("fogEnd", scaledFogDistance(RenderSystem.getShaderFogEnd(), densityMultiplier));
-        frame.integer("fogShape",
-                RenderSystem.getShaderFogShape() == FogShape.CYLINDER ? CYLINDER_FOG_SHAPE : SPHERE_FOG_SHAPE);
+        frame.integer("fogShape", RenderSystem.getShaderFogShape() == FogShape.CYLINDER ? CYLINDER_FOG_SHAPE : SPHERE_FOG_SHAPE);
     }
 
     private static void writeFogMode(AvelFrameWriter frame, Minecraft minecraft, float densityMultiplier) {

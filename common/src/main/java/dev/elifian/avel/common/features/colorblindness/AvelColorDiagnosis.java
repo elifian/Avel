@@ -1,7 +1,6 @@
 package dev.elifian.avel.common.features.colorblindness;
 
-public record AvelColorDiagnosis(AvelColorProfile.Deficiency deficiency, float severity, float lSeverity,
-        float mSeverity, float sSeverity) {
+public record AvelColorDiagnosis(AvelColorProfile.Deficiency deficiency, float severity, float lSeverity, float mSeverity, float sSeverity) {
     public static final double NORMAL_L_THRESHOLD = 0.02;
     public static final double NORMAL_M_THRESHOLD = 0.02;
     public static final double NORMAL_S_THRESHOLD = 0.05;
@@ -21,15 +20,13 @@ public record AvelColorDiagnosis(AvelColorProfile.Deficiency deficiency, float s
         float sSeverity = s.severity(NORMAL_S_THRESHOLD);
         float redGreen = Math.max(lSeverity, mSeverity);
         if (sSeverity >= TRITAN_MIN_SEVERITY && sSeverity >= redGreen + TRITAN_MARGIN) {
-            return new AvelColorDiagnosis(AvelColorProfile.Deficiency.TRITAN, sSeverity, lSeverity, mSeverity,
-                    sSeverity);
+            return new AvelColorDiagnosis(AvelColorProfile.Deficiency.TRITAN, sSeverity, lSeverity, mSeverity, sSeverity);
         }
         if (redGreen < RED_GREEN_MIN_SEVERITY || redGreen < CLEAR_RED_GREEN_SEVERITY && votes.seesOriginalAsOdd()) {
             return new AvelColorDiagnosis(AvelColorProfile.Deficiency.NONE, 0.0f, lSeverity, mSeverity, sSeverity);
         }
         float protanScore = protanScore(lSeverity, mSeverity, votes);
-        AvelColorProfile.Deficiency deficiency = protanScore > 0.0f ? AvelColorProfile.Deficiency.PROTAN
-                : AvelColorProfile.Deficiency.DEUTAN;
+        AvelColorProfile.Deficiency deficiency = protanScore > 0.0f ? AvelColorProfile.Deficiency.PROTAN : AvelColorProfile.Deficiency.DEUTAN;
         return new AvelColorDiagnosis(deficiency, redGreen, lSeverity, mSeverity, sSeverity);
     }
 
@@ -39,19 +36,15 @@ public record AvelColorDiagnosis(AvelColorProfile.Deficiency deficiency, float s
 
     public boolean isTritanBorderline() {
         float redGreen = Math.max(this.lSeverity, this.mSeverity);
-        return Math.abs(this.sSeverity - TRITAN_MIN_SEVERITY) < BORDERLINE_SEVERITY
-                && this.sSeverity > redGreen + TRITAN_MARGIN - BORDERLINE_SEVERITY;
+        return Math.abs(this.sSeverity - TRITAN_MIN_SEVERITY) < BORDERLINE_SEVERITY && this.sSeverity > redGreen + TRITAN_MARGIN - BORDERLINE_SEVERITY;
     }
 
     public boolean isExpressBorderline(ExpressVotes votes) {
         float redGreen = Math.max(this.lSeverity, this.mSeverity);
         int simulationVotes = votes.pickedDeutanSimulation() + votes.pickedProtanSimulation();
-        boolean isVetoUnclear = redGreen >= RED_GREEN_MIN_SEVERITY && redGreen < CLEAR_RED_GREEN_SEVERITY
-                && Math.abs(votes.pickedOriginal() - simulationVotes) <= 1;
-        boolean isRedGreen = this.deficiency == AvelColorProfile.Deficiency.PROTAN
-                || this.deficiency == AvelColorProfile.Deficiency.DEUTAN;
-        boolean isTypeUnclear = isRedGreen
-                && Math.abs(protanScore(this.lSeverity, this.mSeverity, votes)) < BORDERLINE_TYPE_SCORE;
+        boolean isVetoUnclear = redGreen >= RED_GREEN_MIN_SEVERITY && redGreen < CLEAR_RED_GREEN_SEVERITY && Math.abs(votes.pickedOriginal() - simulationVotes) <= 1;
+        boolean isRedGreen = this.deficiency == AvelColorProfile.Deficiency.PROTAN || this.deficiency == AvelColorProfile.Deficiency.DEUTAN;
+        boolean isTypeUnclear = isRedGreen && Math.abs(protanScore(this.lSeverity, this.mSeverity, votes)) < BORDERLINE_TYPE_SCORE;
         return isVetoUnclear || isTypeUnclear;
     }
 
@@ -82,8 +75,7 @@ public record AvelColorDiagnosis(AvelColorProfile.Deficiency deficiency, float s
         }
 
         boolean seesOriginalAsOdd() {
-            return this.pickedOriginal >= MIN_EXPRESS_VOTES
-                    && this.pickedOriginal > this.pickedDeutanSimulation + this.pickedProtanSimulation;
+            return this.pickedOriginal >= MIN_EXPRESS_VOTES && this.pickedOriginal > this.pickedDeutanSimulation + this.pickedProtanSimulation;
         }
     }
 }

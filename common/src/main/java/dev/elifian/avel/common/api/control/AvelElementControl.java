@@ -20,8 +20,7 @@ public interface AvelElementControl {
      *
      * @param packShaded true to use the pack program selected for the element; false to keep vanilla shading
      */
-    void setRenderer(AvelOverride override, AvelSkyElement element, AvelElementRenderer renderer,
-            boolean packShaded);
+    void setRenderer(AvelOverride override, AvelSkyElement element, AvelElementRenderer renderer, boolean packShaded);
 
     /**
      * Removes an owner's override after its fade-out. The root control clears every scope; a scoped control clears

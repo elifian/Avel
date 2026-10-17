@@ -147,15 +147,12 @@ public final class AvelProgram {
         return drawVariant(layout, isAlphaTested);
     }
 
-    public void collectDrawCompilations(AvelVertexLayout layout, boolean isAlphaTested,
-            List<Supplier<PendingVariant>> compilations) {
-        collectCompilations(variantMaps(isAlphaTested), layout.name(),
-                setSource -> this.compiler.beginDraw(this, setSource, layout, isAlphaTested), compilations);
+    public void collectDrawCompilations(AvelVertexLayout layout, boolean isAlphaTested, List<Supplier<PendingVariant>> compilations) {
+        collectCompilations(variantMaps(isAlphaTested), layout.name(), setSource -> this.compiler.beginDraw(this, setSource, layout, isAlphaTested), compilations);
     }
 
     public void collectComputeCompilations(List<Supplier<PendingVariant>> compilations) {
-        collectCompilations(this.variantsBySet, COMPUTE_LAYOUT_NAME,
-                setSource -> this.compiler.beginCompute(this, setSource), compilations);
+        collectCompilations(this.variantsBySet, COMPUTE_LAYOUT_NAME, setSource -> this.compiler.beginCompute(this, setSource), compilations);
     }
 
     String compileLabel(AvelProgramSource compiledSource, String layoutName) {
@@ -253,8 +250,7 @@ public final class AvelProgram {
         public void bind(ChaosGpuRenderPass pass, String layoutName) {
             Variant variant = drawVariant(layoutName, this.isAlphaTested);
             if (variant.isFailed()) {
-                throw new IllegalStateException("Program " + AvelProgram.this.stem + " failed to compile for "
-                        + layoutName);
+                throw new IllegalStateException("Program " + AvelProgram.this.stem + " failed to compile for " + layoutName);
             }
             AvelProgram.this.gbufferBinding.bindDraw(pass, AvelProgram.this, variant);
         }
@@ -291,8 +287,7 @@ public final class AvelProgram {
         private final Map<String, Variant> variants;
         private final String layoutName;
 
-        private PendingVariant(AvelProgramCompiler.Pending pending, Map<String, Variant> variants,
-                String layoutName) {
+        private PendingVariant(AvelProgramCompiler.Pending pending, Map<String, Variant> variants, String layoutName) {
             this.pending = pending;
             this.variants = variants;
             this.layoutName = layoutName;
@@ -326,8 +321,7 @@ public final class AvelProgram {
         private boolean hasAttachmentBlends;
         private int[] buffersFlippedAfterPass;
 
-        Variant(ChaosGpuPipeline pipeline, String vertexSource, String fragmentSource, int[] drawBuffers,
-                List<SamplerUniform> samplerUniforms, boolean usesCustomBlock, boolean writesSwayMotion) {
+        Variant(ChaosGpuPipeline pipeline, String vertexSource, String fragmentSource, int[] drawBuffers, List<SamplerUniform> samplerUniforms, boolean usesCustomBlock, boolean writesSwayMotion) {
             this.writesSwayMotion = writesSwayMotion;
             this.pipeline = pipeline;
             this.vertexSource = vertexSource;
@@ -339,8 +333,7 @@ public final class AvelProgram {
             this.usesCustomBlock = usesCustomBlock;
         }
 
-        static Variant compute(ChaosGpuPipeline pipeline, List<SamplerUniform> samplerUniforms,
-                boolean usesCustomBlock) {
+        static Variant compute(ChaosGpuPipeline pipeline, List<SamplerUniform> samplerUniforms, boolean usesCustomBlock) {
             return new Variant(pipeline, null, null, DEFAULT_DRAW_BUFFERS, samplerUniforms, usesCustomBlock, false);
         }
 

@@ -190,8 +190,7 @@ public final class AvelGlslLexer {
     }
 
     private boolean isCommentStart() {
-        return this.source.startsWith(LINE_COMMENT_START, this.position)
-                || this.source.startsWith(BLOCK_COMMENT_START, this.position);
+        return this.source.startsWith(LINE_COMMENT_START, this.position) || this.source.startsWith(BLOCK_COMMENT_START, this.position);
     }
 
     private int commentEnd(int commentStart) {
@@ -256,8 +255,7 @@ public final class AvelGlslLexer {
     }
 
     private boolean isHexadecimalPrefixAt(int index) {
-        return this.source.startsWith(HEXADECIMAL_PREFIX_LOWER, index)
-                || this.source.startsWith(HEXADECIMAL_PREFIX_UPPER, index);
+        return this.source.startsWith(HEXADECIMAL_PREFIX_LOWER, index) || this.source.startsWith(HEXADECIMAL_PREFIX_UPPER, index);
     }
 
     private void skipExponent() {

@@ -92,38 +92,25 @@ public final class AvelConfig {
     public static final AvelSetting<Boolean> DISTANT_HORIZONS_TRANSLUCENT = AvelSetting.flag(
             "distantHorizonsTranslucent", true, "With a shader pack and Distant Horizons: draw translucent LODs "
             + "(water).");
-    public static final AvelSetting<Boolean> PROFILER_OVERLAY = AvelSetting.flag("profilerOverlay", false,
-            "Show the profiler overlay.");
-    public static final AvelSetting<Boolean> MENU_FOLLOWS_CURSOR = AvelSetting.flag("menuFollowsCursor", true,
-            "Shader pack menu backgrounds react to the mouse cursor.");
-    public static final AvelSetting<Boolean> DUMP_SHADERS = AvelSetting.flag("dumpShaders", false,
-            "Write every shader as compiled to avel/dump/<pack>/ in the game folder, for pack authors.");
-    public static final AvelSetting<Boolean> WATCH_PACK = AvelSetting.flag("watchPack", true,
-            "Reload the selected pack when its files or its option file change on disk, for pack authors.");
-    public static final AvelSetting<Boolean> MOD_OVERRIDES_ENABLED = AvelSetting.flag("modOverrides", true,
-            "Allow mods to change the sky, fog, programs and passes through the Avel API.");
-    public static final AvelSetting<Set<String>> BLOCKED_OWNERS = AvelSetting.names("blockedOwners",
-            "Mod ids whose overrides are ignored completely.");
-    public static final AvelSetting<Map<String, Set<String>>> BLOCKED_TARGET_KEYS_BY_OWNER = AvelSetting.namesByOwner(
-            "blockedOverrides", "Single overrides ignored per mod id: {\"modid\": [\"target\", ...]}.");
-    public static final AvelSetting<Set<String>> ENABLED_EXAMPLES = AvelSetting.names("examples",
-            "Enabled API examples by id (Mod Overrides -> Example API).");
-    public static final AvelSetting<Set<String>> COLLAPSED_OVERRIDE_SECTIONS = AvelSetting.names(
-            "collapsedOverrideSections", "Mod Overrides sections the user collapsed: mod ids and example_api.");
-    public static final AvelSetting<String> COLOR_BLINDNESS = AvelSetting.name("colorBlindness",
-            "Color blindness type measured by the calibration (Special Features): protan, deutan, tritan or null.");
+    public static final AvelSetting<Boolean> PROFILER_OVERLAY = AvelSetting.flag("profilerOverlay", false, "Show the profiler overlay.");
+    public static final AvelSetting<Boolean> MENU_FOLLOWS_CURSOR = AvelSetting.flag("menuFollowsCursor", true, "Shader pack menu backgrounds react to the mouse cursor.");
+    public static final AvelSetting<Boolean> DUMP_SHADERS = AvelSetting.flag("dumpShaders", false, "Write every shader as compiled to avel/dump/<pack>/ in the game folder, for pack authors.");
+    public static final AvelSetting<Boolean> WATCH_PACK = AvelSetting.flag("watchPack", true, "Reload the selected pack when its files or its option file change on disk, for pack authors.");
+    public static final AvelSetting<Boolean> MOD_OVERRIDES_ENABLED = AvelSetting.flag("modOverrides", true, "Allow mods to change the sky, fog, programs and passes through the Avel API.");
+    public static final AvelSetting<Set<String>> BLOCKED_OWNERS = AvelSetting.names("blockedOwners", "Mod ids whose overrides are ignored completely.");
+    public static final AvelSetting<Map<String, Set<String>>> BLOCKED_TARGET_KEYS_BY_OWNER = AvelSetting.namesByOwner("blockedOverrides", "Single overrides ignored per mod id: {\"modid\": [\"target\", ...]}.");
+    public static final AvelSetting<Set<String>> ENABLED_EXAMPLES = AvelSetting.names("examples", "Enabled API examples by id (Mod Overrides -> Example API).");
+    public static final AvelSetting<Set<String>> COLLAPSED_OVERRIDE_SECTIONS = AvelSetting.names("collapsedOverrideSections", "Mod Overrides sections the user collapsed: mod ids and example_api.");
+    public static final AvelSetting<String> COLOR_BLINDNESS = AvelSetting.name("colorBlindness", "Color blindness type measured by the calibration (Special Features): protan, deutan, tritan or null.");
     public static final AvelSetting<Float> COLOR_BLINDNESS_SEVERITY = AvelSetting.decimal(
             "colorBlindnessSeverity", 0.0f, "Measured severity of colorBlindness, 0..1 (1 = dichromacy).")
             .normalizedBy(value -> Math.max(0.0f, Math.min(1.0f, value)));
-    public static final AvelSetting<String> COLOR_CORRECTION = AvelSetting.name("colorCorrection",
-            "How lost color contrast is shown: lightness, color or both.");
+    public static final AvelSetting<String> COLOR_CORRECTION = AvelSetting.name("colorCorrection", "How lost color contrast is shown: lightness, color or both.");
     public static final AvelSetting<Float> COLOR_CORRECTION_STRENGTH = AvelSetting.decimal(
             "colorCorrectionStrength", AvelColorProfile.DEFAULT_STRENGTH, "Color correction strength, 0..2.")
             .normalizedBy(value -> Math.max(0.0f, Math.min(AvelColorProfile.MAX_STRENGTH, value)));
-    public static final AvelSetting<Boolean> COLOR_CORRECTION_ENABLED = AvelSetting.flag("colorCorrectionEnabled",
-            true, "Apply the calibrated color correction to the whole screen.");
-    public static final AvelSetting<Boolean> FLASH_PROTECTION = AvelSetting.flag("flashProtection", false,
-            "Limit how fast parts of the world view may brighten, so flashes and strobing stay soft.");
+    public static final AvelSetting<Boolean> COLOR_CORRECTION_ENABLED = AvelSetting.flag("colorCorrectionEnabled", true, "Apply the calibrated color correction to the whole screen.");
+    public static final AvelSetting<Boolean> FLASH_PROTECTION = AvelSetting.flag("flashProtection", false, "Limit how fast parts of the world view may brighten, so flashes and strobing stay soft.");
     public static final AvelSetting<Integer> BRIGHTNESS_LIMIT = AvelSetting.integer("brightnessLimit",
             MAX_BRIGHTNESS_LIMIT, MIN_BRIGHTNESS_LIMIT, MAX_BRIGHTNESS_LIMIT,
             "Brightest the world view may get, " + MIN_BRIGHTNESS_LIMIT + ".." + MAX_BRIGHTNESS_LIMIT
@@ -151,8 +138,7 @@ public final class AvelConfig {
     }
 
     public void save(Path directory) {
-        StringBuilder text = new StringBuilder(
-                "// Avel settings: shader pack, rendering, profiler, frame pacing, mod overrides.\n{\n");
+        StringBuilder text = new StringBuilder("// Avel settings: shader pack, rendering, profiler, frame pacing, mod overrides.\n{\n");
         for (int index = 0; index < SETTINGS.size(); index++) {
             AvelSetting<?> setting = SETTINGS.get(index);
             text.append("    // ").append(setting.comment()).append('\n')
@@ -197,8 +183,7 @@ public final class AvelConfig {
 
     public int effectiveShadowDistance(AvelGpuTier tier) {
         int shadowDistance = get(SHADOW_DISTANCE);
-        return shadowDistance > TIER_DEFAULT_SHADOW_DISTANCE ? shadowDistance
-                : tier.defaultShadowRenderDistanceChunks();
+        return shadowDistance > TIER_DEFAULT_SHADOW_DISTANCE ? shadowDistance : tier.defaultShadowRenderDistanceChunks();
     }
 
     private void readFrom(JsonObject json) {

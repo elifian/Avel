@@ -105,8 +105,7 @@ public final class AvelVideoSettings {
         float configured = AvelRuntimeManager.get().setting(AvelConfig.RENDER_SCALE);
         this.isRenderScaleAuto = configured <= TIER_DEFAULT_RENDER_SCALE;
         float scale = this.isRenderScaleAuto ? AvelRuntimeManager.get().gpuTier().defaultRenderScale() : configured;
-        this.renderScaleStep = Math.max(FIRST_RENDER_SCALE_STEP,
-                Math.min(RENDER_SCALE_STEPS, renderScaleToStep(scale)));
+        this.renderScaleStep = Math.max(FIRST_RENDER_SCALE_STEP, Math.min(RENDER_SCALE_STEPS, renderScaleToStep(scale)));
         this.loadedRenderScaleStep = this.renderScaleStep;
         return this.renderScaleStep;
     }
@@ -221,8 +220,7 @@ public final class AvelVideoSettings {
         if (targetFps == AvelConfig.MONITOR_FRAME_PACING_TARGET) {
             return MONITOR_FRAME_PACING_STEP;
         }
-        return FIRST_FIXED_FRAME_PACING_STEP
-                + (targetFps - AvelConfig.MIN_FRAME_PACING_TARGET_FPS) / FRAME_PACING_TARGET_FPS_PER_STEP;
+        return FIRST_FIXED_FRAME_PACING_STEP + (targetFps - AvelConfig.MIN_FRAME_PACING_TARGET_FPS) / FRAME_PACING_TARGET_FPS_PER_STEP;
     }
 
     public void applyFramePacingTargetStep(int step) {
@@ -308,8 +306,7 @@ public final class AvelVideoSettings {
     }
 
     public Component shadowReuseFramesLabel(int frames) {
-        return markDefault(Component.translatable("avel.video.shadow_reuse_frames.frames", frames),
-                frames == DEFAULT_SHADOW_REUSE_FRAMES);
+        return markDefault(Component.translatable("avel.video.shadow_reuse_frames.frames", frames), frames == DEFAULT_SHADOW_REUSE_FRAMES);
     }
 
     public boolean loadFlashProtection() {
@@ -360,8 +357,7 @@ public final class AvelVideoSettings {
         } else if (this.profilePackOptions != null) {
             this.profilePackOptions.refreshLanguage();
         }
-        this.profileIndex = this.profilePackOptions == null ? CUSTOM_PROFILE_INDEX
-                : this.loadedPackProfiles.indexOf(this.profilePackOptions.profile()) + 1;
+        this.profileIndex = this.profilePackOptions == null ? CUSTOM_PROFILE_INDEX : this.loadedPackProfiles.indexOf(this.profilePackOptions.profile()) + 1;
         this.loadedProfileIndex = this.profileIndex;
         return this.profileIndex;
     }
@@ -392,8 +388,7 @@ public final class AvelVideoSettings {
         }
         boolean keepsAuto = this.isRenderScaleAuto && this.renderScaleStep == this.loadedRenderScaleStep;
         float renderScale = keepsAuto ? TIER_DEFAULT_RENDER_SCALE : renderScaleOfStep(this.renderScaleStep);
-        manager.applyRendererSettings(manager.configuredPackName(), renderScale, this.shadowCadence,
-                shadowDistanceChunks(this.shadowDistanceStep));
+        manager.applyRendererSettings(manager.configuredPackName(), renderScale, this.shadowCadence, shadowDistanceChunks(this.shadowDistanceStep));
     }
 
     private void readProfilesOf(AvelPack pack) {
@@ -428,8 +423,7 @@ public final class AvelVideoSettings {
     }
 
     public static float renderScaleOfStep(int step) {
-        return stepToRenderScalePercent(Math.max(FIRST_RENDER_SCALE_STEP, Math.min(RENDER_SCALE_STEPS, step)))
-                / PERCENT;
+        return stepToRenderScalePercent(Math.max(FIRST_RENDER_SCALE_STEP, Math.min(RENDER_SCALE_STEPS, step))) / PERCENT;
     }
 
     private static int renderScaleToStep(float renderScale) {
@@ -458,8 +452,7 @@ public final class AvelVideoSettings {
         if (step == MONITOR_FRAME_PACING_STEP) {
             return AvelConfig.MONITOR_FRAME_PACING_TARGET;
         }
-        return AvelConfig.MIN_FRAME_PACING_TARGET_FPS
-                + (step - FIRST_FIXED_FRAME_PACING_STEP) * FRAME_PACING_TARGET_FPS_PER_STEP;
+        return AvelConfig.MIN_FRAME_PACING_TARGET_FPS + (step - FIRST_FIXED_FRAME_PACING_STEP) * FRAME_PACING_TARGET_FPS_PER_STEP;
     }
 
     private static Component markDefault(Component label, boolean isDefault) {

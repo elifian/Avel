@@ -85,13 +85,11 @@ public final class AvelEnvironmentMacros {
         macros.put("MC_GL_VERSION", Integer.toString(glVersion));
         macros.put("MC_GLSL_VERSION", Integer.toString(glslVersion));
         macros.put(firstPrefixMatch(GL_VENDOR_RULES, lowerCase(vendor), OTHER_GL_VENDOR), DEFINED_WITHOUT_VALUE);
-        macros.put(firstPrefixMatch(GL_RENDERER_RULES, lowerCase(renderer), OTHER_GL_RENDERER),
-                DEFINED_WITHOUT_VALUE);
+        macros.put(firstPrefixMatch(GL_RENDERER_RULES, lowerCase(renderer), OTHER_GL_RENDERER), DEFINED_WITHOUT_VALUE);
         return macros;
     }
 
-    public static Map<String, String> standardWithOverrides(Map<String, String> overrides,
-            Set<AvelPackFeature> supportedFeatures) {
+    public static Map<String, String> standardWithOverrides(Map<String, String> overrides, Set<AvelPackFeature> supportedFeatures) {
         Map<String, String> macros = standard(supportedFeatures);
         if (namesAnyMacroStartingWith(overrides, GL_VENDOR_PREFIX)) {
             macros.remove(OTHER_GL_VENDOR);
@@ -132,8 +130,7 @@ public final class AvelEnvironmentMacros {
         }
     }
 
-    private static void defineSupportedFeatures(Map<String, String> macros,
-            Set<AvelPackFeature> supportedFeatures) {
+    private static void defineSupportedFeatures(Map<String, String> macros, Set<AvelPackFeature> supportedFeatures) {
         for (AvelPackFeature feature : supportedFeatures) {
             macros.put(FEATURE_MACRO_PREFIX + feature.name(), DEFINED_WITHOUT_VALUE);
         }

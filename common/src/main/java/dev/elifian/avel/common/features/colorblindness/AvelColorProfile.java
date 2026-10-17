@@ -2,12 +2,10 @@ package dev.elifian.avel.common.features.colorblindness;
 
 import java.util.Locale;
 
-public record AvelColorProfile(Deficiency deficiency, float severity, Method method, float strength,
-        boolean isEnabled) {
+public record AvelColorProfile(Deficiency deficiency, float severity, Method method, float strength, boolean isEnabled) {
     public static final float DEFAULT_STRENGTH = 1.0f;
     public static final float MAX_STRENGTH = 2.0f;
-    public static final AvelColorProfile NONE = new AvelColorProfile(Deficiency.NONE, 0.0f, Method.LIGHTNESS,
-            DEFAULT_STRENGTH, false);
+    public static final AvelColorProfile NONE = new AvelColorProfile(Deficiency.NONE, 0.0f, Method.LIGHTNESS, DEFAULT_STRENGTH, false);
 
     public AvelColorProfile {
         severity = Math.max(0.0f, Math.min(1.0f, severity));

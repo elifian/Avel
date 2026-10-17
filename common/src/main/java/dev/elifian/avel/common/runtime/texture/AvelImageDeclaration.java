@@ -40,14 +40,12 @@ public record AvelImageDeclaration(String name, String samplerName, ChaosGpuText
         String sampler = fields[SAMPLER_FIELD];
         boolean shouldClear = Boolean.parseBoolean(fields[CLEAR_FIELD]);
         if (Boolean.parseBoolean(fields[RELATIVE_FIELD])) {
-            return new AvelImageDeclaration(name, sampler, format, shouldClear, true,
-                    Float.parseFloat(fields[WIDTH_FIELD]), Float.parseFloat(fields[HEIGHT_FIELD]), false, 0, 0, 0);
+            return new AvelImageDeclaration(name, sampler, format, shouldClear, true, Float.parseFloat(fields[WIDTH_FIELD]), Float.parseFloat(fields[HEIGHT_FIELD]), false, 0, 0, 0);
         }
         boolean is3D = fields.length > DEPTH_FIELD;
         int width = Integer.parseInt(fields[WIDTH_FIELD]);
         int height = Integer.parseInt(fields[HEIGHT_FIELD]);
         int depth = is3D ? Integer.parseInt(fields[DEPTH_FIELD]) : 1;
-        return new AvelImageDeclaration(name, sampler, format, shouldClear, false, 0.0f, 0.0f, is3D, width, height,
-                depth);
+        return new AvelImageDeclaration(name, sampler, format, shouldClear, false, 0.0f, 0.0f, is3D, width, height, depth);
     }
 }

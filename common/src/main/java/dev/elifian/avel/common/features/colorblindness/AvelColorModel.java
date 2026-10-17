@@ -135,8 +135,7 @@ public final class AvelColorModel {
     public static float[] multiply(float[] matrix, float[] vector) {
         float[] result = new float[3];
         for (int row = 0; row < 3; row++) {
-            result[row] = matrix[row * 3] * vector[0] + matrix[row * 3 + 1] * vector[1]
-                    + matrix[row * 3 + 2] * vector[2];
+            result[row] = matrix[row * 3] * vector[0] + matrix[row * 3 + 1] * vector[1] + matrix[row * 3 + 2] * vector[2];
         }
         return result;
     }
@@ -148,8 +147,7 @@ public final class AvelColorModel {
     private static double[] multiply(double[] matrix, double[] vector) {
         double[] result = new double[3];
         for (int row = 0; row < 3; row++) {
-            result[row] = matrix[row * 3] * vector[0] + matrix[row * 3 + 1] * vector[1]
-                    + matrix[row * 3 + 2] * vector[2];
+            result[row] = matrix[row * 3] * vector[0] + matrix[row * 3 + 1] * vector[1] + matrix[row * 3 + 2] * vector[2];
         }
         return result;
     }

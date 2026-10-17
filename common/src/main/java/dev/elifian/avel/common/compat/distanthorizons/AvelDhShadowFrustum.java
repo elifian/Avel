@@ -37,9 +37,7 @@ final class AvelDhShadowFrustum implements IDhApiCullingFrustum {
         double minZ = blockMinZ - this.cameraZ;
         double maxX = minX + blockWidth;
         double maxZ = minZ + blockWidth;
-        boolean isUnderVanillaTerrain = minX >= -this.vanillaReach && maxX <= this.vanillaReach
-                && minZ >= -this.vanillaReach && maxZ <= this.vanillaReach;
-        return !isUnderVanillaTerrain && this.frustum.testAab((float) minX, (float) (this.minY - this.cameraY),
-                (float) minZ, (float) maxX, (float) (this.maxY - this.cameraY), (float) maxZ);
+        boolean isUnderVanillaTerrain = minX >= -this.vanillaReach && maxX <= this.vanillaReach && minZ >= -this.vanillaReach && maxZ <= this.vanillaReach;
+        return !isUnderVanillaTerrain && this.frustum.testAab((float) minX, (float) (this.minY - this.cameraY), (float) minZ, (float) maxX, (float) (this.maxY - this.cameraY), (float) maxZ);
     }
 }

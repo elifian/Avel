@@ -56,8 +56,7 @@ public final class AvelPbrTextures implements AutoCloseable {
     private final Int2ObjectOpenHashMap<PbrEntry> entriesByAlbedo = new Int2ObjectOpenHashMap<>();
     private Object lastBlockAtlasContents;
 
-    public AvelPbrTextures(ChaosGpuExecutor executor, ChaosGpuTexture defaultNormals,
-            ChaosGpuTexture defaultSpecular) {
+    public AvelPbrTextures(ChaosGpuExecutor executor, ChaosGpuTexture defaultNormals, ChaosGpuTexture defaultSpecular) {
         this.executor = executor;
         this.defaultNormals = defaultNormals;
         this.defaultSpecular = defaultSpecular;
@@ -135,8 +134,7 @@ public final class AvelPbrTextures implements AutoCloseable {
         if (albedo <= NO_TEXTURE_ID) {
             return NO_ENTRY;
         }
-        Map<ResourceLocation, AbstractTexture> texturesByLocation =
-                ((TextureManagerAccessor) minecraft.getTextureManager()).avel$byPath();
+        Map<ResourceLocation, AbstractTexture> texturesByLocation = ((TextureManagerAccessor) minecraft.getTextureManager()).avel$byPath();
         for (Map.Entry<ResourceLocation, AbstractTexture> candidate : texturesByLocation.entrySet()) {
             AbstractTexture texture = candidate.getValue();
             if (((AbstractTextureAccessor) texture).avel$id() == albedo) {
@@ -193,8 +191,7 @@ public final class AvelPbrTextures implements AutoCloseable {
             return;
         }
         companion.shownFrameKey = shownFrameKey;
-        uploadPixels(companion.atlasTexture, companion.atlasX, companion.atlasY, companion.spritePixels(position),
-                companion.spriteWidth, companion.spriteHeight);
+        uploadPixels(companion.atlasTexture, companion.atlasX, companion.atlasY, companion.spritePixels(position), companion.spriteWidth, companion.spriteHeight);
     }
 
     private static int levelTick() {
@@ -202,8 +199,7 @@ public final class AvelPbrTextures implements AutoCloseable {
         return level != null ? (int) ChaosTicks.client() : NO_LEVEL_TICK;
     }
 
-    private ChaosGpuTexture buildCompanionAtlas(PbrEntry entry, Collection<TextureAtlasSprite> sprites, String suffix,
-            int backgroundPixel, List<SpriteCompanion> animated) {
+    private ChaosGpuTexture buildCompanionAtlas(PbrEntry entry, Collection<TextureAtlasSprite> sprites, String suffix, int backgroundPixel, List<SpriteCompanion> animated) {
         if (entry.width <= 0 || entry.height <= 0) {
             return null;
         }
@@ -212,16 +208,14 @@ public final class AvelPbrTextures implements AutoCloseable {
         if (atlasPixels == null) {
             return null;
         }
-        ChaosGpuTexture texture = createNearestTexture(LABEL_PREFIX + entry.location + suffix, atlasPixels,
-                entry.width, entry.height);
+        ChaosGpuTexture texture = createNearestTexture(LABEL_PREFIX + entry.location + suffix, atlasPixels, entry.width, entry.height);
         for (SpriteCompanion companion : animated.subList(firstNewAnimated, animated.size())) {
             companion.atlasTexture = texture;
         }
         return texture;
     }
 
-    private static int[] drawCompanions(PbrEntry entry, Collection<TextureAtlasSprite> sprites, String suffix,
-            int backgroundPixel, List<SpriteCompanion> animated) {
+    private static int[] drawCompanions(PbrEntry entry, Collection<TextureAtlasSprite> sprites, String suffix, int backgroundPixel, List<SpriteCompanion> animated) {
         ResourceManager resources = Minecraft.getInstance().getResourceManager();
         int levelTick = levelTick();
         int[] atlasPixels = null;
@@ -255,8 +249,7 @@ public final class AvelPbrTextures implements AutoCloseable {
         return position;
     }
 
-    private static SpriteCompanion loadSpriteCompanion(ResourceManager resources, ResourceLocation location,
-            TextureAtlasSprite sprite) {
+    private static SpriteCompanion loadSpriteCompanion(ResourceManager resources, ResourceLocation location, TextureAtlasSprite sprite) {
         Optional<Resource> resource = resources.getResource(location);
         if (resource.isEmpty()) {
             return null;
@@ -267,10 +260,8 @@ public final class AvelPbrTextures implements AutoCloseable {
             return null;
         }
         try {
-            AvelSpriteAnimation colourAnimation = ((AvelSpriteAnimation.Sprite) sprite.contents())
-                    .avel$animation();
-            FrameLayout layout = FrameLayout.of(metadata, colourAnimation, image.getWidth(), image.getHeight(),
-                    sprite.contents().width(), sprite.contents().height());
+            AvelSpriteAnimation colourAnimation = ((AvelSpriteAnimation.Sprite) sprite.contents()).avel$animation();
+            FrameLayout layout = FrameLayout.of(metadata, colourAnimation, image.getWidth(), image.getHeight(), sprite.contents().width(), sprite.contents().height());
             return new SpriteCompanion(image.getPixelsRGBA(), image.getWidth(), layout, colourAnimation, sprite);
         } finally {
             image.close();
@@ -279,8 +270,7 @@ public final class AvelPbrTextures implements AutoCloseable {
 
     private static AnimationMetadataSection readAnimationMetadata(Resource resource) {
         try {
-            return resource.metadata().getSection(AnimationMetadataSection.SERIALIZER)
-                    .orElse(AnimationMetadataSection.EMPTY);
+            return resource.metadata().getSection(AnimationMetadataSection.SERIALIZER).orElse(AnimationMetadataSection.EMPTY);
         } catch (IOException | RuntimeException exception) {
             return AnimationMetadataSection.EMPTY;
         }
@@ -288,15 +278,13 @@ public final class AvelPbrTextures implements AutoCloseable {
 
     private ChaosGpuTexture loadStandaloneCompanion(ResourceLocation location, String suffix) {
         String companionPath = withoutPngExtension(location.getPath()) + suffix + PNG_EXTENSION;
-        Optional<Resource> resource = Minecraft.getInstance().getResourceManager()
-                .getResource(location.withPath(companionPath));
+        Optional<Resource> resource = Minecraft.getInstance().getResourceManager().getResource(location.withPath(companionPath));
         NativeImage image = resource.isPresent() ? readImage(resource.get()) : null;
         if (image == null) {
             return null;
         }
         try {
-            return createNearestTexture(LABEL_PREFIX + location + suffix, image.getPixelsRGBA(), image.getWidth(),
-                    image.getHeight());
+            return createNearestTexture(LABEL_PREFIX + location + suffix, image.getPixelsRGBA(), image.getWidth(), image.getHeight());
         } finally {
             image.close();
         }
@@ -318,8 +306,7 @@ public final class AvelPbrTextures implements AutoCloseable {
     }
 
     private ChaosGpuTexture createNearestTexture(String label, int[] abgrPixels, int width, int height) {
-        ChaosGpuTexture texture = this.executor.createTexture2D(label, ChaosGpuTextureFormat.RGBA8, width, height,
-                SINGLE_MIP_LEVEL);
+        ChaosGpuTexture texture = this.executor.createTexture2D(label, ChaosGpuTextureFormat.RGBA8, width, height, SINGLE_MIP_LEVEL);
         uploadPixels(texture, 0, 0, abgrPixels, width, height);
         this.executor.setSampler(texture, ChaosGpuSampler.NEAREST_REPEAT);
         return texture;
@@ -385,15 +372,13 @@ public final class AvelPbrTextures implements AutoCloseable {
     }
 
     private record FrameLayout(AvelSpriteAnimation frames, int frameWidth, int frameHeight) {
-        static FrameLayout of(AnimationMetadataSection metadata, AvelSpriteAnimation colourAnimation, int imageWidth,
-                int imageHeight, int spriteWidth, int spriteHeight) {
+        static FrameLayout of(AnimationMetadataSection metadata, AvelSpriteAnimation colourAnimation, int imageWidth, int imageHeight, int spriteWidth, int spriteHeight) {
             FrameLayout topFrame = topFrame(imageWidth, imageHeight, spriteWidth, spriteHeight);
             if (metadata != AnimationMetadataSection.EMPTY) {
                 return ownFrames(metadata, imageWidth, imageHeight, topFrame);
             }
             if (canFollowColourFrames(colourAnimation, imageWidth, imageHeight, spriteWidth, spriteHeight)) {
-                return new FrameLayout(colourAnimation, imageWidth / colourAnimation.frameColumns,
-                        imageHeight / colourAnimation.frameRows);
+                return new FrameLayout(colourAnimation, imageWidth / colourAnimation.frameColumns, imageHeight / colourAnimation.frameRows);
             }
             return topFrame;
         }
@@ -404,26 +389,21 @@ public final class AvelPbrTextures implements AutoCloseable {
             return new FrameLayout(null, imageWidth, frameHeight);
         }
 
-        private static FrameLayout ownFrames(AnimationMetadataSection metadata, int imageWidth, int imageHeight,
-                FrameLayout topFrame) {
+        private static FrameLayout ownFrames(AnimationMetadataSection metadata, int imageWidth, int imageHeight, FrameLayout topFrame) {
             FrameSize frameSize = metadata.calculateFrameSize(imageWidth, imageHeight);
             if (!tilesImage(frameSize, imageWidth, imageHeight)) {
                 return topFrame;
             }
-            AvelSpriteAnimation frames = AvelSpriteAnimation.of(metadata, frameSize.width(), frameSize.height(),
-                    imageWidth, imageHeight);
+            AvelSpriteAnimation frames = AvelSpriteAnimation.of(metadata, frameSize.width(), frameSize.height(), imageWidth, imageHeight);
             return frames == null ? topFrame : new FrameLayout(frames, frameSize.width(), frameSize.height());
         }
 
         private static boolean tilesImage(FrameSize frameSize, int imageWidth, int imageHeight) {
-            return frameSize.width() > 0 && frameSize.height() > 0
-                    && imageWidth % frameSize.width() == 0 && imageHeight % frameSize.height() == 0;
+            return frameSize.width() > 0 && frameSize.height() > 0 && imageWidth % frameSize.width() == 0 && imageHeight % frameSize.height() == 0;
         }
 
-        private static boolean canFollowColourFrames(AvelSpriteAnimation colourAnimation, int imageWidth,
-                int imageHeight, int spriteWidth, int spriteHeight) {
-            if (colourAnimation == null || imageWidth % colourAnimation.frameColumns != 0
-                    || imageHeight % colourAnimation.frameRows != 0) {
+        private static boolean canFollowColourFrames(AvelSpriteAnimation colourAnimation, int imageWidth, int imageHeight, int spriteWidth, int spriteHeight) {
+            if (colourAnimation == null || imageWidth % colourAnimation.frameColumns != 0 || imageHeight % colourAnimation.frameRows != 0) {
                 return false;
             }
             long frameWidthBySpriteHeight = (long) imageWidth / colourAnimation.frameColumns * spriteHeight;
@@ -446,8 +426,7 @@ public final class AvelPbrTextures implements AutoCloseable {
         private ChaosGpuTexture atlasTexture;
         private long shownFrameKey;
 
-        private SpriteCompanion(int[] imagePixels, int imageWidth, FrameLayout layout,
-                AvelSpriteAnimation colourAnimation, TextureAtlasSprite sprite) {
+        private SpriteCompanion(int[] imagePixels, int imageWidth, FrameLayout layout, AvelSpriteAnimation colourAnimation, TextureAtlasSprite sprite) {
             this.imagePixels = imagePixels;
             this.imageWidth = imageWidth;
             this.frameWidth = layout.frameWidth();
@@ -491,8 +470,7 @@ public final class AvelPbrTextures implements AutoCloseable {
             for (int y = 0; y < this.spriteHeight; y++) {
                 for (int x = 0; x < this.spriteWidth; x++) {
                     int currentPixel = scaledFramePixel(currentFrame, x, y);
-                    pixels[y * this.spriteWidth + x] = isBlending ? AvelSpriteAnimation.blendPixels(currentWeight,
-                            currentPixel, scaledFramePixel(nextFrame, x, y)) : currentPixel;
+                    pixels[y * this.spriteWidth + x] = isBlending ? AvelSpriteAnimation.blendPixels(currentWeight, currentPixel, scaledFramePixel(nextFrame, x, y)) : currentPixel;
                 }
             }
             return pixels;

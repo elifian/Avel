@@ -32,8 +32,7 @@ public final class AvelFullscreenPass {
     private boolean isInChain;
     private boolean hasCapturedFramebuffer;
 
-    AvelFullscreenPass(ChaosGpuExecutor executor, AvelTargets targets, AvelPassDirectives passDirectives,
-            AvelPassStates passStates, AvelProgramResources resources, AvelFsrUpscaler upscaler) {
+    AvelFullscreenPass(ChaosGpuExecutor executor, AvelTargets targets, AvelPassDirectives passDirectives, AvelPassStates passStates, AvelProgramResources resources, AvelFsrUpscaler upscaler) {
         this.executor = executor;
         this.targets = targets;
         this.passDirectives = passDirectives;
@@ -76,19 +75,15 @@ public final class AvelFullscreenPass {
         }
     }
 
-    public void renderToMainTarget(AvelProgram program, AvelProgram.Variant variant, ChaosGpuRenderState state,
-            String label) {
+    public void renderToMainTarget(AvelProgram program, AvelProgram.Variant variant, ChaosGpuRenderState state, String label) {
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
-        renderToTarget(program, variant, this.executor.mainRenderTarget(), state.viewport(0, 0, main.width,
-                main.height), 1, label);
+        renderToTarget(program, variant, this.executor.mainRenderTarget(), state.viewport(0, 0, main.width, main.height), 1, label);
     }
 
-    public void renderToTextures(AvelProgram program, AvelProgram.Variant variant, ChaosGpuTexture[] colors,
-            String label) {
+    public void renderToTextures(AvelProgram program, AvelProgram.Variant variant, ChaosGpuTexture[] colors, String label) {
         int width = colors[0].width();
         int height = colors[0].height();
-        renderToTarget(program, variant, this.targets.framebuffer(colors, null),
-                this.passStates.unblendedFullscreenState(width, height), colors.length, label);
+        renderToTarget(program, variant, this.targets.framebuffer(colors, null), this.passStates.unblendedFullscreenState(width, height), colors.length, label);
     }
 
     void presentFinal(AvelProgram program, AvelProgram.Variant variant, String label) {
@@ -98,8 +93,7 @@ public final class AvelFullscreenPass {
         }
         int width = this.targets.width();
         int height = this.targets.height();
-        renderToTarget(program, variant, this.upscaler.input(width, height),
-                this.passStates.unblendedFullscreenState(width, height), 1, label);
+        renderToTarget(program, variant, this.upscaler.input(width, height), this.passStates.unblendedFullscreenState(width, height), 1, label);
         upscaleToMainTarget();
     }
 
@@ -109,8 +103,7 @@ public final class AvelFullscreenPass {
             return;
         }
         ChaosGpuTexture sceneColor = this.targets.colorBuffer(SCENE_COLOR_BUFFER).readTexture();
-        this.executor.blitColor(this.targets.framebuffer(sceneColor, null), FIRST_ATTACHMENT,
-                this.upscaler.input(this.targets.width(), this.targets.height()), FIRST_ATTACHMENT, false);
+        this.executor.blitColor(this.targets.framebuffer(sceneColor, null), FIRST_ATTACHMENT, this.upscaler.input(this.targets.width(), this.targets.height()), FIRST_ATTACHMENT, false);
         upscaleToMainTarget();
     }
 
@@ -125,8 +118,7 @@ public final class AvelFullscreenPass {
         this.upscaler.upscaleToMainTarget(this.targets, main.width, main.height);
     }
 
-    private void renderToTarget(AvelProgram program, AvelProgram.Variant variant, ChaosGpuRenderTarget target,
-            ChaosGpuRenderState state, int attachments, String label) {
+    private void renderToTarget(AvelProgram program, AvelProgram.Variant variant, ChaosGpuRenderTarget target, ChaosGpuRenderState state, int attachments, String label) {
         ChaosGpuRenderPass pass = this.executor.beginRenderPass(label);
         try {
             pass.setPipeline(variant.pipeline());
@@ -147,8 +139,7 @@ public final class AvelFullscreenPass {
 
     void copySceneColorToMainTarget() {
         ChaosGpuTexture sceneColor = this.targets.colorBuffer(SCENE_COLOR_BUFFER).readTexture();
-        this.executor.blitColor(this.targets.framebuffer(sceneColor, null), FIRST_ATTACHMENT,
-                this.executor.mainRenderTarget(), FIRST_ATTACHMENT, IS_LINEAR_FILTERED);
+        this.executor.blitColor(this.targets.framebuffer(sceneColor, null), FIRST_ATTACHMENT, this.executor.mainRenderTarget(), FIRST_ATTACHMENT, IS_LINEAR_FILTERED);
     }
 
     private void generateRequestedMipmaps(AvelProgram program) {
@@ -181,8 +172,7 @@ public final class AvelFullscreenPass {
             pass.setPipeline(variant.pipeline());
             pass.setRenderTarget(this.targets.framebuffer(colors, null));
             pass.setDrawBuffers(AvelAttachments.sequential(drawBuffers.length));
-            pass.setRenderState(this.passStates.fullscreenState(program, variant, colors[0].width(),
-                    colors[0].height()));
+            pass.setRenderState(this.passStates.fullscreenState(program, variant, colors[0].width(), colors[0].height()));
             this.resources.bind(pass, program, variant);
             pass.drawFullscreen();
         } finally {
@@ -193,8 +183,7 @@ public final class AvelFullscreenPass {
     private ChaosGpuTexture[] writeTextures(int[] drawBuffers, boolean isShadowComposite) {
         ChaosGpuTexture[] colors = AvelAttachments.reusableTextures(this.attachmentsByCount, drawBuffers.length);
         for (int i = 0; i < drawBuffers.length; i++) {
-            colors[i] = isShadowComposite ? this.targets.shadowColorCompositeWriteTexture(drawBuffers[i])
-                    : this.targets.colorBuffer(drawBuffers[i]).writeTexture();
+            colors[i] = isShadowComposite ? this.targets.shadowColorCompositeWriteTexture(drawBuffers[i]) : this.targets.colorBuffer(drawBuffers[i]).writeTexture();
         }
         return colors;
     }

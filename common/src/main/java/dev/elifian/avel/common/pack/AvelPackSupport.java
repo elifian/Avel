@@ -25,8 +25,7 @@ public final class AvelPackSupport {
         String path = folder + "/" + relativePath;
         ResourceManager resources = Minecraft.getInstance().getResourceManager();
         List<Resource> files = new ArrayList<>();
-        resources.listResourceStacks(folder, location -> location.getPath().equals(path))
-                .values().forEach(files::addAll);
+        resources.listResourceStacks(folder, location -> location.getPath().equals(path)).values().forEach(files::addAll);
         if (files.size() > 1) {
             List<PackResources> resourcePackOrder = resources.listPacks().toList();
             files.sort(Comparator.comparingInt(resource -> resourcePackOrder.indexOf(resource.source())));

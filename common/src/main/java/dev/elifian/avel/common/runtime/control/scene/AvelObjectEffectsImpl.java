@@ -26,11 +26,9 @@ public final class AvelObjectEffectsImpl implements AvelObjectEffects {
     private static final Map<AvelObjectEffect.Kind, AvelOverrideTarget> TARGETS_BY_KIND = targetsByKind();
 
     private final AvelOverrideClock clock;
-    private final Map<AvelObjectTarget, Map<AvelObjectEffect.Kind, AvelOverrideStack<AvelObjectEffect>>> stacks =
-            new HashMap<>();
+    private final Map<AvelObjectTarget, Map<AvelObjectEffect.Kind, AvelOverrideStack<AvelObjectEffect>>> stacks = new HashMap<>();
     private final Map<UUID, AvelObjectDrawEffects> entityEffects = new HashMap<>();
-    private final Map<ResourceKey<Level>, Long2ObjectOpenHashMap<AvelObjectDrawEffects>> blockEntityEffects =
-            new HashMap<>();
+    private final Map<ResourceKey<Level>, Long2ObjectOpenHashMap<AvelObjectDrawEffects>> blockEntityEffects = new HashMap<>();
     private boolean hasEverApplied;
 
     public AvelObjectEffectsImpl(AvelOverrideClock clock) {
@@ -45,8 +43,7 @@ public final class AvelObjectEffectsImpl implements AvelObjectEffects {
         AvelOverrideStack<AvelObjectEffect> stack = this.stacks
                 .computeIfAbsent(target, ignored -> new EnumMap<>(AvelObjectEffect.Kind.class))
                 .computeIfAbsent(effect.kind(), kind -> new AvelOverrideStack<>(TARGETS_BY_KIND.get(kind)));
-        stack.put(override, effect, this.clock.liveMillis(),
-                this.clock.nextSequenceForNewOverride(override.owner(), stack.target()));
+        stack.put(override, effect, this.clock.liveMillis(), this.clock.nextSequenceForNewOverride(override.owner(), stack.target()));
         this.hasEverApplied = true;
     }
 
@@ -89,11 +86,9 @@ public final class AvelObjectEffectsImpl implements AvelObjectEffects {
             return;
         }
         long nowMillis = this.clock.liveMillis();
-        Iterator<Map.Entry<AvelObjectTarget, Map<AvelObjectEffect.Kind, AvelOverrideStack<AvelObjectEffect>>>>
-                targets = this.stacks.entrySet().iterator();
+        Iterator<Map.Entry<AvelObjectTarget, Map<AvelObjectEffect.Kind, AvelOverrideStack<AvelObjectEffect>>>> targets = this.stacks.entrySet().iterator();
         while (targets.hasNext()) {
-            Map.Entry<AvelObjectTarget, Map<AvelObjectEffect.Kind, AvelOverrideStack<AvelObjectEffect>>> entry =
-                    targets.next();
+            Map.Entry<AvelObjectTarget, Map<AvelObjectEffect.Kind, AvelOverrideStack<AvelObjectEffect>>> entry = targets.next();
             AvelObjectDrawEffects resolved = resolve(entry.getValue(), nowMillis);
             if (entry.getValue().isEmpty()) {
                 targets.remove();
@@ -123,8 +118,7 @@ public final class AvelObjectEffectsImpl implements AvelObjectEffects {
         long nowMillis = this.clock.frameMillis();
         this.stacks.forEach((target, byKind) -> byKind.values().forEach(stack -> {
             for (AvelOverrideStack.Entry<AvelObjectEffect> entry : stack.entriesInBlendOrder()) {
-                boolean isEffective = this.clock.isAccepted(entry.owner(), stack.target())
-                        && entry.isVisible(nowMillis);
+                boolean isEffective = this.clock.isAccepted(entry.owner(), stack.target()) && entry.isVisible(nowMillis);
                 into.add(new AvelOverrideInfo(entry.owner(), AvelOverrideInfo.Kind.OBJECT, stack.target().name(),
                         Component.literal(describe(target)), entry.priority(), entry.weight(nowMillis),
                         entry.remainingMillis(nowMillis), isEffective));
@@ -132,8 +126,7 @@ public final class AvelObjectEffectsImpl implements AvelObjectEffects {
         }));
     }
 
-    private AvelObjectDrawEffects resolve(Map<AvelObjectEffect.Kind, AvelOverrideStack<AvelObjectEffect>> byKind,
-            long nowMillis) {
+    private AvelObjectDrawEffects resolve(Map<AvelObjectEffect.Kind, AvelOverrideStack<AvelObjectEffect>> byKind, long nowMillis) {
         AvelObjectDrawEffects resolved = AvelObjectDrawEffects.NONE;
         Iterator<AvelOverrideStack<AvelObjectEffect>> stacksOfTarget = byKind.values().iterator();
         while (stacksOfTarget.hasNext()) {
@@ -143,8 +136,7 @@ public final class AvelObjectEffectsImpl implements AvelObjectEffects {
                 stacksOfTarget.remove();
                 continue;
             }
-            AvelOverrideStack.Entry<AvelObjectEffect> winner = stack.findWinner(nowMillis,
-                    this.clock.overrideFilter());
+            AvelOverrideStack.Entry<AvelObjectEffect> winner = stack.findWinner(nowMillis, this.clock.overrideFilter());
             if (winner != null) {
                 resolved = resolved.withWeighted(winner.value, winner.weight(nowMillis));
             }
@@ -163,8 +155,7 @@ public final class AvelObjectEffectsImpl implements AvelObjectEffects {
     }
 
     private AvelOverrideStack<AvelObjectEffect> stackOf(AvelObjectTarget target, AvelObjectEffect.Kind kind) {
-        Map<AvelObjectEffect.Kind, AvelOverrideStack<AvelObjectEffect>> byKind =
-                this.stacks.get(Objects.requireNonNull(target, "target"));
+        Map<AvelObjectEffect.Kind, AvelOverrideStack<AvelObjectEffect>> byKind = this.stacks.get(Objects.requireNonNull(target, "target"));
         return byKind == null ? null : byKind.get(Objects.requireNonNull(kind, "kind"));
     }
 

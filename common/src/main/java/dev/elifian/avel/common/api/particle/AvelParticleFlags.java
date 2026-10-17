@@ -15,8 +15,7 @@ import java.util.Objects;
  * @param castsShadow         also draws the particles into the pack's shadow map (smoke columns, large debris)
  */
 @ChaosApi.Since("0.1.0")
-public record AvelParticleFlags(AvelEmission emission, boolean isUnlit, boolean isTranslucentSorted,
-        boolean castsShadow) {
+public record AvelParticleFlags(AvelEmission emission, boolean isUnlit, boolean isTranslucentSorted, boolean castsShadow) {
     /** Default pack behaviour: lit, unsorted, no shadow, not emissive. */
     public static final AvelParticleFlags NONE = new AvelParticleFlags(AvelEmission.NONE, false, false, false);
 

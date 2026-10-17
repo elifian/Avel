@@ -123,8 +123,7 @@ final class AvelPassDirectivesParser {
         String target = key.substring(FLIP_PREFIX.length());
         int separator = target.lastIndexOf(TARGET_SEPARATOR);
         boolean hasPass = separator > 0;
-        int buffer = hasPass ? AvelBufferNames.passDirectiveBufferIndex(target.substring(separator + 1))
-                : AvelBufferNames.UNKNOWN_BUFFER;
+        int buffer = hasPass ? AvelBufferNames.passDirectiveBufferIndex(target.substring(separator + 1)) : AvelBufferNames.UNKNOWN_BUFFER;
         if (buffer == AvelBufferNames.UNKNOWN_BUFFER) {
             this.problems.add("Ignoring " + key + ": expected flip.<pass>.<buffer>");
             return;
@@ -187,8 +186,7 @@ final class AvelPassDirectivesParser {
 
     private void addBufferObject(String key, String value, int index, long size, String[] words) {
         if (index < MIN_BUFFER_OBJECT_INDEX || index > AvelPassDirectives.MAX_BUFFER_OBJECT) {
-            this.problems.add("Ignoring " + key + ": buffer objects use indexes " + MIN_BUFFER_OBJECT_INDEX + " to "
-                    + AvelPassDirectives.MAX_BUFFER_OBJECT);
+            this.problems.add("Ignoring " + key + ": buffer objects use indexes " + MIN_BUFFER_OBJECT_INDEX + " to " + AvelPassDirectives.MAX_BUFFER_OBJECT);
             return;
         }
         if (size < MIN_BUFFER_OBJECT_SIZE) {
@@ -251,8 +249,7 @@ final class AvelPassDirectivesParser {
         try {
             int buffer = Integer.parseInt(words[0]);
             long offset = Long.parseLong(words[1]);
-            boolean isValid = buffer >= MIN_BUFFER_OBJECT_INDEX && buffer <= AvelPassDirectives.MAX_BUFFER_OBJECT
-                    && offset >= 0;
+            boolean isValid = buffer >= MIN_BUFFER_OBJECT_INDEX && buffer <= AvelPassDirectives.MAX_BUFFER_OBJECT && offset >= 0;
             return isValid ? new IndirectDispatch(buffer, offset) : null;
         } catch (NumberFormatException exception) {
             return null;
@@ -272,7 +269,6 @@ final class AvelPassDirectivesParser {
     }
 
     private boolean hasNoDirectives() {
-        return this.blends.isEmpty() && this.bufferBlends.isEmpty() && this.flips.isEmpty() && this.scales.isEmpty()
-                && this.bufferObjects.isEmpty() && this.indirectDispatches.isEmpty();
+        return this.blends.isEmpty() && this.bufferBlends.isEmpty() && this.flips.isEmpty() && this.scales.isEmpty() && this.bufferObjects.isEmpty() && this.indirectDispatches.isEmpty();
     }
 }

@@ -11,8 +11,7 @@ import dev.elifian.avel.common.api.control.AvelOverride;
  * fade-out, so AvelOverride.fading(in, out) animates a dissolve.
  */
 @ChaosApi.Since("0.1.0")
-public sealed interface AvelObjectEffect permits AvelObjectEffect.Glow, AvelObjectEffect.Outline,
-        AvelObjectEffect.Dissolve {
+public sealed interface AvelObjectEffect permits AvelObjectEffect.Glow, AvelObjectEffect.Outline, AvelObjectEffect.Dissolve {
     /** Which effect slot an effect occupies; an object shows at most one effect per kind. */
     enum Kind {
         /** Colour wash that makes the object self-lit. */
@@ -114,8 +113,7 @@ public sealed interface AvelObjectEffect permits AvelObjectEffect.Glow, AvelObje
     }
 
     /** Dissolve effect; progress, edge colour components and edge width in 0..1. */
-    record Dissolve(float progress, float edgeRed, float edgeGreen, float edgeBlue, float edgeWidth)
-            implements AvelObjectEffect {
+    record Dissolve(float progress, float edgeRed, float edgeGreen, float edgeBlue, float edgeWidth) implements AvelObjectEffect {
         /** Validates every component. */
         public Dissolve {
             requireUnit("progress", progress);

@@ -24,8 +24,7 @@ record AvelProgramFileSet(String stem, Map<AvelShaderStage, String> pathsByStage
     }
 
     boolean hasStageSuffix() {
-        return this.stem.length() > STAGE_SUFFIX_LENGTH
-                && this.stem.charAt(this.stem.length() - STAGE_SUFFIX_LENGTH) == STAGE_SUFFIX_SEPARATOR;
+        return this.stem.length() > STAGE_SUFFIX_LENGTH && this.stem.charAt(this.stem.length() - STAGE_SUFFIX_LENGTH) == STAGE_SUFFIX_SEPARATOR;
     }
 
     char stageSuffix() {

@@ -13,8 +13,7 @@ final class AvelProfileNames {
     private static final String GROUP_ID_SUFFIX = "*";
     private static final String PHASE_ID_PREFIX = "gbuffers ";
     private static final String UNKNOWN_FAMILY = "other";
-    private static final List<String> PASS_FAMILIES =
-            List.of("shadowcomp", "prepare", "deferred", "composite", "begin", "setup", "final");
+    private static final List<String> PASS_FAMILIES = List.of("shadowcomp", "prepare", "deferred", "composite", "begin", "setup", "final");
     private static final Map<String, String> ENGLISH_NAMES = Map.ofEntries(
             entry("frame", "World frame, total"),
             entry("shadow", "Shadow map"),
@@ -118,8 +117,7 @@ final class AvelProfileNames {
         String scopeId = kind.name().toLowerCase(Locale.ROOT) + SCOPE_ID_SEPARATOR + name;
         return switch (kind) {
             case FRAME -> label("frame", null, null, scopeId, "frame");
-            case SHADOW -> name.equals("shadow") ? label("shadow", null, name, scopeId, "shadow")
-                    : label("shadow." + name, null, null, scopeId, "shadow");
+            case SHADOW -> name.equals("shadow") ? label("shadow", null, name, scopeId, "shadow") : label("shadow." + name, null, null, scopeId, "shadow");
             case GROUP -> groupLabel(name, scopeId);
             case PHASE -> label("phase." + name, null, PHASE_ID_PREFIX + name, scopeId, "phase");
             case PASS -> label("pass." + passFamily(name), name, null, scopeId, "family." + passFamily(name));
@@ -133,8 +131,7 @@ final class AvelProfileNames {
     private static AvelProfileLabel groupLabel(String programName, String scopeId) {
         String family = passFamily(programName);
         String groupId = programName + GROUP_ID_SUFFIX;
-        return family.equals(UNKNOWN_FAMILY) ? label("group." + family, groupId, null, scopeId, "family." + family)
-                : label("group." + family, null, groupId, scopeId, "family." + family);
+        return family.equals(UNKNOWN_FAMILY) ? label("group." + family, groupId, null, scopeId, "family." + family) : label("group." + family, null, groupId, scopeId, "family." + family);
     }
 
     private static String passFamily(String programName) {
@@ -146,10 +143,8 @@ final class AvelProfileNames {
         return UNKNOWN_FAMILY;
     }
 
-    private static AvelProfileLabel label(String key, String argument, String technicalId, String scopeId,
-            String helpKey) {
+    private static AvelProfileLabel label(String key, String argument, String technicalId, String scopeId, String helpKey) {
         String englishTemplate = ENGLISH_NAMES.getOrDefault(key, key);
-        return new AvelProfileLabel(TRANSLATION_KEY_PREFIX + key, englishTemplate, argument, technicalId, scopeId,
-                HELP_KEY_PREFIX + helpKey, ENGLISH_HELP.getOrDefault(helpKey, ""));
+        return new AvelProfileLabel(TRANSLATION_KEY_PREFIX + key, englishTemplate, argument, technicalId, scopeId, HELP_KEY_PREFIX + helpKey, ENGLISH_HELP.getOrDefault(helpKey, ""));
     }
 }

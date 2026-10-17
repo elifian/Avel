@@ -22,8 +22,7 @@ final class AvelManifestMenu {
     private static final String MAIN_PAGE = "main";
     private static final String SHADERS_FOLDER = "shaders/";
     private static final Set<String> MENU_KEYS = Set.of("colors", "layers");
-    private static final Set<String> LAYER_KEYS = Set.of("color", "texture", "shader", "place", "blend", "opacity",
-            "fit", "pages");
+    private static final Set<String> LAYER_KEYS = Set.of("color", "texture", "shader", "place", "blend", "opacity", "fit", "pages");
     private static final List<String> SOURCE_KEYS = List.of("color", "texture", "shader");
     private static final Pattern HEX_COLOR = Pattern.compile("#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})");
     private static final Pattern SHADER_NAME = Pattern.compile("[A-Za-z0-9_/-]+");
@@ -37,8 +36,7 @@ final class AvelManifestMenu {
     private final AvelPackSource source;
     private final Set<String> packFiles;
 
-    AvelManifestMenu(AvelManifestObject root, AvelStageSourceReader stageReader, AvelPackSource source,
-            Set<String> packFiles) {
+    AvelManifestMenu(AvelManifestObject root, AvelStageSourceReader stageReader, AvelPackSource source, Set<String> packFiles) {
         this.root = root;
         this.stageReader = stageReader;
         this.source = source;
@@ -54,11 +52,9 @@ final class AvelManifestMenu {
         AvelMenuStyle style = AvelMenuStyle.create(STYLE_ID).on(AvelMenuScreen.OPTIONS);
         AvelManifestObject colors = menu.object("colors");
         for (String key : colors.keys()) {
-            AvelMenuColor color = Arrays.stream(AvelMenuColor.values()).filter(known -> known.key().equals(key))
-                    .findFirst().orElse(null);
+            AvelMenuColor color = Arrays.stream(AvelMenuColor.values()).filter(known -> known.key().equals(key)).findFirst().orElse(null);
             if (color == null) {
-                colors.problem(key, "is not a menu colour; use one of " + String.join(", ",
-                        Arrays.stream(AvelMenuColor.values()).map(AvelMenuColor::key).toList()));
+                colors.problem(key, "is not a menu colour; use one of " + String.join(", ", Arrays.stream(AvelMenuColor.values()).map(AvelMenuColor::key).toList()));
                 continue;
             }
             Integer argb = argb(colors, key, colors.string(key, null));
@@ -90,8 +86,7 @@ final class AvelManifestMenu {
         definition.rejectKeysOtherThan(LAYER_KEYS);
         List<String> sources = SOURCE_KEYS.stream().filter(definition::has).toList();
         if (sources.size() != 1) {
-            definition.problems().add(AvelManifestLoading.MANIFEST_FILE + ": " + definition.path()
-                    + " needs exactly one of color, texture or shader");
+            definition.problems().add(AvelManifestLoading.MANIFEST_FILE + ": " + definition.path() + " needs exactly one of color, texture or shader");
             return null;
         }
         AvelMenuLayer layer = switch (sources.get(0)) {
@@ -118,8 +113,7 @@ final class AvelManifestMenu {
         if (placement == null || blend == null || fit == null || opacity == null) {
             return null;
         }
-        return layer.placed(placement).blending(blend).fitting(fit).withOpacity(opacity)
-                .onPages(layerPages.toArray(String[]::new));
+        return layer.placed(placement).blending(blend).fitting(fit).withOpacity(opacity).onPages(layerPages.toArray(String[]::new));
     }
 
     private static AvelMenuLayer colorLayer(AvelManifestObject definition) {
@@ -184,8 +178,7 @@ final class AvelManifestMenu {
                 return value;
             }
         }
-        definition.problem(key, "must be one of " + String.join(", ",
-                Arrays.stream(values).map(value -> value.name().toLowerCase(Locale.ROOT)).toList()));
+        definition.problem(key, "must be one of " + String.join(", ", Arrays.stream(values).map(value -> value.name().toLowerCase(Locale.ROOT)).toList()));
         return null;
     }
 
@@ -220,7 +213,6 @@ final class AvelManifestMenu {
     }
 
     private static boolean isPng(byte[] bytes) {
-        return bytes.length >= PNG_SIGNATURE.length
-                && Arrays.equals(Arrays.copyOf(bytes, PNG_SIGNATURE.length), PNG_SIGNATURE);
+        return bytes.length >= PNG_SIGNATURE.length && Arrays.equals(Arrays.copyOf(bytes, PNG_SIGNATURE.length), PNG_SIGNATURE);
     }
 }

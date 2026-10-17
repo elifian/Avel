@@ -26,8 +26,7 @@ record AvelMaterialDefaults(Map<Block, Block> blockLike, Map<Block, Integer> blo
         Map<EntityType<?>, Integer> entityIds, Map<Fluid, Fluid> fluidLike, Map<Fluid, Integer> fluidIds,
         Map<Block, AvelEmission> blockEmissions, Map<Item, AvelEmission> itemEmissions,
         Map<EntityType<?>, AvelEmission> entityEmissions) {
-    static final AvelMaterialDefaults EMPTY = new AvelMaterialDefaults(Map.of(), Map.of(), Map.of(), Map.of(),
-            Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
+    static final AvelMaterialDefaults EMPTY = new AvelMaterialDefaults(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
     static final String PATH = "avel/materials.json";
     private static final String LIKE = "like";
     private static final String ID = "id";
@@ -66,20 +65,16 @@ record AvelMaterialDefaults(Map<Block, Block> blockLike, Map<Block, Integer> blo
             String source = resource.sourcePackId() + ":" + namespace + "/" + PATH;
             try (Reader reader = resource.openAsReader()) {
                 JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
-                readSection(root, "blocks", BuiltInRegistries.BLOCK, this.blockLike, this.blockIds,
-                        this.blockEmissions, source);
-                readSection(root, "items", BuiltInRegistries.ITEM, this.itemLike, this.itemIds, this.itemEmissions,
-                        source);
-                readSection(root, "entities", BuiltInRegistries.ENTITY_TYPE, this.entityLike, this.entityIds,
-                        this.entityEmissions, source);
+                readSection(root, "blocks", BuiltInRegistries.BLOCK, this.blockLike, this.blockIds, this.blockEmissions, source);
+                readSection(root, "items", BuiltInRegistries.ITEM, this.itemLike, this.itemIds, this.itemEmissions, source);
+                readSection(root, "entities", BuiltInRegistries.ENTITY_TYPE, this.entityLike, this.entityIds, this.entityEmissions, source);
                 readSection(root, "fluids", BuiltInRegistries.FLUID, this.fluidLike, this.fluidIds, null, source);
             } catch (IOException | RuntimeException exception) {
                 Avel.LOGGER.warn("Skipping material file {}: {}", source, exception.getMessage());
             }
         }
 
-        private static <T> void readSection(JsonObject root, String section, Registry<T> registry, Map<T, T> like,
-                Map<T, Integer> ids, Map<T, AvelEmission> emissions, String source) {
+        private static <T> void readSection(JsonObject root, String section, Registry<T> registry, Map<T, T> like, Map<T, Integer> ids, Map<T, AvelEmission> emissions, String source) {
             if (!root.has(section)) {
                 return;
             }
@@ -104,8 +99,7 @@ record AvelMaterialDefaults(Map<Block, Block> blockLike, Map<Block, Integer> blo
                     if (emissions == null) {
                         throw new IllegalArgumentException(section + " do not take an emission");
                     }
-                    float threshold = mapping.has(EMISSION_THRESHOLD)
-                            ? mapping.get(EMISSION_THRESHOLD).getAsFloat() : 0.0f;
+                    float threshold = mapping.has(EMISSION_THRESHOLD) ? mapping.get(EMISSION_THRESHOLD).getAsFloat() : 0.0f;
                     emissions.put(target.get(), new AvelEmission(mapping.get(EMISSION).getAsFloat(), threshold));
                 }
             }
@@ -113,8 +107,7 @@ record AvelMaterialDefaults(Map<Block, Block> blockLike, Map<Block, Integer> blo
 
         private static <T> Optional<T> lookup(Registry<T> registry, String name) {
             ResourceLocation location = ResourceLocation.tryParse(name);
-            return location == null || !registry.containsKey(location) ? Optional.empty()
-                    : Optional.ofNullable(registry.get(location));
+            return location == null || !registry.containsKey(location) ? Optional.empty() : Optional.ofNullable(registry.get(location));
         }
 
         public AvelMaterialDefaults build() {

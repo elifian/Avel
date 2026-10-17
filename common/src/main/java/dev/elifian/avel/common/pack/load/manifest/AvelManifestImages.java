@@ -21,8 +21,7 @@ final class AvelManifestImages {
     private AvelManifestImages() {
     }
 
-    static Map<String, Image> read(AvelManifestObject section, Predicate<String> isUsableName,
-            Map<String, String> entries) {
+    static Map<String, Image> read(AvelManifestObject section, Predicate<String> isUsableName, Map<String, String> entries) {
         Map<String, Image> images = new LinkedHashMap<>();
         for (String name : section.keys()) {
             if (!isUsableName.test(name)) {
@@ -42,8 +41,7 @@ final class AvelManifestImages {
             }
             boolean is3D = definition.has("size") && definition.literals("size").size() == MAX_SIZE_COMPONENTS;
             Image image = new Image(name, format, is3D, shouldClear);
-            entries.put("image." + image.imageUniform(), image.samplerUniform() + " " + format.name() + " "
-                    + format.name() + " " + format.name() + " " + shouldClear + " " + size);
+            entries.put("image." + image.imageUniform(), image.samplerUniform() + " " + format.name() + " " + format.name() + " " + format.name() + " " + shouldClear + " " + size);
             images.put(name, image);
         }
         return images;
@@ -59,8 +57,7 @@ final class AvelManifestImages {
             return null;
         }
         String formatName = format.name();
-        boolean isThreeChannel = formatName.startsWith("RGB") && !formatName.startsWith("RGBA")
-                && !formatName.equals(PACKED_RGB_WITH_ALPHA);
+        boolean isThreeChannel = formatName.startsWith("RGB") && !formatName.startsWith("RGBA") && !formatName.equals(PACKED_RGB_WITH_ALPHA);
         if (isThreeChannel || format.isDepth()) {
             definition.problem("format", formatName + " cannot be written by shaders; use a 1, 2 or 4 channel format");
             return null;
@@ -82,8 +79,7 @@ final class AvelManifestImages {
             return "true " + String.join(" ", scale);
         }
         List<String> size = definition.literals("size");
-        boolean isValid = size.size() >= MIN_SIZE_COMPONENTS && size.size() <= MAX_SIZE_COMPONENTS
-                && size.stream().allMatch(value -> value.matches("[1-9][0-9]*"));
+        boolean isValid = size.size() >= MIN_SIZE_COMPONENTS && size.size() <= MAX_SIZE_COMPONENTS && size.stream().allMatch(value -> value.matches("[1-9][0-9]*"));
         if (!isValid) {
             definition.problem("size", "must be two or three whole numbers above zero");
             return null;
@@ -121,8 +117,7 @@ final class AvelManifestImages {
         }
 
         BoundResource written() {
-            return new BoundResource(imageUniform(), typePrefix(this.format) + "image" + shape(),
-                    this.format.name().toLowerCase(Locale.ROOT));
+            return new BoundResource(imageUniform(), typePrefix(this.format) + "image" + shape(), this.format.name().toLowerCase(Locale.ROOT));
         }
 
         private String shape() {

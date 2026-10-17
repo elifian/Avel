@@ -25,7 +25,6 @@ public final class AvelPropertiesParser {
             Map<String, String> toggleConditions, Map<String, String> preprocessed,
             Map<String, String> dimensionEntries, Map<String, Map<String, String>> profiles,
             Predicate<String> isProgramEnabled, Set<String> disabledPrograms) {
-        return AvelPackPropertiesBuilder.build(original, toggleConditions, preprocessed, dimensionEntries, profiles,
-                isProgramEnabled, disabledPrograms);
+        return AvelPackPropertiesBuilder.build(original, toggleConditions, preprocessed, dimensionEntries, profiles, isProgramEnabled, disabledPrograms);
     }
 }

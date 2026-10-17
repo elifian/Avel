@@ -13,8 +13,7 @@ public final class AvelGlslTypes {
     private static final String VECTOR_PREFIX = "vec";
     private static final String MATRIX_PREFIX = "mat";
     private static final Set<String> SCALAR_TYPES = Set.of("float", "int", "uint", "bool");
-    private static final Set<String> MATRIX_TYPES = Set.of("mat2", "mat3", "mat4", "mat2x2", "mat3x3", "mat4x4",
-            "mat2x3", "mat2x4", "mat3x2", "mat3x4", "mat4x2", "mat4x3");
+    private static final Set<String> MATRIX_TYPES = Set.of("mat2", "mat3", "mat4", "mat2x2", "mat3x3", "mat4x4", "mat2x3", "mat2x4", "mat3x2", "mat3x4", "mat4x2", "mat4x3");
 
     private AvelGlslTypes() {
     }
@@ -58,8 +57,7 @@ public final class AvelGlslTypes {
             return convertMatrix(fromType, toType, expression);
         }
         if (toSize == SCALAR_COMPONENTS) {
-            return fromSize == SCALAR_COMPONENTS ? construct(toType, expression)
-                    : construct(toType, firstComponent(expression));
+            return fromSize == SCALAR_COMPONENTS ? construct(toType, expression) : construct(toType, firstComponent(expression));
         }
         boolean isScalarSplat = fromSize == SCALAR_COMPONENTS && !padsLikeVertexFetch;
         if (isScalarSplat || toSize <= fromSize) {
@@ -73,8 +71,7 @@ public final class AvelGlslTypes {
         return areBothMatrices ? construct(toType, expression) : null;
     }
 
-    private static String constructPadded(String type, String expression, int fromSize, int toSize,
-            boolean padsLikeVertexFetch) {
+    private static String constructPadded(String type, String expression, int fromSize, int toSize, boolean padsLikeVertexFetch) {
         StringBuilder text = new StringBuilder(type).append('(').append(expression);
         for (int component = fromSize; component < toSize; component++) {
             boolean isFetchedW = padsLikeVertexFetch && component == VERTEX_FETCH_W_COMPONENT;
@@ -118,7 +115,6 @@ public final class AvelGlslTypes {
     }
 
     private static boolean hasIntegerOpaquePrefix(String type) {
-        return type.startsWith("isampler") || type.startsWith("usampler") || type.startsWith("iimage")
-                || type.startsWith("uimage");
+        return type.startsWith("isampler") || type.startsWith("usampler") || type.startsWith("iimage") || type.startsWith("uimage");
     }
 }

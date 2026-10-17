@@ -16,8 +16,7 @@ public final class AvelEmbeddiumOptions {
 
     private static void addAvelPagesOnScreenConstruction(OptionGUIConstructionEvent event) {
         for (AvelSodiumOptionPages.Page page : AvelSodiumOptionPages.createPages()) {
-            event.addPage(new OptionPage(OptionIdentifier.create(Avel.MOD_ID, page.id()), page.title(),
-                    page.groups()));
+            event.addPage(new OptionPage(OptionIdentifier.create(Avel.MOD_ID, page.id()), page.title(), page.groups()));
         }
     }
 }

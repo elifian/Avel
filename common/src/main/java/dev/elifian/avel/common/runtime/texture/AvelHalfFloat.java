@@ -87,8 +87,7 @@ final class AvelHalfFloat {
         int half = (exponent + EXPONENT_BIAS) << MANTISSA_BITS | floatMantissa >>> DROPPED_MANTISSA_BITS;
         int droppedBits = floatMantissa & DROPPED_MANTISSA_MASK;
         boolean isOdd = (half & 1) != 0;
-        boolean shouldRoundUp = droppedBits > DROPPED_MANTISSA_HALFWAY
-                || droppedBits == DROPPED_MANTISSA_HALFWAY && isOdd;
+        boolean shouldRoundUp = droppedBits > DROPPED_MANTISSA_HALFWAY || droppedBits == DROPPED_MANTISSA_HALFWAY && isOdd;
         return shouldRoundUp ? half + 1 : half;
     }
 

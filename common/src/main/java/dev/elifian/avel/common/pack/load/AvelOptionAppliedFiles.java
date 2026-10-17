@@ -21,8 +21,7 @@ public final class AvelOptionAppliedFiles {
     private final Map<String, List<String>> linesByPath = new HashMap<>();
     private final Set<String> missingPaths = new HashSet<>();
 
-    public AvelOptionAppliedFiles(AvelPackSource source, Map<String, AvelOption> options,
-            Map<String, String> optionValues) {
+    public AvelOptionAppliedFiles(AvelPackSource source, Map<String, AvelOption> options, Map<String, String> optionValues) {
         this.source = source;
         this.options = options;
         this.optionValues = optionValues;
@@ -37,8 +36,7 @@ public final class AvelOptionAppliedFiles {
         if (cachedLines != null || this.missingPaths.contains(path)) {
             return cachedLines;
         }
-        String text = path.startsWith(LIBRARY_DIRECTORY) ? AvelShaderResources.loadLibrary(path)
-                : this.source.read(path);
+        String text = path.startsWith(LIBRARY_DIRECTORY) ? AvelShaderResources.loadLibrary(path) : this.source.read(path);
         if (text == null) {
             this.missingPaths.add(path);
             return null;

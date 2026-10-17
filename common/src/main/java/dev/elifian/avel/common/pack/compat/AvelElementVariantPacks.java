@@ -50,8 +50,7 @@ public final class AvelElementVariantPacks {
         this.extraProgramVariantCount = countExtraProgramVariants(sourcesBySetByBaseSource);
     }
 
-    public static AvelElementVariantPacks load(AvelPack base, AvelElementVariantPlan plan, VariantLoader loader,
-            Executor executor) throws AvelPackException {
+    public static AvelElementVariantPacks load(AvelPack base, AvelElementVariantPlan plan, VariantLoader loader, Executor executor) throws AvelPackException {
         List<AvelPack> packsBySet = loadPacksBySet(base, plan, loader, executor);
         for (int set = AvelElementVariantPlan.BASE_SET + 1; set < packsBySet.size(); set++) {
             String difference = structuralDifference(base, packsBySet.get(set));
@@ -85,8 +84,7 @@ public final class AvelElementVariantPacks {
         return this.extraProgramVariantCount;
     }
 
-    private static List<AvelPack> loadPacksBySet(AvelPack base, AvelElementVariantPlan plan, VariantLoader loader,
-            Executor executor) throws AvelPackException {
+    private static List<AvelPack> loadPacksBySet(AvelPack base, AvelElementVariantPlan plan, VariantLoader loader, Executor executor) throws AvelPackException {
         List<CompletableFuture<AvelPack>> variantLoads = new ArrayList<>();
         for (int set = AvelElementVariantPlan.BASE_SET + 1; set < plan.setCount(); set++) {
             Map<String, String> overrides = plan.overridesBySet().get(set);
@@ -129,15 +127,13 @@ public final class AvelElementVariantPacks {
         if (!basePipelineSettings.equals(variantPipelineSettings)) {
             return "change the pipeline constants " + differingKeys(basePipelineSettings, variantPipelineSettings);
         }
-        if (!base.programs().keySet().equals(variant.programs().keySet())
-                || !base.computeChains().keySet().equals(variant.computeChains().keySet())) {
+        if (!base.programs().keySet().equals(variant.programs().keySet()) || !base.computeChains().keySet().equals(variant.computeChains().keySet())) {
             return "change the pack's dimensions";
         }
         for (AvelDimension dimension : base.programs().keySet()) {
             String difference = programDifference(base.programs().get(dimension), variant.programs().get(dimension));
             if (difference == null) {
-                difference = chainDifference(base.computeChains().get(dimension),
-                        variant.computeChains().get(dimension));
+                difference = chainDifference(base.computeChains().get(dimension), variant.computeChains().get(dimension));
             }
             if (difference != null) {
                 return difference;
@@ -181,16 +177,14 @@ public final class AvelElementVariantPacks {
         Map<String, String> kept = new HashMap<>();
         for (Map.Entry<String, String> entry : raw.entrySet()) {
             String key = entry.getKey();
-            if (!ELEMENT_FLAGS.contains(key) && !key.startsWith(TEXTURE_PREFIX) && !key.equals(SCREEN_KEY)
-                    && !key.startsWith(SCREEN_PREFIX) && !key.equals(SLIDERS_KEY) && !key.startsWith(PROFILE_PREFIX)) {
+            if (!ELEMENT_FLAGS.contains(key) && !key.startsWith(TEXTURE_PREFIX) && !key.equals(SCREEN_KEY) && !key.startsWith(SCREEN_PREFIX) && !key.equals(SLIDERS_KEY) && !key.startsWith(PROFILE_PREFIX)) {
                 kept.put(key, entry.getValue());
             }
         }
         return kept;
     }
 
-    private static String programDifference(Map<AvelProgramId, AvelProgramSource> basePrograms,
-            Map<AvelProgramId, AvelProgramSource> variantPrograms) {
+    private static String programDifference(Map<AvelProgramId, AvelProgramSource> basePrograms, Map<AvelProgramId, AvelProgramSource> variantPrograms) {
         if (!basePrograms.keySet().equals(variantPrograms.keySet())) {
             return "change which programs exist";
         }
@@ -203,8 +197,7 @@ public final class AvelElementVariantPacks {
         return null;
     }
 
-    private static String chainDifference(Map<AvelProgramId, AvelComputeChain> baseChains,
-            Map<AvelProgramId, AvelComputeChain> variantChains) {
+    private static String chainDifference(Map<AvelProgramId, AvelComputeChain> baseChains, Map<AvelProgramId, AvelComputeChain> variantChains) {
         if (baseChains == null || variantChains == null) {
             return baseChains == variantChains ? null : "change which compute programs exist";
         }
@@ -221,8 +214,7 @@ public final class AvelElementVariantPacks {
         return null;
     }
 
-    private static boolean haveSameDirectives(List<AvelProgramSource> baseStages,
-            List<AvelProgramSource> variantStages) {
+    private static boolean haveSameDirectives(List<AvelProgramSource> baseStages, List<AvelProgramSource> variantStages) {
         if (baseStages.size() != variantStages.size()) {
             return false;
         }
@@ -246,8 +238,7 @@ public final class AvelElementVariantPacks {
         AvelPack base = packsBySet.get(AvelElementVariantPlan.BASE_SET);
         for (AvelDimension dimension : base.programs().keySet()) {
             for (Map.Entry<AvelProgramId, AvelProgramSource> program : base.programs().get(dimension).entrySet()) {
-                addIfAnySetDiffers(sourcesBySetByBaseSource, packsBySet.size(), program.getValue(),
-                        set -> packsBySet.get(set).programs().get(dimension).get(program.getKey()));
+                addIfAnySetDiffers(sourcesBySetByBaseSource, packsBySet.size(), program.getValue(), set -> packsBySet.get(set).programs().get(dimension).get(program.getKey()));
             }
         }
         for (AvelDimension dimension : base.computeChains().keySet()) {
@@ -258,17 +249,14 @@ public final class AvelElementVariantPacks {
         return sourcesBySetByBaseSource;
     }
 
-    private static void addChainStagesIfAnySetDiffers(Map<AvelProgramSource, AvelProgramSource[]> sourcesBySetByBase,
-            List<AvelPack> packsBySet, AvelDimension dimension, AvelComputeChain chain) {
+    private static void addChainStagesIfAnySetDiffers(Map<AvelProgramSource, AvelProgramSource[]> sourcesBySetByBase, List<AvelPack> packsBySet, AvelDimension dimension, AvelComputeChain chain) {
         for (int stage = 0; stage < chain.stages().size(); stage++) {
             int stageIndex = stage;
-            addIfAnySetDiffers(sourcesBySetByBase, packsBySet.size(), chain.stages().get(stage),
-                    set -> packsBySet.get(set).computeChains().get(dimension).get(chain.id()).stages().get(stageIndex));
+            addIfAnySetDiffers(sourcesBySetByBase, packsBySet.size(), chain.stages().get(stage), set -> packsBySet.get(set).computeChains().get(dimension).get(chain.id()).stages().get(stageIndex));
         }
     }
 
-    private static void addIfAnySetDiffers(Map<AvelProgramSource, AvelProgramSource[]> sourcesBySetByBase,
-            int setCount, AvelProgramSource baseSource, IntFunction<AvelProgramSource> sourceOfSet) {
+    private static void addIfAnySetDiffers(Map<AvelProgramSource, AvelProgramSource[]> sourcesBySetByBase, int setCount, AvelProgramSource baseSource, IntFunction<AvelProgramSource> sourceOfSet) {
         List<AvelProgramSource> distinctSources = new ArrayList<>();
         distinctSources.add(baseSource);
         AvelProgramSource[] sourcesBySet = new AvelProgramSource[setCount];
@@ -281,8 +269,7 @@ public final class AvelElementVariantPacks {
         }
     }
 
-    private static AvelProgramSource sameCodeOrAdded(List<AvelProgramSource> distinctSources,
-            AvelProgramSource candidate) {
+    private static AvelProgramSource sameCodeOrAdded(List<AvelProgramSource> distinctSources, AvelProgramSource candidate) {
         for (AvelProgramSource known : distinctSources) {
             if (AvelSourceComparison.isSameCode(known, candidate)) {
                 return known;

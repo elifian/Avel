@@ -43,8 +43,7 @@ public final class AvelProgramControlImpl implements AvelProgramControl {
     @Override
     public void setEnabled(AvelOverride override, String program, boolean enabled) {
         String programName = requireProgramName(program);
-        AvelOverrideStack<Boolean> stack =
-                this.enabledOverridesByProgram.computeIfAbsent(programName, AvelProgramControlImpl::programStack);
+        AvelOverrideStack<Boolean> stack = this.enabledOverridesByProgram.computeIfAbsent(programName, AvelProgramControlImpl::programStack);
         putOverride(stack, override, enabled);
     }
 
@@ -53,8 +52,7 @@ public final class AvelProgramControlImpl implements AvelProgramControl {
         Objects.requireNonNull(replacement, "replacement");
         AvelModTargets.declare(replacement);
         String programName = requireProgramName(program);
-        AvelOverrideStack<AvelModPass> stack =
-                this.replacementsByProgram.computeIfAbsent(programName, AvelProgramControlImpl::programStack);
+        AvelOverrideStack<AvelModPass> stack = this.replacementsByProgram.computeIfAbsent(programName, AvelProgramControlImpl::programStack);
         putOverride(stack, override, replacement);
     }
 
@@ -63,8 +61,7 @@ public final class AvelProgramControlImpl implements AvelProgramControl {
         Objects.requireNonNull(point, "point");
         Objects.requireNonNull(pass, "pass");
         AvelModTargets.declare(pass);
-        AvelOverrideStack<PassInsertion> stack =
-                new AvelOverrideStack<>(new AvelOverrideTarget(AvelOverrideInfo.Kind.PASS, pass.id()));
+        AvelOverrideStack<PassInsertion> stack = new AvelOverrideStack<>(new AvelOverrideTarget(AvelOverrideInfo.Kind.PASS, pass.id()));
         putOverride(stack, override, new PassInsertion(point, pass));
         this.insertionsByKey.put(new InsertionKey(override.owner(), pass.id()), stack);
     }
@@ -136,10 +133,8 @@ public final class AvelProgramControlImpl implements AvelProgramControl {
         pruneExpiredOverrides(this.enabledOverridesByProgram, nowMillis);
         pruneExpiredOverrides(this.replacementsByProgram, nowMillis);
         pruneExpiredOverrides(this.insertionsByKey, nowMillis);
-        boolean hasNoOverrides = this.enabledOverridesByProgram.isEmpty() && this.replacementsByProgram.isEmpty()
-                && this.insertionsByKey.isEmpty();
-        boolean wasEmpty = this.disabledPrograms.isEmpty() && this.activeReplacements.isEmpty()
-                && this.activeInsertionsByPoint.isEmpty();
+        boolean hasNoOverrides = this.enabledOverridesByProgram.isEmpty() && this.replacementsByProgram.isEmpty() && this.insertionsByKey.isEmpty();
+        boolean wasEmpty = this.disabledPrograms.isEmpty() && this.activeReplacements.isEmpty() && this.activeInsertionsByPoint.isEmpty();
         if (hasNoOverrides && wasEmpty) {
             return;
         }
@@ -156,10 +151,8 @@ public final class AvelProgramControlImpl implements AvelProgramControl {
 
     public void collect(List<AvelOverrideInfo> into) {
         long nowMillis = this.clock.frameMillis();
-        this.enabledOverridesByProgram.forEach(
-                (program, stack) -> collectEnabledInfos(program, stack, nowMillis, into));
-        this.replacementsByProgram.forEach(
-                (program, stack) -> collectReplacementInfos(program, stack, nowMillis, into));
+        this.enabledOverridesByProgram.forEach((program, stack) -> collectEnabledInfos(program, stack, nowMillis, into));
+        this.replacementsByProgram.forEach((program, stack) -> collectReplacementInfos(program, stack, nowMillis, into));
         for (AvelOverrideStack<PassInsertion> stack : this.insertionsByKey.values()) {
             collectInsertionInfos(stack, nowMillis, into);
         }
@@ -197,8 +190,7 @@ public final class AvelProgramControlImpl implements AvelProgramControl {
     private Set<String> resolveDisabledPrograms(long nowMillis) {
         Set<String> disabled = new HashSet<>();
         for (Map.Entry<String, AvelOverrideStack<Boolean>> programStack : this.enabledOverridesByProgram.entrySet()) {
-            AvelOverrideStack.Entry<Boolean> winner =
-                    programStack.getValue().findWinner(nowMillis, this.clock.overrideFilter());
+            AvelOverrideStack.Entry<Boolean> winner = programStack.getValue().findWinner(nowMillis, this.clock.overrideFilter());
             boolean isDisabledByWinner = winner != null && !winner.value;
             if (isDisabledByWinner) {
                 disabled.add(programStack.getKey());
@@ -210,8 +202,7 @@ public final class AvelProgramControlImpl implements AvelProgramControl {
     private Map<String, ActiveModPass> resolveReplacements(long nowMillis) {
         Map<String, ActiveModPass> replacements = new HashMap<>();
         for (Map.Entry<String, AvelOverrideStack<AvelModPass>> programStack : this.replacementsByProgram.entrySet()) {
-            AvelOverrideStack.Entry<AvelModPass> winner =
-                    programStack.getValue().findWinner(nowMillis, this.clock.overrideFilter());
+            AvelOverrideStack.Entry<AvelModPass> winner = programStack.getValue().findWinner(nowMillis, this.clock.overrideFilter());
             if (winner != null) {
                 replacements.put(programStack.getKey(), new ActiveModPass(winner.value, winner, this.clock));
             }
@@ -230,21 +221,18 @@ public final class AvelProgramControlImpl implements AvelProgramControl {
         winners.sort(INSERTION_EXECUTION_ORDER);
         Map<AvelPassPoint, List<ActiveModPass>> insertionsByPoint = new HashMap<>();
         for (AvelOverrideStack.Entry<PassInsertion> winner : winners) {
-            insertionsByPoint.computeIfAbsent(winner.value.point(), key -> new ArrayList<>())
-                    .add(new ActiveModPass(winner.value.pass(), winner, this.clock));
+            insertionsByPoint.computeIfAbsent(winner.value.point(), key -> new ArrayList<>()).add(new ActiveModPass(winner.value.pass(), winner, this.clock));
         }
         return insertionsByPoint;
     }
 
-    private boolean hasEffectiveStateChanged(Set<String> nextDisabledPrograms,
-            Map<String, ActiveModPass> nextReplacements, Map<AvelPassPoint, List<ActiveModPass>> nextInsertions) {
+    private boolean hasEffectiveStateChanged(Set<String> nextDisabledPrograms, Map<String, ActiveModPass> nextReplacements, Map<AvelPassPoint, List<ActiveModPass>> nextInsertions) {
         return !nextDisabledPrograms.equals(this.disabledPrograms)
                 || !haveSameReplacementPasses(nextReplacements, this.activeReplacements)
                 || !haveSameInsertedPasses(nextInsertions, this.activeInsertionsByPoint);
     }
 
-    private static boolean haveSameReplacementPasses(Map<String, ActiveModPass> first,
-            Map<String, ActiveModPass> second) {
+    private static boolean haveSameReplacementPasses(Map<String, ActiveModPass> first, Map<String, ActiveModPass> second) {
         if (first.size() != second.size()) {
             return false;
         }
@@ -257,8 +245,7 @@ public final class AvelProgramControlImpl implements AvelProgramControl {
         return true;
     }
 
-    private static boolean haveSameInsertedPasses(Map<AvelPassPoint, List<ActiveModPass>> first,
-            Map<AvelPassPoint, List<ActiveModPass>> second) {
+    private static boolean haveSameInsertedPasses(Map<AvelPassPoint, List<ActiveModPass>> first, Map<AvelPassPoint, List<ActiveModPass>> second) {
         if (first.size() != second.size()) {
             return false;
         }
@@ -283,24 +270,21 @@ public final class AvelProgramControlImpl implements AvelProgramControl {
         return true;
     }
 
-    private void collectEnabledInfos(String program, AvelOverrideStack<Boolean> stack, long nowMillis,
-            List<AvelOverrideInfo> into) {
+    private void collectEnabledInfos(String program, AvelOverrideStack<Boolean> stack, long nowMillis, List<AvelOverrideInfo> into) {
         AvelOverrideStack.Entry<Boolean> winner = stack.findWinner(nowMillis, this.clock.overrideFilter());
         stack.forEachFromHighestPrecedence(entry -> into.add(new AvelOverrideInfo(entry.owner(),
                 AvelOverrideInfo.Kind.PROGRAM, program, describeEnabled(entry.value), entry.priority(),
                 entry.weight(nowMillis), entry.remainingMillis(nowMillis), entry == winner)));
     }
 
-    private void collectReplacementInfos(String program, AvelOverrideStack<AvelModPass> stack, long nowMillis,
-            List<AvelOverrideInfo> into) {
+    private void collectReplacementInfos(String program, AvelOverrideStack<AvelModPass> stack, long nowMillis, List<AvelOverrideInfo> into) {
         AvelOverrideStack.Entry<AvelModPass> winner = stack.findWinner(nowMillis, this.clock.overrideFilter());
         stack.forEachFromHighestPrecedence(entry -> into.add(new AvelOverrideInfo(entry.owner(),
                 AvelOverrideInfo.Kind.PROGRAM, program, describeReplacement(entry.value), entry.priority(),
                 entry.weight(nowMillis), entry.remainingMillis(nowMillis), entry == winner)));
     }
 
-    private void collectInsertionInfos(AvelOverrideStack<PassInsertion> stack, long nowMillis,
-            List<AvelOverrideInfo> into) {
+    private void collectInsertionInfos(AvelOverrideStack<PassInsertion> stack, long nowMillis, List<AvelOverrideInfo> into) {
         for (AvelOverrideStack.Entry<PassInsertion> entry : stack.entriesInBlendOrder()) {
             boolean isEffective = this.clock.isAccepted(entry.owner(), stack.target()) && entry.isVisible(nowMillis);
             into.add(new AvelOverrideInfo(entry.owner(), AvelOverrideInfo.Kind.PASS, entry.value.pass().id(),
@@ -310,8 +294,7 @@ public final class AvelProgramControlImpl implements AvelProgramControl {
     }
 
     private static Component describeEnabled(boolean isEnabled) {
-        return Component.translatable(isEnabled ? "avel.overrides.value.enabled"
-                : "avel.overrides.value.disabled");
+        return Component.translatable(isEnabled ? "avel.overrides.value.enabled" : "avel.overrides.value.disabled");
     }
 
     private static Component describeReplacement(AvelModPass replacement) {

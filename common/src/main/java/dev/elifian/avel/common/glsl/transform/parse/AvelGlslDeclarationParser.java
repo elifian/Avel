@@ -97,8 +97,7 @@ final class AvelGlslDeclarationParser {
     private ParsedStatement functionStatement(String returnType, int prefixEnd) {
         int lastIndex = this.significantIndices.get(this.significantIndices.size() - 1);
         boolean isDefinition = this.tokens.get(lastIndex).isPunctuation("}");
-        return new ParsedStatement(StatementKind.FUNCTION, this.statement, this.qualifiers, this.layoutFrom,
-                this.layoutTo, returnType, List.of(), prefixEnd, currentIndex(), isDefinition);
+        return new ParsedStatement(StatementKind.FUNCTION, this.statement, this.qualifiers, this.layoutFrom, this.layoutTo, returnType, List.of(), prefixEnd, currentIndex(), isDefinition);
     }
 
     private ParsedStatement parseVariableDeclaration(String type, int prefixEnd) {
@@ -125,8 +124,7 @@ final class AvelGlslDeclarationParser {
                 return otherStatement();
             }
         }
-        return new ParsedStatement(StatementKind.DECLARATION, this.statement, this.qualifiers, this.layoutFrom,
-                this.layoutTo, type, List.copyOf(declarators), prefixEnd, NO_TOKEN, false);
+        return new ParsedStatement(StatementKind.DECLARATION, this.statement, this.qualifiers, this.layoutFrom, this.layoutTo, type, List.copyOf(declarators), prefixEnd, NO_TOKEN, false);
     }
 
     private String readArraySuffixes() {
@@ -159,8 +157,7 @@ final class AvelGlslDeclarationParser {
     }
 
     private ParsedStatement otherStatement() {
-        return new ParsedStatement(StatementKind.OTHER, this.statement, this.qualifiers, this.layoutFrom,
-                this.layoutTo, "", List.of(), NO_TOKEN, NO_TOKEN, false);
+        return new ParsedStatement(StatementKind.OTHER, this.statement, this.qualifiers, this.layoutFrom, this.layoutTo, "", List.of(), NO_TOKEN, NO_TOKEN, false);
     }
 
     private int closingBracketPosition(int openingPosition) {

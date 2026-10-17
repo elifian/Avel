@@ -18,8 +18,7 @@
             //$$ require = 0, remap = false)
     //$$ private GlBufferArena avel$sizeVertexArenaForCurrentStride(CommandList commandList, int initialCapacity,
             //$$ int sodiumVertexStride, StagingBuffer stagingBuffer, Operation<GlBufferArena> newArena) {
-        //$$ return newArena.call(commandList, initialCapacity,
-                //$$ AvelSodium05ChunkVertex.currentVertexStride(sodiumVertexStride), stagingBuffer);
+        //$$ return newArena.call(commandList, initialCapacity, AvelSodium05ChunkVertex.currentVertexStride(sodiumVertexStride), stagingBuffer);
     //$$ }
 //$$ }
 //#endif

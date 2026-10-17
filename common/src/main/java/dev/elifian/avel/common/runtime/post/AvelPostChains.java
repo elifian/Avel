@@ -65,8 +65,7 @@ public final class AvelPostChains {
         Minecraft minecraft = Minecraft.getInstance();
         RenderTarget main = minecraft.getMainRenderTarget();
         try {
-            PostChain chain = new PostChain(minecraft.getTextureManager(), minecraft.getResourceManager(), main,
-                    location);
+            PostChain chain = new PostChain(minecraft.getTextureManager(), minecraft.getResourceManager(), main, location);
             chain.resize(main.width, main.height);
             return new LoadedChain(chain, main.width, main.height);
         } catch (IOException | JsonSyntaxException exception) {

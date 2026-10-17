@@ -13,7 +13,6 @@ abstract class ClientApiMixin {
             target = "Lcom/seibel/distanthorizons/core/render/RenderThreadTaskHandler;runRenderThreadTasks()V"),
             remap = false)
     private void avel$profileRenderThreadTasks(RenderThreadTaskHandler handler, Operation<Void> original) {
-        AvelForeignRenderScopes.measure("Distant Horizons: render thread tasks (buffer uploads)",
-                () -> original.call(handler));
+        AvelForeignRenderScopes.measure("Distant Horizons: render thread tasks (buffer uploads)", () -> original.call(handler));
     }
 }

@@ -61,12 +61,10 @@ public final class AvelRowCheckbox {
     }
 
     public static boolean isShaderPackRow(Option option) {
-        return option instanceof ExternalButtonOption button
-                && button.getCurrentScreenConsumer() == AvelSodiumConfigEntryPoint.OPEN_PACK_PICKER;
+        return option instanceof ExternalButtonOption button && button.getCurrentScreenConsumer() == AvelSodiumConfigEntryPoint.OPEN_PACK_PICKER;
     }
 
-    public static void draw(GuiGraphics graphics, Dimensioned row, boolean isChecked, boolean isEnabled,
-            int themeColor) {
+    public static void draw(GuiGraphics graphics, Dimensioned row, boolean isChecked, boolean isEnabled, int themeColor) {
         int x = row.getLimitX() - RIGHT_PADDING - SIZE;
         int y = row.getCenterY() - SIZE / 2;
         int color = !isEnabled ? DISABLED_COLOR : isChecked ? themeColor : UNCHECKED_COLOR;
@@ -77,8 +75,7 @@ public final class AvelRowCheckbox {
     }
 
     public static boolean isOver(Dimensioned row, double mouseX, double mouseY) {
-        return mouseX >= row.getLimitX() - RIGHT_PADDING - SIZE - CLICK_MARGIN && mouseX < row.getLimitX()
-                && mouseY >= row.getY() && mouseY < row.getLimitY();
+        return mouseX >= row.getLimitX() - RIGHT_PADDING - SIZE - CLICK_MARGIN && mouseX < row.getLimitX() && mouseY >= row.getY() && mouseY < row.getLimitY();
     }
 
     public static final class Toggle {

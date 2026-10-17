@@ -39,8 +39,7 @@ public final class AvelFragmentOutputs {
         for (String name : this.stage.declaredOutputs()) {
             Integer declaredLocation = this.stage.program().outputs().get(name);
             if (declaredLocation != null && declaredLocation == location) {
-                return new Output(this.stage.renames().getOrDefault(name, name),
-                        this.stage.declaredOutputTypes().get(name));
+                return new Output(this.stage.renames().getOrDefault(name, name), this.stage.declaredOutputTypes().get(name));
             }
         }
         return null;
@@ -76,8 +75,7 @@ public final class AvelFragmentOutputs {
             return gcolorOutput() == null;
         }
         int location = outputLocationOf(identifier);
-        return location != NO_LOCATION && !this.stage.writtenFragData().contains(location)
-                && !this.stage.program().outputs().containsValue(location);
+        return location != NO_LOCATION && !this.stage.writtenFragData().contains(location) && !this.stage.program().outputs().containsValue(location);
     }
 
     private static int outputLocationOf(String identifier) {

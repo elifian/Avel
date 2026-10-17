@@ -22,8 +22,7 @@ public final class AvelSetting<T> {
     private final Function<T, JsonElement> writer;
     private final UnaryOperator<T> normalizer;
 
-    private AvelSetting(String key, String comment, T defaultValue, Function<JsonElement, T> reader,
-            Function<T, JsonElement> writer, UnaryOperator<T> normalizer) {
+    private AvelSetting(String key, String comment, T defaultValue, Function<JsonElement, T> reader, Function<T, JsonElement> writer, UnaryOperator<T> normalizer) {
         this.key = key;
         this.comment = comment;
         this.defaultValue = defaultValue;
@@ -33,13 +32,11 @@ public final class AvelSetting<T> {
     }
 
     public static AvelSetting<Boolean> flag(String key, boolean defaultValue, String comment) {
-        return new AvelSetting<>(key, comment, defaultValue, JsonElement::getAsBoolean, JsonPrimitive::new,
-                UnaryOperator.identity());
+        return new AvelSetting<>(key, comment, defaultValue, JsonElement::getAsBoolean, JsonPrimitive::new, UnaryOperator.identity());
     }
 
     public static AvelSetting<Integer> integer(String key, int defaultValue, String comment) {
-        return new AvelSetting<>(key, comment, defaultValue, JsonElement::getAsInt, JsonPrimitive::new,
-                UnaryOperator.identity());
+        return new AvelSetting<>(key, comment, defaultValue, JsonElement::getAsInt, JsonPrimitive::new, UnaryOperator.identity());
     }
 
     public static AvelSetting<Integer> integer(String key, int defaultValue, int min, int max, String comment) {
@@ -47,28 +44,23 @@ public final class AvelSetting<T> {
     }
 
     public static AvelSetting<Float> decimal(String key, float defaultValue, String comment) {
-        return new AvelSetting<>(key, comment, defaultValue, JsonElement::getAsFloat, JsonPrimitive::new,
-                UnaryOperator.identity());
+        return new AvelSetting<>(key, comment, defaultValue, JsonElement::getAsFloat, JsonPrimitive::new, UnaryOperator.identity());
     }
 
     public static AvelSetting<String> name(String key, String comment) {
-        return new AvelSetting<>(key, comment, null, json -> json.isJsonNull() ? null : json.getAsString(),
-                value -> value == null ? JsonNull.INSTANCE : new JsonPrimitive(value), UnaryOperator.identity());
+        return new AvelSetting<>(key, comment, null, json -> json.isJsonNull() ? null : json.getAsString(), value -> value == null ? JsonNull.INSTANCE : new JsonPrimitive(value), UnaryOperator.identity());
     }
 
     public static AvelSetting<Set<String>> names(String key, String comment) {
-        return new AvelSetting<>(key, comment, Set.of(), AvelSetting::readNames, AvelSetting::writeNames,
-                AvelSetting::sortedNames);
+        return new AvelSetting<>(key, comment, Set.of(), AvelSetting::readNames, AvelSetting::writeNames, AvelSetting::sortedNames);
     }
 
     public static AvelSetting<Map<String, Set<String>>> namesByOwner(String key, String comment) {
-        return new AvelSetting<>(key, comment, Map.of(), AvelSetting::readNamesByOwner,
-                AvelSetting::writeNamesByOwner, AvelSetting::sortedNamesByOwner);
+        return new AvelSetting<>(key, comment, Map.of(), AvelSetting::readNamesByOwner, AvelSetting::writeNamesByOwner, AvelSetting::sortedNamesByOwner);
     }
 
     public AvelSetting<T> normalizedBy(UnaryOperator<T> normalizer) {
-        return new AvelSetting<>(this.key, this.comment, this.defaultValue, this.reader, this.writer,
-                value -> normalizer.apply(this.normalizer.apply(value)));
+        return new AvelSetting<>(this.key, this.comment, this.defaultValue, this.reader, this.writer, value -> normalizer.apply(this.normalizer.apply(value)));
     }
 
     public String key() {

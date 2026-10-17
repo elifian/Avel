@@ -48,8 +48,7 @@ abstract class PageListWidgetMixin {
     private Object avel$leaveRoomForIntegrationDivider(Iterator<?> pages, Operation<Object> next,
             @Local(name = "listHeight") LocalIntRef listHeight) {
         Object page = next.call(pages);
-        if (this.avel$firstIntegration == null && page instanceof Page sodiumPage
-                && AvelSodiumConfigEntryPoint.isIntegrationPage(sodiumPage.name())) {
+        if (this.avel$firstIntegration == null && page instanceof Page sodiumPage && AvelSodiumConfigEntryPoint.isIntegrationPage(sodiumPage.name())) {
             this.avel$firstIntegration = sodiumPage;
             listHeight.set(listHeight.get() + avel$DIVIDER_HEIGHT);
         }
@@ -60,12 +59,10 @@ abstract class PageListWidgetMixin {
             target = "Lnet/minecraft/client/gui/GuiGraphics;disableScissor()V"))
     private void avel$drawIntegrationDivider(GuiGraphics graphics, int mouseX, int mouseY, float partialTick,
             CallbackInfo ci) {
-        if (this.avel$firstIntegration == null
-                || !(this.pageToWidget.get(this.avel$firstIntegration) instanceof Dimensioned entry)) {
+        if (this.avel$firstIntegration == null || !(this.pageToWidget.get(this.avel$firstIntegration) instanceof Dimensioned entry)) {
             return;
         }
-        int color = entry instanceof CenteredFlatWidgetAccessor widget ? widget.avel$theme().themeDarker
-                : Colors.FOREGROUND_DISABLED;
+        int color = entry instanceof CenteredFlatWidgetAccessor widget ? widget.avel$theme().themeDarker : Colors.FOREGROUND_DISABLED;
         Font font = Minecraft.getInstance().font;
         int top = entry.getY() - avel$DIVIDER_HEIGHT;
         int textX = entry.getX() + Layout.TEXT_LEFT_PADDING;

@@ -9,8 +9,7 @@ import java.util.Set;
 public record AvelPackConstants(Map<String, String> values) {
     public static final AvelPackConstants EMPTY = new AvelPackConstants(Map.of());
 
-    private static final List<String> PIPELINE_SETTING_PREFIXES = List.of("colortex", "shadow", "depthtex", "gcolor",
-            "gdepth", "gnormal", "composite", "gaux");
+    private static final List<String> PIPELINE_SETTING_PREFIXES = List.of("colortex", "shadow", "depthtex", "gcolor", "gdepth", "gnormal", "composite", "gaux");
     private static final Set<String> PIPELINE_SETTING_NAMES = Set.of("noiseTextureResolution",
             "entityShadowDistanceMul", "sunPathRotation", "eyeBrightnessHalflife", "centerDepthHalflife",
             "wetnessHalflife", "drynessHalflife", "ambientOcclusionLevel");

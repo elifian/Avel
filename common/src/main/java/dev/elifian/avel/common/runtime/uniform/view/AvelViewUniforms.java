@@ -29,8 +29,7 @@ public final class AvelViewUniforms {
     private float far;
 
     public AvelViewUniforms(AvelPackConstants constants) {
-        this.centerDepthDecayRate = AvelSmoothedFloat.decayRateForHalfLife(
-                constants.number("centerDepthHalflife", 1.0f));
+        this.centerDepthDecayRate = AvelSmoothedFloat.decayRateForHalfLife(constants.number("centerDepthHalflife", 1.0f));
     }
 
     public void recordCenterDepth(float rawDepth) {
@@ -72,8 +71,7 @@ public final class AvelViewUniforms {
     }
 
     public void writeCenterDepth(AvelFrameWriter frame, float frameSeconds) {
-        frame.scalar("centerDepthSmooth",
-                this.centerDepthSmooth.update(this.centerDepth, this.centerDepthDecayRate, frameSeconds));
+        frame.scalar("centerDepthSmooth", this.centerDepthSmooth.update(this.centerDepth, this.centerDepthDecayRate, frameSeconds));
     }
 
     private static void writeViewSize(AvelFrameWriter frame, int viewWidth, int viewHeight) {

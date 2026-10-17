@@ -10,8 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ChatScreen.class)
 abstract class ChatScreenMixin {
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
-    private void avel$clickProfilerOverlay(double mouseX, double mouseY, int button,
-            CallbackInfoReturnable<Boolean> cir) {
+    private void avel$clickProfilerOverlay(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
         if (AvelProfilerOverlay.click(mouseX, mouseY, button)) {
             cir.setReturnValue(true);
         }
@@ -19,16 +18,14 @@ abstract class ChatScreenMixin {
 
 //#if MC >= 1.21.1
     @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
-    private void avel$scrollProfilerOverlay(double mouseX, double mouseY, double scrollX, double scrollY,
-            CallbackInfoReturnable<Boolean> cir) {
+    private void avel$scrollProfilerOverlay(double mouseX, double mouseY, double scrollX, double scrollY, CallbackInfoReturnable<Boolean> cir) {
         if (AvelProfilerOverlay.scroll(mouseX, mouseY, scrollY)) {
             cir.setReturnValue(true);
         }
     }
 //#else
     //$$ @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
-    //$$ private void avel$scrollProfilerOverlay(double mouseX, double mouseY, double delta,
-            //$$ CallbackInfoReturnable<Boolean> cir) {
+    //$$ private void avel$scrollProfilerOverlay(double mouseX, double mouseY, double delta, CallbackInfoReturnable<Boolean> cir) {
         //$$ if (AvelProfilerOverlay.scroll(mouseX, mouseY, delta)) {
             //$$ cir.setReturnValue(true);
         //$$ }

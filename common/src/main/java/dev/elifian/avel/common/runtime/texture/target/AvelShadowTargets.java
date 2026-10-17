@@ -69,8 +69,7 @@ final class AvelShadowTargets {
 
     ChaosGpuTexture depthTexture(int index) {
         createDepthTexturesOnFirstUse();
-        return index == ALL_GEOMETRY_DEPTH_INDEX ? this.depthTextures[ALL_GEOMETRY_DEPTH_INDEX]
-                : this.depthTextures[OPAQUE_DEPTH_INDEX];
+        return index == ALL_GEOMETRY_DEPTH_INDEX ? this.depthTextures[ALL_GEOMETRY_DEPTH_INDEX] : this.depthTextures[OPAQUE_DEPTH_INDEX];
     }
 
     ChaosGpuTexture hardwareDepthTexture(int index) {
@@ -222,8 +221,7 @@ final class AvelShadowTargets {
 
     private ChaosGpuTexture createDepthTexture(int index) {
         boolean isMipmapped = isDepthMipmapped(index);
-        ChaosGpuTexture texture = createSquareTexture("avel shadowtex" + index, ChaosGpuTextureFormat.DEPTH32F,
-                mipLevels(isMipmapped));
+        ChaosGpuTexture texture = createSquareTexture("avel shadowtex" + index, ChaosGpuTextureFormat.DEPTH32F, mipLevels(isMipmapped));
         boolean comparesDepth = !this.usesSeparateHardwareSamplers && hasHardwareFiltering(index);
         this.executor.setSampler(texture, shadowSampler(isDepthNearest(index), isMipmapped, comparesDepth));
         return texture;
@@ -233,8 +231,7 @@ final class AvelShadowTargets {
         String prefix = "shadowcolor" + index;
         ChaosGpuTextureFormat format = this.colorFormats[index];
         boolean isMipmapped = isColorMipmapped(index);
-        boolean isNearest = lastDefinedFlag(prefix + "Nearest", "shadowColor" + index + "Nearest",
-                "shadowColor" + index + "MinMagNearest") || AvelTextureFormats.isInteger(format);
+        boolean isNearest = lastDefinedFlag(prefix + "Nearest", "shadowColor" + index + "Nearest", "shadowColor" + index + "MinMagNearest") || AvelTextureFormats.isInteger(format);
         ChaosGpuTexture texture = createSquareTexture("avel " + prefix, format, mipLevels(isMipmapped));
         this.executor.setSampler(texture, shadowSampler(isNearest, isMipmapped, false));
         return texture;
@@ -253,16 +250,14 @@ final class AvelShadowTargets {
         if (requested <= maxResolution) {
             return requested;
         }
-        problemReporter.accept("shadowMapResolution " + requested + " is above the " + maxResolution
-                + " limit for this GPU, using " + maxResolution);
+        problemReporter.accept("shadowMapResolution " + requested + " is above the " + maxResolution + " limit for this GPU, using " + maxResolution);
         return maxResolution;
     }
 
     private void resolveColorFormats(AvelRenderableFormats renderableFormats) {
         for (int i = 0; i < SHADOW_COLOR_BUFFERS; i++) {
             String formatSetting = "shadowcolor" + i + "Format";
-            ChaosGpuTextureFormat parsedFormat = AvelTextureFormats.parse(this.constants.raw(formatSetting),
-                    ChaosGpuTextureFormat.RGBA8);
+            ChaosGpuTextureFormat parsedFormat = AvelTextureFormats.parse(this.constants.raw(formatSetting), ChaosGpuTextureFormat.RGBA8);
             this.colorFormats[i] = renderableFormats.resolve(formatSetting, parsedFormat);
         }
     }
@@ -290,8 +285,7 @@ final class AvelShadowTargets {
     }
 
     private boolean isColorMipmapped(int index) {
-        return lastDefinedFlag("generateShadowColorMipmap", "shadowcolor" + index + "Mipmap",
-                "shadowColor" + index + "Mipmap");
+        return lastDefinedFlag("generateShadowColorMipmap", "shadowcolor" + index + "Mipmap", "shadowColor" + index + "Mipmap");
     }
 
     private boolean lastDefinedFlag(String... namesFromGroupToSpecific) {

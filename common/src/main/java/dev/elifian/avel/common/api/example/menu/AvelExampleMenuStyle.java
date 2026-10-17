@@ -17,8 +17,7 @@ public final class AvelExampleMenuStyle implements AvelExample {
     private static final String OWNER = "avel:example_menu_style";
     private static final Duration FADE = Duration.ofMillis(600);
 //#if MC >= 1.21.1
-    private static final ResourceLocation TILES = ResourceLocation.withDefaultNamespace(
-            "textures/block/deepslate_tiles.png");
+    private static final ResourceLocation TILES = ResourceLocation.withDefaultNamespace("textures/block/deepslate_tiles.png");
 //#else
     //$$ private static final ResourceLocation TILES = new ResourceLocation("textures/block/deepslate_tiles.png");
 //#endif

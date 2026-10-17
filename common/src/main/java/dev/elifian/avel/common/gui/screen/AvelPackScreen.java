@@ -88,24 +88,20 @@ public class AvelPackScreen extends AvelStyledScreen {
                 Component.translatable("avel.packs.options"),
                 () -> this.minecraft.setScreen(new AvelOptionsScreen(this)));
         options.active = this.seenPack != null;
-        AvelFlatButton openFolder = this.addButton(options.getX() - MARGIN,
-                Component.translatable("avel.packs.open_folder"), this::openPackFolder);
-        AvelFlatButton preview = this.addButton(openFolder.getX() - MARGIN,
-                Component.translatable("avel.screen.preview"), this::startPreview);
+        AvelFlatButton openFolder = this.addButton(options.getX() - MARGIN, Component.translatable("avel.packs.open_folder"), this::openPackFolder);
+        AvelFlatButton preview = this.addButton(openFolder.getX() - MARGIN, Component.translatable("avel.screen.preview"), this::startPreview);
         preview.active = this.canPreview();
     }
 
     private AvelFlatButton addButton(int right, Component message, Runnable action) {
         int width = Math.max(BUTTON_WIDTH, this.font.width(message) + BUTTON_TEXT_PADDING);
-        return this.addRenderableWidget(new AvelFlatButton(right - width, this.buttonTop(), width, BUTTON_HEIGHT,
-                message, action));
+        return this.addRenderableWidget(new AvelFlatButton(right - width, this.buttonTop(), width, BUTTON_HEIGHT, message, action));
     }
 
     @Override
     public void tick() {
         AvelRuntimeManager manager = AvelRuntimeManager.get();
-        boolean hasLoadStateChanged = manager.loadedPack() != this.seenPack
-                || !manager.lastProblems().equals(this.seenProblems);
+        boolean hasLoadStateChanged = manager.loadedPack() != this.seenPack || !manager.lastProblems().equals(this.seenProblems);
         if (hasLoadStateChanged) {
             this.rebuildWidgets();
         }
@@ -118,14 +114,11 @@ public class AvelPackScreen extends AvelStyledScreen {
 
     @Override
     void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        this.renderTitleHeader(graphics, MARGIN, MARGIN, this.listWidth, this.heading,
-                Component.translatable("avel.packs.subtitle"));
+        this.renderTitleHeader(graphics, MARGIN, MARGIN, this.listWidth, this.heading, Component.translatable("avel.packs.subtitle"));
         this.renderPackRows(graphics, mouseX, mouseY);
-        renderScrollbar(graphics, MARGIN + this.listWidth + MARGIN, LIST_TOP, this.packListBottom, this.scroll,
-                this.contentHeight());
+        renderScrollbar(graphics, MARGIN + this.listWidth + MARGIN, LIST_TOP, this.packListBottom, this.scroll, this.contentHeight());
         if (this.rows.size() == OFF_ROW_ONLY) {
-            graphics.drawCenteredString(this.font, Component.translatable("avel.packs.none"),
-                    MARGIN + this.listWidth / 2, LIST_TOP + ROW_HEIGHT + NO_PACKS_NOTE_GAP, color(MUTED));
+            graphics.drawCenteredString(this.font, Component.translatable("avel.packs.none"), MARGIN + this.listWidth / 2, LIST_TOP + ROW_HEIGHT + NO_PACKS_NOTE_GAP, color(MUTED));
         }
         this.renderProblems(graphics);
     }
@@ -147,17 +140,14 @@ public class AvelPackScreen extends AvelStyledScreen {
         int rowX = MARGIN + ROW_INSET;
         int rowWidth = this.listWidth - ROW_INSET;
         boolean isSelected = Objects.equals(row.packName(), selected);
-        boolean isHovered = mouseX >= rowX && mouseX < rowX + rowWidth
-                && mouseY >= Math.max(y, LIST_TOP) && mouseY < Math.min(y + ROW_HEIGHT, this.packListBottom);
+        boolean isHovered = mouseX >= rowX && mouseX < rowX + rowWidth && mouseY >= Math.max(y, LIST_TOP) && mouseY < Math.min(y + ROW_HEIGHT, this.packListBottom);
         renderRowBackground(graphics, rowX, y, rowWidth, ROW_HEIGHT, isHovered);
         if (isSelected) {
             renderRowMarker(graphics, rowX, y, ROW_HEIGHT);
         }
         Component status = isSelected ? this.loadStatus(row) : null;
-        int statusWidth = status == null ? 0
-                : this.renderValue(graphics, rowX + rowWidth, y, status, rowWidth / 2, color(MUTED));
-        this.renderLabel(graphics, rowX, y, rowWidth, row.label(), isSelected ? color(ACCENT) : color(TEXT),
-                statusWidth);
+        int statusWidth = status == null ? 0 : this.renderValue(graphics, rowX + rowWidth, y, status, rowWidth / 2, color(MUTED));
+        this.renderLabel(graphics, rowX, y, rowWidth, row.label(), isSelected ? color(ACCENT) : color(TEXT), statusWidth);
     }
 
     private Component loadStatus(PackRow row) {
@@ -205,8 +195,7 @@ public class AvelPackScreen extends AvelStyledScreen {
     }
 
     private boolean isOverPackList(double mouseX, double mouseY) {
-        return mouseY >= LIST_TOP && mouseY < this.packListBottom && mouseX >= MARGIN + ROW_INSET
-                && mouseX < MARGIN + this.listWidth;
+        return mouseY >= LIST_TOP && mouseY < this.packListBottom && mouseX >= MARGIN + ROW_INSET && mouseX < MARGIN + this.listWidth;
     }
 
     private void select(PackRow row) {

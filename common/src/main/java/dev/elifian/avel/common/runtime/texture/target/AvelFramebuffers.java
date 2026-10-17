@@ -78,8 +78,7 @@ final class AvelFramebuffers {
 
         @Override
         public boolean equals(Object other) {
-            if (!(other instanceof AttachmentKey key) || key.hash != this.hash || key.depth != this.depth
-                    || key.colors.length != this.colors.length) {
+            if (!(other instanceof AttachmentKey key) || key.hash != this.hash || key.depth != this.depth || key.colors.length != this.colors.length) {
                 return false;
             }
             for (int i = 0; i < this.colors.length; i++) {

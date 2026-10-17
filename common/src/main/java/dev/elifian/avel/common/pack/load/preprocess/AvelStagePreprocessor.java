@@ -24,8 +24,7 @@ public final class AvelStagePreprocessor {
     private final AvelStageOutput output;
     private final Deque<String> includeStack = new ArrayDeque<>();
 
-    public AvelStagePreprocessor(AvelOptionAppliedFiles files, AvelLineFileIndex lineFileIndex,
-            List<String> problems) {
+    public AvelStagePreprocessor(AvelOptionAppliedFiles files, AvelLineFileIndex lineFileIndex, List<String> problems) {
         this.files = files;
         this.lineFileIndex = lineFileIndex;
         this.problems = problems;
@@ -110,8 +109,7 @@ public final class AvelStagePreprocessor {
         while (lines.hasNextLine()) {
             String text = lines.text();
             int codeEnd = AvelCommentScanner.codeEnd(text);
-            boolean isInvocationOpen = !AvelCommentScanner.isBlockCommentAt(text, codeEnd)
-                    && this.macros.endsInsideInvocation(text, 0, codeEnd);
+            boolean isInvocationOpen = !AvelCommentScanner.isBlockCommentAt(text, codeEnd) && this.macros.endsInsideInvocation(text, 0, codeEnd);
             if (!isInvocationOpen || lines.isNextLineDirective()) {
                 return;
             }
@@ -245,14 +243,12 @@ public final class AvelStagePreprocessor {
             return;
         }
         AvelLogicalLineReader lines = file.lines();
-        this.output.appendVersion(directive.withoutIndentation(), file.lineFileIndex(), lines.lineNumber(),
-                lines.physicalLineCount());
+        this.output.appendVersion(directive.withoutIndentation(), file.lineFileIndex(), lines.lineNumber(), lines.physicalLineCount());
     }
 
     private void handleLine(AvelIncludedFile file, AvelDirectiveLine directive) {
         AvelLogicalLineReader lines = file.lines();
-        this.output.appendLineDirective(directive.withoutIndentation(), file.lineFileIndex(), lines.lineNumber(),
-                lines.physicalLineCount());
+        this.output.appendLineDirective(directive.withoutIndentation(), file.lineFileIndex(), lines.lineNumber(), lines.physicalLineCount());
     }
 
     private void emitIfActive(AvelIncludedFile file, String text) {
@@ -269,8 +265,7 @@ public final class AvelStagePreprocessor {
     private void reportUnterminatedConditionals(AvelIncludedFile file) {
         AvelConditionalStack conditionals = file.conditionals();
         if (!conditionals.isEmpty()) {
-            reportProblem(file.path(), file.lines().totalPhysicalLines(),
-                    "unterminated #if (" + conditionals.depth() + " open)");
+            reportProblem(file.path(), file.lines().totalPhysicalLines(), "unterminated #if (" + conditionals.depth() + " open)");
         }
     }
 

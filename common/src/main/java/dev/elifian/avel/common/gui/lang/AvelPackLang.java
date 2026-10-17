@@ -25,8 +25,7 @@ public final class AvelPackLang {
     private final Properties overlayTable;
     private final Properties packEnglishTable;
 
-    public AvelPackLang(AvelPack pack, String language, Properties packClientLanguageTable, Properties overlayTable,
-            Properties packEnglishTable) {
+    public AvelPackLang(AvelPack pack, String language, Properties packClientLanguageTable, Properties overlayTable, Properties packEnglishTable) {
         this.pack = pack;
         this.language = language;
         this.packClientLanguageTable = packClientLanguageTable;
@@ -100,8 +99,7 @@ public final class AvelPackLang {
         try (Reader reader = overlay.openAsReader()) {
             table.load(reader);
         } catch (IOException | IllegalArgumentException exception) {
-            Avel.LOGGER.warn("Malformed shader pack lang overlay {} in {}", path, overlay.sourcePackId(),
-                    exception);
+            Avel.LOGGER.warn("Malformed shader pack lang overlay {} in {}", path, overlay.sourcePackId(), exception);
         }
     }
 }

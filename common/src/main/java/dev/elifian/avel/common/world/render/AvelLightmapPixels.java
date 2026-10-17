@@ -23,8 +23,7 @@ public final class AvelLightmapPixels {
         if (level == null || !lightmap.isOverridden()) {
             return;
         }
-        LightmapContext context = new LightmapContext(level, partialTick, level.getSkyDarken(partialTick),
-                blockLightFlicker);
+        LightmapContext context = new LightmapContext(level, partialTick, level.getSkyDarken(partialTick), blockLightFlicker);
         for (int skyLight = 0; skyLight < LIGHT_LEVELS; skyLight++) {
             for (int blockLight = 0; blockLight < LIGHT_LEVELS; blockLight++) {
                 int vanillaRgb = rgbOfAbgr(lightPixels.getPixelRGBA(blockLight, skyLight));
@@ -48,7 +47,6 @@ public final class AvelLightmapPixels {
         return OPAQUE_ALPHA | blue << THIRD_CHANNEL_SHIFT | green << SECOND_CHANNEL_SHIFT | red;
     }
 
-    private record LightmapContext(ClientLevel level, float partialTick, float skyBrightness, float blockLightFlicker)
-            implements AvelLightmapGenerator.Context {
+    private record LightmapContext(ClientLevel level, float partialTick, float skyBrightness, float blockLightFlicker) implements AvelLightmapGenerator.Context {
     }
 }

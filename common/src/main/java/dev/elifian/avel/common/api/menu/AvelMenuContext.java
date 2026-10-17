@@ -11,6 +11,5 @@ import dev.elifian.chaoslib.common.api.ChaosApi;
  * @param opacity layer opacity times the fade weight of its style, 0..1
  */
 @ChaosApi.Since("0.1.0")
-public record AvelMenuContext(AvelMenuScreen screen, String page, int width, int height, int mouseX, int mouseY,
-        float seconds, float opacity) {
+public record AvelMenuContext(AvelMenuScreen screen, String page, int width, int height, int mouseX, int mouseY, float seconds, float opacity) {
 }

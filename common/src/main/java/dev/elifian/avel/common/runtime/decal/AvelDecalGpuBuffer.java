@@ -31,8 +31,7 @@ final class AvelDecalGpuBuffer {
         float[] texels = grid.texels();
         int cellAndReferenceTexels = AvelDecalGrid.REFERENCE_BASE_TEXEL + grid.referenceCount();
         uploadTexels(executor, texels, 0, cellAndReferenceTexels);
-        uploadTexels(executor, texels, AvelDecalGrid.DECAL_BASE_TEXEL,
-                grid.decalCount() * AvelDecalGrid.TEXELS_PER_DECAL);
+        uploadTexels(executor, texels, AvelDecalGrid.DECAL_BASE_TEXEL, grid.decalCount() * AvelDecalGrid.TEXELS_PER_DECAL);
     }
 
     void close() {

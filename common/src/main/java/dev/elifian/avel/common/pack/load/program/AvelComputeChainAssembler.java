@@ -26,8 +26,7 @@ final class AvelComputeChainAssembler {
         this.stageReader = stageReader;
     }
 
-    Map<AvelProgramId, AvelComputeChain> assemble(AvelDimensionFolder folder, Map<String, String> constants)
-            throws IOException {
+    Map<AvelProgramId, AvelComputeChain> assemble(AvelDimensionFolder folder, Map<String, String> constants) throws IOException {
         Map<AvelProgramId, AvelComputeChain> chains = new LinkedHashMap<>();
         for (Map.Entry<AvelProgramId, List<ComputeStageFile>> entry : enabledStageFilesByProgram(folder).entrySet()) {
             AvelProgramId id = entry.getKey();
@@ -37,8 +36,7 @@ final class AvelComputeChainAssembler {
     }
 
     private Map<AvelProgramId, List<ComputeStageFile>> enabledStageFilesByProgram(AvelDimensionFolder folder) {
-        Map<AvelProgramId, List<ComputeStageFile>> stageFilesByProgram = new TreeMap<>(
-                AvelDimensionProgramAssembler.PIPELINE_ORDER);
+        Map<AvelProgramId, List<ComputeStageFile>> stageFilesByProgram = new TreeMap<>(AvelDimensionProgramAssembler.PIPELINE_ORDER);
         for (AvelProgramFileSet files : folder.fileSets()) {
             ComputeStageFile stageFile = ComputeStageFile.of(files);
             if (stageFile != null && isEnabled(folder.dimension(), stageFile)) {
@@ -49,26 +47,21 @@ final class AvelComputeChainAssembler {
     }
 
     private boolean isEnabled(AvelDimension dimension, ComputeStageFile stageFile) {
-        return this.toggles.isEnabled(dimension, stageFile.programStem())
-                && this.toggles.isEnabled(dimension, stageFile.stem());
+        return this.toggles.isEnabled(dimension, stageFile.programStem()) && this.toggles.isEnabled(dimension, stageFile.stem());
     }
 
-    private AvelComputeChain assembleChain(AvelDimension dimension, AvelProgramId id,
-            List<ComputeStageFile> stageFiles, Map<String, String> constants) throws IOException {
+    private AvelComputeChain assembleChain(AvelDimension dimension, AvelProgramId id, List<ComputeStageFile> stageFiles, Map<String, String> constants) throws IOException {
         stageFiles.sort(Comparator.comparingInt(ComputeStageFile::order));
         List<AvelProgramSource> stages = new ArrayList<>(stageFiles.size());
         for (ComputeStageFile stageFile : stageFiles) {
-            String text = this.stageReader.readCollectingConstants(stageFile.path(), AvelShaderStage.COMPUTE,
-                    constants);
+            String text = this.stageReader.readCollectingConstants(stageFile.path(), AvelShaderStage.COMPUTE, constants);
             Map<AvelShaderStage, String> stageTexts = Map.of(AvelShaderStage.COMPUTE, text);
-            stages.add(new AvelProgramSource(dimension, id, stageFile.stem(), stageTexts,
-                    AvelDirectiveParser.parse(stageTexts)));
+            stages.add(new AvelProgramSource(dimension, id, stageFile.stem(), stageTexts, AvelDirectiveParser.parse(stageTexts)));
         }
         return new AvelComputeChain(id, List.copyOf(stages));
     }
 
-    private record ComputeStageFile(AvelProgramId programId, String programStem, String stem, int order,
-            String path) {
+    private record ComputeStageFile(AvelProgramId programId, String programStem, String stem, int order, String path) {
         private static final int MAIN_STAGE_ORDER = 0;
         private static final char FIRST_SUFFIX = 'a';
         private static final char LAST_SUFFIX = 'z';
@@ -80,8 +73,7 @@ final class AvelComputeChainAssembler {
             }
             AvelProgramId id = AvelProgramId.parse(files.stem());
             if (id != null) {
-                return isDispatched(id) ? new ComputeStageFile(id, files.stem(), files.stem(), MAIN_STAGE_ORDER, path)
-                        : null;
+                return isDispatched(id) ? new ComputeStageFile(id, files.stem(), files.stem(), MAIN_STAGE_ORDER, path) : null;
             }
             if (!files.hasStageSuffix() || !isLetterSuffix(files.stageSuffix())) {
                 return null;

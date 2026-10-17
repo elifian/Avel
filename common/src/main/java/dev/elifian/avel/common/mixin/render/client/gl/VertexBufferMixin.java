@@ -21,8 +21,7 @@ abstract class VertexBufferMixin {
 
     @Inject(method = "bind", at = @At("HEAD"))
     private void avel$trackBoundBuffer(CallbackInfo ci) {
-        AvelShaderHooks.onVertexBufferBound((VertexBuffer) (Object) this, this.format,
-                this.usage == VertexBuffer.Usage.STATIC);
+        AvelShaderHooks.onVertexBufferBound((VertexBuffer) (Object) this, this.format, this.usage == VertexBuffer.Usage.STATIC);
     }
 
     @Inject(method = "unbind", at = @At("HEAD"))

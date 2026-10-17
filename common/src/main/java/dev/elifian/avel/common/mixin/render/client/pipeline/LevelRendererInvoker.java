@@ -19,8 +19,7 @@ import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 public interface LevelRendererInvoker {
 //#if MC >= 1.21.1
     @Invoker("renderSectionLayer")
-    void avel$renderSectionLayer(RenderType renderType, double camX, double camY, double camZ, Matrix4f modelView,
-            Matrix4f projection);
+    void avel$renderSectionLayer(RenderType renderType, double camX, double camY, double camZ, Matrix4f modelView, Matrix4f projection);
 //#else
     //$$ @Invoker("renderChunkLayer")
     //$$ void avel$renderChunkLayer(RenderType renderType, PoseStack poseStack, double camX, double camY,
@@ -58,6 +57,5 @@ public interface LevelRendererInvoker {
     void avel$setZTransparentOld(double z);
 
     @Invoker("renderEntity")
-    void avel$renderEntity(Entity entity, double camX, double camY, double camZ, float partialTick,
-            PoseStack poseStack, MultiBufferSource bufferSource);
+    void avel$renderEntity(Entity entity, double camX, double camY, double camZ, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource);
 }

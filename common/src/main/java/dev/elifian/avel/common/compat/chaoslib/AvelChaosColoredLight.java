@@ -30,15 +30,13 @@ public final class AvelChaosColoredLight implements AvelInjectionProvider {
     private final AvelShaderInjection blockLightTint;
     private final BooleanSupplier isColorVolumeSupported;
 
-    AvelChaosColoredLight(AvelChaosColorVolume colorVolume, BooleanSupplier isColorVolumeSupported,
-            BooleanSupplier hasDynamicLights) {
+    AvelChaosColoredLight(AvelChaosColorVolume colorVolume, BooleanSupplier isColorVolumeSupported, BooleanSupplier hasDynamicLights) {
         this.blockLightTint = buildBlockLightTint(colorVolume, new AvelChaosHeldLight(), hasDynamicLights);
         this.isColorVolumeSupported = isColorVolumeSupported;
     }
 
     public static void register(AvelApi api) {
-        AvelChaosColoredLight coloredLight = new AvelChaosColoredLight(new AvelChaosColorVolume(),
-                AvelChaosColorVolume::isSupported, () -> api.lights().count() > 0);
+        AvelChaosColoredLight coloredLight = new AvelChaosColoredLight(new AvelChaosColorVolume(), AvelChaosColorVolume::isSupported, () -> api.lights().count() > 0);
         api.registerUniformProvider(coloredLight.blockLightTint.uniformProvider());
         api.registerInjectionProvider(coloredLight);
         AvelRuntimeManager.get().lights().addFrameRefresh(new AvelChaosMovedLights());
@@ -56,13 +54,11 @@ public final class AvelChaosColoredLight implements AvelInjectionProvider {
 
     @Override
     public AvelShaderInjection injection(AvelProgramFamily family, boolean isShadowPass) {
-        boolean shouldTint = !isShadowPass && LIT_FAMILIES.contains(family)
-                && this.isColorVolumeSupported.getAsBoolean();
+        boolean shouldTint = !isShadowPass && LIT_FAMILIES.contains(family) && this.isColorVolumeSupported.getAsBoolean();
         return shouldTint ? this.blockLightTint : AvelShaderInjection.none();
     }
 
-    private static AvelShaderInjection buildBlockLightTint(AvelChaosColorVolume colorVolume,
-            AvelChaosHeldLight heldLight, BooleanSupplier hasDynamicLights) {
+    private static AvelShaderInjection buildBlockLightTint(AvelChaosColorVolume colorVolume, AvelChaosHeldLight heldLight, BooleanSupplier hasDynamicLights) {
         return AvelShaderInjection.builder(CHAOSLIB_ID)
                 .beforeUniformUpdate(() -> refreshLightSources(colorVolume, heldLight))
                 .activeWhile(() -> colorVolume.hasColorVoxels() || heldLight.isLit()

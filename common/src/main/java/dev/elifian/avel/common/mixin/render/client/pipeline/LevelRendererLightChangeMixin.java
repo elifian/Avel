@@ -14,8 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(LevelRenderer.class)
 abstract class LevelRendererLightChangeMixin {
     @Inject(method = "blockChanged", at = @At("HEAD"))
-    private void avel$noteLightChange(BlockGetter level, BlockPos position, BlockState oldState,
-            BlockState newState, int flags, CallbackInfo ci) {
+    private void avel$noteLightChange(BlockGetter level, BlockPos position, BlockState oldState, BlockState newState, int flags, CallbackInfo ci) {
         AvelLightChanges.onBlockChanged(level, position, oldState, newState);
         if (oldState != newState) {
             AvelShadowReuse.onBlockChanged();

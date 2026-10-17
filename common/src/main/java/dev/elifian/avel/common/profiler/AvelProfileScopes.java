@@ -7,8 +7,7 @@ import java.util.Map;
 
 public final class AvelProfileScopes {
     private static final int UNSEEN_PARENT = -2;
-    private final Map<AvelProfileKind, Object2IntOpenHashMap<String>> idsByKind =
-            new EnumMap<>(AvelProfileKind.class);
+    private final Map<AvelProfileKind, Object2IntOpenHashMap<String>> idsByKind = new EnumMap<>(AvelProfileKind.class);
     private final AvelProfileLabel[] labels;
     private final AvelProfileKind[] kinds;
     private final int[] parents;

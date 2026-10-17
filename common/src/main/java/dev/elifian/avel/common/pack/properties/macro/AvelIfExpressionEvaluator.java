@@ -17,8 +17,7 @@ final class AvelIfExpressionEvaluator {
     private final AvelMacroExpander expander;
     private final AvelMacroProblems problems;
 
-    AvelIfExpressionEvaluator(AvelMacroDefinitions definitions, AvelMacroExpander expander,
-            AvelMacroProblems problems) {
+    AvelIfExpressionEvaluator(AvelMacroDefinitions definitions, AvelMacroExpander expander, AvelMacroProblems problems) {
         this.definitions = definitions;
         this.expander = expander;
         this.problems = problems;

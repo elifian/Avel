@@ -87,8 +87,7 @@ public final class AvelComfortFilter {
         float frameSeconds = this.frameSeconds();
         this.executor.captureHostState(this.hostState, ChaosGpuHostState.ALL);
         try {
-            this.executor.blitColor(this.executor.mainRenderTarget(), COLOR_ATTACHMENT, this.copyTarget,
-                    COLOR_ATTACHMENT, false);
+            this.executor.blitColor(this.executor.mainRenderTarget(), COLOR_ATTACHMENT, this.copyTarget, COLOR_ATTACHMENT, false);
             if (limitsFlashes) {
                 this.measure(frameSeconds);
             }
@@ -96,8 +95,7 @@ public final class AvelComfortFilter {
                 pass.setPipeline(this.applyPipeline);
                 pass.setRenderTarget(this.executor.mainRenderTarget());
                 pass.setRenderState(this.state.viewport(0, 0, main.width, main.height));
-                pass.bind(this.bindings.clear().texture2D(FRAME_UNIT, this.copy)
-                        .texture2D(STATE_UNIT, this.strength[this.current].texture));
+                pass.bind(this.bindings.clear().texture2D(FRAME_UNIT, this.copy).texture2D(STATE_UNIT, this.strength[this.current].texture));
                 pass.uniformInt(this.applyPipeline.uniform("frameSource"), FRAME_UNIT);
                 pass.uniformInt(this.applyPipeline.uniform("mitigation"), STATE_UNIT);
                 pass.uniformInt(this.applyPipeline.uniform("limitsFlashes"), limitsFlashes ? 1 : 0);
@@ -115,8 +113,7 @@ public final class AvelComfortFilter {
             pass.setPipeline(this.countPipeline);
             pass.setRenderTarget(this.counts[next].target);
             pass.setRenderState(this.state.viewport(0, 0, SINGLE_TEXEL, SINGLE_TEXEL));
-            pass.bind(this.bindings.clear().texture2D(FRAME_UNIT, this.copy)
-                    .texture2D(HISTORY_UNIT, this.counts[this.current].texture));
+            pass.bind(this.bindings.clear().texture2D(FRAME_UNIT, this.copy).texture2D(HISTORY_UNIT, this.counts[this.current].texture));
             pass.uniformInt(this.countPipeline.uniform("frameSource"), FRAME_UNIT);
             pass.uniformInt(this.countPipeline.uniform("previousCount"), HISTORY_UNIT);
             pass.uniformFloat(this.countPipeline.uniform("frameSeconds"), frameSeconds);
@@ -145,8 +142,7 @@ public final class AvelComfortFilter {
     private boolean isCameraSettled(float frameSeconds) {
         Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
         float yawDelta = Math.abs(camera.getYRot() - this.lastYaw) % FULL_TURN_DEGREES;
-        float turned = Math.max(Math.min(yawDelta, FULL_TURN_DEGREES - yawDelta),
-                Math.abs(camera.getXRot() - this.lastPitch));
+        float turned = Math.max(Math.min(yawDelta, FULL_TURN_DEGREES - yawDelta), Math.abs(camera.getXRot() - this.lastPitch));
         this.lastYaw = camera.getYRot();
         this.lastPitch = camera.getXRot();
         boolean isTurning = frameSeconds > 0.0f && turned / frameSeconds > SETTLED_DEGREES_PER_SECOND;
@@ -178,8 +174,7 @@ public final class AvelComfortFilter {
             this.countPipeline = AvelFeaturePipelines.compile(this.executor, COUNT_LABEL, COUNT_SHADER);
             this.strengthPipeline = AvelFeaturePipelines.compile(this.executor, STRENGTH_LABEL, STRENGTH_SHADER);
             this.applyPipeline = AvelFeaturePipelines.compile(this.executor, APPLY_LABEL, APPLY_SHADER);
-            this.hasFailed = this.countPipeline == null || this.strengthPipeline == null
-                    || this.applyPipeline == null;
+            this.hasFailed = this.countPipeline == null || this.strengthPipeline == null || this.applyPipeline == null;
         }
         return !this.hasFailed;
     }
@@ -198,8 +193,7 @@ public final class AvelComfortFilter {
             this.copyTarget.close();
             this.copy.close();
         }
-        this.copy = this.executor.createTexture2D(APPLY_LABEL, ChaosGpuTextureFormat.RGBA8, width, height,
-                SINGLE_LEVEL);
+        this.copy = this.executor.createTexture2D(APPLY_LABEL, ChaosGpuTextureFormat.RGBA8, width, height, SINGLE_LEVEL);
         this.executor.setSampler(this.copy, ChaosGpuSampler.NEAREST_CLAMP);
         this.copyTarget = this.executor.createRenderTarget(APPLY_LABEL, new ChaosGpuTexture[] {this.copy}, null);
         this.hasHistory = false;
@@ -210,8 +204,7 @@ public final class AvelComfortFilter {
         final ChaosGpuRenderTarget target;
 
         StateTexture(ChaosGpuExecutor executor, String label) {
-            this.texture = executor.createTexture2D(label, ChaosGpuTextureFormat.RGBA32F, SINGLE_TEXEL, SINGLE_TEXEL,
-                    SINGLE_LEVEL);
+            this.texture = executor.createTexture2D(label, ChaosGpuTextureFormat.RGBA32F, SINGLE_TEXEL, SINGLE_TEXEL, SINGLE_LEVEL);
             executor.setSampler(this.texture, ChaosGpuSampler.NEAREST_CLAMP);
             this.target = executor.createRenderTarget(label, new ChaosGpuTexture[] {this.texture}, null);
         }

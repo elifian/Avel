@@ -12,8 +12,7 @@ public record AvelOptionSet(Map<String, AvelOption> options, Map<String, String>
         CONSTANT
     }
 
-    public record AvelOption(String name, Kind kind, String type, String defaultValue, List<String> allowed,
-            String sourcePath) {
+    public record AvelOption(String name, Kind kind, String type, String defaultValue, List<String> allowed, String sourcePath) {
         private static final String BOOLEAN_TYPE = "bool";
         private static final Set<String> BOOLEAN_LITERALS = Set.of("true", "false");
 

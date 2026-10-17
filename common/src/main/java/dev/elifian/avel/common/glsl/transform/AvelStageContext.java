@@ -87,8 +87,7 @@ public final class AvelStageContext {
     }
 
     public boolean appliesFixedFunctionAlphaTest() {
-        return isFragment() && this.program.replacesVanillaGeometryShader() && this.program.isAlphaTested()
-                && this.isCompatibilityProfile && this.writtenFragData.contains(ALPHA_TESTED_OUTPUT_LOCATION);
+        return isFragment() && this.program.replacesVanillaGeometryShader() && this.program.isAlphaTested() && this.isCompatibilityProfile && this.writtenFragData.contains(ALPHA_TESTED_OUTPUT_LOCATION);
     }
 
     public void warn(String message) {

@@ -53,8 +53,7 @@ abstract class SliderControlElementMixin extends ControlElement {
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true, remap = true)
-    private void avel$cycleProfileOnClick(double mouseX, double mouseY, int button,
-            CallbackInfoReturnable<Boolean> cir) {
+    private void avel$cycleProfileOnClick(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
         if (!this.avel$isProfile() || !this.hovered || !this.option.isEnabled()) {
             return;
         }
@@ -68,8 +67,7 @@ abstract class SliderControlElementMixin extends ControlElement {
             next = button == GLFW.GLFW_MOUSE_BUTTON_LEFT ? avel$FIRST_PROFILE : profileCount;
         } else {
             int direction = button == GLFW.GLFW_MOUSE_BUTTON_LEFT ? 1 : -1;
-            next = Math.floorMod(current - avel$FIRST_PROFILE + direction, profileCount)
-                    + avel$FIRST_PROFILE;
+            next = Math.floorMod(current - avel$FIRST_PROFILE + direction, profileCount) + avel$FIRST_PROFILE;
         }
         this.playClickSound();
         this.option.modifyValue(next);
@@ -77,8 +75,7 @@ abstract class SliderControlElementMixin extends ControlElement {
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true, remap = true)
-    private void avel$flipRowCheckbox(double mouseX, double mouseY, int button,
-            CallbackInfoReturnable<Boolean> cir) {
+    private void avel$flipRowCheckbox(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
         AvelRowCheckbox.Toggle toggle = AvelRowCheckbox.sliderToggle(this.option);
         if (toggle != null && button == GLFW.GLFW_MOUSE_BUTTON_LEFT && AvelRowCheckbox.isOver(this, mouseX, mouseY)) {
             toggle.flip();
@@ -94,8 +91,7 @@ abstract class SliderControlElementMixin extends ControlElement {
     }
 
     @Inject(method = "render", at = @At("RETURN"), remap = true)
-    private void avel$drawRowCheckbox(GuiGraphics graphics, int mouseX, int mouseY, float delta,
-            CallbackInfo ci) {
+    private void avel$drawRowCheckbox(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         AvelRowCheckbox.Toggle toggle = AvelRowCheckbox.sliderToggle(this.option);
         if (toggle != null) {
             AvelRowCheckbox.draw(graphics, this, toggle.isChecked(), true, this.theme.theme);
@@ -103,8 +99,7 @@ abstract class SliderControlElementMixin extends ControlElement {
     }
 
     @Inject(method = "mouseClicked", at = @At("RETURN"), remap = true)
-    private void avel$previewOnGrab(double mouseX, double mouseY, int button,
-            CallbackInfoReturnable<Boolean> cir) {
+    private void avel$previewOnGrab(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
         this.avel$previewHeldValue();
     }
 
@@ -114,8 +109,7 @@ abstract class SliderControlElementMixin extends ControlElement {
     }
 
     @Inject(method = "mouseReleased", at = @At("HEAD"), remap = true)
-    private void avel$endPreviewOnRelease(double mouseX, double mouseY, int button,
-            CallbackInfoReturnable<Boolean> cir) {
+    private void avel$endPreviewOnRelease(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
         if (this.sliderHeld) {
             AvelSodiumSliderPreview.release();
         }
@@ -150,15 +144,13 @@ abstract class SliderControlElementMixin extends ControlElement {
 
     @Unique
     private boolean avel$isProfile() {
-        return AvelSodiumConfigEntryPoint.PROFILE_ID.equals(((SodiumOptionAccessor) (Object) this.option)
-                .avel$id());
+        return AvelSodiumConfigEntryPoint.PROFILE_ID.equals(((SodiumOptionAccessor) (Object) this.option).avel$id());
     }
 
     @Unique
     private void avel$previewHeldValue() {
         if (this.sliderHeld) {
-            AvelSodiumSliderPreview.hold((ControlElement) (Object) this,
-                    ((SodiumOptionAccessor) (Object) this.option).avel$id(), this.option.getValidatedValue());
+            AvelSodiumSliderPreview.hold((ControlElement) (Object) this, ((SodiumOptionAccessor) (Object) this.option).avel$id(), this.option.getValidatedValue());
         }
     }
 }

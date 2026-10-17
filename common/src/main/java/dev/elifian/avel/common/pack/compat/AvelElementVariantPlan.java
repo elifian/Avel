@@ -69,12 +69,10 @@ public final class AvelElementVariantPlan {
         return count;
     }
 
-    private static Map<Map<String, String>, Integer> enumerateSets(List<ElementChoices> stridedElements,
-            int[] setByCombination) {
+    private static Map<Map<String, String>, Integer> enumerateSets(List<ElementChoices> stridedElements, int[] setByCombination) {
         Map<Map<String, String>, Integer> setByOverrides = new LinkedHashMap<>();
         for (int combination = 0; combination < setByCombination.length; combination++) {
-            Map<String, String> overrides = Collections.unmodifiableMap(mergedOverrides(stridedElements,
-                    combination));
+            Map<String, String> overrides = Collections.unmodifiableMap(mergedOverrides(stridedElements, combination));
             Integer set = setByOverrides.putIfAbsent(overrides, setByOverrides.size());
             setByCombination[combination] = set != null ? set : setByOverrides.size() - 1;
         }

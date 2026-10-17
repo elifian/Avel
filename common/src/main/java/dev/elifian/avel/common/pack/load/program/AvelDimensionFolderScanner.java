@@ -12,8 +12,7 @@ import java.util.TreeMap;
 public final class AvelDimensionFolderScanner {
     private static final String SHADERS_PREFIX = "shaders/";
     private static final String ROOT_FOLDER_NAME = "";
-    private static final List<AvelDimension> VANILLA_DIMENSION_ORDER = List.of(AvelDimension.OVERWORLD,
-            AvelDimension.NETHER, AvelDimension.END);
+    private static final List<AvelDimension> VANILLA_DIMENSION_ORDER = List.of(AvelDimension.OVERWORLD, AvelDimension.NETHER, AvelDimension.END);
     private static final int CUSTOM_DIMENSION_PRIORITY = VANILLA_DIMENSION_ORDER.size();
     private static final int ROOT_PRIORITY = CUSTOM_DIMENSION_PRIORITY + 1;
 
@@ -41,8 +40,7 @@ public final class AvelDimensionFolderScanner {
         return folders;
     }
 
-    private static AvelDimensionFolder toDimensionFolder(String folderName,
-            Map<String, Map<AvelShaderStage, String>> pathsByStem) {
+    private static AvelDimensionFolder toDimensionFolder(String folderName, Map<String, Map<AvelShaderStage, String>> pathsByStem) {
         List<AvelProgramFileSet> fileSets = new ArrayList<>(pathsByStem.size());
         for (Map.Entry<String, Map<AvelShaderStage, String>> entry : pathsByStem.entrySet()) {
             fileSets.add(new AvelProgramFileSet(entry.getKey(), entry.getValue()));

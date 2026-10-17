@@ -52,8 +52,7 @@ final class AvelProfileSession {
         }
         this.schedulerScope = cpuWorkScope(AvelCpuWork.FRAME_SCHEDULER);
         for (AvelWorldPhase phase : AvelWorldPhase.values()) {
-            this.phaseScopes[phase.ordinal()] = this.scopes.id(AvelProfileKind.PHASE,
-                    phase.name().toLowerCase(Locale.ROOT));
+            this.phaseScopes[phase.ordinal()] = this.scopes.id(AvelProfileKind.PHASE, phase.name().toLowerCase(Locale.ROOT));
         }
         executor.countCommands(this.counter);
     }
@@ -169,8 +168,7 @@ final class AvelProfileSession {
         this.isSchedulerOpen = false;
         this.openScopeCount = 0;
         int scopeCount = this.scopes.count();
-        long recordedIndex = this.recording == null ? NOT_RECORDED
-                : this.recording.addFrame(this.frame, scopeCount, frameEndNanos, pacedFrameNanos, this.scopes);
+        long recordedIndex = this.recording == null ? NOT_RECORDED : this.recording.addFrame(this.frame, scopeCount, frameEndNanos, pacedFrameNanos, this.scopes);
         if (wasTimingGpu) {
             this.gpuTimedFrames.enqueue(recordedIndex);
         }

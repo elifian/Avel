@@ -71,8 +71,7 @@ final class AvelParticleDraws {
     }
 
     private static boolean drawsTexturedQuads(ParticleRenderType renderType, ShaderInstance shader) {
-        boolean drawsOwnGeometry = renderType == ParticleRenderType.CUSTOM
-                || renderType == ParticleRenderType.NO_RENDER;
+        boolean drawsOwnGeometry = renderType == ParticleRenderType.CUSTOM || renderType == ParticleRenderType.NO_RENDER;
         return !drawsOwnGeometry && shader.getVertexFormat().getElementAttributeNames().contains(TEXTURE_ATTRIBUTE);
     }
 }

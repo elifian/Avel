@@ -46,12 +46,10 @@ public final class AvelUniformBlocks {
         ByteBuffer createdCustomBlock = null;
         ChaosGpuBuffer createdCustomBuffer = null;
         try {
-            createdFrameBuffer = executor.createBuffer(FRAME_BUFFER_LABEL, AvelFrameLayout.SIZE,
-                    ChaosGpuBufferUsage.DYNAMIC);
+            createdFrameBuffer = executor.createBuffer(FRAME_BUFFER_LABEL, AvelFrameLayout.SIZE, ChaosGpuBufferUsage.DYNAMIC);
             if (customBlockSize > 0) {
                 createdCustomBlock = MemoryUtil.memCalloc(customBlockSize);
-                createdCustomBuffer = executor.createBuffer(CUSTOM_BUFFER_LABEL, customBlockSize,
-                        ChaosGpuBufferUsage.DYNAMIC);
+                createdCustomBuffer = executor.createBuffer(CUSTOM_BUFFER_LABEL, customBlockSize, ChaosGpuBufferUsage.DYNAMIC);
             }
         } catch (RuntimeException exception) {
             releasePartialCreation(createdFrameBuffer, createdCustomBlock);

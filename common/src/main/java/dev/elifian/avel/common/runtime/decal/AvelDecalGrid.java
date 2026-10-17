@@ -82,10 +82,8 @@ final class AvelDecalGrid {
     private void writeDecalTexels(GridDecal decal, int decalIndex) {
         int first = DECAL_BASE_TEXEL + decalIndex * TEXELS_PER_DECAL;
         writeTexel(first, decal.centerX(), decal.centerY(), decal.centerZ(), 1.0f / decal.halfDepth());
-        writeTexel(first + 1, decal.rightX() / decal.halfWidth(), decal.rightY() / decal.halfWidth(),
-                decal.rightZ() / decal.halfWidth(), decal.opacity());
-        writeTexel(first + 2, decal.upX() / decal.halfHeight(), decal.upY() / decal.halfHeight(),
-                decal.upZ() / decal.halfHeight(), decal.emission());
+        writeTexel(first + 1, decal.rightX() / decal.halfWidth(), decal.rightY() / decal.halfWidth(), decal.rightZ() / decal.halfWidth(), decal.opacity());
+        writeTexel(first + 2, decal.upX() / decal.halfHeight(), decal.upY() / decal.halfHeight(), decal.upZ() / decal.halfHeight(), decal.emission());
         writeTexel(first + 3, decal.minU(), decal.minV(), decal.maxU(), decal.maxV());
         writeTexel(first + 4, decal.red(), decal.green(), decal.blue(), decal.textureSource());
     }
@@ -107,18 +105,15 @@ final class AvelDecalGrid {
             float halfDepth, float minU, float minV, float maxU, float maxV, float red, float green, float blue,
             float opacity, float emission, float textureSource) {
         float extentX() {
-            return Math.abs(this.rightX) * this.halfWidth + Math.abs(this.upX) * this.halfHeight
-                    + Math.abs(this.normalX) * this.halfDepth;
+            return Math.abs(this.rightX) * this.halfWidth + Math.abs(this.upX) * this.halfHeight + Math.abs(this.normalX) * this.halfDepth;
         }
 
         float extentY() {
-            return Math.abs(this.rightY) * this.halfWidth + Math.abs(this.upY) * this.halfHeight
-                    + Math.abs(this.normalY) * this.halfDepth;
+            return Math.abs(this.rightY) * this.halfWidth + Math.abs(this.upY) * this.halfHeight + Math.abs(this.normalY) * this.halfDepth;
         }
 
         float extentZ() {
-            return Math.abs(this.rightZ) * this.halfWidth + Math.abs(this.upZ) * this.halfHeight
-                    + Math.abs(this.normalZ) * this.halfDepth;
+            return Math.abs(this.rightZ) * this.halfWidth + Math.abs(this.upZ) * this.halfHeight + Math.abs(this.normalZ) * this.halfDepth;
         }
 
         boolean overlapsGrid() {

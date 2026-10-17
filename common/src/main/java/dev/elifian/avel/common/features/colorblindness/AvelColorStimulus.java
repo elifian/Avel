@@ -39,8 +39,7 @@ public final class AvelColorStimulus {
             pass.uniformInt(this.pipeline.uniform("stimulusSeed"), ring.layoutSeed());
             pass.uniformInt(this.pipeline.uniform("stimulusNoiseSeed"), noiseSeed);
             pass.uniformFloat(this.pipeline.uniform("stimulusNoise"), ring.noise());
-            pass.uniformFloat3(this.pipeline.uniform("stimulusBackground"), ring.background()[0],
-                    ring.background()[1], ring.background()[2]);
+            pass.uniformFloat3(this.pipeline.uniform("stimulusBackground"), ring.background()[0], ring.background()[1], ring.background()[2]);
             pass.uniformFloat3(this.pipeline.uniform("stimulusTarget"), target[0], target[1], target[2]);
             pass.uniformFloat(this.pipeline.uniform("stimulusGap"), ring.gapAngle());
             this.bindCorrection(pass, correction);
@@ -60,12 +59,9 @@ public final class AvelColorStimulus {
             pass.uniformInt(this.pipeline.uniform("stimulusSeed"), seed);
             pass.uniformInt(this.pipeline.uniform("stimulusNoiseSeed"), seed);
             pass.uniformFloat3(this.pipeline.uniform("stimulusTarget"), NO_TARGET[0], NO_TARGET[1], NO_TARGET[2]);
-            pass.uniformFloat3(this.pipeline.uniform("stimulusSimulationRow0"), simulation[0], simulation[1],
-                    simulation[2]);
-            pass.uniformFloat3(this.pipeline.uniform("stimulusSimulationRow1"), simulation[3], simulation[4],
-                    simulation[5]);
-            pass.uniformFloat3(this.pipeline.uniform("stimulusSimulationRow2"), simulation[6], simulation[7],
-                    simulation[8]);
+            pass.uniformFloat3(this.pipeline.uniform("stimulusSimulationRow0"), simulation[0], simulation[1], simulation[2]);
+            pass.uniformFloat3(this.pipeline.uniform("stimulusSimulationRow1"), simulation[3], simulation[4], simulation[5]);
+            pass.uniformFloat3(this.pipeline.uniform("stimulusSimulationRow2"), simulation[6], simulation[7], simulation[8]);
             this.bindCorrection(pass, null);
             pass.drawFullscreen();
         } finally {
@@ -99,10 +95,8 @@ public final class AvelColorStimulus {
         ChaosGpuRenderPass pass = this.executor.beginRenderPass(LABEL);
         pass.setPipeline(this.pipeline);
         pass.setRenderTarget(this.executor.mainRenderTarget());
-        pass.setRenderState(this.state.viewport(viewport.x(), viewport.y(), viewport.width(), viewport.height())
-                .scissor(viewport.x(), viewport.y(), viewport.width(), viewport.height()));
-        pass.uniformFloat4(this.pipeline.uniform("stimulusViewport"), viewport.x(), viewport.y(), viewport.width(),
-                viewport.height());
+        pass.setRenderState(this.state.viewport(viewport.x(), viewport.y(), viewport.width(), viewport.height()).scissor(viewport.x(), viewport.y(), viewport.width(), viewport.height()));
+        pass.uniformFloat4(this.pipeline.uniform("stimulusViewport"), viewport.x(), viewport.y(), viewport.width(), viewport.height());
         return pass;
     }
 

@@ -17,12 +17,9 @@ import java.time.Duration;
 public final class AvelExampleSoftGlow implements AvelExample {
     private static final String OWNER = "avel:example_soft_glow";
     private static final float QUARTER = 0.25f;
-    private static final AvelModTarget BRIGHT =
-            AvelModTarget.of("avel_glowBright", AvelModTarget.Format.RGBA16F).scaled(QUARTER);
-    private static final AvelModTarget BLURRED_X =
-            AvelModTarget.of("avel_glowBlurX", AvelModTarget.Format.RGBA16F).scaled(QUARTER);
-    private static final AvelModTarget BLURRED =
-            AvelModTarget.of("avel_glowBlur", AvelModTarget.Format.RGBA16F).scaled(QUARTER);
+    private static final AvelModTarget BRIGHT = AvelModTarget.of("avel_glowBright", AvelModTarget.Format.RGBA16F).scaled(QUARTER);
+    private static final AvelModTarget BLURRED_X = AvelModTarget.of("avel_glowBlurX", AvelModTarget.Format.RGBA16F).scaled(QUARTER);
+    private static final AvelModTarget BLURRED = AvelModTarget.of("avel_glowBlur", AvelModTarget.Format.RGBA16F).scaled(QUARTER);
 
     @Override
     public String id() {
@@ -35,8 +32,7 @@ public final class AvelExampleSoftGlow implements AvelExample {
         AvelModPass bright = AvelModPass.intoTargets(OWNER + "_bright", shader("glow_bright.fsh"), BRIGHT);
         AvelModPass blurX = AvelModPass.intoTargets(OWNER + "_blur_x", shader("glow_blur_x.fsh"), BLURRED_X);
         AvelModPass blurY = AvelModPass.intoTargets(OWNER + "_blur_y", shader("glow_blur_y.fsh"), BLURRED);
-        AvelPostEffect glow = AvelPostEffect.shader(OWNER, Avel.id("shaders/example/glow_add.fsh"))
-                .withPassesBefore(bright, blurX, blurY);
+        AvelPostEffect glow = AvelPostEffect.shader(OWNER, Avel.id("shaders/example/glow_add.fsh")).withPassesBefore(bright, blurX, blurY);
         api.postEffects().add(AvelOverride.of(OWNER).fading(Duration.ofSeconds(1), Duration.ofSeconds(1)), glow);
     }
 

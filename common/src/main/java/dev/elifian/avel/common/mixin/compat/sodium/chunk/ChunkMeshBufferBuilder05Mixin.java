@@ -19,8 +19,7 @@
     //$$ private ChunkVertexEncoder encoder;
 //$$
     //$$ @Inject(method = "push", at = @At("HEAD"), require = 0, remap = false)
-    //$$ private void avel$giveWholeQuadToAvelEncoder(ChunkVertexEncoder.Vertex[] vertices, Material material,
-            //$$ CallbackInfo ci) {
+    //$$ private void avel$giveWholeQuadToAvelEncoder(ChunkVertexEncoder.Vertex[] vertices, Material material, CallbackInfo ci) {
         //$$ if (this.encoder instanceof AvelSodium05ChunkVertexEncoder avelEncoder) {
             //$$ avelEncoder.beginQuad(vertices);
         //$$ }

@@ -18,8 +18,7 @@ import java.util.Set;
 public final class AvelExampleThermalVision implements AvelExample {
     private static final String OWNER = "avel:example_thermal_vision";
     private static final AvelPassPoint AFTER_FINAL = AvelPassPoint.stageEnd(AvelStage.FINAL);
-    private static final Set<AvelProgramFamily> ENTITY_FAMILIES =
-            Set.of(AvelProgramFamily.ENTITIES, AvelProgramFamily.ENTITIES_TRANSLUCENT);
+    private static final Set<AvelProgramFamily> ENTITY_FAMILIES = Set.of(AvelProgramFamily.ENTITIES, AvelProgramFamily.ENTITIES_TRANSLUCENT);
 
     private final AvelExampleFade fade = new AvelExampleFade(Duration.ofSeconds(1), this::start, this::stop);
     private final AvelShaderInjection warmEntities = AvelShaderInjection.builder("example_thermal")

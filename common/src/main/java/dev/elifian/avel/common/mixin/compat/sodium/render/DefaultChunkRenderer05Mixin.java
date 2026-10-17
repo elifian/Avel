@@ -23,8 +23,7 @@
     //$$ }
 //$$
     //$$ @Inject(method = "getBindingsForType", at = @At("HEAD"), cancellable = true, require = 0, remap = false)
-    //$$ private void avel$bindAvelAttributesOnEmbeddium(
-            //$$ CallbackInfoReturnable<GlVertexAttributeBinding[]> cir) {
+    //$$ private void avel$bindAvelAttributesOnEmbeddium(CallbackInfoReturnable<GlVertexAttributeBinding[]> cir) {
         //$$ if (this.vertexType == AvelSodium05ChunkVertex.INSTANCE) {
             //$$ cir.setReturnValue(AvelSodium05ChunkVertex.embeddiumAttributeBindings());
         //$$ }

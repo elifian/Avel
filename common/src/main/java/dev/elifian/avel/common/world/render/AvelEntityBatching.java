@@ -9,8 +9,7 @@ import net.minecraft.world.entity.Entity;
 
 public final class AvelEntityBatching {
     private static final List<Entity> SORTED = new ArrayList<>();
-    private static final Comparator<Entity> BY_TYPE =
-            Comparator.comparingInt(entity -> BuiltInRegistries.ENTITY_TYPE.getId(entity.getType()));
+    private static final Comparator<Entity> BY_TYPE = Comparator.comparingInt(entity -> BuiltInRegistries.ENTITY_TYPE.getId(entity.getType()));
 
     private static boolean isActive;
 

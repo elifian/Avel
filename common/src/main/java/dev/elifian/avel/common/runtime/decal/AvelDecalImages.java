@@ -93,8 +93,7 @@ final class AvelDecalImages {
             this.texture = new DynamicTexture(SIZE, SIZE, true);
         }
         image.copyRect(this.texture.getPixels(), 0, 0, this.shelfX, this.shelfY, width, height, false, false);
-        Placement placement = new Placement((float) this.shelfX / SIZE, (float) this.shelfY / SIZE,
-                (float) width / SIZE, (float) height / SIZE);
+        Placement placement = new Placement((float) this.shelfX / SIZE, (float) this.shelfY / SIZE, (float) width / SIZE, (float) height / SIZE);
         this.shelfX += width;
         this.shelfHeight = Math.max(this.shelfHeight, height);
         this.isDirty = true;

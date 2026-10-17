@@ -32,8 +32,7 @@ public abstract class LevelRendererSkyMixin {
             "Lcom/mojang/blaze3d/vertex/VertexBuffer;drawWithShader(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;"
             + "Lnet/minecraft/client/renderer/ShaderInstance;)V";
 //#if MC >= 1.21.1
-    private static final String UPLOADER_DRAW =
-            "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(Lcom/mojang/blaze3d/vertex/MeshData;)V";
+    private static final String UPLOADER_DRAW = "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(Lcom/mojang/blaze3d/vertex/MeshData;)V";
 //#else
     //$$ private static final String UPLOADER_DRAW =
             //$$ "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(Lcom/mojang/blaze3d/vertex/"
@@ -56,8 +55,7 @@ public abstract class LevelRendererSkyMixin {
     }
 
     @WrapOperation(method = "renderSky", at = @At(value = "INVOKE", target = VERTEX_BUFFER_DRAW, ordinal = STARS_DRAW))
-    private void avel$drawStars(VertexBuffer buffer, Matrix4f modelView, Matrix4f projection,
-            ShaderInstance shader, Operation<Void> original) {
+    private void avel$drawStars(VertexBuffer buffer, Matrix4f modelView, Matrix4f projection, ShaderInstance shader, Operation<Void> original) {
         avel$drawSkyObject(SkyObject.STARS, buffer, modelView, projection, shader, original);
     }
 
@@ -111,8 +109,7 @@ public abstract class LevelRendererSkyMixin {
         //$$ avel$drawSkyObject(SkyObject.MOON, mesh, original);
     //$$ }
 //$$
-    //$$ private static void avel$drawSkyObject(SkyObject object, BufferBuilder.RenderedBuffer mesh,
-            //$$ Operation<Void> original) {
+    //$$ private static void avel$drawSkyObject(SkyObject object, BufferBuilder.RenderedBuffer mesh, Operation<Void> original) {
         //$$ if (!AvelSkyHooks.beginSkyObject(object)) {
             //$$ mesh.release();
             //$$ return;
@@ -125,8 +122,7 @@ public abstract class LevelRendererSkyMixin {
     //$$ }
 //#endif
 
-    private static void avel$drawSkyObject(SkyObject object, VertexBuffer buffer, Matrix4f modelView,
-            Matrix4f projection, ShaderInstance shader, Operation<Void> original) {
+    private static void avel$drawSkyObject(SkyObject object, VertexBuffer buffer, Matrix4f modelView, Matrix4f projection, ShaderInstance shader, Operation<Void> original) {
         if (!AvelSkyHooks.beginSkyObject(object)) {
             return;
         }

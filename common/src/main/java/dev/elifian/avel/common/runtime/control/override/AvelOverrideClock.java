@@ -8,8 +8,7 @@ import java.util.function.LongSupplier;
 
 public final class AvelOverrideClock {
     private final LongSupplier millisSource;
-    private final ConcurrentMap<String, Set<AvelOverrideTarget>> knownTargetsByOwnerSorted =
-            new ConcurrentSkipListMap<>();
+    private final ConcurrentMap<String, Set<AvelOverrideTarget>> knownTargetsByOwnerSorted = new ConcurrentSkipListMap<>();
     private long frameMillis;
     private long frameDeltaMillis;
     private long nextRegistrationSequence;

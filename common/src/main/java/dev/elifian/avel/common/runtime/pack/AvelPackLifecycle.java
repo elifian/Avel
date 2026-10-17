@@ -77,8 +77,7 @@ public final class AvelPackLifecycle {
     }
 
     public void tick() {
-        if (this.runtime != null && this.pending == null && this.loadedAwaitingRuntime == null
-                && this.preparation == null && !this.runtime.runsOn(ChaosGpu.executor())) {
+        if (this.runtime != null && this.pending == null && this.loadedAwaitingRuntime == null && this.preparation == null && !this.runtime.runsOn(ChaosGpu.executor())) {
             this.isReloadRequested = true;
         }
         if (this.isReloadRequested && this.pending == null) {
@@ -87,8 +86,7 @@ public final class AvelPackLifecycle {
             abandonPreparation();
             startLoad();
         }
-        if (this.isRebuildRequested && !this.isReloadRequested && this.pending == null
-                && this.loadedAwaitingRuntime == null) {
+        if (this.isRebuildRequested && !this.isReloadRequested && this.pending == null && this.loadedAwaitingRuntime == null) {
             this.isRebuildRequested = false;
             rebuildFromLoadedPack();
         }
@@ -211,12 +209,10 @@ public final class AvelPackLifecycle {
     }
 
     public void packSelected(String name) {
-        boolean isIdle = !this.isReloadRequested && this.pending == null && this.loadedAwaitingRuntime == null
-                && this.preparation == null;
+        boolean isIdle = !this.isReloadRequested && this.pending == null && this.loadedAwaitingRuntime == null && this.preparation == null;
         if (isIdle && name == null && this.runtime != null) {
             park();
-        } else if (isIdle && name != null && this.runtime == null && this.parked != null
-                && this.parked.preparation().loaded().name().equals(name)) {
+        } else if (isIdle && name != null && this.runtime == null && this.parked != null && this.parked.preparation().loaded().name().equals(name)) {
             unpark();
         } else {
             reload();
@@ -226,17 +222,14 @@ public final class AvelPackLifecycle {
     public void clientResourcesReloaded() {
         discardParked();
         String name = this.manager.selectedPackName();
-        boolean hasLoadedOrIsLoading = this.pack != null || this.pending != null
-                || this.loadedAwaitingRuntime != null || this.preparation != null;
-        if (name != null && hasLoadedOrIsLoading
-                && !AvelPackCompat.readMappings(name).equals(this.compatMappings)) {
+        boolean hasLoadedOrIsLoading = this.pack != null || this.pending != null || this.loadedAwaitingRuntime != null || this.preparation != null;
+        if (name != null && hasLoadedOrIsLoading && !AvelPackCompat.readMappings(name).equals(this.compatMappings)) {
             reload();
         }
     }
 
     private void park() {
-        this.parked = new Parked(new Preparation(this.activeLoaded, this.runtime), List.copyOf(this.problems),
-                this.compatMappings);
+        this.parked = new Parked(new Preparation(this.activeLoaded, this.runtime), List.copyOf(this.problems), this.compatMappings);
         detachRuntime();
         this.pack = null;
         this.problems.clear();
@@ -276,13 +269,11 @@ public final class AvelPackLifecycle {
         }
         ChaosGpuExecutor executor = ChaosGpu.executor();
         int glVersion = AvelGpuCapabilities.glVersion(executor);
-        Map<String, String> macros = AvelPackLoader.glMacros(executor.vendor(), executor.renderer(), glVersion,
-                AvelGpuCapabilities.maxGlslVersion(executor));
+        Map<String, String> macros = AvelPackLoader.glMacros(executor.vendor(), executor.renderer(), glVersion, AvelGpuCapabilities.maxGlslVersion(executor));
         Set<AvelPackFeature> supportedFeatures = AvelGpuCapabilities.packFeatures(executor);
         List<AvelPackCompatMapping> mappings = AvelPackCompat.readMappings(name);
         this.compatMappings = mappings;
-        boolean isUpscaling = !this.isTemporalUpscaleDisabled
-                && this.manager.config().effectiveRenderScale(this.manager.gpuTier()) < 1.0F;
+        boolean isUpscaling = !this.isTemporalUpscaleDisabled && this.manager.config().effectiveRenderScale(this.manager.gpuTier()) < 1.0F;
         this.pending = CompletableFuture.supplyAsync(
                 () -> AvelLoadedPack.load(settingsFile, packPath, name, macros, supportedFeatures, mappings, isUpscaling),
                 Util.backgroundExecutor());
@@ -348,10 +339,8 @@ public final class AvelPackLifecycle {
         this.runtime = prepared.runtime();
         this.activeLoaded = prepared.loaded();
         AvelWorld.install(this.runtime);
-        Avel.LOGGER.info("Loaded shader pack {} ({} GPU tier)", prepared.loaded().name(),
-                this.manager.gpuTier());
-        this.manager.events().packLoaded(this.manager.currentPack(),
-                previous != null && previous.name().equals(this.pack.name()));
+        Avel.LOGGER.info("Loaded shader pack {} ({} GPU tier)", prepared.loaded().name(), this.manager.gpuTier());
+        this.manager.events().packLoaded(this.manager.currentPack(), previous != null && previous.name().equals(this.pack.name()));
     }
 
     private void failPipelineSetup(String name, RuntimeException exception) {

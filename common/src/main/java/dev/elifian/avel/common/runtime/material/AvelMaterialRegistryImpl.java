@@ -42,8 +42,7 @@ public final class AvelMaterialRegistryImpl implements AvelMaterialRegistry {
     private volatile ResolvedIds resolvedIds;
     private volatile int changeCount;
 
-    private record ResolvedIds(Reference2IntOpenHashMap<BlockState> blockStates, Reference2IntOpenHashMap<Item> items,
-            Reference2IntOpenHashMap<EntityType<?>> entities) {
+    private record ResolvedIds(Reference2IntOpenHashMap<BlockState> blockStates, Reference2IntOpenHashMap<Item> items, Reference2IntOpenHashMap<EntityType<?>> entities) {
     }
 
     public synchronized void install(AvelMaterials materials) {
@@ -128,8 +127,7 @@ public final class AvelMaterialRegistryImpl implements AvelMaterialRegistry {
     @Override
     public synchronized void treatFluidLike(Fluid fluid, Fluid reference) {
         Objects.requireNonNull(reference, "reference");
-        this.fluidLikeReferences = withEntry(this.fluidLikeReferences, Objects.requireNonNull(fluid, "fluid"),
-                reference);
+        this.fluidLikeReferences = withEntry(this.fluidLikeReferences, Objects.requireNonNull(fluid, "fluid"), reference);
     }
 
     @Override
@@ -183,14 +181,12 @@ public final class AvelMaterialRegistryImpl implements AvelMaterialRegistry {
 
     private Integer fluidPin(Fluid fluid) {
         Integer pinned = this.fluidIdOverrides.get(fluid);
-        return pinned != null || this.fluidLikeReferences.containsKey(fluid) ? pinned
-                : this.defaults.fluidIds().get(fluid);
+        return pinned != null || this.fluidLikeReferences.containsKey(fluid) ? pinned : this.defaults.fluidIds().get(fluid);
     }
 
     private Fluid fluidReference(Fluid fluid) {
         Fluid reference = this.fluidLikeReferences.get(fluid);
-        return reference != null || this.fluidIdOverrides.containsKey(fluid) ? reference
-                : this.defaults.fluidLike().get(fluid);
+        return reference != null || this.fluidIdOverrides.containsKey(fluid) ? reference : this.defaults.fluidLike().get(fluid);
     }
 
     @Override

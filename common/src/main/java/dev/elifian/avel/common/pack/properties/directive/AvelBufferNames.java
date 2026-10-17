@@ -7,8 +7,7 @@ final class AvelBufferNames {
     private static final String COLOR_TEXTURE_PREFIX = "colortex";
     private static final String SHADOW_COLOR_PREFIX = "shadowcolor";
     private static final int MAX_BUFFER_NUMBER_DIGITS = 2;
-    private static final List<String> LEGACY_COLOR_BUFFER_NAMES = List.of("gcolor", "gdepth", "gnormal", "composite",
-            "gaux1", "gaux2", "gaux3", "gaux4");
+    private static final List<String> LEGACY_COLOR_BUFFER_NAMES = List.of("gcolor", "gdepth", "gnormal", "composite", "gaux1", "gaux2", "gaux3", "gaux4");
 
     private AvelBufferNames() {
     }

@@ -83,8 +83,7 @@ public final class AvelEvents {
     }
 
     public boolean optionChanging(String option, String oldValue, String newValue) {
-        return askEveryListenerToAllow("optionChanging",
-                listener -> listener.optionChanging(option, oldValue, newValue));
+        return askEveryListenerToAllow("optionChanging", listener -> listener.optionChanging(option, oldValue, newValue));
     }
 
     public void optionsChanged(Map<String, String> changedValues) {
@@ -109,8 +108,7 @@ public final class AvelEvents {
 
     public void shadowPassBegin(Matrix4fc shadowModelView, Matrix4fc shadowProjection) {
         if (!isEmpty()) {
-            notifyEveryListener("shadowPassBegin",
-                    listener -> listener.shadowPassBegin(shadowModelView, shadowProjection));
+            notifyEveryListener("shadowPassBegin", listener -> listener.shadowPassBegin(shadowModelView, shadowProjection));
         }
     }
 
@@ -125,13 +123,11 @@ public final class AvelEvents {
     }
 
     public void skyElementModeChanged(AvelSkyElement element, AvelElementMode previous, AvelElementMode current) {
-        notifyEveryListener("skyElementModeChanged",
-                listener -> listener.skyElementModeChanged(element, previous, current));
+        notifyEveryListener("skyElementModeChanged", listener -> listener.skyElementModeChanged(element, previous, current));
     }
 
     public void elementVariantSwitched(Map<String, String> previousOptions, Map<String, String> currentOptions) {
-        notifyEveryListener("elementVariantSwitched",
-                listener -> listener.elementVariantSwitched(previousOptions, currentOptions));
+        notifyEveryListener("elementVariantSwitched", listener -> listener.elementVariantSwitched(previousOptions, currentOptions));
     }
 
     public void dayPhaseChanged(AvelDayPhase previous, AvelDayPhase current) {
@@ -149,8 +145,7 @@ public final class AvelEvents {
     }
 
     public boolean rainSplash(ClientLevel level, ParticleOptions particle, double x, double y, double z) {
-        return isEmpty()
-                || askEveryListenerToAllow("rainSplash", listener -> listener.rainSplash(level, particle, x, y, z));
+        return isEmpty() || askEveryListenerToAllow("rainSplash", listener -> listener.rainSplash(level, particle, x, y, z));
     }
 
     private void notifyEveryListener(String event, Consumer<AvelListener> notification) {

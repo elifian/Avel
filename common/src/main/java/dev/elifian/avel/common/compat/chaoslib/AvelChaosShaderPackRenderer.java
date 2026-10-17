@@ -41,8 +41,7 @@ public final class AvelChaosShaderPackRenderer implements ChaosShaderPackRendere
             return null;
         }
         AvelRuntime runtime = AvelWorld.runtime();
-        return bound(runtime, runtime.bindRetainedGeometry(pass, shader,
-                this.shaderEffects.engineInjections(effect, this.gbuffer.describe())));
+        return bound(runtime, runtime.bindRetainedGeometry(pass, shader, this.shaderEffects.engineInjections(effect, this.gbuffer.describe())));
     }
 
     @Override
@@ -52,8 +51,7 @@ public final class AvelChaosShaderPackRenderer implements ChaosShaderPackRendere
             return null;
         }
         AvelRuntime runtime = AvelWorld.runtime();
-        return bound(runtime, runtime.bindEffectGeometry(pass, shader,
-                this.shaderEffects.instanceInjections(effect, this.gbuffer.describe())));
+        return bound(runtime, runtime.bindEffectGeometry(pass, shader, this.shaderEffects.instanceInjections(effect, this.gbuffer.describe())));
     }
 
     @Override

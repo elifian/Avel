@@ -34,8 +34,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = LevelRenderer.class, priority = 1100)
 public abstract class LevelRendererMixin {
-    private static final String PROFILER_POP_PUSH =
-            "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V";
+    private static final String PROFILER_POP_PUSH = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V";
 
     @Shadow
     private Frustum cullingFrustum;
@@ -59,8 +58,7 @@ public abstract class LevelRendererMixin {
             Matrix4f projectionMatrix,
             CallbackInfo ci) {
 //#if MC >= 1.21.1
-        AvelFrameHooks.beginFrame(frustumMatrix, projectionMatrix, camera,
-                deltaTracker.getGameTimeDeltaPartialTick(false), deltaTracker.getGameTimeDeltaPartialTick(true));
+        AvelFrameHooks.beginFrame(frustumMatrix, projectionMatrix, camera, deltaTracker.getGameTimeDeltaPartialTick(false), deltaTracker.getGameTimeDeltaPartialTick(true));
 //#else
         //$$ AvelFrameHooks.beginFrame(poseStack.last().pose(), projectionMatrix, camera, partialTick, partialTick);
 //#endif

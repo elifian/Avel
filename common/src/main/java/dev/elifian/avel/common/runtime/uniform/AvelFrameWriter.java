@@ -82,8 +82,7 @@ public final class AvelFrameWriter implements AutoCloseable {
 
     public void ivec3(String name, int x, int y, int z) {
         int offset = offsetOf(name);
-        boolean changed = offset != NO_MEMBER && (putInt(offset, x) | putInt(offset + BYTES_PER_COMPONENT, y)
-                | putInt(offset + 2 * BYTES_PER_COMPONENT, z));
+        boolean changed = offset != NO_MEMBER && (putInt(offset, x) | putInt(offset + BYTES_PER_COMPONENT, y) | putInt(offset + 2 * BYTES_PER_COMPONENT, z));
         if (changed) {
             markWritten(offset, 3);
         }
@@ -129,16 +128,14 @@ public final class AvelFrameWriter implements AutoCloseable {
     }
 
     public void vec4At(int offset, float x, float y, float z, float w) {
-        boolean changed = putFloat(offset, x) | putFloat(offset + BYTES_PER_COMPONENT, y)
-                | putFloat(offset + 2 * BYTES_PER_COMPONENT, z) | putFloat(offset + 3 * BYTES_PER_COMPONENT, w);
+        boolean changed = putFloat(offset, x) | putFloat(offset + BYTES_PER_COMPONENT, y) | putFloat(offset + 2 * BYTES_PER_COMPONENT, z) | putFloat(offset + 3 * BYTES_PER_COMPONENT, w);
         if (changed) {
             markWritten(offset, 4);
         }
     }
 
     public void vec3At(int offset, float x, float y, float z) {
-        boolean changed = putFloat(offset, x) | putFloat(offset + BYTES_PER_COMPONENT, y)
-                | putFloat(offset + 2 * BYTES_PER_COMPONENT, z);
+        boolean changed = putFloat(offset, x) | putFloat(offset + BYTES_PER_COMPONENT, y) | putFloat(offset + 2 * BYTES_PER_COMPONENT, z);
         if (changed) {
             markWritten(offset, 3);
         }
@@ -151,8 +148,7 @@ public final class AvelFrameWriter implements AutoCloseable {
     }
 
     public void ivec4At(int offset, int x, int y, int z, int w) {
-        boolean changed = putInt(offset, x) | putInt(offset + BYTES_PER_COMPONENT, y)
-                | putInt(offset + 2 * BYTES_PER_COMPONENT, z) | putInt(offset + 3 * BYTES_PER_COMPONENT, w);
+        boolean changed = putInt(offset, x) | putInt(offset + BYTES_PER_COMPONENT, y) | putInt(offset + 2 * BYTES_PER_COMPONENT, z) | putInt(offset + 3 * BYTES_PER_COMPONENT, w);
         if (changed) {
             markWritten(offset, 4);
         }
@@ -215,8 +211,7 @@ public final class AvelFrameWriter implements AutoCloseable {
     }
 
     private static boolean isInteger(AvelFrameLayout.Type type) {
-        return type == AvelFrameLayout.Type.INT || type == AvelFrameLayout.Type.IVEC2
-                || type == AvelFrameLayout.Type.IVEC3 || type == AvelFrameLayout.Type.IVEC4;
+        return type == AvelFrameLayout.Type.INT || type == AvelFrameLayout.Type.IVEC2 || type == AvelFrameLayout.Type.IVEC3 || type == AvelFrameLayout.Type.IVEC4;
     }
 
     private void markWritten(int offset, int componentCount) {
@@ -237,8 +232,7 @@ public final class AvelFrameWriter implements AutoCloseable {
     }
 
     private boolean columnEquals(int offset, float x, float y, float z, float w) {
-        return sameBits(offset, x) && sameBits(offset + BYTES_PER_COMPONENT, y)
-                && sameBits(offset + 2 * BYTES_PER_COMPONENT, z) && sameBits(offset + 3 * BYTES_PER_COMPONENT, w);
+        return sameBits(offset, x) && sameBits(offset + BYTES_PER_COMPONENT, y) && sameBits(offset + 2 * BYTES_PER_COMPONENT, z) && sameBits(offset + 3 * BYTES_PER_COMPONENT, w);
     }
 
     private boolean sameBits(int offset, float value) {

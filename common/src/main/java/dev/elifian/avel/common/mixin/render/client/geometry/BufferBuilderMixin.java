@@ -54,8 +54,7 @@ abstract class BufferBuilderMixin implements VertexConsumer {
     private long vertexPointer;
 
     @Inject(method = "<init>", at = @At("TAIL"))
-    private void avel$keepBlockFastPathForExtendedFormat(ByteBufferBuilder buffer, VertexFormat.Mode mode,
-            VertexFormat format, CallbackInfo ci) {
+    private void avel$keepBlockFastPathForExtendedFormat(ByteBufferBuilder buffer, VertexFormat.Mode mode, VertexFormat format, CallbackInfo ci) {
         if (mode == VertexFormat.Mode.QUADS && AvelVanillaBlockVertex.isExtended(format)) {
             this.avel$extended = true;
             this.initialElementsToFill &= ~AvelVanillaBlockVertex.extraElementsMask();
@@ -79,15 +78,12 @@ abstract class BufferBuilderMixin implements VertexConsumer {
     }
 
     @Override
-    public void putBulkData(PoseStack.Pose pose, BakedQuad quad, float[] brightness, float red, float green, float blue,
-            float alpha, int[] lightmap, int packedOverlay, boolean readAlpha) {
+    public void putBulkData(PoseStack.Pose pose, BakedQuad quad, float[] brightness, float red, float green, float blue, float alpha, int[] lightmap, int packedOverlay, boolean readAlpha) {
         if (!avel$shouldMoveBrightnessIntoAlpha(quad, brightness)) {
-            VertexConsumer.super.putBulkData(pose, quad, brightness, red, green, blue, alpha, lightmap, packedOverlay,
-                    readAlpha);
+            VertexConsumer.super.putBulkData(pose, quad, brightness, red, green, blue, alpha, lightmap, packedOverlay, readAlpha);
             return;
         }
-        VertexConsumer.super.putBulkData(pose, quad, AVEL_FULL_BRIGHTNESS, red, green, blue, alpha, lightmap,
-                packedOverlay, readAlpha);
+        VertexConsumer.super.putBulkData(pose, quad, AVEL_FULL_BRIGHTNESS, red, green, blue, alpha, lightmap, packedOverlay, readAlpha);
         AvelVanillaBlockVertex.moveBrightnessIntoAlpha(this.vertexPointer, this.vertexSize, brightness);
     }
 //#else
@@ -109,8 +105,7 @@ abstract class BufferBuilderMixin implements VertexConsumer {
     //$$ private boolean fullFormat;
 //$$
     //$$ @Inject(method = "begin", at = @At("TAIL"))
-    //$$ private void avel$keepBlockFastPathForExtendedFormat(VertexFormat.Mode mode, VertexFormat format,
-            //$$ CallbackInfo ci) {
+    //$$ private void avel$keepBlockFastPathForExtendedFormat(VertexFormat.Mode mode, VertexFormat format, CallbackInfo ci) {
         //$$ this.avel$extended = mode == VertexFormat.Mode.QUADS && AvelVanillaBlockVertex.isExtended(format);
         //$$ if (this.avel$extended) {
             //$$ this.fastFormat = true;
@@ -127,8 +122,7 @@ abstract class BufferBuilderMixin implements VertexConsumer {
         //$$ AvelVanillaBlockVertex.stampBlockContext(vertex);
         //$$ avel$skipExtraBytes();
         //$$ if (AvelVanillaBlockVertex.isLastCornerOfQuad(this.vertices)) {
-            //$$ AvelVanillaBlockVertex.writeQuadAttributesEndingAt(vertex,
-                    //$$ AvelVanillaBlockVertex.EXTENDED_VERTEX_BYTES);
+            //$$ AvelVanillaBlockVertex.writeQuadAttributesEndingAt(vertex, AvelVanillaBlockVertex.EXTENDED_VERTEX_BYTES);
         //$$ }
     //$$ }
 //$$
@@ -137,16 +131,12 @@ abstract class BufferBuilderMixin implements VertexConsumer {
             //$$ float blue,
             //$$ int[] lightmap, int packedOverlay, boolean readExistingColor) {
         //$$ if (!avel$shouldMoveBrightnessIntoAlpha(quad, brightness)) {
-            //$$ super.putBulkData(pose, quad, brightness, red, green, blue, lightmap, packedOverlay,
-                    //$$ readExistingColor);
+            //$$ super.putBulkData(pose, quad, brightness, red, green, blue, lightmap, packedOverlay, readExistingColor);
             //$$ return;
         //$$ }
-        //$$ super.putBulkData(pose, quad, AVEL_FULL_BRIGHTNESS, red, green, blue, lightmap, packedOverlay,
-                //$$ readExistingColor);
-        //$$ long lastVertex = MemoryUtil.memAddress0(this.buffer) + this.nextElementByte
-                //$$ - AvelVanillaBlockVertex.EXTENDED_VERTEX_BYTES;
-        //$$ AvelVanillaBlockVertex.moveBrightnessIntoAlpha(lastVertex, AvelVanillaBlockVertex.EXTENDED_VERTEX_BYTES,
-                //$$ brightness);
+        //$$ super.putBulkData(pose, quad, AVEL_FULL_BRIGHTNESS, red, green, blue, lightmap, packedOverlay, readExistingColor);
+        //$$ long lastVertex = MemoryUtil.memAddress0(this.buffer) + this.nextElementByte - AvelVanillaBlockVertex.EXTENDED_VERTEX_BYTES;
+        //$$ AvelVanillaBlockVertex.moveBrightnessIntoAlpha(lastVertex, AvelVanillaBlockVertex.EXTENDED_VERTEX_BYTES, brightness);
     //$$ }
 //$$
     //$$ @Unique
@@ -156,8 +146,7 @@ abstract class BufferBuilderMixin implements VertexConsumer {
 //$$
     //$$ @Unique
     //$$ private long avel$currentVertexAddress() {
-        //$$ return MemoryUtil.memAddress0(this.buffer) + this.nextElementByte
-                //$$ - AvelVanillaBlockVertex.BLOCK_VERTEX_BYTES;
+        //$$ return MemoryUtil.memAddress0(this.buffer) + this.nextElementByte - AvelVanillaBlockVertex.BLOCK_VERTEX_BYTES;
     //$$ }
 //$$
     //$$ @Unique

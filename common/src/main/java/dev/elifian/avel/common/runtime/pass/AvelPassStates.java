@@ -22,8 +22,7 @@ public final class AvelPassStates {
     }
 
     public static ChaosGpuRenderState overlayState(ChaosGpuBlend blend) {
-        return ChaosGpuRenderState.create().depthWrite(false).colorWrite(true).depthTest(ChaosGpuCompare.ALWAYS)
-                .cullMode(ChaosGpuRenderState.CullMode.NONE).noScissor().blend(blend);
+        return ChaosGpuRenderState.create().depthWrite(false).colorWrite(true).depthTest(ChaosGpuCompare.ALWAYS).cullMode(ChaosGpuRenderState.CullMode.NONE).noScissor().blend(blend);
     }
 
     public static ChaosGpuBlend toGpuBlend(AvelPassDirectives.Blend blend) {
@@ -33,8 +32,7 @@ public final class AvelPassStates {
         if (!blend.isEnabled()) {
             return ChaosGpuBlend.OFF;
         }
-        return new ChaosGpuBlend(toGpuFactor(blend.srcRgb()), toGpuFactor(blend.dstRgb()),
-                toGpuFactor(blend.srcAlpha()), toGpuFactor(blend.dstAlpha()));
+        return new ChaosGpuBlend(toGpuFactor(blend.srcRgb()), toGpuFactor(blend.dstRgb()), toGpuFactor(blend.srcAlpha()), toGpuFactor(blend.dstAlpha()));
     }
 
     public ChaosGpuRenderState drawState(AvelProgram program, AvelProgram.Variant variant) {
@@ -70,8 +68,7 @@ public final class AvelPassStates {
         if (scale == null) {
             return state.viewport(0, 0, width, height);
         }
-        return state.viewport(scaledExtent(width, scale.x()), scaledExtent(height, scale.y()),
-                scaledExtent(width, scale.scale()), scaledExtent(height, scale.scale()));
+        return state.viewport(scaledExtent(width, scale.x()), scaledExtent(height, scale.y()), scaledExtent(width, scale.scale()), scaledExtent(height, scale.scale()));
     }
 
     ChaosGpuRenderState unblendedFullscreenState(int width, int height) {
@@ -100,13 +97,11 @@ public final class AvelPassStates {
         return state;
     }
 
-    private boolean applyAttachmentBlends(ChaosGpuRenderState state, AvelProgram program,
-            AvelProgram.Variant variant) {
+    private boolean applyAttachmentBlends(ChaosGpuRenderState state, AvelProgram program, AvelProgram.Variant variant) {
         if (!this.supportsAttachmentBlends) {
             return false;
         }
-        AvelPassDirectives.Blend[] blends = this.passDirectives.attachmentBlends(program.stem(),
-                variant.drawBuffers());
+        AvelPassDirectives.Blend[] blends = this.passDirectives.attachmentBlends(program.stem(), variant.drawBuffers());
         if (blends == null) {
             return false;
         }

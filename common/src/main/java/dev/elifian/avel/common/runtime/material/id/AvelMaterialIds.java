@@ -62,8 +62,7 @@ public final class AvelMaterialIds {
     private AvelMaterialIds() {
     }
 
-    public static void beginFrame(AvelFrameWriter frame, AvelMaterialRegistryImpl materials,
-            boolean mainHandCarriesBrighterLight) {
+    public static void beginFrame(AvelFrameWriter frame, AvelMaterialRegistryImpl materials, boolean mainHandCarriesBrighterLight) {
         invalidateMaterialsOnLevelChange(materials);
         ENTITY_MOTION.beginFrame();
         packOnlyIds = AvelPackOnlyMaterialIds.resolve(materials);
@@ -195,8 +194,7 @@ public final class AvelMaterialIds {
         if (AvelWorld.isActive()) {
             EMITTING_IDS.blockEntityId = materials().blockStateId(rendered.getBlockState());
             EMITTING_IDS.emission = materials().emission(rendered.getBlockState().getBlock());
-            EMITTING_IDS.objectEffects = rendered.getLevel() == null ? AvelObjectDrawEffects.NONE
-                    : objects().blockEntityEffects(rendered.getLevel().dimension(), rendered.getBlockPos());
+            EMITTING_IDS.objectEffects = rendered.getLevel() == null ? AvelObjectDrawEffects.NONE : objects().blockEntityEffects(rendered.getLevel().dimension(), rendered.getBlockPos());
         }
     }
 
@@ -358,8 +356,7 @@ public final class AvelMaterialIds {
 //#if MC >= 1.21.1
         return player.getSkin().capeTexture() != null && player.isModelPartShown(PlayerModelPart.CAPE);
 //#else
-        //$$ return player.isCapeLoaded() && player.getCloakTextureLocation() != null
-                //$$ && player.isModelPartShown(PlayerModelPart.CAPE);
+        //$$ return player.isCapeLoaded() && player.getCloakTextureLocation() != null && player.isModelPartShown(PlayerModelPart.CAPE);
 //#endif
     }
 

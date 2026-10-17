@@ -60,8 +60,7 @@ final class AvelMaterialEmissions {
     }
 
     boolean hasAny() {
-        return !this.blocks.isEmpty() || !this.items.isEmpty() || !this.entities.isEmpty()
-                || !this.renderTypes.isEmpty();
+        return !this.blocks.isEmpty() || !this.items.isEmpty() || !this.entities.isEmpty() || !this.renderTypes.isEmpty();
     }
 
     AvelEmission block(Block block) {
@@ -110,8 +109,7 @@ final class AvelMaterialEmissions {
         return merged;
     }
 
-    private static <K> Map<K, AvelEmission> withEmission(Map<K, AvelEmission> current, K key,
-            AvelEmission emission) {
+    private static <K> Map<K, AvelEmission> withEmission(Map<K, AvelEmission> current, K key, AvelEmission emission) {
         Objects.requireNonNull(key, "key");
         Objects.requireNonNull(emission, "emission");
         AvelEmission previous = current.getOrDefault(key, AvelEmission.NONE);

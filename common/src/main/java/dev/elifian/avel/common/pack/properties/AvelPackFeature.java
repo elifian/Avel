@@ -24,8 +24,7 @@ public enum AvelPackFeature {
     }
 
     public static Set<AvelPackFeature> independentOfGpu() {
-        return EnumSet.of(SEPARATE_HARDWARE_SAMPLERS, HIGHER_SHADOWCOLOR, ENTITY_TRANSLUCENT, REVERSED_CULLING,
-                BLOCK_EMISSION_ATTRIBUTE, CAN_DISABLE_WEATHER);
+        return EnumSet.of(SEPARATE_HARDWARE_SAMPLERS, HIGHER_SHADOWCOLOR, ENTITY_TRANSLUCENT, REVERSED_CULLING, BLOCK_EMISSION_ATTRIBUTE, CAN_DISABLE_WEATHER);
     }
 
     static AvelPackFeature named(String name) {

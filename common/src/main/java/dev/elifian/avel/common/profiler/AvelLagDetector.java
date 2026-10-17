@@ -24,8 +24,7 @@ public final class AvelLagDetector {
     }
 
     public boolean inspect(long frameNanos, long pacedFrameNanos) {
-        boolean isLag = this.recentCount >= WARMUP_FRAMES && frameNanos > thresholdNanos()
-                && frameNanos > pacedFrameNanos * PACING_TOLERANCE;
+        boolean isLag = this.recentCount >= WARMUP_FRAMES && frameNanos > thresholdNanos() && frameNanos > pacedFrameNanos * PACING_TOLERANCE;
         this.recentFrameNanos[this.nextSlot] = frameNanos;
         this.nextSlot = (this.nextSlot + 1) % WINDOW_FRAMES;
         this.recentCount = Math.min(this.recentCount + 1, WINDOW_FRAMES);

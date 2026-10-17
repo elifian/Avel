@@ -34,26 +34,22 @@ abstract class LevelRendererWeatherMixin {
     private int ticks;
 
     @Inject(method = RENDER_SNOW_AND_RAIN, at = @At("HEAD"))
-    private void avel$beginWeatherColumns(LightTexture lightTexture, float partialTick, double cameraX,
-            double cameraY, double cameraZ, CallbackInfo ci) {
+    private void avel$beginWeatherColumns(LightTexture lightTexture, float partialTick, double cameraX, double cameraY, double cameraZ, CallbackInfo ci) {
         AvelWeatherColumns.beginFrame(Minecraft.getInstance().level, this.ticks, cameraX, cameraZ);
     }
 
     @Inject(method = "blockChanged", at = @At("HEAD"))
-    private void avel$forgetWeatherColumnsAtBlock(BlockGetter level, BlockPos position, BlockState oldState,
-            BlockState newState, int flags, CallbackInfo ci) {
+    private void avel$forgetWeatherColumnsAtBlock(BlockGetter level, BlockPos position, BlockState oldState, BlockState newState, int flags, CallbackInfo ci) {
         AvelWeatherColumns.onBlockChanged(position);
     }
 
     @Inject(method = "setSectionDirty(III)V", at = @At("HEAD"))
-    private void avel$forgetWeatherColumnsAroundSection(int sectionX, int sectionY, int sectionZ,
-            CallbackInfo ci) {
+    private void avel$forgetWeatherColumnsAroundSection(int sectionX, int sectionY, int sectionZ, CallbackInfo ci) {
         AvelWeatherColumns.onSectionOrNeighborsChanged(sectionX, sectionZ);
     }
 
     @Inject(method = "setSectionDirtyWithNeighbors", at = @At("HEAD"))
-    private void avel$forgetWeatherColumnsAroundSections(int sectionX, int sectionY, int sectionZ,
-            CallbackInfo ci) {
+    private void avel$forgetWeatherColumnsAroundSections(int sectionX, int sectionY, int sectionZ, CallbackInfo ci) {
         AvelWeatherColumns.onSectionOrNeighborsChanged(sectionX, sectionZ);
     }
 
@@ -114,7 +110,6 @@ abstract class LevelRendererWeatherMixin {
             + "addParticle(Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)V"))
     private boolean avel$askRainSplash(ClientLevel level, ParticleOptions particle, double x, double y,
             double z, double xSpeed, double ySpeed, double zSpeed) {
-        return AvelSkyHooks.shouldSpawnWeatherParticles()
-                && AvelRuntimeManager.get().events().rainSplash(level, particle, x, y, z);
+        return AvelSkyHooks.shouldSpawnWeatherParticles() && AvelRuntimeManager.get().events().rainSplash(level, particle, x, y, z);
     }
 }

@@ -17,8 +17,7 @@ import org.joml.Vector3dc;
  * @param isAlreadyMoved whether model is already applied
  */
 @ChaosApi.Since("0.1.0")
-public record AvelChunkTransform(Matrix4dc model, Matrix4dc previousModel, Vector3dc drawOrigin,
-        boolean isAlreadyMoved) {
+public record AvelChunkTransform(Matrix4dc model, Matrix4dc previousModel, Vector3dc drawOrigin, boolean isAlreadyMoved) {
     public AvelChunkTransform {
         Objects.requireNonNull(model, "model");
         Objects.requireNonNull(previousModel, "previousModel");
@@ -36,8 +35,7 @@ public record AvelChunkTransform(Matrix4dc model, Matrix4dc previousModel, Vecto
      * Moving geometry whose vertices use a nearby level-space origin to preserve precision.
      */
     public static AvelChunkTransform moving(Matrix4dc model, Matrix4dc previousModel, Vector3dc drawOrigin) {
-        return new AvelChunkTransform(model, previousModel, Objects.requireNonNull(drawOrigin, "drawOrigin"),
-                false);
+        return new AvelChunkTransform(model, previousModel, Objects.requireNonNull(drawOrigin, "drawOrigin"), false);
     }
 
     /** Geometry already positioned by the caller; Avel supplies motion history only. */

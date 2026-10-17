@@ -51,8 +51,7 @@ public final class AvelVanillaShaderBinding {
     private static final char NAMESPACE_SEPARATOR = ':';
     private static final int DRAW_HOST_STATE = ChaosGpuHostState.TEXTURE_UNIT;
     private static final Set<AvelWorldPhase> GBUFFERS_PHASES = gbuffersPhases();
-    private static final Set<AvelWorldPhase> SHADOW_PHASES = EnumSet.of(AvelWorldPhase.TERRAIN_OPAQUE,
-            AvelWorldPhase.ENTITIES, AvelWorldPhase.BLOCK_ENTITIES, AvelWorldPhase.TERRAIN_TRANSLUCENT);
+    private static final Set<AvelWorldPhase> SHADOW_PHASES = EnumSet.of(AvelWorldPhase.TERRAIN_OPAQUE, AvelWorldPhase.ENTITIES, AvelWorldPhase.BLOCK_ENTITIES, AvelWorldPhase.TERRAIN_TRANSLUCENT);
 
     private final ChaosGpuExecutor executor;
     private final AvelProgramLibrary library;
@@ -66,8 +65,7 @@ public final class AvelVanillaShaderBinding {
     private final Consumer<String> problemReporter;
     private final boolean doesBeaconBeamWriteDepth;
     private final Map<VertexFormat, AvelVertexLayout> layoutsByFormat = new IdentityHashMap<>();
-    private final Map<ShaderInstance, Map<AvelProgramFamily, AvelVanillaShader>> forcedShaders =
-            new IdentityHashMap<>();
+    private final Map<ShaderInstance, Map<AvelProgramFamily, AvelVanillaShader>> forcedShaders = new IdentityHashMap<>();
     private final ChaosGpuHostState hostStateBeforeDraw = new ChaosGpuHostState();
     private final AvelParticleDraws particleDraws;
     private ChaosGpuRenderPass boundPass;
@@ -94,13 +92,11 @@ public final class AvelVanillaShaderBinding {
     }
 
     public boolean canTakeOverDraws() {
-        return !this.skyOverride.isBound() && this.frameState.isFrameActive() && this.boundPass == null
-                && this.frameState.isDrawingGeometry();
+        return !this.skyOverride.isBound() && this.frameState.isFrameActive() && this.boundPass == null && this.frameState.isDrawingGeometry();
     }
 
     public boolean apply(ShaderInstance shader) {
-        AvelProgramFamily family = this.forcedFamily != null ? this.forcedFamily
-                : this.particleDraws.familyFor(shader);
+        AvelProgramFamily family = this.forcedFamily != null ? this.forcedFamily : this.particleDraws.familyFor(shader);
         AvelVanillaShader vanillaShader = family == null ? cachedShader(shader) : cachedForcedShader(shader, family);
         Draw draw = drawFor(shader, vanillaShader);
         if (draw.keepsVanilla()) {
@@ -166,8 +162,7 @@ public final class AvelVanillaShaderBinding {
     }
 
     public boolean matches(VertexFormat drawFormat) {
-        return this.boundPass == null || this.boundShaderFormat != DefaultVertexFormat.BLOCK
-                || !isBlockFamily(drawFormat) || drawsPlainBlock(drawFormat) == this.isBoundForPlainBlock;
+        return this.boundPass == null || this.boundShaderFormat != DefaultVertexFormat.BLOCK || !isBlockFamily(drawFormat) || drawsPlainBlock(drawFormat) == this.isBoundForPlainBlock;
     }
 
     private boolean drawsPlainBlock(ShaderInstance shader, VertexFormat drawFormat) {
@@ -220,8 +215,7 @@ public final class AvelVanillaShaderBinding {
         return true;
     }
 
-    private boolean bindDraw(ChaosGpuRenderPass pass, ShaderInstance shader, AvelVanillaShader vanillaShader,
-            Draw draw, AvelProgram.Variant variant) {
+    private boolean bindDraw(ChaosGpuRenderPass pass, ShaderInstance shader, AvelVanillaShader vanillaShader, Draw draw, AvelProgram.Variant variant) {
         AvelProgram program = draw.program();
         this.frameState.setBindingVanillaShader(true);
         try {
@@ -252,8 +246,7 @@ public final class AvelVanillaShaderBinding {
     }
 
     private boolean shouldBeaconBeamWriteDepth(AvelProgramKind kind) {
-        return this.doesBeaconBeamWriteDepth && kind == AvelProgramKind.GBUFFERS_BEACONBEAM
-                && !this.frameState.isShadowPass();
+        return this.doesBeaconBeamWriteDepth && kind == AvelProgramKind.GBUFFERS_BEACONBEAM && !this.frameState.isShadowPass();
     }
 
     private void restoreStateAfterDraw() {
@@ -278,8 +271,7 @@ public final class AvelVanillaShaderBinding {
     }
 
     private AvelVanillaShader cachedForcedShader(ShaderInstance shader, AvelProgramFamily family) {
-        Map<AvelProgramFamily, AvelVanillaShader> byFamily =
-                this.forcedShaders.computeIfAbsent(shader, key -> new EnumMap<>(AvelProgramFamily.class));
+        Map<AvelProgramFamily, AvelVanillaShader> byFamily = this.forcedShaders.computeIfAbsent(shader, key -> new EnumMap<>(AvelProgramFamily.class));
         AvelVanillaShader cached = byFamily.get(family);
         AvelDimension dimension = this.library.dimension();
         if (cached == null || !cached.isCurrentFor(this, dimension)) {
@@ -299,8 +291,7 @@ public final class AvelVanillaShaderBinding {
         return cachedDraw(shader, vanillaShader, phase, drawPass());
     }
 
-    private Draw cachedDraw(ShaderInstance shader, AvelVanillaShader vanillaShader, AvelWorldPhase phase,
-            DrawPass drawPass) {
+    private Draw cachedDraw(ShaderInstance shader, AvelVanillaShader vanillaShader, AvelWorldPhase phase, DrawPass drawPass) {
         Draw draw = vanillaShader.draw(phase, drawPass, this.familyInjections.selectionVersion());
         if (draw == null) {
             draw = resolveDraw(shader, vanillaShader, phase, drawPass);
@@ -309,8 +300,7 @@ public final class AvelVanillaShaderBinding {
         return draw;
     }
 
-    private void collectDrawCompilation(ShaderInstance shader, AvelVanillaShader vanillaShader, AvelWorldPhase phase,
-            DrawPass drawPass, AvelShaderWarmup.Builder warmup) {
+    private void collectDrawCompilation(ShaderInstance shader, AvelVanillaShader vanillaShader, AvelWorldPhase phase, DrawPass drawPass, AvelShaderWarmup.Builder warmup) {
         Draw draw = cachedDraw(shader, vanillaShader, phase, drawPass);
         if (draw.keepsVanilla()) {
             return;
@@ -319,8 +309,7 @@ public final class AvelVanillaShaderBinding {
         boolean isShadowPass = drawPass == DrawPass.SHADOW;
         boolean isAlphaTested = draw.alphaTest().canDiscard();
         for (List<AvelShaderInjection> familyInjected : this.familyInjections.selections(family, isShadowPass)) {
-            AvelProgram program = this.library.program(draw.kind(),
-                    withShaderInjections(vanillaShader, familyInjected));
+            AvelProgram program = this.library.program(draw.kind(), withShaderInjections(vanillaShader, familyInjected));
             if (program != null) {
                 warmup.addDraw(program, vanillaShader.layout(), isAlphaTested);
             }
@@ -331,15 +320,13 @@ public final class AvelVanillaShaderBinding {
         if (this.frameState.isShadowPass()) {
             return DrawPass.SHADOW;
         }
-        boolean areParticlesTranslucent = this.frameState.haveDeferredPassesRun()
-                && this.library.particleOrdering() == AvelParticleOrdering.MIXED;
+        boolean areParticlesTranslucent = this.frameState.haveDeferredPassesRun() && this.library.particleOrdering() == AvelParticleOrdering.MIXED;
         return areParticlesTranslucent ? DrawPass.GBUFFERS_AFTER_DEFERRED : DrawPass.GBUFFERS;
     }
 
     private DrawPass gbuffersDrawPass(AvelWorldPhase phase) {
         boolean isAfterDeferred = phase.ordinal() > AvelWorldPhase.DEFERRED.ordinal();
-        boolean areParticlesTranslucent = isAfterDeferred
-                && this.library.particleOrdering() == AvelParticleOrdering.MIXED;
+        boolean areParticlesTranslucent = isAfterDeferred && this.library.particleOrdering() == AvelParticleOrdering.MIXED;
         return areParticlesTranslucent ? DrawPass.GBUFFERS_AFTER_DEFERRED : DrawPass.GBUFFERS;
     }
 
@@ -349,8 +336,7 @@ public final class AvelVanillaShaderBinding {
         return phases;
     }
 
-    private Draw resolveDraw(ShaderInstance shader, AvelVanillaShader vanillaShader, AvelWorldPhase phase,
-            DrawPass drawPass) {
+    private Draw resolveDraw(ShaderInstance shader, AvelVanillaShader vanillaShader, AvelWorldPhase phase, DrawPass drawPass) {
         boolean isShadowPass = drawPass == DrawPass.SHADOW;
         AvelProgramKind requestedKind = requestedKind(shader, vanillaShader, phase, drawPass);
         AvelProgramKind kind = requestedKind;
@@ -364,8 +350,7 @@ public final class AvelVanillaShaderBinding {
         List<AvelShaderInjection> familyInjected = this.familyInjections.get(family, isShadowPass);
         List<AvelShaderInjection> injections = withShaderInjections(vanillaShader, familyInjected);
         AvelModProgram modProgram = vanillaShader.modProgram();
-        AvelProgram program = modProgram == null || isShadowPass ? null
-                : this.library.packAddonProgram(modProgram.stem(), injections);
+        AvelProgram program = modProgram == null || isShadowPass ? null : this.library.packAddonProgram(modProgram.stem(), injections);
         if (program == null) {
             program = this.library.program(kind, injections);
         }
@@ -376,13 +361,11 @@ public final class AvelVanillaShaderBinding {
         if (alphaTest == null) {
             alphaTest = AvelVanillaShaderMap.alphaTest(shader.getName(), phase, isShadowPass);
         }
-        boolean writesShadowDepth = isShadowPass && vanillaShader.providedFamily() == null
-                && AvelVanillaShaderMap.kind(shader.getName(), phase) == null;
+        boolean writesShadowDepth = isShadowPass && vanillaShader.providedFamily() == null && AvelVanillaShaderMap.kind(shader.getName(), phase) == null;
         return new Draw(kind, program, alphaTest, writesShadowDepth);
     }
 
-    private AvelProgramKind requestedKind(ShaderInstance shader, AvelVanillaShader vanillaShader,
-            AvelWorldPhase phase, DrawPass drawPass) {
+    private AvelProgramKind requestedKind(ShaderInstance shader, AvelVanillaShader vanillaShader, AvelWorldPhase phase, DrawPass drawPass) {
         AvelProgramFamily family = vanillaShader.providedFamily();
         AvelProgramKind kind = family != null
                 ? AvelVanillaShaderMap.kind(family, phase)
@@ -390,26 +373,21 @@ public final class AvelVanillaShaderBinding {
         if (kind == null && drawPass == DrawPass.SHADOW && castsModShadow(shader, vanillaShader, phase)) {
             return AvelProgramKind.GBUFFERS_ENTITIES;
         }
-        boolean isParticleDrawAfterDeferred = kind == AvelProgramKind.GBUFFERS_PARTICLES
-                && drawPass == DrawPass.GBUFFERS_AFTER_DEFERRED;
+        boolean isParticleDrawAfterDeferred = kind == AvelProgramKind.GBUFFERS_PARTICLES && drawPass == DrawPass.GBUFFERS_AFTER_DEFERRED;
         return isParticleDrawAfterDeferred ? AvelProgramKind.GBUFFERS_PARTICLES_TRANSLUCENT : kind;
     }
 
-    private static boolean castsModShadow(ShaderInstance shader, AvelVanillaShader vanillaShader,
-            AvelWorldPhase phase) {
+    private static boolean castsModShadow(ShaderInstance shader, AvelVanillaShader vanillaShader, AvelWorldPhase phase) {
         boolean isEntityPhase = phase == AvelWorldPhase.ENTITIES || phase == AvelWorldPhase.BLOCK_ENTITIES;
         List<String> attributes = vanillaShader.layout().attributes();
-        return isEntityPhase && shader.getName().indexOf(NAMESPACE_SEPARATOR) >= 0
-                && attributes.contains(POSITION_ATTRIBUTE) && attributes.contains(UV0_ATTRIBUTE);
+        return isEntityPhase && shader.getName().indexOf(NAMESPACE_SEPARATOR) >= 0 && attributes.contains(POSITION_ATTRIBUTE) && attributes.contains(UV0_ATTRIBUTE);
     }
 
-    private static List<AvelShaderInjection> withShaderInjections(AvelVanillaShader vanillaShader,
-            List<AvelShaderInjection> familyInjected) {
+    private static List<AvelShaderInjection> withShaderInjections(AvelVanillaShader vanillaShader, List<AvelShaderInjection> familyInjected) {
         return withInjections(vanillaShader.shaderInjections(), familyInjected);
     }
 
-    private static List<AvelShaderInjection> withInjections(List<AvelShaderInjection> first,
-            List<AvelShaderInjection> second) {
+    private static List<AvelShaderInjection> withInjections(List<AvelShaderInjection> first, List<AvelShaderInjection> second) {
         if (first.isEmpty()) {
             return second;
         }

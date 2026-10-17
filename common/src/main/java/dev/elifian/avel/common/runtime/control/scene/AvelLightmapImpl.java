@@ -19,8 +19,7 @@ public final class AvelLightmapImpl implements AvelLightmap {
     private static final int GREEN_SHIFT = 8;
 
     private final AvelOverrideClock clock;
-    private final AvelOverrideStack<AvelLightmapGenerator> stack =
-            new AvelOverrideStack<>(new AvelOverrideTarget(AvelOverrideInfo.Kind.LIGHTMAP, TARGET_NAME));
+    private final AvelOverrideStack<AvelLightmapGenerator> stack = new AvelOverrideStack<>(new AvelOverrideTarget(AvelOverrideInfo.Kind.LIGHTMAP, TARGET_NAME));
 
     public AvelLightmapImpl(AvelOverrideClock clock) {
         this.clock = clock;
@@ -30,8 +29,7 @@ public final class AvelLightmapImpl implements AvelLightmap {
     public void set(AvelOverride override, AvelLightmapGenerator generator) {
         Objects.requireNonNull(override, "override");
         Objects.requireNonNull(generator, "generator");
-        this.stack.put(override, generator, this.clock.liveMillis(),
-                this.clock.nextSequenceForNewOverride(override.owner(), this.stack.target()));
+        this.stack.put(override, generator, this.clock.liveMillis(), this.clock.nextSequenceForNewOverride(override.owner(), this.stack.target()));
     }
 
     @Override
@@ -61,16 +59,14 @@ public final class AvelLightmapImpl implements AvelLightmap {
     public void collect(List<AvelOverrideInfo> into) {
         long nowMillis = this.clock.frameMillis();
         for (AvelOverrideStack.Entry<AvelLightmapGenerator> entry : this.stack.entriesInBlendOrder()) {
-            boolean isEffective = this.clock.isAccepted(entry.owner(), this.stack.target())
-                    && entry.isVisible(nowMillis);
+            boolean isEffective = this.clock.isAccepted(entry.owner(), this.stack.target()) && entry.isVisible(nowMillis);
             into.add(new AvelOverrideInfo(entry.owner(), AvelOverrideInfo.Kind.LIGHTMAP, TARGET_NAME,
                     Component.literal(entry.owner()), entry.priority(), entry.weight(nowMillis),
                     entry.remainingMillis(nowMillis), isEffective));
         }
     }
 
-    private static int generatedColor(AvelOverrideStack.Entry<AvelLightmapGenerator> entry, int blockLight,
-            int skyLight, int colorBelow, AvelLightmapGenerator.Context context) {
+    private static int generatedColor(AvelOverrideStack.Entry<AvelLightmapGenerator> entry, int blockLight, int skyLight, int colorBelow, AvelLightmapGenerator.Context context) {
         try {
             return entry.value.color(blockLight, skyLight, colorBelow, context);
         } catch (RuntimeException failure) {

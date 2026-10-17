@@ -187,8 +187,7 @@ public final class AvelPackOptionsImpl implements AvelPackOptions {
         }
         reset();
         try {
-            AvelOptionStore.write(this.manager.packSettingsFile(name), this.manager.withoutForcedOptions(values),
-                    profile);
+            AvelOptionStore.write(this.manager.packSettingsFile(name), this.manager.withoutForcedOptions(values), profile);
         } catch (IOException exception) {
             Avel.LOGGER.error("Cannot store options of {}", name, exception);
         }

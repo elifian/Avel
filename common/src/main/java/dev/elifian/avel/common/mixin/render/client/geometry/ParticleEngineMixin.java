@@ -23,8 +23,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ParticleEngine.class)
 public abstract class ParticleEngineMixin implements AvelParticleQueues {
 //#if MC >= 1.21.1
-    private static final String VANILLA_RENDER =
-            "render(Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;F)V";
+    private static final String VANILLA_RENDER = "render(Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;F)V";
     private static final String LOADER_RENDER =
             "render(Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;"
             + "FLnet/minecraft/client/renderer/culling/Frustum;Ljava/util/function/Predicate;)V";
@@ -52,16 +51,13 @@ public abstract class ParticleEngineMixin implements AvelParticleQueues {
     @Group(name = "avel$selectParticleQueue", min = 1)
     @WrapOperation(method = VANILLA_RENDER, at = @At(value = "INVOKE", target = MAP_GET), require = 0)
     private Object avel$selectParticleQueue(Map<?, ?> queues, Object renderType, Operation<Object> original) {
-        return AvelParticles.shouldDrawQueue(renderType)
-                ? AvelParticles.beginQueue(renderType, original.call(queues, renderType)) : null;
+        return AvelParticles.shouldDrawQueue(renderType) ? AvelParticles.beginQueue(renderType, original.call(queues, renderType)) : null;
     }
 
     @Group(name = "avel$selectParticleQueue", min = 1)
     @WrapOperation(method = LOADER_RENDER, at = @At(value = "INVOKE", target = MAP_GET), require = 0, remap = false)
-    private Object avel$selectLoaderParticleQueue(Map<?, ?> queues, Object renderType,
-            Operation<Object> original) {
-        return AvelParticles.shouldDrawQueue(renderType)
-                ? AvelParticles.beginQueue(renderType, original.call(queues, renderType)) : null;
+    private Object avel$selectLoaderParticleQueue(Map<?, ?> queues, Object renderType, Operation<Object> original) {
+        return AvelParticles.shouldDrawQueue(renderType) ? AvelParticles.beginQueue(renderType, original.call(queues, renderType)) : null;
     }
 
 //#if MC >= 1.21.1

@@ -25,8 +25,7 @@ public final class AvelTimeUniforms {
     public void write(AvelFrameWriter frame, long frameNanos, int frameCounter, ClientLevel level) {
         float previousFrameTimeCounter = (float) this.frameTimeCounter;
         advanceFrameTimer(frameNanos);
-        frame.scalar("avel_previousFrameTimeCounter",
-                Math.min(previousFrameTimeCounter, (float) this.frameTimeCounter));
+        frame.scalar("avel_previousFrameTimeCounter", Math.min(previousFrameTimeCounter, (float) this.frameTimeCounter));
         frame.scalar("frameTime", this.frameSeconds);
         frame.scalar("frameTimeCounter", (float) this.frameTimeCounter);
         frame.integer("frameCounter", frameCounter);
@@ -58,7 +57,6 @@ public final class AvelTimeUniforms {
 
     private static int secondsSinceNewYear(LocalDateTime now) {
         int completedDays = now.getDayOfYear() - 1;
-        return completedDays * SECONDS_PER_DAY + now.getHour() * SECONDS_PER_HOUR
-                + now.getMinute() * SECONDS_PER_MINUTE + now.getSecond();
+        return completedDays * SECONDS_PER_DAY + now.getHour() * SECONDS_PER_HOUR + now.getMinute() * SECONDS_PER_MINUTE + now.getSecond();
     }
 }

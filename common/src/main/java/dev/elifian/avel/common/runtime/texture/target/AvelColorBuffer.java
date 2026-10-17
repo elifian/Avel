@@ -85,8 +85,7 @@ public final class AvelColorBuffer {
     private ChaosGpuSampler mipmappedSampler() {
         if (this.mipmappedSampler == null) {
             ChaosGpuSampler.Filter filter = AvelTextureFormats.filterFor(AvelTextureFormats.isInteger(format()));
-            this.mipmappedSampler = new ChaosGpuSampler(filter, filter, ChaosGpuSampler.Wrap.CLAMP_TO_EDGE, true,
-                    false);
+            this.mipmappedSampler = new ChaosGpuSampler(filter, filter, ChaosGpuSampler.Wrap.CLAMP_TO_EDGE, true, false);
         }
         return this.mipmappedSampler;
     }

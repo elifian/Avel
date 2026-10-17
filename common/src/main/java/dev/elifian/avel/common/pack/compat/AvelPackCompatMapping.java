@@ -7,8 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
-public record AvelPackCompatMapping(String origin, String packKey, List<String> versions, List<String> packSha256,
-        Map<AvelCompatSection<?>, Object> sections) {
+public record AvelPackCompatMapping(String origin, String packKey, List<String> versions, List<String> packSha256, Map<AvelCompatSection<?>, Object> sections) {
     private static final String VERSION_PART_SEPARATOR = ".";
 
     public record ElementMapping(AvelSkyElement element, Map<AvelElementMode, Map<String, String>> optionsByMode) {

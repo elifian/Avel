@@ -22,8 +22,7 @@ public final class AvelSodiumLightBlocks {
     private static final float QUAD_INSET = 0.25f;
     private static final int SKY_LIGHT_SHIFT = 20;
     private static final int BLOCK_LIGHT_SHIFT = 4;
-    private static final ThreadLocal<ChunkVertexEncoder.Vertex[]> QUAD =
-            ThreadLocal.withInitial(ChunkVertexEncoder.Vertex::uninitializedQuad);
+    private static final ThreadLocal<ChunkVertexEncoder.Vertex[]> QUAD = ThreadLocal.withInitial(ChunkVertexEncoder.Vertex::uninitializedQuad);
 
     private AvelSodiumLightBlocks() {
     }
@@ -48,8 +47,7 @@ public final class AvelSodiumLightBlocks {
         }
         AvelTerrainVertex.beginBlock(state, pos.getX(), pos.getY(), pos.getZ());
         try {
-            buffers.get(DefaultMaterials.CUTOUT_MIPPED).getVertexBuffer(ModelQuadFacing.UNASSIGNED)
-                    .push(quad, DefaultMaterials.CUTOUT_MIPPED);
+            buffers.get(DefaultMaterials.CUTOUT_MIPPED).getVertexBuffer(ModelQuadFacing.UNASSIGNED).push(quad, DefaultMaterials.CUTOUT_MIPPED);
         } finally {
             AvelTerrainVertex.endBlock();
         }

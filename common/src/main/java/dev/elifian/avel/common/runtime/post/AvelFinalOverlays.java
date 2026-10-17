@@ -43,8 +43,7 @@ public final class AvelFinalOverlays {
     private AvelProgram skyTintProgram;
     private AvelProgram exposureProgram;
 
-    public AvelFinalOverlays(AvelProgramLibrary library, AvelFullscreenPass fullscreenPass,
-            AvelSkyOverride skyOverride, AvelStandardUniforms standardUniforms, boolean appliesSkyColor) {
+    public AvelFinalOverlays(AvelProgramLibrary library, AvelFullscreenPass fullscreenPass, AvelSkyOverride skyOverride, AvelStandardUniforms standardUniforms, boolean appliesSkyColor) {
         this.library = library;
         this.fullscreenPass = fullscreenPass;
         this.skyOverride = skyOverride;

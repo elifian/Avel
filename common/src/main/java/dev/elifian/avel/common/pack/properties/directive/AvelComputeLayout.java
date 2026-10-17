@@ -90,8 +90,7 @@ record AvelComputeLayout(int[] workGroups, float[] workGroupsRender, int[] local
         if (open < 0 || !value.endsWith(ARGUMENTS_CLOSE)) {
             return null;
         }
-        String[] arguments = value.substring(open + 1, value.length() - ARGUMENTS_CLOSE.length())
-                .split(ARGUMENT_SEPARATOR);
+        String[] arguments = value.substring(open + 1, value.length() - ARGUMENTS_CLOSE.length()).split(ARGUMENT_SEPARATOR);
         for (int i = 0; i < arguments.length; i++) {
             arguments[i] = arguments[i].trim();
         }

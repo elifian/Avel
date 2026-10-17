@@ -17,8 +17,7 @@ import net.minecraft.world.phys.Vec3;
 public final class AvelParticles {
     private static final List<Particle> SORTED_PARTICLES = new ArrayList<>();
     private static final ArrayDeque<Particle> SORTED_QUEUE = new ArrayDeque<>();
-    private static final Comparator<Particle> FARTHEST_FIRST =
-            Comparator.comparingDouble(AvelParticles::cameraDistanceSquared).reversed();
+    private static final Comparator<Particle> FARTHEST_FIRST = Comparator.comparingDouble(AvelParticles::cameraDistanceSquared).reversed();
     private static final double HALF = 0.5;
     private static Selection selection = Selection.CALLERS_CHOICE;
     private static boolean didLoaderDrawSolidParticles;
@@ -143,8 +142,7 @@ public final class AvelParticles {
         if (flagsOf(type).isTranslucentSorted()) {
             return false;
         }
-        return type == ParticleRenderType.PARTICLE_SHEET_OPAQUE || type == ParticleRenderType.PARTICLE_SHEET_LIT
-                || type == ParticleRenderType.CUSTOM || type == ParticleRenderType.NO_RENDER;
+        return type == ParticleRenderType.PARTICLE_SHEET_OPAQUE || type == ParticleRenderType.PARTICLE_SHEET_LIT || type == ParticleRenderType.CUSTOM || type == ParticleRenderType.NO_RENDER;
     }
 
     private enum Selection {

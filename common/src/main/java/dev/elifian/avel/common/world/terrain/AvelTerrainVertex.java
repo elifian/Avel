@@ -58,15 +58,13 @@ public final class AvelTerrainVertex {
 
     public static void beginBlock(BlockState state, int blockX, int blockY, int blockZ) {
         int entity = packEntityAttribute(blockStateId(state), false);
-        BLOCK_CONTEXT.get().stamp = packStamp(entity, packBlock(blockX, blockY, blockZ, state.getLightEmission(),
-                emissionPaletteIndex(state)));
+        BLOCK_CONTEXT.get().stamp = packStamp(entity, packBlock(blockX, blockY, blockZ, state.getLightEmission(), emissionPaletteIndex(state)));
     }
 
     public static void beginFluid(BlockState state, FluidState fluid, int blockX, int blockY, int blockZ) {
         BlockState fluidBlock = fluid.createLegacyBlock();
         int entity = packEntityAttribute(AvelRuntimeManager.get().materials().fluidId(fluid), true);
-        BLOCK_CONTEXT.get().stamp = packStamp(entity, packBlock(blockX, blockY, blockZ, state.getLightEmission(),
-                emissionPaletteIndex(fluidBlock)));
+        BLOCK_CONTEXT.get().stamp = packStamp(entity, packBlock(blockX, blockY, blockZ, state.getLightEmission(), emissionPaletteIndex(fluidBlock)));
     }
 
     public static void endBlock() {
@@ -204,8 +202,7 @@ public final class AvelTerrainVertex {
         return packSnorm8(tangentX, tangentY, tangentZ, handedness);
     }
 
-    private float handedness(float tangentX, float tangentY, float tangentZ,
-                             float bitangentX, float bitangentY, float bitangentZ) {
+    private float handedness(float tangentX, float tangentY, float tangentZ, float bitangentX, float bitangentY, float bitangentZ) {
         float crossX = tangentY * this.faceNormalZ - tangentZ * this.faceNormalY;
         float crossY = tangentZ * this.faceNormalX - tangentX * this.faceNormalZ;
         float crossZ = tangentX * this.faceNormalY - tangentY * this.faceNormalX;
@@ -216,8 +213,7 @@ public final class AvelTerrainVertex {
     private int packAnyTangentPerpendicularToNormal() {
         if (Math.abs(this.faceNormalY) < NEARLY_VERTICAL) {
             float horizontalLength = length(this.faceNormalZ, 0.0f, -this.faceNormalX);
-            return packSnorm8(this.faceNormalZ / horizontalLength, 0.0f, -this.faceNormalX / horizontalLength,
-                    RIGHT_HANDED);
+            return packSnorm8(this.faceNormalZ / horizontalLength, 0.0f, -this.faceNormalX / horizontalLength, RIGHT_HANDED);
         }
         return packSnorm8(1.0f, 0.0f, 0.0f, RIGHT_HANDED);
     }
@@ -266,8 +262,7 @@ public final class AvelTerrainVertex {
     }
 
     private static int packBlock(int blockX, int blockY, int blockZ, int lightEmission, int emissionPaletteIndex) {
-        return packBytes(blockX & SECTION_COORDINATE_MASK, blockY & SECTION_COORDINATE_MASK,
-                blockZ & SECTION_COORDINATE_MASK, packLightAndEmission(lightEmission, emissionPaletteIndex));
+        return packBytes(blockX & SECTION_COORDINATE_MASK, blockY & SECTION_COORDINATE_MASK, blockZ & SECTION_COORDINATE_MASK, packLightAndEmission(lightEmission, emissionPaletteIndex));
     }
 
     private static int packLightAndEmission(int lightEmission, int emissionPaletteIndex) {

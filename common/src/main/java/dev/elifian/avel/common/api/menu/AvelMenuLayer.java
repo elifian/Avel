@@ -84,10 +84,8 @@ public final class AvelMenuLayer {
         this.pages = pages;
     }
 
-    private static AvelMenuLayer of(Kind kind, String label, int topArgb, int bottomArgb, ResourceLocation texture,
-            byte[] image, String shaderSource, AvelMenuRenderer renderer) {
-        return new AvelMenuLayer(kind, label, topArgb, bottomArgb, texture, image, shaderSource, renderer,
-                Placement.BACKGROUND, Blend.ALPHA, OPAQUE, Fit.STRETCH, List.of());
+    private static AvelMenuLayer of(Kind kind, String label, int topArgb, int bottomArgb, ResourceLocation texture, byte[] image, String shaderSource, AvelMenuRenderer renderer) {
+        return new AvelMenuLayer(kind, label, topArgb, bottomArgb, texture, image, shaderSource, renderer, Placement.BACKGROUND, Blend.ALPHA, OPAQUE, Fit.STRETCH, List.of());
     }
 
     public static AvelMenuLayer color(int argb) {
@@ -143,8 +141,7 @@ public final class AvelMenuLayer {
     /** Same layer with opacity clamped to 0..1. */
     public AvelMenuLayer withOpacity(float opacity) {
         float clamped = Math.max(0.0f, Math.min(OPAQUE, opacity));
-        return new AvelMenuLayer(this.kind, this.label, this.topArgb, this.bottomArgb, this.texture, this.image,
-                this.shaderSource, this.renderer, this.placement, this.blend, clamped, this.fit, this.pages);
+        return new AvelMenuLayer(this.kind, this.label, this.topArgb, this.bottomArgb, this.texture, this.image, this.shaderSource, this.renderer, this.placement, this.blend, clamped, this.fit, this.pages);
     }
 
     public AvelMenuLayer fitting(Fit fit) {

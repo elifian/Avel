@@ -32,7 +32,6 @@ public final class AvelParticleControlImpl implements AvelParticleControl {
 
     @Override
     public AvelParticleFlags flags(ParticleRenderType renderType) {
-        return renderType == null ? AvelParticleFlags.NONE
-                : this.flagsByRenderType.getOrDefault(renderType, AvelParticleFlags.NONE);
+        return renderType == null ? AvelParticleFlags.NONE : this.flagsByRenderType.getOrDefault(renderType, AvelParticleFlags.NONE);
     }
 }

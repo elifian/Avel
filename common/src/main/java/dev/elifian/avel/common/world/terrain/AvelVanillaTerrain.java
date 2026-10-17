@@ -30,10 +30,8 @@ public final class AvelVanillaTerrain {
     private static final FrustumIntersection SHADOW_FRUSTUM = new FrustumIntersection();
 //#if MC >= 1.21.1
     private static final Matrix4f MODEL_VIEW = new Matrix4f();
-    private static final ObjectArrayList<SectionRenderDispatcher.RenderSection> SHADOW_SECTIONS =
-            new ObjectArrayList<>();
-    private static final ObjectArrayList<SectionRenderDispatcher.RenderSection> CAMERA_SECTIONS =
-            new ObjectArrayList<>();
+    private static final ObjectArrayList<SectionRenderDispatcher.RenderSection> SHADOW_SECTIONS = new ObjectArrayList<>();
+    private static final ObjectArrayList<SectionRenderDispatcher.RenderSection> CAMERA_SECTIONS = new ObjectArrayList<>();
 //#else
     //$$ private static final PoseStack POSE = new PoseStack();
     //$$ private static final MethodHandle NEW_RENDER_CHUNK_INFO = findRenderChunkInfoConstructorBySignature();
@@ -48,8 +46,7 @@ public final class AvelVanillaTerrain {
     private AvelVanillaTerrain() {
     }
 
-    public static void beginShadow(Matrix4fc modelView, Matrix4fc projection, double camX, double camY,
-            double camZ, AvelShadowCasterBounds bounds) {
+    public static void beginShadow(Matrix4fc modelView, Matrix4fc projection, double camX, double camY, double camZ, AvelShadowCasterBounds bounds) {
         SHADOW_SECTIONS.clear();
         ViewArea area = renderer().avel$viewArea();
 //#if MC < 1.21.1
@@ -122,8 +119,7 @@ public final class AvelVanillaTerrain {
     //$$ }
 //#endif
 
-    private static void drawWithoutConsumingTranslucentResort(LevelRendererInvoker renderer, RenderType layer,
-            Matrix4fc modelView, Matrix4fc projection, double camX, double camY, double camZ) {
+    private static void drawWithoutConsumingTranslucentResort(LevelRendererInvoker renderer, RenderType layer, Matrix4fc modelView, Matrix4fc projection, double camX, double camY, double camZ) {
         double resortX = renderer.avel$xTransparentOld();
         double resortY = renderer.avel$yTransparentOld();
         double resortZ = renderer.avel$zTransparentOld();
@@ -141,11 +137,9 @@ public final class AvelVanillaTerrain {
         renderer.avel$setZTransparentOld(z);
     }
 
-    private static void draw(LevelRendererInvoker renderer, RenderType layer, Matrix4fc modelView,
-            Matrix4fc projection, double camX, double camY, double camZ) {
+    private static void draw(LevelRendererInvoker renderer, RenderType layer, Matrix4fc modelView, Matrix4fc projection, double camX, double camY, double camZ) {
 //#if MC >= 1.21.1
-        renderer.avel$renderSectionLayer(layer, camX, camY, camZ, MODEL_VIEW.set(modelView),
-                PROJECTION.set(projection));
+        renderer.avel$renderSectionLayer(layer, camX, camY, camZ, MODEL_VIEW.set(modelView), PROJECTION.set(projection));
 //#else
         //$$ POSE.last().pose().set(modelView);
         //$$ renderer.avel$renderChunkLayer(layer, POSE, camX, camY, camZ, PROJECTION.set(projection));
@@ -201,8 +195,7 @@ public final class AvelVanillaTerrain {
 //$$
     //$$ private static boolean isRenderChunkInfoConstructor(Constructor<?> constructor) {
         //$$ Class<?>[] parameters = constructor.getParameterTypes();
-        //$$ return parameters.length == 3 && parameters[0] == ChunkRenderDispatcher.RenderChunk.class
-                //$$ && parameters[1] == Direction.class && parameters[2] == int.class;
+        //$$ return parameters.length == 3 && parameters[0] == ChunkRenderDispatcher.RenderChunk.class && parameters[1] == Direction.class && parameters[2] == int.class;
     //$$ }
 //$$
     //$$ private static MethodHandle unreflectOrWarn(Constructor<?> constructor) {

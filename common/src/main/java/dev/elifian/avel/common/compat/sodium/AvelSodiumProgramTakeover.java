@@ -33,15 +33,13 @@ public final class AvelSodiumProgramTakeover {
 //#else
     //$$ private static final String EMBEDDIUM_MARKER_CLASS = "org.embeddedt.embeddium.api.EmbeddiumConstants";
     //$$ private static final boolean IS_EMBEDDIUM = AvelSodiumCompat.isClassPresent(EMBEDDIUM_MARKER_CLASS);
-    //$$ private static final AvelVertexLayout TERRAIN_VERTEX_LAYOUT =
-            //$$ IS_EMBEDDIUM ? AvelVertexLayouts.embeddium03() : AvelVertexLayouts.sodium05();
+    //$$ private static final AvelVertexLayout TERRAIN_VERTEX_LAYOUT = IS_EMBEDDIUM ? AvelVertexLayouts.embeddium03() : AvelVertexLayouts.sodium05();
 //#endif
     private static final String VERTEX_LAYOUT = TERRAIN_VERTEX_LAYOUT.name();
     private static final int MISSING_UNIFORM = -1;
     private static final String[] CAMERA_PASS_LABELS = createPassLabels("avel sodium ");
     private static final String[] SHADOW_PASS_LABELS = createPassLabels("avel sodium shadow ");
-    private static final Set<AvelTerrainProgram> PROGRAMS_THAT_FAILED_TO_BIND =
-            Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Set<AvelTerrainProgram> PROGRAMS_THAT_FAILED_TO_BIND = Collections.newSetFromMap(new WeakHashMap<>());
 
     private static ChaosGpuRenderPass activeRenderPass;
     private static AvelTerrainProgram activeProgram;
@@ -146,8 +144,7 @@ public final class AvelSodiumProgramTakeover {
         return program;
     }
 
-    private static boolean tryBindProgram(AvelTerrainProgram program, ChaosGpuRenderPass renderPass,
-            TerrainLayer layer) {
+    private static boolean tryBindProgram(AvelTerrainProgram program, ChaosGpuRenderPass renderPass, TerrainLayer layer) {
         try {
             program.bind(renderPass, VERTEX_LAYOUT);
             uploadSodiumLayoutUniforms(program.pipeline(VERTEX_LAYOUT), renderPass);
@@ -155,8 +152,7 @@ public final class AvelSodiumProgramTakeover {
         } catch (RuntimeException exception) {
             renderPass.close();
             PROGRAMS_THAT_FAILED_TO_BIND.add(program);
-            Avel.LOGGER.error("Pack terrain program for Sodium layer {} failed to bind; Sodium keeps drawing it",
-                    layer, exception);
+            Avel.LOGGER.error("Pack terrain program for Sodium layer {} failed to bind; Sodium keeps drawing it", layer, exception);
             return false;
         }
     }

@@ -29,8 +29,7 @@ public final class AvelHandControlImpl implements AvelHandControl {
     public AvelHandControlImpl(AvelOverrideClock clock) {
         this.clock = clock;
         for (AvelHandValue value : AvelHandValue.values()) {
-            this.stacks.put(value, new AvelOverrideStack<>(new AvelOverrideTarget(AvelOverrideInfo.Kind.HAND,
-                    value.name())));
+            this.stacks.put(value, new AvelOverrideStack<>(new AvelOverrideTarget(AvelOverrideInfo.Kind.HAND, value.name())));
         }
         for (InteractionHand hand : InteractionHand.values()) {
             this.hidingOwnersByHand.put(hand, new HashSet<>());
@@ -41,8 +40,7 @@ public final class AvelHandControlImpl implements AvelHandControl {
     public void set(AvelOverride override, AvelHandValue value, float amount) {
         Objects.requireNonNull(override, "override");
         AvelOverrideStack<Float> stack = this.stacks.get(Objects.requireNonNull(value, "value"));
-        stack.put(override, amount, this.clock.liveMillis(),
-                this.clock.nextSequenceForNewOverride(override.owner(), stack.target()));
+        stack.put(override, amount, this.clock.liveMillis(), this.clock.nextSequenceForNewOverride(override.owner(), stack.target()));
     }
 
     @Override
@@ -69,8 +67,7 @@ public final class AvelHandControlImpl implements AvelHandControl {
     public void setItemRenderer(String owner, Item item, AvelHandItemRenderer renderer) {
         Objects.requireNonNull(owner, "owner");
         Objects.requireNonNull(renderer, "renderer");
-        List<OwnedItemRenderer> renderers = this.itemRenderersByItem.computeIfAbsent(
-                Objects.requireNonNull(item, "item"), key -> new ArrayList<>(1));
+        List<OwnedItemRenderer> renderers = this.itemRenderersByItem.computeIfAbsent(Objects.requireNonNull(item, "item"), key -> new ArrayList<>(1));
         renderers.removeIf(existing -> existing.owner().equals(owner));
         renderers.add(new OwnedItemRenderer(owner, renderer));
     }
@@ -92,8 +89,7 @@ public final class AvelHandControlImpl implements AvelHandControl {
         long nowMillis = this.clock.liveMillis();
         this.stacks.values().forEach(stack -> stack.release(owner, nowMillis));
         this.hidingOwnersByHand.values().forEach(hidingOwners -> hidingOwners.remove(owner));
-        this.itemRenderersByItem.values()
-                .forEach(renderers -> renderers.removeIf(entry -> entry.owner().equals(owner)));
+        this.itemRenderersByItem.values().forEach(renderers -> renderers.removeIf(entry -> entry.owner().equals(owner)));
         this.itemRenderersByItem.values().removeIf(List::isEmpty);
     }
 
@@ -124,8 +120,7 @@ public final class AvelHandControlImpl implements AvelHandControl {
         long nowMillis = this.clock.frameMillis();
         for (AvelOverrideStack<Float> stack : this.stacks.values()) {
             for (AvelOverrideStack.Entry<Float> entry : stack.entriesInBlendOrder()) {
-                boolean isEffective = this.clock.isAccepted(entry.owner(), stack.target())
-                        && entry.isVisible(nowMillis);
+                boolean isEffective = this.clock.isAccepted(entry.owner(), stack.target()) && entry.isVisible(nowMillis);
                 into.add(new AvelOverrideInfo(entry.owner(), AvelOverrideInfo.Kind.HAND, stack.target().name(),
                         Component.literal(String.valueOf(entry.value)), entry.priority(), entry.weight(nowMillis),
                         entry.remainingMillis(nowMillis), isEffective));

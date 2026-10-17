@@ -16,8 +16,7 @@ public final class AvelLightRegistry implements AvelLights {
     private final List<RegisteredLight> lights = new ArrayList<>();
     private final List<RegisteredLight> nearestLights = new ArrayList<>();
     private final List<FrameRefresh> frameRefreshes = new ArrayList<>();
-    private final Comparator<RegisteredLight> byCameraDistance =
-            Comparator.comparingDouble(RegisteredLight::cameraDistanceSquared);
+    private final Comparator<RegisteredLight> byCameraDistance = Comparator.comparingDouble(RegisteredLight::cameraDistanceSquared);
 
     @Override
     public AvelLightHandle add(String owner, AvelLight light) {
@@ -72,8 +71,7 @@ public final class AvelLightRegistry implements AvelLights {
     }
 
     private AvelLightHandle register(String owner, Entity entity, AvelLight light) {
-        RegisteredLight registered = new RegisteredLight(Objects.requireNonNull(owner, "owner"), entity,
-                Objects.requireNonNull(light, "light"));
+        RegisteredLight registered = new RegisteredLight(Objects.requireNonNull(owner, "owner"), entity, Objects.requireNonNull(light, "light"));
         this.lights.add(registered);
         return registered;
     }

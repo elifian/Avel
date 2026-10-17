@@ -144,8 +144,7 @@ public final class AvelDecalRegistry implements AvelDecals {
         this.gridOriginFromCamera.set((float) (cellX * (double) AvelDecalGrid.CELL_SIZE - camera.x),
                 (float) (cellY * (double) AvelDecalGrid.CELL_SIZE - camera.y),
                 (float) (cellZ * (double) AvelDecalGrid.CELL_SIZE - camera.z));
-        boolean hasMoved = cellX != this.gridOriginCellX || cellY != this.gridOriginCellY
-                || cellZ != this.gridOriginCellZ;
+        boolean hasMoved = cellX != this.gridOriginCellX || cellY != this.gridOriginCellY || cellZ != this.gridOriginCellZ;
         this.gridOriginCellX = cellX;
         this.gridOriginCellY = cellY;
         this.gridOriginCellZ = cellZ;
@@ -172,8 +171,7 @@ public final class AvelDecalRegistry implements AvelDecals {
         double gridOriginX = this.gridOriginCellX * (double) AvelDecalGrid.CELL_SIZE;
         double gridOriginY = this.gridOriginCellY * (double) AvelDecalGrid.CELL_SIZE;
         double gridOriginZ = this.gridOriginCellZ * (double) AvelDecalGrid.CELL_SIZE;
-        return camera.distanceToSqr(gridOriginX + gridDecal.centerX(), gridOriginY + gridDecal.centerY(),
-                gridOriginZ + gridDecal.centerZ());
+        return camera.distanceToSqr(gridOriginX + gridDecal.centerX(), gridOriginY + gridDecal.centerY(), gridOriginZ + gridDecal.centerZ());
     }
 
     private AvelDecalGrid.GridDecal toGridDecal(LiveDecal live, TextureAtlas atlas, float weight) {

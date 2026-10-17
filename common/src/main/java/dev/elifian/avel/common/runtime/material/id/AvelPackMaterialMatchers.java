@@ -21,8 +21,7 @@ import static dev.elifian.avel.common.runtime.material.AvelMaterialRegistryImpl.
 public record AvelPackMaterialMatchers(Map<ResourceLocation, List<BlockEntry>> blocks, List<TagEntry<Block>> blockTags,
         Map<ResourceLocation, Integer> items, List<TagEntry<Item>> itemTags,
         Map<ResourceLocation, Integer> entities, List<TagEntry<EntityType<?>>> entityTags) {
-    public static final AvelPackMaterialMatchers EMPTY =
-            new AvelPackMaterialMatchers(Map.of(), List.of(), Map.of(), List.of(), Map.of(), List.of());
+    public static final AvelPackMaterialMatchers EMPTY = new AvelPackMaterialMatchers(Map.of(), List.of(), Map.of(), List.of(), Map.of(), List.of());
 
     record BlockEntry(List<AvelStateFilter> filters, int packId) {
     }
@@ -40,8 +39,7 @@ public record AvelPackMaterialMatchers(Map<ResourceLocation, List<BlockEntry>> b
         Map<ResourceLocation, Integer> entities = new HashMap<>();
         List<TagEntry<EntityType<?>>> entityTags = new ArrayList<>();
         parseNameEntries(materials.entities(), Registries.ENTITY_TYPE, entities, entityTags);
-        return new AvelPackMaterialMatchers(blocks, List.copyOf(blockTags), items, List.copyOf(itemTags), entities,
-                List.copyOf(entityTags));
+        return new AvelPackMaterialMatchers(blocks, List.copyOf(blockTags), items, List.copyOf(itemTags), entities, List.copyOf(entityTags));
     }
 
     public int blockStateId(BlockState state) {
@@ -96,16 +94,14 @@ public record AvelPackMaterialMatchers(Map<ResourceLocation, List<BlockEntry>> b
         return this.items.getOrDefault(name, UNASSIGNED);
     }
 
-    private static void parseBlockEntries(Map<Integer, List<String>> entriesById,
-            Map<ResourceLocation, List<BlockEntry>> blocks, List<TagEntry<Block>> blockTags) {
+    private static void parseBlockEntries(Map<Integer, List<String>> entriesById, Map<ResourceLocation, List<BlockEntry>> blocks, List<TagEntry<Block>> blockTags) {
         for (Map.Entry<Integer, List<String>> line : entriesById.entrySet()) {
             int packId = line.getKey();
             for (AvelMaterialToken token : usableTokens(line.getValue())) {
                 if (token.isTag()) {
                     blockTags.add(new TagEntry<>(TagKey.create(Registries.BLOCK, token.id()), token.filters(), packId));
                 } else if (BuiltInRegistries.BLOCK.containsKey(token.id())) {
-                    blocks.computeIfAbsent(token.id(), key -> new ArrayList<>())
-                            .add(new BlockEntry(token.filters(), packId));
+                    blocks.computeIfAbsent(token.id(), key -> new ArrayList<>()).add(new BlockEntry(token.filters(), packId));
                 }
             }
         }

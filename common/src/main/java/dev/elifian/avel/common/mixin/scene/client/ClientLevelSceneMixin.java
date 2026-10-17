@@ -37,8 +37,7 @@ public abstract class ClientLevelSceneMixin implements LevelTimeAccess {
     }
 
     @Inject(method = "getSkyColor", at = @At("HEAD"), cancellable = true)
-    private void avel$reuseSkyColorOfSameState(Vec3 position, float partialTick,
-            CallbackInfoReturnable<Vec3> cir) {
+    private void avel$reuseSkyColorOfSameState(Vec3 position, float partialTick, CallbackInfoReturnable<Vec3> cir) {
         if (this.avel$skyColor != null && this.avel$isSameSkyColorState(position, partialTick)) {
             cir.setReturnValue(AvelSceneHooks.skyColor(this.avel$skyColor));
         }

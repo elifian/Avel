@@ -49,8 +49,7 @@ public final class AvelPackTextures {
                     continue;
                 }
                 ChaosGpuSampler sampler = sampler(source.readBytes(shadersPath + ".mcmeta"));
-                textures.put(key, fields.length > 1 ? decodeRaw(AvelRawTexture.parse(declaration), bytes, sampler)
-                        : decodePng(bytes, sampler));
+                textures.put(key, fields.length > 1 ? decodeRaw(AvelRawTexture.parse(declaration), bytes, sampler) : decodePng(bytes, sampler));
             } catch (IOException | RuntimeException exception) {
                 problems.add(key + ": cannot load " + path + " (" + exception.getMessage() + ")");
             }
@@ -66,8 +65,7 @@ public final class AvelPackTextures {
         return this.problems;
     }
 
-    private static byte[] readFirstExisting(AvelPackSource source, String preferredPath, String fallbackPath)
-            throws IOException {
+    private static byte[] readFirstExisting(AvelPackSource source, String preferredPath, String fallbackPath) throws IOException {
         byte[] bytes = source.readBytes(preferredPath);
         return bytes != null ? bytes : source.readBytes(fallbackPath);
     }
@@ -100,8 +98,7 @@ public final class AvelPackTextures {
     public static ByteBuffer rgbaPixels(NativeImage image) {
         int width = image.getWidth();
         int height = image.getHeight();
-        ByteBuffer pixels = ByteBuffer.allocateDirect(width * height * BYTES_PER_RGBA_PIXEL)
-                .order(ByteOrder.nativeOrder());
+        ByteBuffer pixels = ByteBuffer.allocateDirect(width * height * BYTES_PER_RGBA_PIXEL).order(ByteOrder.nativeOrder());
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 int abgr = image.getPixelRGBA(x, y);

@@ -26,8 +26,7 @@ abstract class ChunkVertexEncoderVertexMixin implements AvelStampedVertex {
     }
 
     @Inject(method = "copyVertexTo", at = @At("HEAD"), require = 0, remap = false)
-    private static void avel$copyStampAlongWithVertex(ChunkVertexEncoder.Vertex source,
-            ChunkVertexEncoder.Vertex target, CallbackInfo ci) {
+    private static void avel$copyStampAlongWithVertex(ChunkVertexEncoder.Vertex source, ChunkVertexEncoder.Vertex target, CallbackInfo ci) {
         AvelStampedVertex.copyStamp(source, target);
     }
 }

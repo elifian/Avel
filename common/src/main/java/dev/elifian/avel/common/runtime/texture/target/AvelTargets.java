@@ -27,8 +27,7 @@ import org.lwjgl.system.MemoryUtil;
 
 public final class AvelTargets implements AutoCloseable {
     public static final int MAX_COLOR_BUFFERS = 32;
-    private static final List<String> LEGACY_COLOR_BUFFER_NAMES = List.of("gcolor", "gdepth", "gnormal", "composite",
-            "gaux1", "gaux2", "gaux3", "gaux4");
+    private static final List<String> LEGACY_COLOR_BUFFER_NAMES = List.of("gcolor", "gdepth", "gnormal", "composite", "gaux1", "gaux2", "gaux3", "gaux4");
     private static final int MAX_BUFFER_INDEX_DIGITS = 2;
     public static final int MAIN_DEPTH = 0;
     public static final int DEPTH_WITHOUT_TRANSLUCENTS = 1;
@@ -70,8 +69,7 @@ public final class AvelTargets implements AutoCloseable {
     private int width;
     private int height;
 
-    public AvelTargets(ChaosGpuExecutor executor, AvelPack pack, AvelPackTextures packTextures,
-            int maxShadowMapResolution) {
+    public AvelTargets(ChaosGpuExecutor executor, AvelPack pack, AvelPackTextures packTextures, int maxShadowMapResolution) {
         this.executor = executor;
         this.pack = pack;
         AvelRenderableFormats renderableFormats = AvelRenderableFormats.of(executor, this.problems::add);
@@ -80,8 +78,7 @@ public final class AvelTargets implements AutoCloseable {
         }
         this.framebuffers = new AvelFramebuffers(executor);
         this.modTargets = new AvelModTargets(executor, this.framebuffers);
-        this.shadow = new AvelShadowTargets(executor, pack, this.framebuffers, maxShadowMapResolution,
-                renderableFormats, this.problems::add);
+        this.shadow = new AvelShadowTargets(executor, pack, this.framebuffers, maxShadowMapResolution, renderableFormats, this.problems::add);
         this.blackTexture = createSolidTexture("avel black", 0, 0, 0, 0);
         this.whiteTexture = createSolidTexture("avel white", 255, 255, 255, 255);
         this.defaultNormalsTexture = createSolidTexture("avel normals", 128, 128, 255, 255);
@@ -213,8 +210,7 @@ public final class AvelTargets implements AutoCloseable {
 
     public ChaosGpuTexture swayMotionTexture() {
         if (this.swayMotion == null) {
-            this.swayMotion = this.executor.createTexture2D("avel sway motion", ChaosGpuTextureFormat.RG16F,
-                    Math.max(1, this.width), Math.max(1, this.height), 1);
+            this.swayMotion = this.executor.createTexture2D("avel sway motion", ChaosGpuTextureFormat.RG16F, Math.max(1, this.width), Math.max(1, this.height), 1);
             this.executor.setSampler(this.swayMotion, ChaosGpuSampler.NEAREST_CLAMP);
             this.framebuffers.clearColor(this.swayMotion, NO_SWAY);
         }
@@ -277,8 +273,7 @@ public final class AvelTargets implements AutoCloseable {
     private GeometryDepth geometryDepth(String source) {
         GeometryDepth depth = this.geometryDepths.get(source);
         if (depth == null) {
-            depth = new GeometryDepth(createScreenDepthTexture("avel " + source + " depth"),
-                    createScreenDepthTexture("avel " + source + " opaque depth"));
+            depth = new GeometryDepth(createScreenDepthTexture("avel " + source + " depth"), createScreenDepthTexture("avel " + source + " opaque depth"));
             this.framebuffers.clearDepthToFar(depth.full);
             this.framebuffers.clearDepthToFar(depth.opaque);
             this.geometryDepths.put(source, depth);
@@ -331,8 +326,7 @@ public final class AvelTargets implements AutoCloseable {
     public ChaosGpuTexture[] sceneDepthMergeTargets() {
         if (this.sceneDepthTextures[0] == null) {
             for (int i = 0; i < SCENE_DEPTH_COUNT; i++) {
-                ChaosGpuTexture texture = this.executor.createTexture2D("avel scene depthtex" + i,
-                        ChaosGpuTextureFormat.R32F, Math.max(1, this.width), Math.max(1, this.height), 1);
+                ChaosGpuTexture texture = this.executor.createTexture2D("avel scene depthtex" + i, ChaosGpuTextureFormat.R32F, Math.max(1, this.width), Math.max(1, this.height), 1);
                 this.executor.setSampler(texture, ChaosGpuSampler.NEAREST_CLAMP);
                 this.sceneDepthTextures[i] = texture;
             }
@@ -580,8 +574,7 @@ public final class AvelTargets implements AutoCloseable {
                 int scaledHeight = Math.round(this.height * Float.parseFloat(fields[1]));
                 return new ColorBufferSize(Math.max(1, scaledWidth), Math.max(1, scaledHeight));
             }
-            return new ColorBufferSize(Math.max(1, Integer.parseInt(fields[0])),
-                    Math.max(1, Integer.parseInt(fields[1])));
+            return new ColorBufferSize(Math.max(1, Integer.parseInt(fields[0])), Math.max(1, Integer.parseInt(fields[1])));
         } catch (NumberFormatException exception) {
             this.problems.add("Malformed size.buffer.colortex" + index + " = " + declaration);
             return null;
@@ -589,15 +582,13 @@ public final class AvelTargets implements AutoCloseable {
     }
 
     private ChaosGpuTexture createScreenDepthTexture(String label) {
-        ChaosGpuTexture texture = this.executor.createTexture2D(label, ChaosGpuTextureFormat.DEPTH32F,
-                Math.max(1, this.width), Math.max(1, this.height), 1);
+        ChaosGpuTexture texture = this.executor.createTexture2D(label, ChaosGpuTextureFormat.DEPTH32F, Math.max(1, this.width), Math.max(1, this.height), 1);
         this.executor.setSampler(texture, ChaosGpuSampler.NEAREST_CLAMP);
         return texture;
     }
 
     private ChaosGpuTexture createSurfaceDetailTexture() {
-        ChaosGpuTexture texture = this.executor.createTexture2D("avel surface detail", ChaosGpuTextureFormat.RGBA8,
-                SURFACE_DETAIL_SIZE, SURFACE_DETAIL_SIZE, SURFACE_DETAIL_LEVELS);
+        ChaosGpuTexture texture = this.executor.createTexture2D("avel surface detail", ChaosGpuTextureFormat.RGBA8, SURFACE_DETAIL_SIZE, SURFACE_DETAIL_SIZE, SURFACE_DETAIL_LEVELS);
         int texels = SURFACE_DETAIL_SIZE * SURFACE_DETAIL_SIZE;
         ByteBuffer pixels = MemoryUtil.memAlloc(texels * RGBA_PIXEL_BYTES);
         SplittableRandom random = new SplittableRandom(SURFACE_DETAIL_SEED);
@@ -606,12 +597,10 @@ public final class AvelTargets implements AutoCloseable {
             pixels.put(value).put(value).put(value).put((byte) 255);
         }
         pixels.flip();
-        this.executor.writeTexture2D(texture, 0, 0, SURFACE_DETAIL_SIZE, SURFACE_DETAIL_SIZE,
-                ChaosGpuTextureFormat.RGBA8, pixels);
+        this.executor.writeTexture2D(texture, 0, 0, SURFACE_DETAIL_SIZE, SURFACE_DETAIL_SIZE, ChaosGpuTextureFormat.RGBA8, pixels);
         MemoryUtil.memFree(pixels);
         this.executor.generateMipmaps(texture);
-        this.executor.setSampler(texture, new ChaosGpuSampler(ChaosGpuSampler.Filter.LINEAR,
-                ChaosGpuSampler.Filter.NEAREST, ChaosGpuSampler.Wrap.REPEAT, true, false));
+        this.executor.setSampler(texture, new ChaosGpuSampler(ChaosGpuSampler.Filter.LINEAR, ChaosGpuSampler.Filter.NEAREST, ChaosGpuSampler.Wrap.REPEAT, true, false));
         return texture;
     }
 

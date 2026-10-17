@@ -35,8 +35,7 @@ public final class AvelShaderInjection {
     private final BooleanSupplier activeCondition;
 
     private AvelShaderInjection(Builder builder) {
-        this.uniformProvider = new AvelInjectionUniforms(builder.modId, builder.beforeUniformUpdate,
-                List.copyOf(builder.uniforms));
+        this.uniformProvider = new AvelInjectionUniforms(builder.modId, builder.beforeUniformUpdate, List.copyOf(builder.uniforms));
         this.hookSources = Collections.unmodifiableMap(loadHookSources(builder.hookFiles));
         this.declarationSource = AvelShaderResources.withDefines(
                 this.uniformProvider.samplerDeclarations() + joinDeclarations(builder.declarationSources),
@@ -57,8 +56,7 @@ public final class AvelShaderInjection {
 
     /** Whether the injection changes nothing; such injections do not create program variants. */
     public boolean isEmpty() {
-        return !this.replacesAlbedo && this.declarationSource.isBlank() && this.varyings.isEmpty()
-                && this.hookSources.isEmpty();
+        return !this.replacesAlbedo && this.declarationSource.isBlank() && this.varyings.isEmpty() && this.hookSources.isEmpty();
     }
 
     /**

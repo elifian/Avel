@@ -76,8 +76,7 @@ public final class AvelKeyActions {
             return;
         }
         int current = packs.indexOf(manager.selectedPackName());
-        int next = current < 0 ? (direction > 0 ? 0 : packs.size() - 1)
-                : Math.floorMod(current + direction, packs.size());
+        int next = current < 0 ? (direction > 0 ? 0 : packs.size() - 1) : Math.floorMod(current + direction, packs.size());
         String pack = packs.get(next);
         manager.selectPack(pack);
         announce(Component.translatable("avel.key.switched", pack, next + 1, packs.size()));

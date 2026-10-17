@@ -17,12 +17,10 @@ abstract class SpriteContentsMixin implements AvelSpriteAnimation.Sprite {
     private AvelSpriteAnimation avel$animation;
 
     @Inject(method = "createAnimatedTexture", at = @At("RETURN"))
-    private void avel$mirrorAnimation(FrameSize frameSize, int width, int height,
-            AnimationMetadataSection metadata, CallbackInfoReturnable<?> cir) {
+    private void avel$mirrorAnimation(FrameSize frameSize, int width, int height, AnimationMetadataSection metadata, CallbackInfoReturnable<?> cir) {
         boolean isAnimated = cir.getReturnValue() != null;
         if (isAnimated) {
-            this.avel$animation = AvelSpriteAnimation.of(metadata, frameSize.width(), frameSize.height(), width,
-                    height);
+            this.avel$animation = AvelSpriteAnimation.of(metadata, frameSize.width(), frameSize.height(), width, height);
         }
     }
 

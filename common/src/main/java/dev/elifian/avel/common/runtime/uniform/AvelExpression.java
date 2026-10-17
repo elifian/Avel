@@ -203,16 +203,14 @@ public final class AvelExpression {
             source.evaluate(context);
             if (source.componentCount == MATRIX_COMPONENTS && Character.isDigit(this.suffix.charAt(0))) {
                 float[] column = this.resizeResult(MAX_VECTOR_COMPONENTS);
-                System.arraycopy(source.values, this.selectedComponents[0] * MAX_VECTOR_COMPONENTS, column, 0,
-                        MAX_VECTOR_COMPONENTS);
+                System.arraycopy(source.values, this.selectedComponents[0] * MAX_VECTOR_COMPONENTS, column, 0, MAX_VECTOR_COMPONENTS);
                 return;
             }
             float[] result = this.resizeResult(this.selectedComponents.length);
             for (int i = 0; i < this.selectedComponents.length; i++) {
                 int component = this.selectedComponents[i];
                 if (component >= source.componentCount) {
-                    throw new IllegalStateException("." + this.suffix + " on a " + source.componentCount
-                            + "-component value");
+                    throw new IllegalStateException("." + this.suffix + " on a " + source.componentCount + "-component value");
                 }
                 result[i] = source.values[component];
             }
@@ -693,8 +691,7 @@ public final class AvelExpression {
                 }
             }
             if (filled < size) {
-                throw new IllegalStateException(this.function.scriptName + "() needs " + size + " components, got "
-                        + filled);
+                throw new IllegalStateException(this.function.scriptName + "() needs " + size + " components, got " + filled);
             }
         }
 
@@ -724,8 +721,7 @@ public final class AvelExpression {
                         this.computeAngleFunction(component, first);
                 case EXP, EXP2, EXP10, LOG, LOG2, LOG10, SQRT, POW -> this.computeExponentFunction(component, first);
                 case MIN, MAX -> this.computeExtreme(component, first);
-                case CLAMP -> Math.min(Math.max(first, this.argumentComponent(1, component)),
-                        this.argumentComponent(2, component));
+                case CLAMP -> Math.min(Math.max(first, this.argumentComponent(1, component)), this.argumentComponent(2, component));
                 case MIX -> first + (this.argumentComponent(1, component) - first)
                         * this.argumentComponent(2, component);
                 case STEP, EDGE -> this.argumentComponent(1, component) < first ? 0.0F : 1.0F;
@@ -741,8 +737,7 @@ public final class AvelExpression {
                 case ASIN -> (float) Math.asin(angle);
                 case ACOS -> (float) Math.acos(angle);
                 case TAN -> (float) Math.tan(angle);
-                case ATAN -> (float) (this.arguments.length == 2
-                        ? Math.atan2(angle, this.argumentComponent(1, component)) : Math.atan(angle));
+                case ATAN -> (float) (this.arguments.length == 2 ? Math.atan2(angle, this.argumentComponent(1, component)) : Math.atan(angle));
                 case ATAN2 -> (float) Math.atan2(angle, this.argumentComponent(1, component));
                 case TORAD, RADIANS -> (float) Math.toRadians(angle);
                 case TODEG, DEGREES -> (float) Math.toDegrees(angle);
@@ -778,15 +773,13 @@ public final class AvelExpression {
             float extreme = first;
             for (int argumentIndex = 1; argumentIndex < this.arguments.length; argumentIndex++) {
                 float candidate = this.argumentComponent(argumentIndex, component);
-                extreme = this.function == BuiltinFunction.MIN ? Math.min(extreme, candidate)
-                        : Math.max(extreme, candidate);
+                extreme = this.function == BuiltinFunction.MIN ? Math.min(extreme, candidate) : Math.max(extreme, candidate);
             }
             return extreme;
         }
 
         private float computeSmoothstep(int component, float first) {
-            float progress = (this.argumentComponent(2, component) - first)
-                    / (this.argumentComponent(1, component) - first);
+            float progress = (this.argumentComponent(2, component) - first) / (this.argumentComponent(1, component) - first);
             return hermite(Math.min(Math.max(progress, 0.0F), 1.0F));
         }
 
@@ -978,8 +971,7 @@ public final class AvelExpression {
                 int suffixStart = this.position;
                 boolean isNumericIndex = this.hasDigitAt(this.position);
                 String suffix = this.readWhile(isNumericIndex ? Character::isDigit : Character::isLetter);
-                int[] components = isNumericIndex ? this.parseComponentIndex(suffix, suffixStart)
-                        : this.parseComponentLetters(suffix, suffixStart);
+                int[] components = isNumericIndex ? this.parseComponentIndex(suffix, suffixStart) : this.parseComponentLetters(suffix, suffixStart);
                 node = new SwizzleNode(node, components, suffix);
             }
             return node;
@@ -1110,8 +1102,7 @@ public final class AvelExpression {
             int count = arguments.size();
             boolean hasCallSiteId = count == 4 || count > 1 && arguments.get(0) instanceof ConstantNode;
             int targetIndex = hasCallSiteId ? 1 : 0;
-            return new SmoothNode(arguments.get(targetIndex), argumentOrNull(arguments, targetIndex + 1),
-                    argumentOrNull(arguments, targetIndex + 2));
+            return new SmoothNode(arguments.get(targetIndex), argumentOrNull(arguments, targetIndex + 1), argumentOrNull(arguments, targetIndex + 2));
         }
 
         private static Node argumentOrNull(List<Node> arguments, int index) {

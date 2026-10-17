@@ -124,8 +124,7 @@ public final class AvelHandRenderer {
         AvelHandControlImpl hands = AvelRuntimeManager.get().hands();
         double vanillaFov = ((GameRendererAccessor) gameRenderer).avel$getFov(camera, partialTick, false);
         double fov = hands.current(AvelHandValue.FOV, (float) vanillaFov);
-        float depthRange = Mth.clamp(hands.current(AvelHandValue.DEPTH_RANGE, HAND_DEPTH_RANGE), MIN_DEPTH_RANGE,
-                1.0f);
+        float depthRange = Mth.clamp(hands.current(AvelHandValue.DEPTH_RANGE, HAND_DEPTH_RANGE), MIN_DEPTH_RANGE, 1.0f);
         Matrix4f handProjection = gameRenderer.getProjectionMatrix(fov).scaleLocal(1.0f, 1.0f, depthRange);
         gameRenderer.resetProjectionMatrix(handProjection);
     }
@@ -171,8 +170,7 @@ public final class AvelHandRenderer {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
         int packedLight = minecraft.getEntityRenderDispatcher().getPackedLightCoords(player, partialTick);
-        minecraft.gameRenderer.itemInHandRenderer.renderHandsWithItems(partialTick, armPose, HAND_BUFFERS, player,
-                packedLight);
+        minecraft.gameRenderer.itemInHandRenderer.renderHandsWithItems(partialTick, armPose, HAND_BUFFERS, player, packedLight);
     }
 
     @SuppressWarnings("deprecation")

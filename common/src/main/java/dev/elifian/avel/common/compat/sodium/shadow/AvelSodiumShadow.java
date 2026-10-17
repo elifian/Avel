@@ -63,8 +63,7 @@ public final class AvelSodiumShadow {
     private AvelSodiumShadow() {
     }
 
-    public static boolean beginShadowPass(Matrix4fc modelView, Matrix4fc projection, double cameraX, double cameraY,
-            double cameraZ, AvelShadowCasterBounds bounds) {
+    public static boolean beginShadowPass(Matrix4fc modelView, Matrix4fc projection, double cameraX, double cameraY, double cameraZ, AvelShadowCasterBounds bounds) {
         endShadowPass();
         RenderSectionManagerAccessor sectionManager = findSectionManager();
         if (sectionManager == null) {
@@ -127,8 +126,7 @@ public final class AvelSodiumShadow {
         return (RenderSectionManagerAccessor) sectionManager;
     }
 
-    private static void captureDrawState(RenderSectionManagerAccessor sectionManager, Matrix4fc modelView,
-            Matrix4fc projection, double cameraX, double cameraY, double cameraZ) {
+    private static void captureDrawState(RenderSectionManagerAccessor sectionManager, Matrix4fc modelView, Matrix4fc projection, double cameraX, double cameraY, double cameraZ) {
         chunkRenderer = sectionManager.getChunkRenderer();
         shadowMatrices = new ChunkRenderMatrices(PROJECTION.set(projection), MODEL_VIEW.set(modelView));
         camera = new CameraTransform(cameraX, cameraY, cameraZ);

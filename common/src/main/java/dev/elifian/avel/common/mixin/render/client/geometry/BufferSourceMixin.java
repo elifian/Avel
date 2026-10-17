@@ -49,14 +49,11 @@ public abstract class BufferSourceMixin implements AvelEntityBatching.Batching {
     private void avel$flushGeometryQueuedUnderOtherIds(RenderType renderType, CallbackInfoReturnable<?> cir) {
         AvelMaterialIds.emit((MultiBufferSource.BufferSource) (Object) this);
         AvelMaterialIds.beginBatch();
-        if (AvelEntityBatching.isActive() && !this.fixedBuffers.containsKey(renderType)
-                && (Object) this == Minecraft.getInstance().renderBuffers().bufferSource()) {
+        if (AvelEntityBatching.isActive() && !this.fixedBuffers.containsKey(renderType) && (Object) this == Minecraft.getInstance().renderBuffers().bufferSource()) {
 //#if MC >= 1.21.1
-            this.fixedBuffers.put(renderType, this.avel$batchBuffers.computeIfAbsent(renderType,
-                    type -> new ByteBufferBuilder(type.bufferSize())));
+            this.fixedBuffers.put(renderType, this.avel$batchBuffers.computeIfAbsent(renderType, type -> new ByteBufferBuilder(type.bufferSize())));
 //#else
-            //$$ this.fixedBuffers.put(renderType, this.avel$batchBuffers.computeIfAbsent(renderType,
-                    //$$ type -> new BufferBuilder(type.bufferSize())));
+            //$$ this.fixedBuffers.put(renderType, this.avel$batchBuffers.computeIfAbsent(renderType, type -> new BufferBuilder(type.bufferSize())));
 //#endif
             this.avel$batchedTypes.add(renderType);
         }

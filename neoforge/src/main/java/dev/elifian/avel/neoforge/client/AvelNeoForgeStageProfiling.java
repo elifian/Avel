@@ -10,9 +10,7 @@ public final class AvelNeoForgeStageProfiling {
     }
 
     public static void register() {
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, RenderLevelStageEvent.class,
-                event -> AvelForeignRenderScopes.beginStage(event.getStage().toString()));
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, RenderLevelStageEvent.class,
-                event -> AvelForeignRenderScopes.endStage());
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, RenderLevelStageEvent.class, event -> AvelForeignRenderScopes.beginStage(event.getStage().toString()));
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, RenderLevelStageEvent.class, event -> AvelForeignRenderScopes.endStage());
     }
 }

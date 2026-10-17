@@ -10,8 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 
-public record AvelOptionSelection(Map<String, AvelOption> options, String profile, Map<String, String> values,
-        Set<String> disabledPrograms) {
+public record AvelOptionSelection(Map<String, AvelOption> options, String profile, Map<String, String> values, Set<String> disabledPrograms) {
     private static final String PROGRAM_PREFIX = "program.";
     private static final String TRUE = "true";
     private static final String FALSE = "false";
@@ -21,8 +20,7 @@ public record AvelOptionSelection(Map<String, AvelOption> options, String profil
             Map<String, Map<String, String>> profiles, String requestedProfile, Map<String, String> defaults,
             Map<String, String> userValues) {
         String profile = requestedProfile != null && profiles.containsKey(requestedProfile) ? requestedProfile : null;
-        AvelOptionSelection selection = new AvelOptionSelection(withDefaults(options, defaults), profile,
-                new LinkedHashMap<>(), new LinkedHashSet<>());
+        AvelOptionSelection selection = new AvelOptionSelection(withDefaults(options, defaults), profile, new LinkedHashMap<>(), new LinkedHashSet<>());
         if (profile != null) {
             selection.applyProfile(profiles.get(profile));
         }
@@ -55,8 +53,7 @@ public record AvelOptionSelection(Map<String, AvelOption> options, String profil
         return new AvelOptionSet(this.options, Collections.unmodifiableMap(this.values), this.profile);
     }
 
-    private static Map<String, AvelOption> withDefaults(Map<String, AvelOption> options,
-            Map<String, String> defaults) {
+    private static Map<String, AvelOption> withDefaults(Map<String, AvelOption> options, Map<String, String> defaults) {
         if (defaults.isEmpty()) {
             return options;
         }
@@ -64,8 +61,7 @@ public record AvelOptionSelection(Map<String, AvelOption> options, String profil
         for (Map.Entry<String, String> entry : defaults.entrySet()) {
             AvelOption option = options.get(entry.getKey());
             if (option != null && option.accepts(entry.getValue())) {
-                rebased.put(option.name(), new AvelOption(option.name(), option.kind(), option.type(),
-                        entry.getValue(), option.allowed(), option.sourcePath()));
+                rebased.put(option.name(), new AvelOption(option.name(), option.kind(), option.type(), entry.getValue(), option.allowed(), option.sourcePath()));
             }
         }
         return Collections.unmodifiableMap(rebased);

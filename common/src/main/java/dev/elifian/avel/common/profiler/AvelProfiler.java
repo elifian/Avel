@@ -34,8 +34,7 @@ public final class AvelProfiler {
     private AvelProfileReport overlayReport;
     private long lastFrameEndNanos;
 
-    public AvelProfiler(BooleanSupplier isOverlayEnabled, LongSupplier pacedFrameNanos, Supplier<String> packName,
-            Supplier<Path> profilesDirectory) {
+    public AvelProfiler(BooleanSupplier isOverlayEnabled, LongSupplier pacedFrameNanos, Supplier<String> packName, Supplier<Path> profilesDirectory) {
         this.isOverlayEnabled = isOverlayEnabled;
         this.pacedFrameNanos = pacedFrameNanos;
         this.packName = packName;
@@ -52,8 +51,7 @@ public final class AvelProfiler {
             stopRecordingToFile();
             return file;
         }
-        Path file = this.profilesDirectory.get()
-                .resolve(LocalDateTime.now().format(FILE_TIME) + AvelProfileFormat.EXTENSION);
+        Path file = this.profilesDirectory.get().resolve(LocalDateTime.now().format(FILE_TIME) + AvelProfileFormat.EXTENSION);
         this.recording = new AvelRecording(file, metadata());
         if (this.session != null) {
             this.session.setRecording(this.recording);
@@ -178,8 +176,7 @@ public final class AvelProfiler {
         if (shouldProfile && this.session == null) {
             this.session = new AvelProfileSession(ChaosGpu.executor(), System.nanoTime());
             this.session.setRecording(this.recording);
-            Avel.LOGGER.info("Avel profiler started ({})",
-                    this.session.hasGpuTimer() ? "GPU timer on" : "GPU timer unsupported, CPU only");
+            Avel.LOGGER.info("Avel profiler started ({})", this.session.hasGpuTimer() ? "GPU timer on" : "GPU timer unsupported, CPU only");
         } else if (!shouldProfile && this.session != null) {
             restart();
         }

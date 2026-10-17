@@ -49,15 +49,12 @@ final class AvelMenuGpuLayers {
     private static final int BLEND_ALPHA = 0;
     private static final int BLEND_ADD = 1;
     private static final int BLEND_MULTIPLY = 2;
-    private static final ChaosGpuBlend ADD = new ChaosGpuBlend(ChaosGpuBlend.Factor.ONE, ChaosGpuBlend.Factor.ONE,
-            ChaosGpuBlend.Factor.ZERO, ChaosGpuBlend.Factor.ONE);
-    private static final ChaosGpuBlend MULTIPLY = new ChaosGpuBlend(ChaosGpuBlend.Factor.DST_COLOR,
-            ChaosGpuBlend.Factor.ZERO, ChaosGpuBlend.Factor.ZERO, ChaosGpuBlend.Factor.ONE);
+    private static final ChaosGpuBlend ADD = new ChaosGpuBlend(ChaosGpuBlend.Factor.ONE, ChaosGpuBlend.Factor.ONE, ChaosGpuBlend.Factor.ZERO, ChaosGpuBlend.Factor.ONE);
+    private static final ChaosGpuBlend MULTIPLY = new ChaosGpuBlend(ChaosGpuBlend.Factor.DST_COLOR, ChaosGpuBlend.Factor.ZERO, ChaosGpuBlend.Factor.ZERO, ChaosGpuBlend.Factor.ONE);
 
     private final ChaosGpuBindings bindings = new ChaosGpuBindings();
     private final ChaosGpuHostState hostState = new ChaosGpuHostState();
-    private final ChaosGpuRenderState state = ChaosGpuRenderState.create().depthWrite(false).colorWrite(true)
-            .depthTest(ChaosGpuCompare.ALWAYS).cullMode(ChaosGpuRenderState.CullMode.NONE).noScissor();
+    private final ChaosGpuRenderState state = ChaosGpuRenderState.create().depthWrite(false).colorWrite(true).depthTest(ChaosGpuCompare.ALWAYS).cullMode(ChaosGpuRenderState.CullMode.NONE).noScissor();
     private final Map<String, Used<ShaderLayer>> shaders = new HashMap<>();
     private final Map<AvelMenuLayer, Used<Image>> images = new IdentityHashMap<>();
     private final Set<String> failedShaders = new HashSet<>();
@@ -111,8 +108,7 @@ final class AvelMenuGpuLayers {
         }
         if (this.composite == null && !this.failedShaders.contains(COMPOSITE_SHADER)) {
             this.vertexSource = AvelShaderResources.load(VERTEX_SHADER);
-            this.composite = this.compile(COMPOSITE_SHADER, AvelShaderResources.load(COMPOSITE_SHADER),
-                    COMPOSITE_SHADER);
+            this.composite = this.compile(COMPOSITE_SHADER, AvelShaderResources.load(COMPOSITE_SHADER), COMPOSITE_SHADER);
         }
         return this.composite != null;
     }
@@ -172,8 +168,7 @@ final class AvelMenuGpuLayers {
             pass.uniformFloat2(pipeline.uniform("menuResolution"), frame.width(), frame.height());
             pass.uniformFloat2(pipeline.uniform("menuMouse"), frame.mouseX(), frame.mouseY());
             int accent = frame.accentArgb();
-            pass.uniformFloat4(pipeline.uniform("menuAccent"), channel(accent, 16), channel(accent, 8),
-                    channel(accent, 0), channel(accent, 24));
+            pass.uniformFloat4(pipeline.uniform("menuAccent"), channel(accent, 16), channel(accent, 8), channel(accent, 0), channel(accent, 24));
             for (OptionUniform option : used.value.options()) {
                 pass.uniformFloat(option.location(), (float) frame.optionNumbers().applyAsDouble(option.name()));
             }
@@ -188,8 +183,7 @@ final class AvelMenuGpuLayers {
         this.composite(layer, opacity, frame, this.shaderOutput, 1.0f, 1.0f, 0.0f, 0.0f);
     }
 
-    private void composite(AvelMenuLayer layer, float opacity, AvelMenuFrame frame, ChaosGpuTexture source,
-            float scaleX, float scaleY, float offsetX, float offsetY) {
+    private void composite(AvelMenuLayer layer, float opacity, AvelMenuFrame frame, ChaosGpuTexture source, float scaleX, float scaleY, float offsetX, float offsetY) {
         ChaosGpuPipeline pipeline = this.composite;
         int top = source == null ? layer.topArgb() : 0xFFFFFFFF;
         int bottom = source == null ? layer.bottomArgb() : 0xFFFFFFFF;
@@ -204,10 +198,8 @@ final class AvelMenuGpuLayers {
                 pass.uniformInt(pipeline.uniform("menuSource"), SOURCE_UNIT);
             }
             pass.uniformInt(pipeline.uniform("menuSampled"), source == null ? 0 : 1);
-            pass.uniformFloat4(pipeline.uniform("menuTop"), channel(top, 16), channel(top, 8), channel(top, 0),
-                    channel(top, 24));
-            pass.uniformFloat4(pipeline.uniform("menuBottom"), channel(bottom, 16), channel(bottom, 8),
-                    channel(bottom, 0), channel(bottom, 24));
+            pass.uniformFloat4(pipeline.uniform("menuTop"), channel(top, 16), channel(top, 8), channel(top, 0), channel(top, 24));
+            pass.uniformFloat4(pipeline.uniform("menuBottom"), channel(bottom, 16), channel(bottom, 8), channel(bottom, 0), channel(bottom, 24));
             pass.uniformFloat4(pipeline.uniform("menuUv"), scaleX, scaleY, offsetX, offsetY);
             pass.uniformFloat(pipeline.uniform("menuOpacity"), opacity);
             pass.uniformInt(pipeline.uniform("menuBlend"), blendMode(layer.blend()));
@@ -237,10 +229,8 @@ final class AvelMenuGpuLayers {
 
     private Image upload(AvelMenuLayer layer) {
         try (InputStream stream = this.open(layer); NativeImage decoded = NativeImage.read(stream)) {
-            ChaosGpuTexture texture = this.executor.createTexture2D("avel menu " + layer.label(),
-                    ChaosGpuTextureFormat.RGBA8, decoded.getWidth(), decoded.getHeight(), SINGLE_LEVEL);
-            this.executor.writeTexture2D(texture, 0, 0, decoded.getWidth(), decoded.getHeight(),
-                    ChaosGpuTextureFormat.RGBA8, AvelPackTextures.rgbaPixels(decoded));
+            ChaosGpuTexture texture = this.executor.createTexture2D("avel menu " + layer.label(), ChaosGpuTextureFormat.RGBA8, decoded.getWidth(), decoded.getHeight(), SINGLE_LEVEL);
+            this.executor.writeTexture2D(texture, 0, 0, decoded.getWidth(), decoded.getHeight(), ChaosGpuTextureFormat.RGBA8, AvelPackTextures.rgbaPixels(decoded));
             boolean isTiled = layer.fit() == AvelMenuLayer.Fit.TILE;
             this.executor.setSampler(texture, isTiled ? ChaosGpuSampler.NEAREST_REPEAT : ChaosGpuSampler.LINEAR_CLAMP);
             return new Image(texture, decoded.getWidth(), decoded.getHeight());
@@ -282,11 +272,9 @@ final class AvelMenuGpuLayers {
             this.shaderTarget.close();
             this.shaderOutput.close();
         }
-        this.shaderOutput = this.executor.createTexture2D("avel menu shader output", ChaosGpuTextureFormat.RGBA8,
-                width, height, SINGLE_LEVEL);
+        this.shaderOutput = this.executor.createTexture2D("avel menu shader output", ChaosGpuTextureFormat.RGBA8, width, height, SINGLE_LEVEL);
         this.executor.setSampler(this.shaderOutput, ChaosGpuSampler.NEAREST_CLAMP);
-        this.shaderTarget = this.executor.createRenderTarget("avel menu shader output",
-                new ChaosGpuTexture[] {this.shaderOutput}, null);
+        this.shaderTarget = this.executor.createRenderTarget("avel menu shader output", new ChaosGpuTexture[] {this.shaderOutput}, null);
     }
 
     private static ChaosGpuBlend blend(AvelMenuLayer.Blend blend) {

@@ -28,10 +28,8 @@ final class AvelDrawProgramAssembler {
         this.stageReader = stageReader;
     }
 
-    Map<AvelProgramId, AvelProgramSource> assemble(AvelDimensionFolder folder, Map<String, String> constants)
-            throws IOException {
-        Map<AvelProgramId, AvelProgramSource> programs = new TreeMap<>(
-                AvelDimensionProgramAssembler.PIPELINE_ORDER);
+    Map<AvelProgramId, AvelProgramSource> assemble(AvelDimensionFolder folder, Map<String, String> constants) throws IOException {
+        Map<AvelProgramId, AvelProgramSource> programs = new TreeMap<>(AvelDimensionProgramAssembler.PIPELINE_ORDER);
         Map<String, String> disabledProgramConstants = new HashMap<>();
         for (AvelProgramFileSet files : folder.fileSets()) {
             AvelProgramId id = AvelProgramId.parse(files.stem());
@@ -64,8 +62,7 @@ final class AvelDrawProgramAssembler {
         return files.has(AvelShaderStage.VERTEX) && files.has(AvelShaderStage.FRAGMENT);
     }
 
-    private AvelProgramSource assembleProgram(AvelDimension dimension, AvelProgramId id, AvelProgramFileSet files,
-            Map<String, String> constants) throws IOException {
+    private AvelProgramSource assembleProgram(AvelDimension dimension, AvelProgramId id, AvelProgramFileSet files, Map<String, String> constants) throws IOException {
         Map<AvelShaderStage, String> stageTexts = new EnumMap<>(AvelShaderStage.class);
         for (AvelShaderStage stage : DRAW_STAGES) {
             String path = files.pathOf(stage);
@@ -73,7 +70,6 @@ final class AvelDrawProgramAssembler {
                 stageTexts.put(stage, this.stageReader.readCollectingConstants(path, stage, constants));
             }
         }
-        return new AvelProgramSource(dimension, id, files.stem(), Collections.unmodifiableMap(stageTexts),
-                AvelDirectiveParser.parse(stageTexts));
+        return new AvelProgramSource(dimension, id, files.stem(), Collections.unmodifiableMap(stageTexts), AvelDirectiveParser.parse(stageTexts));
     }
 }

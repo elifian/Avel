@@ -18,16 +18,12 @@ public final class AvelCompatSections {
     private static final String PROGRAM_PREFIX = "program.";
     private static final String DISABLED_PROGRAM = "false";
 
-    public static final AvelCompatSection<List<ElementMapping>> ELEMENTS = register("elements",
-            (origin, json) -> AvelPackCompatParser.elements(json), AvelCompatSections::elementsProblem);
-    public static final AvelCompatSection<AvelGbufferLayout> GBUFFER = register("gbuffer",
-            AvelPackCompatParser::gbuffer, (layout, packOptions) -> null);
+    public static final AvelCompatSection<List<ElementMapping>> ELEMENTS = register("elements", (origin, json) -> AvelPackCompatParser.elements(json), AvelCompatSections::elementsProblem);
+    public static final AvelCompatSection<AvelGbufferLayout> GBUFFER = register("gbuffer", AvelPackCompatParser::gbuffer, (layout, packOptions) -> null);
     public static final AvelCompatSection<Map<String, String>> TEMPORAL_UPSCALE = options("temporalUpscale");
     public static final AvelCompatSection<Map<String, String>> DEFAULTS = options("defaults");
-    public static final AvelCompatSection<Boolean> APPLIES_SKY_COLOR = register("appliesSkyColor",
-            (origin, json) -> AvelPackCompatParser.bool("appliesSkyColor", json), (applies, packOptions) -> null);
-    public static final AvelCompatSection<Map<String, List<AvelSourcePatch>>> PATCHES = register("patches",
-            (origin, json) -> AvelPackCompatParser.patches(json), (patches, packOptions) -> null);
+    public static final AvelCompatSection<Boolean> APPLIES_SKY_COLOR = register("appliesSkyColor", (origin, json) -> AvelPackCompatParser.bool("appliesSkyColor", json), (applies, packOptions) -> null);
+    public static final AvelCompatSection<Map<String, List<AvelSourcePatch>>> PATCHES = register("patches", (origin, json) -> AvelPackCompatParser.patches(json), (patches, packOptions) -> null);
 
     private AvelCompatSections() {
     }
@@ -41,12 +37,10 @@ public final class AvelCompatSections {
     }
 
     private static AvelCompatSection<Map<String, String>> options(String key) {
-        return register(key, (origin, json) -> AvelPackCompatParser.optionsSection(key, json),
-                AvelCompatSections::firstUnacceptedOption);
+        return register(key, (origin, json) -> AvelPackCompatParser.optionsSection(key, json), AvelCompatSections::firstUnacceptedOption);
     }
 
-    private static <T> AvelCompatSection<T> register(String key, AvelCompatSection.Parser<T> parser,
-            AvelCompatSection.Validator<T> validator) {
+    private static <T> AvelCompatSection<T> register(String key, AvelCompatSection.Parser<T> parser, AvelCompatSection.Validator<T> validator) {
         AvelCompatSection<T> section = new AvelCompatSection<>(key, parser, validator);
         BY_KEY.put(key, section);
         return section;
@@ -96,16 +90,13 @@ public final class AvelCompatSections {
         return null;
     }
 
-    private static String firstConflict(AvelSkyElement element, Map<String, String> options,
-            Map<String, List<OptionSetting>> settingsByOption) {
+    private static String firstConflict(AvelSkyElement element, Map<String, String> options, Map<String, List<OptionSetting>> settingsByOption) {
         for (Map.Entry<String, String> option : options.entrySet()) {
             OptionSetting setting = new OptionSetting(element, option.getValue());
-            List<OptionSetting> earlierSettings = settingsByOption.computeIfAbsent(option.getKey(),
-                    name -> new ArrayList<>());
+            List<OptionSetting> earlierSettings = settingsByOption.computeIfAbsent(option.getKey(), name -> new ArrayList<>());
             OptionSetting conflicting = setting.firstConflictIn(earlierSettings);
             if (conflicting != null) {
-                return conflicting.element() + " and " + element + " set option " + option.getKey()
-                        + " to different values";
+                return conflicting.element() + " and " + element + " set option " + option.getKey() + " to different values";
             }
             earlierSettings.add(setting);
         }

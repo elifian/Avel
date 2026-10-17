@@ -13,8 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(value = TranslucentGeometryCollector.class, remap = false)
 abstract class TranslucentGeometryCollectorMixin {
     @Inject(method = "appendQuad", at = @At("HEAD"), require = 0, remap = false)
-    private void avel$stampQuadBeforeSorterCopiesIt(ChunkVertexEncoder.Vertex[] vertices, ModelQuadFacing facing,
-            int packedNormal, CallbackInfoReturnable<Boolean> cir) {
+    private void avel$stampQuadBeforeSorterCopiesIt(ChunkVertexEncoder.Vertex[] vertices, ModelQuadFacing facing, int packedNormal, CallbackInfoReturnable<Boolean> cir) {
         AvelStampedVertex.stampWithCurrentBlock(vertices);
     }
 }

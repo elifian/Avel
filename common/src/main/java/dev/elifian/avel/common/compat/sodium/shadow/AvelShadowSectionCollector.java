@@ -61,8 +61,7 @@ final class AvelShadowSectionCollector {
         }
     }
 
-    void collectSectionsInShadowFrustum(Iterable<RenderRegion> regions, Matrix4fc modelView, Matrix4fc projection,
-            double cameraX, double cameraY, double cameraZ, AvelShadowCasterBounds bounds) {
+    void collectSectionsInShadowFrustum(Iterable<RenderRegion> regions, Matrix4fc modelView, Matrix4fc projection, double cameraX, double cameraY, double cameraZ, AvelShadowCasterBounds bounds) {
         projection.mul(modelView, this.shadowClipMatrix);
         if (canReuseCollection(cameraX, cameraY, cameraZ, bounds)) {
             return;
@@ -133,16 +132,14 @@ final class AvelShadowSectionCollector {
         return true;
     }
 
-    private void rememberCollectedFrustum(double cameraX, double cameraY, double cameraZ,
-            AvelShadowCasterBounds bounds) {
+    private void rememberCollectedFrustum(double cameraX, double cameraY, double cameraZ, AvelShadowCasterBounds bounds) {
         this.cameraX = cameraX;
         this.cameraY = cameraY;
         this.cameraZ = cameraZ;
         this.bounds = bounds;
         for (int plane = 0; plane < FRUSTUM_PLANE_COUNT; plane++) {
             Vector4f equation = this.shadowClipMatrix.frustumPlane(plane, this.collectedFrustumPlanes[plane]);
-            float normalLength = (float) Math.sqrt(equation.x * equation.x + equation.y * equation.y
-                    + equation.z * equation.z);
+            float normalLength = (float) Math.sqrt(equation.x * equation.x + equation.y * equation.y + equation.z * equation.z);
             equation.div(normalLength);
         }
     }
@@ -166,17 +163,14 @@ final class AvelShadowSectionCollector {
     }
 
     private boolean isRegionInShadowFrustum(RenderRegion region) {
-        return isBoxInShadowFrustum(region.getOriginX(), region.getOriginY(), region.getOriginZ(), REGION_SIZE_X,
-                REGION_SIZE_Y, REGION_SIZE_Z);
+        return isBoxInShadowFrustum(region.getOriginX(), region.getOriginY(), region.getOriginZ(), REGION_SIZE_X, REGION_SIZE_Y, REGION_SIZE_Z);
     }
 
     private boolean isSectionInShadowFrustum(RenderSection section) {
-        return isBoxInShadowFrustum(section.getOriginX(), section.getOriginY(), section.getOriginZ(), SECTION_SIZE,
-                SECTION_SIZE, SECTION_SIZE);
+        return isBoxInShadowFrustum(section.getOriginX(), section.getOriginY(), section.getOriginZ(), SECTION_SIZE, SECTION_SIZE, SECTION_SIZE);
     }
 
-    private boolean isBoxInShadowFrustum(int originX, int originY, int originZ, float sizeX, float sizeY,
-            float sizeZ) {
+    private boolean isBoxInShadowFrustum(int originX, int originY, int originZ, float sizeX, float sizeY, float sizeZ) {
         float minX = (float) (originX - this.cameraX);
         float minY = (float) (originY - this.cameraY);
         float minZ = (float) (originZ - this.cameraZ);

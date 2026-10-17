@@ -58,8 +58,7 @@ public final class AvelPackCompat {
         }
         AvelElementVariantPlan plan = AvelElementVariantPlan.of(mapping.section(AvelCompatSections.ELEMENTS));
         if (!plan.droppedElements().isEmpty()) {
-            Avel.LOGGER.warn("Shader pack compat mapping {} ignores {}: more than {} variant sets",
-                    mapping.origin(), plan.droppedElements(), AvelElementVariantPlan.MAX_VARIANT_SETS);
+            Avel.LOGGER.warn("Shader pack compat mapping {} ignores {}: more than {} variant sets", mapping.origin(), plan.droppedElements(), AvelElementVariantPlan.MAX_VARIANT_SETS);
         }
         if (plan.setCount() == 1) {
             return null;
@@ -67,30 +66,25 @@ public final class AvelPackCompat {
         return loadVariants(mapping, base, plan, loader, executor);
     }
 
-    static AvelPackCompatMapping mergedElements(Path packPath, AvelPack base,
-            List<AvelPackCompatMapping> mappingsInResourcePackOrder) {
+    static AvelPackCompatMapping mergedElements(Path packPath, AvelPack base, List<AvelPackCompatMapping> mappingsInResourcePackOrder) {
         Map<AvelSkyElement, AvelPackCompatMapping.ElementMapping> elements = new LinkedHashMap<>();
         Set<String> origins = new LinkedHashSet<>();
-        for (AvelPackCompatMapping accepted : acceptedMappings(packPath, base, mappingsInResourcePackOrder,
-                AvelCompatSections.ELEMENTS)) {
+        for (AvelPackCompatMapping accepted : acceptedMappings(packPath, base, mappingsInResourcePackOrder, AvelCompatSections.ELEMENTS)) {
             accepted.section(AvelCompatSections.ELEMENTS).forEach(element -> elements.put(element.element(), element));
             origins.add(accepted.origin());
         }
         if (elements.isEmpty()) {
             return null;
         }
-        return new AvelPackCompatMapping(String.join(" + ", origins), mappingsInResourcePackOrder.get(0).packKey(),
-                List.of(), List.of(), Map.of(AvelCompatSections.ELEMENTS, List.copyOf(elements.values())));
+        return new AvelPackCompatMapping(String.join(" + ", origins), mappingsInResourcePackOrder.get(0).packKey(), List.of(), List.of(), Map.of(AvelCompatSections.ELEMENTS, List.copyOf(elements.values())));
     }
 
-    public static <T> T section(Path packPath, AvelPack base,
-            List<AvelPackCompatMapping> mappingsInResourcePackOrder, AvelCompatSection<T> section) {
+    public static <T> T section(Path packPath, AvelPack base, List<AvelPackCompatMapping> mappingsInResourcePackOrder, AvelCompatSection<T> section) {
         List<AvelPackCompatMapping> accepted = acceptedMappings(packPath, base, mappingsInResourcePackOrder, section);
         return accepted.isEmpty() ? null : accepted.get(accepted.size() - 1).section(section);
     }
 
-    private static <T> List<AvelPackCompatMapping> acceptedMappings(Path packPath, AvelPack base,
-            List<AvelPackCompatMapping> mappingsInResourcePackOrder, AvelCompatSection<T> section) {
+    private static <T> List<AvelPackCompatMapping> acceptedMappings(Path packPath, AvelPack base, List<AvelPackCompatMapping> mappingsInResourcePackOrder, AvelCompatSection<T> section) {
         Supplier<String> packFileSha256 = memoized(() -> sha256(packPath));
         String packFileName = packPath.getFileName().toString();
         List<AvelPackCompatMapping> accepted = new ArrayList<>();
@@ -106,23 +100,19 @@ public final class AvelPackCompat {
             if (rejectionReason == null) {
                 accepted.add(mapping);
             } else {
-                Avel.LOGGER.warn("Ignoring '{}' of shader pack compat mapping {}: {}", section.key(),
-                        mapping.origin(), rejectionReason);
+                Avel.LOGGER.warn("Ignoring '{}' of shader pack compat mapping {}: {}", section.key(), mapping.origin(), rejectionReason);
             }
         }
         return accepted;
     }
 
-    private static AvelElementVariantPacks loadVariants(AvelPackCompatMapping mapping, AvelPack base,
-            AvelElementVariantPlan plan, AvelElementVariantPacks.VariantLoader loader, Executor executor) {
+    private static AvelElementVariantPacks loadVariants(AvelPackCompatMapping mapping, AvelPack base, AvelElementVariantPlan plan, AvelElementVariantPacks.VariantLoader loader, Executor executor) {
         try {
             AvelElementVariantPacks variants = AvelElementVariantPacks.load(base, plan, loader, executor);
-            Avel.LOGGER.info("Shader pack compat mapping {}: {} variant sets, {} extra programs to compile",
-                    mapping.origin(), plan.setCount(), variants.extraProgramVariantCount());
+            Avel.LOGGER.info("Shader pack compat mapping {}: {} variant sets, {} extra programs to compile", mapping.origin(), plan.setCount(), variants.extraProgramVariantCount());
             return variants;
         } catch (AvelPackException exception) {
-            Avel.LOGGER.warn("Ignoring shader pack compat mapping {}: {}", mapping.origin(),
-                    exception.getMessage());
+            Avel.LOGGER.warn("Ignoring shader pack compat mapping {}: {}", mapping.origin(), exception.getMessage());
             return null;
         }
     }
