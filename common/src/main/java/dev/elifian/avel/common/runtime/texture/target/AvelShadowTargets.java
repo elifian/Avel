@@ -34,9 +34,9 @@ final class AvelShadowTargets {
     private final float[][] colorClearColors = new float[SHADOW_COLOR_BUFFERS][];
     private final boolean[] colorMipmaps = new boolean[SHADOW_COLOR_BUFFERS];
     private final boolean[] depthMipmaps = new boolean[SHADOW_DEPTH_TEXTURES];
+    private final AvelShadowCache cache;
 
-    AvelShadowTargets(ChaosGpuExecutor executor, AvelPack pack, AvelFramebuffers framebuffers,
-            int maxResolution, AvelRenderableFormats renderableFormats, Consumer<String> problemReporter) {
+    AvelShadowTargets(ChaosGpuExecutor executor, AvelPack pack, AvelFramebuffers framebuffers, int maxResolution, AvelRenderableFormats renderableFormats, Consumer<String> problemReporter) {
         this.executor = executor;
         this.constants = pack.constants();
         this.framebuffers = framebuffers;
@@ -51,6 +51,7 @@ final class AvelShadowTargets {
             this.depthMipmaps[i] = isDepthMipmapped(i);
         }
         this.usesSeparateHardwareSamplers = packRequestsFeature(pack, "SEPARATE_HARDWARE_SAMPLERS");
+        this.cache = new AvelShadowCache(executor, framebuffers, this.resolution, this.colorFormats, this.colorClearColors, problemReporter);
     }
 
     int resolution() {
@@ -119,19 +120,45 @@ final class AvelShadowTargets {
     }
 
     void clear(int minimumColorBuffers) {
-        createDepthTexturesOnFirstUse();
-        for (int i = 0; i < SHADOW_COLOR_BUFFERS; i++) {
-            boolean isInUse = i < minimumColorBuffers || this.colorTextures[i] != null;
-            if (isInUse && this.colorClears[i]) {
-                this.framebuffers.clearColor(colorTexture(i), this.colorClearColors[i]);
-            }
-        }
+        resetColors(minimumColorBuffers, false);
         this.framebuffers.clearDepthToFar(this.depthTextures[OPAQUE_DEPTH_INDEX]);
     }
 
+    boolean canCache() {
+        if (!this.cache.isAvailable()) {
+            return false;
+        }
+        for (boolean clears : this.colorClears) {
+            if (!clears) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    ChaosGpuTexture drawDepthTexture() {
+        return this.cache.depthAttachment(depthTexture(OPAQUE_DEPTH_INDEX));
+    }
+
+    ChaosGpuTexture drawColorTexture(int index) {
+        return this.cache.isDrawing() ? this.cache.colorAttachment(index) : colorTexture(index);
+    }
+
+    AvelShadowCache cache() {
+        return this.cache;
+    }
+
+    void restoreCache(int minimumColorBuffers) {
+        resetColors(minimumColorBuffers, true);
+        this.cache.restoreOpaqueDepth(this.depthTextures[OPAQUE_DEPTH_INDEX]);
+    }
+
+    void mergeCachedTranslucents() {
+        this.cache.mergeTranslucent(this.depthTextures[OPAQUE_DEPTH_INDEX], this.colorTextures);
+    }
+
     void copyOpaqueDepthToAllGeometryDepth() {
-        this.executor.copyTexture(this.depthTextures[OPAQUE_DEPTH_INDEX],
-                this.depthTextures[ALL_GEOMETRY_DEPTH_INDEX]);
+        this.executor.copyTexture(this.depthTextures[OPAQUE_DEPTH_INDEX], this.depthTextures[ALL_GEOMETRY_DEPTH_INDEX]);
     }
 
     void finishShadowPass() {
@@ -158,6 +185,19 @@ final class AvelShadowTargets {
         }
         for (ChaosGpuTexture texture : this.alternateColorTextures) {
             AvelGpuResources.closeIfOpen(texture);
+        }
+        this.cache.close();
+    }
+
+    private void resetColors(int minimumColorBuffers, boolean restoresCache) {
+        createDepthTexturesOnFirstUse();
+        for (int i = 0; i < SHADOW_COLOR_BUFFERS; i++) {
+            ChaosGpuTexture cached = restoresCache ? this.cache.cachedColor(i) : null;
+            if (cached != null) {
+                this.executor.copyTexture(cached, colorTexture(i));
+            } else if ((i < minimumColorBuffers || this.colorTextures[i] != null) && this.colorClears[i]) {
+                this.framebuffers.clearColor(colorTexture(i), this.colorClearColors[i]);
+            }
         }
     }
 

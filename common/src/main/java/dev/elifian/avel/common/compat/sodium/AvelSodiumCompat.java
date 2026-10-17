@@ -5,11 +5,13 @@ import dev.elifian.avel.common.world.terrain.AvelShadowCasterBounds;
 import org.joml.Matrix4fc;
 
 public final class AvelSodiumCompat {
+    public static final int ALL_SHADOW_REGIONS = -1;
+    public static final int FIRST_SHADOW_REGION_HALF = 0;
+    public static final int SECOND_SHADOW_REGION_HALF = 1;
 //#if MC >= 1.21.1
     private static final String SODIUM_MARKER_CLASS = "net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer";
 //#else
-    //$$ private static final String SODIUM_MARKER_CLASS =
-            //$$ "me.jellysquid.mods.sodium.client.render.SodiumWorldRenderer";
+    //$$ private static final String SODIUM_MARKER_CLASS = "me.jellysquid.mods.sodium.client.render.SodiumWorldRenderer";
 //#endif
     private static final boolean IS_SODIUM_PRESENT = isClassPresent(SODIUM_MARKER_CLASS);
 
@@ -30,15 +32,13 @@ public final class AvelSodiumCompat {
         usesExtendedVertexFormat = isExtended;
     }
 
-    public static boolean beginShadowTerrain(Matrix4fc modelView, Matrix4fc projection, double cameraX,
-            double cameraY, double cameraZ, AvelShadowCasterBounds bounds) {
-        return IS_SODIUM_PRESENT
-                && AvelSodiumShadow.beginShadowPass(modelView, projection, cameraX, cameraY, cameraZ, bounds);
+    public static boolean beginShadowTerrain(Matrix4fc modelView, Matrix4fc projection, double cameraX, double cameraY, double cameraZ, AvelShadowCasterBounds bounds) {
+        return IS_SODIUM_PRESENT && AvelSodiumShadow.beginShadowPass(modelView, projection, cameraX, cameraY, cameraZ, bounds);
     }
 
-    public static void renderOpaqueShadowTerrain() {
+    public static void renderOpaqueShadowTerrain(int regionHalf) {
         if (IS_SODIUM_PRESENT) {
-            AvelSodiumShadow.drawOpaqueLayers();
+            AvelSodiumShadow.drawOpaqueLayers(regionHalf);
         }
     }
 

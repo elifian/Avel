@@ -63,7 +63,7 @@
   "avel.video.shadow_cadence.every_frame": "Every frame",
   "avel.video.shadow_cadence.frames": "Every %s frames",
   "avel.video.shadow_reuse": "Shadow Reuse",
-  "avel.video.shadow_reuse.tooltip": "Skip redrawing the shadow map while the camera, the sun, nearby blocks and entities stay still. The value is how many frames in a row a kept shadow map may be shown before it is redrawn anyway: higher is faster when standing still, lower keeps swaying leaf shadows smoother. The checkbox turns reuse on or off.",
+  "avel.video.shadow_reuse.tooltip": "Cache terrain shadows and redraw only entities and other moving casters while the sun, the camera position and nearby blocks stay the same. The value is how many shadow frames in a row the cache may be kept before terrain is redrawn anyway: higher is faster, lower keeps swaying leaf shadows smoother. The checkbox turns the cache on or off.",
   "avel.video.shadow_reuse_frames": "Max Reused Frames",
   "avel.video.shadow_reuse_frames.tooltip": "How many frames in a row a kept shadow map may be shown before it is redrawn anyway. Higher is faster when standing still; lower keeps swaying leaf shadows smoother.",
   "avel.video.shadow_reuse_frames.frames": "%s frames",

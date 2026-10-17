@@ -83,6 +83,7 @@ public final class AvelFrameScheduler {
     private final ChaosGpuHostState hostStateBeforePasses = new ChaosGpuHostState();
     private final float[] fogClearColor = new float[4];
     private int frameCounter;
+    private int framesSinceShadowMap;
     private boolean haveSetupPassesRun;
     private boolean drawsShadowMap;
     private boolean hasLoggedPhaseFailure;
@@ -311,8 +312,7 @@ public final class AvelFrameScheduler {
     }
 
     private void writeFrameUniforms(AvelFrameInput frameInput, ClientLevel level, int width, int height) {
-        this.drawsShadowMap = this.standardUniforms.writeFrameUniforms(this.frame, frameInput, this.renderScale(),
-                this.frameCounter, width, height, this.frameCounter % this.shadowCadence == 0);
+        this.drawsShadowMap = this.standardUniforms.writeFrameUniforms(this.frame, frameInput, this.renderScale(), this.frameCounter, width, height, scheduleShadowMap());
         AvelMaterialIds.beginFrame(this.frame, this.materials, this.mainHandCarriesBrighterLight);
         this.uniformBlocks.writeBiomeUniforms(level, frameInput.camera.getPosition());
         this.drawUniforms.resetForFrame(blockAtlasTextureId(), frameInput.modelView);
@@ -327,6 +327,14 @@ public final class AvelFrameScheduler {
         this.uniformBlocks.uploadCustomUniforms();
         this.uniformBlocks.uploadFrameChanges();
         this.profiler.end(uploadScope);
+    }
+
+    private boolean scheduleShadowMap() {
+        int age = this.framesSinceShadowMap + 1;
+        boolean postpones = this.shadowCadence > 1 && age == this.shadowCadence && AvelRuntimeManager.get().framePacer().hasTickedThisFrame();
+        boolean isShadowFrame = age >= this.shadowCadence && !postpones;
+        this.framesSinceShadowMap = isShadowFrame ? 0 : age;
+        return isShadowFrame;
     }
 
     private static int blockAtlasTextureId() {

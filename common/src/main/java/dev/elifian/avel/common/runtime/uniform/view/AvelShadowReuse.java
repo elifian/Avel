@@ -1,23 +1,36 @@
 package dev.elifian.avel.common.runtime.uniform.view;
 
+import dev.elifian.avel.common.compat.sodium.AvelSodiumCompat;
 import dev.elifian.avel.common.config.AvelConfig;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.runtime.chunk.AvelChunkDrawTransform;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
+import dev.elifian.avel.common.runtime.control.scene.AvelShadowControlImpl;
+import net.minecraft.client.renderer.RenderType;
 
 public final class AvelShadowReuse {
     private static final long BLOCK_CHANGE_SETTLE_NANOS = 500_000_000L;
+    private static final int SOLID_LAYER = 1;
+    private static final int CUTOUT_MIPPED_LAYER = 1 << 1;
+    private static final int CUTOUT_LAYER = 1 << 2;
+    private static final int TRANSLUCENT_LAYER = 1 << 3;
 
+    private static int terrainChanges;
     private static long lastBlockChangeNanos;
     private static boolean hasBlockChange;
 
-    private final boolean isAllowed;
-    private int reusedFrames;
+    private boolean isAllowed;
+    private int keptFrames;
+    private int plannedTerrainChanges;
+    private int builtTerrainChanges;
+    private int plannedCasterLayers;
+    private int builtCasterLayers;
 
     public AvelShadowReuse(boolean isAllowed) {
         this.isAllowed = isAllowed;
+    }
+
+    public static void onTerrainChanged() {
+        terrainChanges++;
     }
 
     public static void onBlockChanged() {
@@ -25,17 +38,42 @@ public final class AvelShadowReuse {
         hasBlockChange = true;
     }
 
-    boolean keeps(ClientLevel level, boolean isSameView) {
-        boolean keeps = isSameView && this.isAllowed && isEnabled() && !areBlocksSettling()
-                && !AvelChunkDrawTransform.hasMovingGeometry() && !hasMovingEntity(level);
-        this.reusedFrames = keeps ? this.reusedFrames + 1 : 0;
-        return keeps;
+    void disallow() {
+        this.isAllowed = false;
     }
 
-    private boolean isEnabled() {
-        AvelRuntimeManager manager = AvelRuntimeManager.get();
-        return manager.setting(AvelConfig.SHADOW_REUSE)
-                && this.reusedFrames < manager.setting(AvelConfig.SHADOW_REUSE_FRAMES);
+    void plan() {
+        this.plannedTerrainChanges = terrainChanges;
+        this.plannedCasterLayers = casterLayers();
+    }
+
+    boolean isEnabled() {
+        return this.isAllowed && AvelRuntimeManager.get().setting(AvelConfig.SHADOW_REUSE) && !AvelChunkDrawTransform.hasMovingGeometry();
+    }
+
+    boolean isStale() {
+        return this.plannedTerrainChanges != this.builtTerrainChanges
+                || this.plannedCasterLayers != this.builtCasterLayers
+                || this.keptFrames >= AvelRuntimeManager.get().setting(AvelConfig.SHADOW_REUSE_FRAMES)
+                || !AvelSodiumCompat.isSodiumPresent() && areBlocksSettling();
+    }
+
+    void rebuilt() {
+        this.builtTerrainChanges = this.plannedTerrainChanges;
+        this.builtCasterLayers = this.plannedCasterLayers;
+        this.keptFrames = 0;
+    }
+
+    void kept() {
+        this.keptFrames++;
+    }
+
+    private static int casterLayers() {
+        AvelShadowControlImpl casters = AvelRuntimeManager.get().shadowControl();
+        return (casters.castsShadow(RenderType.solid()) ? SOLID_LAYER : 0)
+                | (casters.castsShadow(RenderType.cutoutMipped()) ? CUTOUT_MIPPED_LAYER : 0)
+                | (casters.castsShadow(RenderType.cutout()) ? CUTOUT_LAYER : 0)
+                | (casters.castsShadow(RenderType.translucent()) ? TRANSLUCENT_LAYER : 0);
     }
 
     private static boolean areBlocksSettling() {
@@ -43,27 +81,5 @@ public final class AvelShadowReuse {
             hasBlockChange = false;
         }
         return hasBlockChange;
-    }
-
-    private static boolean hasMovingEntity(ClientLevel level) {
-        if (level == null) {
-            return false;
-        }
-        for (Entity entity : level.entitiesForRendering()) {
-            if (isMoving(entity)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean isMoving(Entity entity) {
-        if (entity.getX() != entity.xOld || entity.getY() != entity.yOld || entity.getZ() != entity.zOld
-                || entity.getYRot() != entity.yRotO || entity.getXRot() != entity.xRotO) {
-            return true;
-        }
-        return entity instanceof LivingEntity living && (living.yBodyRot != living.yBodyRotO
-                || living.yHeadRot != living.yHeadRotO || living.walkAnimation.isMoving() || living.swinging
-                || living.hurtTime > 0 || living.deathTime > 0);
     }
 }

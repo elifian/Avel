@@ -24,6 +24,7 @@ public final class AvelFramePacer {
     private int monitorRefreshRate = UNKNOWN_REFRESH_RATE;
     private long nextMonitorCheckNanos = System.nanoTime();
     private int capFramerate = VANILLA_UNLIMITED_FRAMERATE;
+    private int clientTicksThisFrame;
 
     public AvelFramePacer(Supplier<AvelConfig> config, BooleanSupplier isPackActive) {
         this.config = config;
@@ -51,6 +52,14 @@ public final class AvelFramePacer {
             return UNPACED;
         }
         return NANOS_PER_SECOND / this.capFramerate;
+    }
+
+    public void recordClientTicks(int ticks) {
+        this.clientTicksThisFrame = ticks;
+    }
+
+    public boolean hasTickedThisFrame() {
+        return this.clientTicksThisFrame > 0;
     }
 
     private void throttleWhenIdle(Minecraft minecraft, AvelConfig settings) {

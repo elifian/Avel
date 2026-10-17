@@ -162,47 +162,39 @@ public final class AvelPipelineRuntime implements AvelRuntime {
         this.mainTarget = new AvelMainTargetRedirect(this.targets, this.frameState);
         this.skyOverride = new AvelSkyOverride(executor, this.targets, this.mainTarget);
         this.screenCopy = new AvelScreenCopy(executor, this.targets);
-        AvelPassStates passStates = new AvelPassStates(passDirectives,
-                executor.supports(ChaosGpuFeature.PER_ATTACHMENT_BLEND));
+        AvelPassStates passStates = new AvelPassStates(passDirectives, executor.supports(ChaosGpuFeature.PER_ATTACHMENT_BLEND));
         AvelProgramResources resources = new AvelProgramResources(executor, this.targets, this.pbrTextures,
                 customUniforms, this.storageBuffers, this.uniformBlocks, this.frameState, this.skyOverride,
                 this.screenCopy);
-        this.gbufferBinding = new AvelGbufferBinding(this.targets, this.frameState, passStates,
-                this.drawUniforms, this.mainTarget, resources);
+        this.gbufferBinding = new AvelGbufferBinding(this.targets, this.frameState, passStates, this.drawUniforms, this.mainTarget, resources);
         AvelProgramCompiler compiler = new AvelProgramCompiler(executor, customUniforms,
                 this.targets.packConstantOverrides(), gbufferLayout, problemReporter, this.targets::markDepthSampled,
                 temporalUpscale, shaderDump(manager, pack));
         this.variantSelector = new AvelElementVariantSelector(elementVariants, this.elementControl::currentMode);
-        this.library = new AvelProgramLibrary(pack, compiler, gbufferBinding, familyInjections, problemReporter,
-                this.variantSelector);
+        this.library = new AvelProgramLibrary(pack, compiler, gbufferBinding, familyInjections, problemReporter, this.variantSelector);
         this.imageClears = new AvelImageClears(executor, imagesClearedEachFrame, problemReporter);
         this.vanillaShaderBinding = new AvelVanillaShaderBinding(executor, this.library, this.frameState,
                 this.drawUniforms, gbufferBinding, this.skyOverride, familyInjections, manager::programProviders,
                 () -> AvelMaterialIds.bind(this), problemReporter,
                 this.properties.flag("beacon.beam.depth", false));
 
-        AvelComputeDispatch computeDispatch = new AvelComputeDispatch(executor, this.targets, resources,
-                passDirectives, this.storageBuffers);
+        AvelComputeDispatch computeDispatch = new AvelComputeDispatch(executor, this.targets, resources, passDirectives, this.storageBuffers);
         this.upscaler = new AvelFsrUpscaler(executor, problemReporter, temporalUpscale);
-        AvelFullscreenPass fullscreenPass = new AvelFullscreenPass(executor, this.targets, passDirectives,
-                passStates, resources, this.upscaler);
+        AvelFullscreenPass fullscreenPass = new AvelFullscreenPass(executor, this.targets, passDirectives, passStates, resources, this.upscaler);
         AvelModPasses modPasses = new AvelModPasses(executor, this.targets, this.library, manager.programs(),
                 manager.events(), fullscreenPass, computeDispatch, this.drawUniforms, this.mainTarget, this.screenCopy,
                 new AvelModPassContext(this.targets, this.skyOverride), problemReporter, this.profiler);
-        AvelFinalOverlays finalOverlays = new AvelFinalOverlays(this.library, fullscreenPass, this.skyOverride,
-                standardUniforms, appliesSkyColor);
+        AvelFinalOverlays finalOverlays = new AvelFinalOverlays(this.library, fullscreenPass, this.skyOverride, standardUniforms, appliesSkyColor);
         this.postStack = new AvelPostStack(executor, this.library, fullscreenPass, modPasses, this.screenCopy,
                 this.uniformBlocks, this.mainTarget, manager.postEffects(), new AvelPostChains(problemReporter),
                 this.profiler);
         AvelPassChains passChains = new AvelPassChains(this.library, manager.programs(), manager.events(),
                 this.targets, this.drawUniforms, computeDispatch, fullscreenPass, modPasses, finalOverlays,
                 this.postStack, passDirectives, this.profiler);
-        this.sceneDepthMerge = new AvelSceneDepthMerge(executor, this.library, fullscreenPass, standardUniforms,
-                this.uniformBlocks, this.drawUniforms, this.targets, manager.geometrySources()::sceneReach);
-        this.centerDepth = AvelCenterDepth.createIfRead(executor, pack, this.targets, standardUniforms,
-                problemReporter);
+        this.sceneDepthMerge = new AvelSceneDepthMerge(executor, this.library, fullscreenPass, standardUniforms, this.uniformBlocks, this.drawUniforms, this.targets, manager.geometrySources()::sceneReach);
+        this.centerDepth = AvelCenterDepth.createIfRead(executor, pack, this.targets, standardUniforms, problemReporter);
         AvelShadowPass shadowPass = new AvelShadowPass(pack, standardUniforms, manager.events(), this.targets,
-                this.frameState, this.drawUniforms, this.vanillaShaderBinding, passChains,
+                this.frameState, this.drawUniforms, this.uniformBlocks.frame(), this.vanillaShaderBinding, passChains,
                 shadowLimits.maxCasterDistanceBlocks(), this.profiler);
         this.frameScheduler = new AvelFrameScheduler(positiveRenderScale(renderScale),
                 this.voxelizesLightBlocks ? MINIMUM_SHADOW_CADENCE : Math.max(MINIMUM_SHADOW_CADENCE, shadowCadence),

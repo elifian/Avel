@@ -1,7 +1,9 @@
 package dev.elifian.avel.common.compat.sodium.shadow;
 
+import dev.elifian.avel.common.compat.sodium.AvelSodiumCompat;
 import dev.elifian.avel.common.mixin.compat.sodium.world.RenderSectionManagerAccessor;
 import dev.elifian.avel.common.mixin.compat.sodium.world.SodiumWorldRendererAccessor;
+import dev.elifian.avel.common.runtime.uniform.view.AvelShadowReuse;
 import dev.elifian.avel.common.world.terrain.AvelShadowCasterBounds;
 //#if MC >= 1.21.1
 import net.caffeinemc.mods.sodium.client.gl.device.CommandList;
@@ -11,6 +13,7 @@ import net.caffeinemc.mods.sodium.client.model.quad.properties.ModelQuadFacing;
 import net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer;
 import net.caffeinemc.mods.sodium.client.render.chunk.ChunkRenderMatrices;
 import net.caffeinemc.mods.sodium.client.render.chunk.ChunkRenderer;
+import net.caffeinemc.mods.sodium.client.render.chunk.RenderSection;
 import net.caffeinemc.mods.sodium.client.render.chunk.RenderSectionManager;
 import net.caffeinemc.mods.sodium.client.render.chunk.region.RenderRegion;
 import net.caffeinemc.mods.sodium.client.render.chunk.terrain.DefaultTerrainRenderPasses;
@@ -23,6 +26,7 @@ import net.caffeinemc.mods.sodium.client.render.viewport.CameraTransform;
 //$$ import me.jellysquid.mods.sodium.client.render.SodiumWorldRenderer;
 //$$ import me.jellysquid.mods.sodium.client.render.chunk.ChunkRenderMatrices;
 //$$ import me.jellysquid.mods.sodium.client.render.chunk.ChunkRenderer;
+//$$ import me.jellysquid.mods.sodium.client.render.chunk.RenderSection;
 //$$ import me.jellysquid.mods.sodium.client.render.chunk.RenderSectionManager;
 //$$ import me.jellysquid.mods.sodium.client.render.chunk.terrain.DefaultTerrainRenderPasses;
 //$$ import me.jellysquid.mods.sodium.client.render.chunk.terrain.TerrainRenderPass;
@@ -70,18 +74,17 @@ public final class AvelSodiumShadow {
             collectedSectionManager = sectionManager;
             VISIBLE_SECTIONS.forgetCollection();
         }
-        VISIBLE_SECTIONS.collectSectionsInShadowFrustum(sectionManager.getRegions().getLoadedRegions(), modelView,
-                projection, cameraX, cameraY, cameraZ, bounds);
+        VISIBLE_SECTIONS.collectSectionsInShadowFrustum(sectionManager.getRegions().getLoadedRegions(), modelView, projection, cameraX, cameraY, cameraZ, bounds);
         captureDrawState(sectionManager, modelView, projection, cameraX, cameraY, cameraZ);
         return true;
     }
 
-    public static void drawOpaqueLayers() {
-        drawPasses(OPAQUE_PASSES);
+    public static void drawOpaqueLayers(int regionHalf) {
+        drawPasses(OPAQUE_PASSES, regionHalf);
     }
 
     public static void drawTranslucentLayer() {
-        drawPasses(TRANSLUCENT_PASSES);
+        drawPasses(TRANSLUCENT_PASSES, AvelSodiumCompat.ALL_SHADOW_REGIONS);
     }
 
     public static void endShadowPass() {
@@ -90,7 +93,10 @@ public final class AvelSodiumShadow {
         camera = null;
     }
 
-    public static void forgetVisibleSections() {
+    public static void forgetSection(RenderSection section) {
+        if (VISIBLE_SECTIONS.isInCollectedFrustum(section)) {
+            AvelShadowReuse.onTerrainChanged();
+        }
         VISIBLE_SECTIONS.forgetCollection();
     }
 
@@ -131,8 +137,8 @@ public final class AvelSodiumShadow {
 //#endif
     }
 
-    private static void drawPasses(TerrainRenderPass[] passes) {
-        if (chunkRenderer == null || !VISIBLE_SECTIONS.hasVisibleSections()) {
+    private static void drawPasses(TerrainRenderPass[] passes, int regionHalf) {
+        if (chunkRenderer == null || !VISIBLE_SECTIONS.hasVisibleSections(regionHalf)) {
             return;
         }
         RenderDevice.enterManagedCode();
@@ -140,7 +146,7 @@ public final class AvelSodiumShadow {
         try {
             CommandList commandList = RenderDevice.INSTANCE.createCommandList();
             for (TerrainRenderPass pass : passes) {
-                drawPass(commandList, pass);
+                drawPass(commandList, pass, regionHalf);
             }
             commandList.flush();
         } finally {
@@ -149,12 +155,11 @@ public final class AvelSodiumShadow {
         }
     }
 
-    private static void drawPass(CommandList commandList, TerrainRenderPass pass) {
+    private static void drawPass(CommandList commandList, TerrainRenderPass pass, int regionHalf) {
 //#if MC >= 1.21.1
-        chunkRenderer.render(shadowMatrices, commandList, VISIBLE_SECTIONS.visibleRenderLists(), pass, camera,
-                usesIndexedTranslucency);
+        chunkRenderer.render(shadowMatrices, commandList, VISIBLE_SECTIONS.visibleRenderLists(regionHalf), pass, camera, usesIndexedTranslucency);
 //#else
-        //$$ chunkRenderer.render(shadowMatrices, commandList, VISIBLE_SECTIONS.visibleRenderLists(), pass, camera);
+        //$$ chunkRenderer.render(shadowMatrices, commandList, VISIBLE_SECTIONS.visibleRenderLists(regionHalf), pass, camera);
 //#endif
     }
 }

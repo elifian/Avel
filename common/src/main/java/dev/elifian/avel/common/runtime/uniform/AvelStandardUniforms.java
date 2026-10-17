@@ -26,7 +26,6 @@ import java.util.function.IntSupplier;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import org.joml.Matrix4fc;
 import org.joml.Vector4fc;
 
 public final class AvelStandardUniforms {
@@ -66,12 +65,8 @@ public final class AvelStandardUniforms {
         this.scene = new AvelSceneUniforms(sceneControl, elements);
     }
 
-    public Matrix4fc shadowModelView() {
-        return this.shadow.modelView();
-    }
-
-    public Matrix4fc shadowProjection() {
-        return this.shadow.projection();
+    public AvelShadowMatrices shadowMatrices() {
+        return this.shadow;
     }
 
     public float exposure() {
@@ -144,6 +139,7 @@ public final class AvelStandardUniforms {
         this.eye.reset();
         this.weather.reset();
         this.view.resetCenterDepthSmoothing();
+        this.shadow.reset();
     }
 
     private AvelViewHistory historyOfRenderedView() {

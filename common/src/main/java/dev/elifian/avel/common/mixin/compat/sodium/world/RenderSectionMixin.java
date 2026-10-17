@@ -17,17 +17,17 @@ abstract class RenderSectionMixin {
 //#if MC >= 1.21.1
     @Inject(method = "setInfo", at = @At("HEAD"), remap = false)
     private void avel$forgetShadowSectionsOnRebuild(CallbackInfoReturnable<Boolean> cir) {
-        AvelSodiumShadow.forgetVisibleSections();
+        AvelSodiumShadow.forgetSection((RenderSection) (Object) this);
     }
 //#else
     //$$ @Inject(method = "setInfo", at = @At("HEAD"), remap = false)
     //$$ private void avel$forgetShadowSectionsOnRebuild(CallbackInfo ci) {
-        //$$ AvelSodiumShadow.forgetVisibleSections();
+        //$$ AvelSodiumShadow.forgetSection((RenderSection) (Object) this);
     //$$ }
 //#endif
 
     @Inject(method = "delete", at = @At("HEAD"), remap = false)
     private void avel$forgetShadowSectionsOnUnload(CallbackInfo ci) {
-        AvelSodiumShadow.forgetVisibleSections();
+        AvelSodiumShadow.forgetSection((RenderSection) (Object) this);
     }
 }

@@ -13,6 +13,7 @@ import net.caffeinemc.mods.sodium.client.render.chunk.region.RenderRegion;
 //$$ import me.jellysquid.mods.sodium.client.render.chunk.lists.ChunkRenderListIterable;
 //$$ import me.jellysquid.mods.sodium.client.render.chunk.region.RenderRegion;
 //#endif
+import dev.elifian.avel.common.compat.sodium.AvelSodiumCompat;
 import dev.elifian.avel.common.world.terrain.AvelShadowCasterBounds;
 import java.util.ArrayList;
 import java.util.List;
@@ -42,6 +43,10 @@ final class AvelShadowSectionCollector {
     private final FrustumIntersection shadowFrustum = new FrustumIntersection();
     private final List<ChunkRenderList> visibleRenderLists = new ArrayList<>();
     private final ChunkRenderListIterable visibleRenderListIterable = isReversed -> this.visibleRenderLists.iterator();
+    private final List<ChunkRenderList> firstHalfRenderLists = new ArrayList<>();
+    private final ChunkRenderListIterable firstHalfIterable = isReversed -> this.firstHalfRenderLists.iterator();
+    private final List<ChunkRenderList> secondHalfRenderLists = new ArrayList<>();
+    private final ChunkRenderListIterable secondHalfIterable = isReversed -> this.secondHalfRenderLists.iterator();
     private final Vector4f[] collectedFrustumPlanes = new Vector4f[FRUSTUM_PLANE_COUNT];
     private final Vector3f frustumCorner = new Vector3f();
     private double cameraX;
@@ -65,6 +70,8 @@ final class AvelShadowSectionCollector {
         this.shadowFrustum.set(this.shadowClipMatrix);
         rememberCollectedFrustum(cameraX, cameraY, cameraZ, bounds);
         this.visibleRenderLists.clear();
+        this.firstHalfRenderLists.clear();
+        this.secondHalfRenderLists.clear();
         for (RenderRegion region : regions) {
             if (isRegionInShadowFrustum(region)) {
                 collectRegionSections(region);
@@ -77,12 +84,28 @@ final class AvelShadowSectionCollector {
         this.isCollectionReusable = false;
     }
 
-    boolean hasVisibleSections() {
-        return !this.visibleRenderLists.isEmpty();
+    boolean hasVisibleSections(int regionHalf) {
+        return !renderLists(regionHalf).isEmpty();
     }
 
-    ChunkRenderListIterable visibleRenderLists() {
-        return this.visibleRenderListIterable;
+    ChunkRenderListIterable visibleRenderLists(int regionHalf) {
+        return switch (regionHalf) {
+            case AvelSodiumCompat.FIRST_SHADOW_REGION_HALF -> this.firstHalfIterable;
+            case AvelSodiumCompat.SECOND_SHADOW_REGION_HALF -> this.secondHalfIterable;
+            default -> this.visibleRenderListIterable;
+        };
+    }
+
+    boolean isInCollectedFrustum(RenderSection section) {
+        return this.bounds == null || isSectionInShadowFrustum(section);
+    }
+
+    private List<ChunkRenderList> renderLists(int regionHalf) {
+        return switch (regionHalf) {
+            case AvelSodiumCompat.FIRST_SHADOW_REGION_HALF -> this.firstHalfRenderLists;
+            case AvelSodiumCompat.SECOND_SHADOW_REGION_HALF -> this.secondHalfRenderLists;
+            default -> this.visibleRenderLists;
+        };
     }
 
     private boolean canReuseCollection(double cameraX, double cameraY, double cameraZ, AvelShadowCasterBounds bounds) {
@@ -174,6 +197,8 @@ final class AvelShadowSectionCollector {
         //$$ shadowRenderList.reset(UNUSED_FRAME);
 //#endif
         this.visibleRenderLists.add(shadowRenderList);
+        int regionHalf = (region.getChunkX() / RenderRegion.REGION_WIDTH + region.getChunkZ() / RenderRegion.REGION_LENGTH) & 1;
+        renderLists(regionHalf).add(shadowRenderList);
         return shadowRenderList;
     }
 

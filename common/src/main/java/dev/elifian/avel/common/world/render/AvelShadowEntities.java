@@ -4,7 +4,9 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import dev.elifian.chaoslib.common.engine.ChaosEngine;
+import dev.elifian.chaoslib.common.engine.entity.ChaosRetainedEntityDispatcher;
 import dev.elifian.avel.common.api.shadow.AvelShadowControl;
+import dev.elifian.avel.common.compat.chaoslib.AvelChaosLib;
 import dev.elifian.avel.common.mixin.render.client.pipeline.LevelRendererInvoker;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -14,6 +16,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
@@ -56,9 +59,10 @@ public final class AvelShadowEntities {
         dispatcher.prepare(level, camera, minecraft.crosshairPickEntity);
         MultiBufferSource.BufferSource buffers = beginShadowDraw(modelView);
         MultiBufferSource castingBuffers = castingBuffers(buffers, casters);
+        boolean drawsRetainedEntities = drawsRetainedEntities(packCasters);
         try {
             for (Entity entity : level.entitiesForRendering()) {
-                if (entity.isSpectator() || !view.isNear(entity)) {
+                if (entity.isSpectator() || !view.isNear(entity) || drawsRetainedEntities && drawsOwnShadow(dispatcher, entity)) {
                     continue;
                 }
                 boolean isPackCaster = packCasters.includes(entity, minecraft.player);
@@ -71,13 +75,15 @@ public final class AvelShadowEntities {
         }
     }
 
-    public static void renderRetainedEntities(Camera camera, Matrix4fc modelView, Matrix4fc projection) {
-        ChaosEngine.renderEntityShadow(camera, SHADOW_PROJECTION.set(projection), SHADOW_MODEL_VIEW.set(modelView),
-                movingEntityPartialTick(Minecraft.getInstance()));
+    public static boolean drawsRetainedEntities(PackCasters packCasters) {
+        return packCasters == PackCasters.ALL && AvelChaosLib.isPresent();
     }
 
-    public static void renderBlockEntities(Camera camera, Matrix4fc modelView, Matrix4fc projection,
-            PackCasters packCasters, double distance, AvelShadowControl casters) {
+    public static void renderRetainedEntities(Camera camera, Matrix4fc modelView, Matrix4fc projection, double distance) {
+        ChaosEngine.renderEntityShadow(camera, SHADOW_PROJECTION.set(projection), SHADOW_MODEL_VIEW.set(modelView), movingEntityPartialTick(Minecraft.getInstance()), (float) distance);
+    }
+
+    public static void renderBlockEntities(Camera camera, Matrix4fc modelView, Matrix4fc projection, PackCasters packCasters, double distance, AvelShadowControl casters) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
         if (level == null) {
@@ -104,25 +110,25 @@ public final class AvelShadowEntities {
         }
     }
 
-    private static MultiBufferSource castingBuffers(MultiBufferSource.BufferSource buffers,
-            AvelShadowControl casters) {
-        return renderType -> casters.castsShadow(renderType) ? buffers.getBuffer(renderType)
-                : AvelDiscardingVertexConsumer.INSTANCE;
+    private static MultiBufferSource castingBuffers(MultiBufferSource.BufferSource buffers, AvelShadowControl casters) {
+        return renderType -> casters.castsShadow(renderType) ? buffers.getBuffer(renderType) : AvelDiscardingVertexConsumer.INSTANCE;
+    }
+
+    private static boolean drawsOwnShadow(EntityRenderDispatcher dispatcher, Entity entity) {
+        EntityRenderer<?> renderer = dispatcher.getRenderer(entity);
+        return renderer instanceof ChaosRetainedEntityDispatcher<?> retained && retained.drawsOwnShadow(entity);
     }
 
     private static boolean isPlayerOrRidingWithPlayer(Entity entity, Entity player) {
-        return entity == player
-                || player != null && (entity == player.getVehicle() || entity.getVehicle() == player);
+        return entity == player || player != null && (entity == player.getVehicle() || entity.getVehicle() == player);
     }
 
-    private static void renderEntity(Minecraft minecraft, ClientLevel level, Entity entity, Vec3 cameraPosition,
-            MultiBufferSource buffers) {
+    private static void renderEntity(Minecraft minecraft, ClientLevel level, Entity entity, Vec3 cameraPosition, MultiBufferSource buffers) {
         if (entity.tickCount == 0) {
             snapPreviousPositionToCurrent(entity);
         }
         LevelRendererInvoker levelRenderer = (LevelRendererInvoker) minecraft.levelRenderer;
-        levelRenderer.avel$renderEntity(entity, cameraPosition.x, cameraPosition.y, cameraPosition.z,
-                entityPartialTick(minecraft, level, entity), SHADOW_POSE, buffers);
+        levelRenderer.avel$renderEntity(entity, cameraPosition.x, cameraPosition.y, cameraPosition.z, entityPartialTick(minecraft, level, entity), SHADOW_POSE, buffers);
     }
 
     private static void snapPreviousPositionToCurrent(Entity entity) {

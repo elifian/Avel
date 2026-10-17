@@ -36,7 +36,7 @@ public final class AvelGbufferBinding {
         pass.setPipeline(variant.pipeline());
         int[] drawBuffers = variant.drawBuffers();
         ChaosGpuTexture depth = this.frameState.isShadowPass()
-                ? this.targets.shadowDepthTexture(AvelTargets.MAIN_DEPTH)
+                ? this.targets.shadowDrawDepthTexture()
                 : this.depthOverride != null ? this.depthOverride : this.targets.depthTexture(AvelTargets.MAIN_DEPTH);
         boolean writesSway = variant.writesSwayMotion() && !this.frameState.isShadowPass();
         int attachmentCount = writesSway ? drawBuffers.length + 1 : drawBuffers.length;
@@ -67,8 +67,7 @@ public final class AvelGbufferBinding {
         ChaosGpuTexture[] colors = AvelAttachments.reusableTextures(this.attachmentsByCount, attachmentCount);
         boolean isShadowPass = this.frameState.isShadowPass();
         for (int i = 0; i < drawBuffers.length; i++) {
-            colors[i] = isShadowPass ? this.targets.shadowColorTexture(drawBuffers[i])
-                    : this.targets.colorBuffer(drawBuffers[i]).readTexture();
+            colors[i] = isShadowPass ? this.targets.shadowDrawColorTexture(drawBuffers[i]) : this.targets.colorBuffer(drawBuffers[i]).readTexture();
         }
         return colors;
     }

@@ -1,5 +1,6 @@
 package dev.elifian.avel.common.runtime;
 
+import dev.elifian.chaoslib.common.api.tick.ChaosTickSpreading;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
 import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.api.AvelApi;
@@ -185,7 +186,7 @@ public final class AvelRuntimeManager implements AvelApi {
     public <T> void setSetting(AvelSetting<T> setting, T value) {
         if (config().set(setting, value)) {
             saveConfig();
-            this.clock.setOverrideFilter(overridePolicy().toFilter());
+            applyConfig(this.config);
         }
     }
 
@@ -284,9 +285,14 @@ public final class AvelRuntimeManager implements AvelApi {
     public AvelConfig config() {
         if (this.config == null) {
             this.config = AvelConfig.load(configDirectory());
-            this.clock.setOverrideFilter(AvelOverridePolicy.readFrom(this.config).toFilter());
+            applyConfig(this.config);
         }
         return this.config;
+    }
+
+    private void applyConfig(AvelConfig current) {
+        this.clock.setOverrideFilter(AvelOverridePolicy.readFrom(current).toFilter());
+        ChaosTickSpreading.setSpreadsAllEntities(current.get(AvelConfig.SPREAD_ENTITY_TICKS));
     }
 
     void saveConfig() {

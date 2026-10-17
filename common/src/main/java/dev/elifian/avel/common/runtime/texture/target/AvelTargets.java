@@ -389,6 +389,46 @@ public final class AvelTargets implements AutoCloseable {
         this.shadow.finishShadowPass();
     }
 
+    public ChaosGpuTexture shadowDrawDepthTexture() {
+        return this.shadow.drawDepthTexture();
+    }
+
+    public ChaosGpuTexture shadowDrawColorTexture(int index) {
+        return this.shadow.drawColorTexture(index);
+    }
+
+    public boolean canCacheShadowCasters() {
+        return this.shadow.canCache();
+    }
+
+    public void beginStaticShadowCasters(boolean drawsBackCache, boolean clears) {
+        this.shadow.cache().beginStaticCasters(drawsBackCache, clears);
+    }
+
+    public void beginStaticTranslucentShadowCasters() {
+        this.shadow.cache().beginStaticTranslucentCasters();
+    }
+
+    public void endStaticShadowCasters() {
+        this.shadow.cache().endStaticCasters();
+    }
+
+    public void promoteStaticShadowCasters() {
+        this.shadow.cache().promoteBack();
+    }
+
+    public void restoreShadowCache(int minimumColorBuffers) {
+        this.shadow.restoreCache(minimumColorBuffers);
+    }
+
+    public void mergeShadowCache() {
+        this.shadow.mergeCachedTranslucents();
+    }
+
+    public void releaseShadowCache() {
+        this.shadow.cache().release();
+    }
+
     public ChaosGpuTexture noiseTexture() {
         return this.customTextures.noiseTexture();
     }

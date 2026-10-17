@@ -50,47 +50,38 @@ public final class AvelConfig {
     private static final float MAX_RENDER_SCALE = 1.0f;
     private static final int MIN_SHADOW_CADENCE = 1;
 
-    public static final AvelSetting<Boolean> SHADERS_ENABLED = AvelSetting.flag("enabled", true,
-            "Shaders on (true) or off (false).");
+    public static final AvelSetting<Boolean> SHADERS_ENABLED = AvelSetting.flag("enabled", true, "Shaders on (true) or off (false).");
     public static final AvelSetting<String> PACK_NAME = AvelSetting.name("pack",
             "Selected shader pack: file or folder name in shaderpacks/, null for none.")
             .normalizedBy(name -> name == null || name.isEmpty() ? null : name);
-    public static final AvelSetting<Float> RENDER_SCALE = AvelSetting.decimal("renderScale", DEFAULT_RENDER_SCALE,
-            "Resolution scale of the pack's buffers, 0.5..1.0. 0 = chosen by GPU tier.");
+    public static final AvelSetting<Float> RENDER_SCALE = AvelSetting.decimal("renderScale", DEFAULT_RENDER_SCALE, "Resolution scale of the pack's buffers, 0.5..1.0. 0 = chosen by GPU tier.");
     public static final AvelSetting<Integer> UPSCALER_SHARPNESS = AvelSetting.integer("upscalerSharpness",
             DEFAULT_UPSCALER_SHARPNESS, MIN_UPSCALER_SHARPNESS, MAX_UPSCALER_SHARPNESS,
             "Sharpening after upscaling (render scale below 100%), " + MIN_UPSCALER_SHARPNESS + ".."
                     + MAX_UPSCALER_SHARPNESS + ".");
-    public static final AvelSetting<Integer> SHADOW_CADENCE = AvelSetting.integer("shadowCadence",
-            DEFAULT_SHADOW_CADENCE, "Render shadows every N frames, 1 = every frame. 0 = chosen by GPU tier.");
-    public static final AvelSetting<Integer> SHADOW_DISTANCE = AvelSetting.integer("shadowDistance",
-            TIER_DEFAULT_SHADOW_DISTANCE, "Shadow distance in chunks. 0 = chosen by GPU tier.");
-    public static final AvelSetting<Boolean> SHADOW_REUSE = AvelSetting.flag("shadowReuse", true,
-            "Keep the shadow map while the camera, the sun and nearby blocks and entities stay still.");
+    public static final AvelSetting<Integer> SHADOW_CADENCE = AvelSetting.integer("shadowCadence", DEFAULT_SHADOW_CADENCE, "Render shadows every N frames, 1 = every frame. 0 = chosen by GPU tier.");
+    public static final AvelSetting<Integer> SHADOW_DISTANCE = AvelSetting.integer("shadowDistance", TIER_DEFAULT_SHADOW_DISTANCE, "Shadow distance in chunks. 0 = chosen by GPU tier.");
+    public static final AvelSetting<Boolean> SHADOW_REUSE = AvelSetting.flag("shadowReuse", true, "Cache terrain shadows and redraw only moving casters while the sun, the camera cell and blocks stay.");
     public static final AvelSetting<Integer> SHADOW_REUSE_FRAMES = AvelSetting.integer("shadowReuseFrames",
             DEFAULT_SHADOW_REUSE_FRAMES, MIN_SHADOW_REUSE_FRAMES, MAX_SHADOW_REUSE_FRAMES,
-            "Most frames in a row a kept shadow map is reused, " + MIN_SHADOW_REUSE_FRAMES + ".."
-                    + MAX_SHADOW_REUSE_FRAMES + "; bounds how long swaying leaves and animations cast stale shadows.");
-    public static final AvelSetting<String> GPU_TIER = AvelSetting.name("gpuTier",
-            "Force a GPU tier (" + tierNames() + "), null = detect automatically.");
+            "Most shadow frames in a row the terrain shadow cache is kept, " + MIN_SHADOW_REUSE_FRAMES + ".."
+                    + MAX_SHADOW_REUSE_FRAMES + "; bounds how long swaying leaves cast stale shadows.");
+    public static final AvelSetting<String> GPU_TIER = AvelSetting.name("gpuTier", "Force a GPU tier (" + tierNames() + "), null = detect automatically.");
     public static final AvelSetting<Boolean> SHOW_LOADING_PROGRESS = AvelSetting.flag("showLoadingProgress", true,
             "true: compile shaders in short steps between frames, the game stays smooth. false: load the whole pack at "
             + "once, a short freeze and no progress bar.");
     public static final AvelSetting<Boolean> WARMUP_ON_WORLD_LOAD = AvelSetting.flag("warmupOnWorldLoad", true,
             "Compile the pack's shaders while the world-loading screen is shown, so the pack is ready when the world "
             + "appears.");
-    public static final AvelSetting<Boolean> ADAPTIVE_FRAME_PACING = AvelSetting.flag("adaptiveFramePacing", true,
-            "While a pack is active, cap FPS at framePacingTargetFps.");
+    public static final AvelSetting<Boolean> ADAPTIVE_FRAME_PACING = AvelSetting.flag("adaptiveFramePacing", true, "While a pack is active, cap FPS at framePacingTargetFps.");
     public static final AvelSetting<Integer> FRAME_PACING_TARGET_FPS = AvelSetting.integer("framePacingTargetFps",
             BOOSTED_MONITOR_FRAME_PACING_TARGET, "Frame pacing target, " + MIN_FRAME_PACING_TARGET_FPS + ".."
                     + MAX_FRAME_PACING_TARGET_FPS + ". 0 = monitor refresh rate, -1 = monitor refresh rate x1.5.")
             .normalizedBy(AvelConfig::normalizeFramePacingTarget);
-    public static final AvelSetting<Boolean> MENU_THROTTLING = AvelSetting.flag("throttleInMenus", true,
-            "Limit FPS to menuFps on pause and while loading.");
-    public static final AvelSetting<Boolean> BACKGROUND_THROTTLING = AvelSetting.flag("throttleInBackground", true,
-            "Limit FPS to backgroundFps while the window is unfocused; skip drawing the world while minimized.");
-    public static final AvelSetting<Integer> MENU_FPS = AvelSetting.integer("menuFps", DEFAULT_MENU_FPS,
-            MIN_MENU_FPS, MAX_MENU_FPS, "FPS in menus and on pause, " + MIN_MENU_FPS + ".." + MAX_MENU_FPS + ".");
+    public static final AvelSetting<Boolean> SPREAD_ENTITY_TICKS = AvelSetting.flag("spreadEntityTicks", false, "Spread the client ticks of all mobs across frames, not only ChaosLib mobs.");
+    public static final AvelSetting<Boolean> MENU_THROTTLING = AvelSetting.flag("throttleInMenus", true, "Limit FPS to menuFps on pause and while loading.");
+    public static final AvelSetting<Boolean> BACKGROUND_THROTTLING = AvelSetting.flag("throttleInBackground", true, "Limit FPS to backgroundFps while the window is unfocused; skip drawing the world while minimized.");
+    public static final AvelSetting<Integer> MENU_FPS = AvelSetting.integer("menuFps", DEFAULT_MENU_FPS, MIN_MENU_FPS, MAX_MENU_FPS, "FPS in menus and on pause, " + MIN_MENU_FPS + ".." + MAX_MENU_FPS + ".");
     public static final AvelSetting<Integer> BACKGROUND_FPS = AvelSetting.integer("backgroundFps",
             DEFAULT_BACKGROUND_FPS, MIN_BACKGROUND_FPS, MAX_BACKGROUND_FPS,
             "FPS while the window is unfocused or minimized, "
@@ -143,7 +134,7 @@ public final class AvelConfig {
             SHADOW_CADENCE, SHADOW_DISTANCE, SHADOW_REUSE, SHADOW_REUSE_FRAMES, GPU_TIER, SHOW_LOADING_PROGRESS,
             WARMUP_ON_WORLD_LOAD,
             ADAPTIVE_FRAME_PACING, FRAME_PACING_TARGET_FPS, MENU_THROTTLING, MENU_FPS, BACKGROUND_THROTTLING,
-            BACKGROUND_FPS,
+            BACKGROUND_FPS, SPREAD_ENTITY_TICKS,
             DISTANT_HORIZONS_SHADOWS, DISTANT_HORIZONS_TRANSLUCENT, PROFILER_OVERLAY, MENU_FOLLOWS_CURSOR,
             DUMP_SHADERS, WATCH_PACK, MOD_OVERRIDES_ENABLED, BLOCKED_OWNERS,
             BLOCKED_TARGET_KEYS_BY_OWNER, ENABLED_EXAMPLES, COLLAPSED_OVERRIDE_SECTIONS, COLOR_BLINDNESS,
