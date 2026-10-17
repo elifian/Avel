@@ -1,0 +1,9 @@
+uniform vec3 avel_sodium_regionOffset;
+uniform vec2 avel_sodium_texCoordShrink;
+const uint AVEL_SODIUM_POSITION_BITS = 20u;
+const uint AVEL_SODIUM_POSITION_MAX_COORD = 1u << AVEL_SODIUM_POSITION_BITS;
+const uint AVEL_SODIUM_TEXTURE_BITS = 15u;
+const uint AVEL_SODIUM_TEXTURE_MAX_COORD = 1u << AVEL_SODIUM_TEXTURE_BITS;
+const uint AVEL_SODIUM_TEXTURE_MAX_VALUE = AVEL_SODIUM_TEXTURE_MAX_COORD - 1u;
+const float AVEL_SODIUM_VERTEX_SCALE = 32.0 / float(AVEL_SODIUM_POSITION_MAX_COORD);
+const float AVEL_SODIUM_VERTEX_OFFSET = -8.0;

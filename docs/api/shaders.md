@@ -1,39 +1,39 @@
 # Your GLSL inside pack programs
 
-An injection is a piece of your GLSL that ChaosLumen puts into every pack program of the families you pick (terrain,
+An injection is a piece of your GLSL that Avel puts into every pack program of the families you pick (terrain,
 water, entities...). The pack doesn't know about it and you don't need to know the pack's code: you work with fixed
-`lumen_*` variables, and ChaosLumen maps them onto whatever this pack does.
+`avel_*` variables, and Avel maps them onto whatever this pack does.
 
 GLSL never lives in Java strings, it's files in your resources (`assets/<namespace>/...`).
 
 ## The minimum
 
-Caustics on terrain and water while the camera is under water (that's `LumenExampleUnderwaterCaustics`):
+Caustics on terrain and water while the camera is under water (that's `AvelExampleUnderwaterCaustics`):
 
 ```java
-LumenShaderInjection caustics = LumenShaderInjection.builder("mymod_caustics")
+AvelShaderInjection caustics = AvelShaderInjection.builder("mymod_caustics")
         .uniformFloat("Strength", () -> strength)
-        .varying("mymod_caustics_worldPosition", LumenVaryingType.VEC3)
+        .varying("mymod_caustics_worldPosition", AvelVaryingType.VEC3)
         .declarations(id("shaders/caustics_functions.glsl"))
-        .hook(LumenShaderHook.VERTEX_BEFORE, id("shaders/caustics_vertex.glsl"))
-        .hook(LumenShaderHook.FRAGMENT_AFTER, id("shaders/caustics_fragment.glsl"))
+        .hook(AvelShaderHook.VERTEX_BEFORE, id("shaders/caustics_vertex.glsl"))
+        .hook(AvelShaderHook.FRAGMENT_AFTER, id("shaders/caustics_fragment.glsl"))
         .build();
 
 api.registerUniformProvider(caustics.uniformProvider());
-api.registerInjectionProvider(new LumenInjectionProvider() {
+api.registerInjectionProvider(new AvelInjectionProvider() {
     @Override
     public String id() {
         return "mymod:caustics";
     }
 
     @Override
-    public Set<LumenProgramFamily> families() {
-        return Set.of(LumenProgramFamily.TERRAIN, LumenProgramFamily.WATER);
+    public Set<AvelProgramFamily> families() {
+        return Set.of(AvelProgramFamily.TERRAIN, AvelProgramFamily.WATER);
     }
 
     @Override
-    public LumenShaderInjection injection(LumenProgramFamily family, boolean isShadowPass) {
-        return isShadowPass ? LumenShaderInjection.none() : caustics;
+    public AvelShaderInjection injection(AvelProgramFamily family, boolean isShadowPass) {
+        return isShadowPass ? AvelShaderInjection.none() : caustics;
     }
 });
 ```
@@ -41,7 +41,7 @@ api.registerInjectionProvider(new LumenInjectionProvider() {
 `caustics_vertex.glsl` - just statements, no `main`:
 
 ```glsl
-mymod_caustics_worldPosition = lumen_position + cameraPosition;
+mymod_caustics_worldPosition = avel_position + cameraPosition;
 ```
 
 `caustics_fragment.glsl`:
@@ -49,7 +49,7 @@ mymod_caustics_worldPosition = lumen_position + cameraPosition;
 ```glsl
 if (isEyeInWater == 1) {
     float glint = mymod_caustics_light(mymod_caustics_worldPosition, frameTimeCounter);
-    lumen_gcolor.rgb *= 1.0 + glint * mymod_caustics_Strength;
+    avel_gcolor.rgb *= 1.0 + glint * mymod_caustics_Strength;
 }
 ```
 
@@ -70,30 +70,30 @@ Important bits:
 
 | Hook | Where | What's in scope |
 | --- | --- | --- |
-| `VERTEX_BEFORE` | vertex, before the pack | `inout vec3 lumen_position` (model space, camera-relative), `lumen_color`, `lumen_uv0`, `lumen_uv2` (lightmap, normalised), `lumen_normal`; read-only `ivec2 lumen_entity` (`x` is the block's pack id) and `vec2 lumen_midTexCoord` |
+| `VERTEX_BEFORE` | vertex, before the pack | `inout vec3 avel_position` (model space, camera-relative), `avel_color`, `avel_uv0`, `avel_uv2` (lightmap, normalised), `avel_normal`; read-only `ivec2 avel_entity` (`x` is the block's pack id) and `vec2 avel_midTexCoord` |
 | `VERTEX_AFTER` | vertex, after the pack | `inout vec4 gl_Position` |
-| `FRAGMENT_BEFORE` | fragment, before the pack | `inout vec4 lumen_albedo`, only with `.replaceAlbedo()` |
-| `SURFACE` | fragment of gbuffers programs, after the pack | `inout LumenSurface lumen_surface` |
-| `FRAGMENT_AFTER` | fragment, after the pack | `inout vec4 lumen_out_N` per output of the pack, `lumen_gcolor` for the one going to colortex0 |
+| `FRAGMENT_BEFORE` | fragment, before the pack | `inout vec4 avel_albedo`, only with `.replaceAlbedo()` |
+| `SURFACE` | fragment of gbuffers programs, after the pack | `inout AvelSurface avel_surface` |
+| `FRAGMENT_AFTER` | fragment, after the pack | `inout vec4 avel_out_N` per output of the pack, `avel_gcolor` for the one going to colortex0 |
 
 A few tricks:
 
-- moving vertices (wind, waves): `VERTEX_BEFORE` and change `lumen_position`. Also return the injection for
-  `isShadowPass == true`, otherwise the shadow stays still while the plant moves (see `LumenExampleWindSway`);
-- top vertices of a plant: `lumen_uv0.y < lumen_midTexCoord.y`;
-- your blocks by id: `lumen_entity.x == <id>`, and you get the id from
-  `api.materials().blockStateId(state)`. `LumenExampleBlockIds.glslCondition(...)` turns a list of states into a ready
+- moving vertices (wind, waves): `VERTEX_BEFORE` and change `avel_position`. Also return the injection for
+  `isShadowPass == true`, otherwise the shadow stays still while the plant moves (see `AvelExampleWindSway`);
+- top vertices of a plant: `avel_uv0.y < avel_midTexCoord.y`;
+- your blocks by id: `avel_entity.x == <id>`, and you get the id from
+  `api.materials().blockStateId(state)`. `AvelExampleBlockIds.glslCondition(...)` turns a list of states into a ready
   `#define` condition;
 - replace the texture colour before the pack sees it: `.replaceAlbedo()` plus `FRAGMENT_BEFORE`.
 
 ## SURFACE: one hook for every pack
 
 Packs store their G-buffer however they like: normals in one target, specular in another, emission somewhere else or
-nowhere. `SURFACE` hides all that: you get `lumen_surface` with named fields, and whatever you change is encoded back
+nowhere. `SURFACE` hides all that: you get `avel_surface` with named fields, and whatever you change is encoded back
 in this pack's format.
 
 ```glsl
-struct LumenSurface {
+struct AvelSurface {
     vec4 albedo;     // what the pack wrote as albedo
     vec3 normal;     // world space
     vec4 specular;
@@ -105,12 +105,12 @@ struct LumenSurface {
 };
 ```
 
-Glowing ore specks (`LumenExampleGlowingOres`):
+Glowing ore specks (`AvelExampleGlowingOres`):
 
 ```glsl
 if (mymod_ores_isOre != 0) {
-    float glow = mymod_ores_mineralWeight(lumen_surface.baseColor.rgb) * mymod_ores_Strength;
-    lumen_surface.emission = max(lumen_surface.emission, glow);
+    float glow = mymod_ores_mineralWeight(avel_surface.baseColor.rgb) * mymod_ores_Strength;
+    avel_surface.emission = max(avel_surface.emission, glow);
 }
 ```
 
@@ -118,11 +118,11 @@ Not every pack has every field. `api.gbuffer().describe()` tells you what this p
 emission at all:
 
 ```java
-LumenGbufferLayout layout = api.gbuffer().describe();
-boolean hasEmission = layout.isForwardLit() || layout.channel(LumenSurfaceField.EMISSION) != null;
+AvelGbufferLayout layout = api.gbuffer().describe();
+boolean hasEmission = layout.isForwardLit() || layout.channel(AvelSurfaceField.EMISSION) != null;
 ```
 
-When it can't, brighten `lumen_surface.albedo` instead. `SURFACE` is skipped in shadow, sky, fullscreen programs and
+When it can't, brighten `avel_surface.albedo` instead. `SURFACE` is skipped in shadow, sky, fullscreen programs and
 programs with a geometry stage.
 
 ## Turning the effect on and off
@@ -131,7 +131,7 @@ programs with a geometry stage.
 no reload:
 
 ```java
-LumenShaderInjection.builder("mymod_frost")
+AvelShaderInjection.builder("mymod_frost")
         .activeWhile(() -> frostLevel > 0.0f)
         ...
 ```
@@ -147,21 +147,21 @@ LumenShaderInjection.builder("mymod_frost")
 | `uniformFloat/Int/Vec2/Vec3/Vec4/Mat4(name, supplier)` | `uniform <type> <modId>_<name>`, read every frame |
 | `sampler(name, textureId)` / `samplerBuffer(name, textureId)` | your texture or texture buffer, 0 binds nothing |
 | `beforeUniformUpdate(runnable)` | runs once a frame before the uniforms are read, for values computed together |
-| `replaceAlbedo()` | the pack's main-texture reads go through `lumen_albedo` |
+| `replaceAlbedo()` | the pack's main-texture reads go through `avel_albedo` |
 | `activeWhile(condition)` | see above |
 
-A declaration file can also declare `uniform sampler2D lumen_shaderTextureN`, that's `RenderSystem` shader texture
+A declaration file can also declare `uniform sampler2D avel_shaderTextureN`, that's `RenderSystem` shader texture
 `N` of the current draw.
 
-Programs with a geometry stage skip injections that use varyings, ChaosLumen can't carry them through that stage.
+Programs with a geometry stage skip injections that use varyings, Avel can't carry them through that stage.
 
 ## Uniforms without an injection
 
-If you only need values in your own passes or the pack should read your data, use a `LumenUniformProvider`, it's
+If you only need values in your own passes or the pack should read your data, use a `AvelUniformProvider`, it's
 visible to every pack program:
 
 ```java
-api.registerUniformProvider(new LumenUniformProvider() {
+api.registerUniformProvider(new AvelUniformProvider() {
     @Override
     public String id() {
         return "mymod";
@@ -186,5 +186,5 @@ some pack already expects (another mod's shader contract, for example).
 
 ## Your shader per ShaderInstance
 
-`LumenProgramProvider.injection(shader)` returns an injection for one specific `ShaderInstance` of your mod, on top of
+`AvelProgramProvider.injection(shader)` returns an injection for one specific `ShaderInstance` of your mod, on top of
 the family injections. Return the same instance every time and register its `uniformProvider()` once.

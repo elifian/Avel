@@ -1,20 +1,20 @@
 # Sky, fog, weather
 
-Everything the pack reads about the scene (sky colour, fog, sun, moon, rain, time) goes through ChaosLumen, so a mod
+Everything the pack reads about the scene (sky colour, fog, sun, moon, rain, time) goes through Avel, so a mod
 can change it for any pack, and vanilla stays in sync with the pack too. Overrides and fades are explained in
 [README.md](README.md#owners-and-overrides).
 
 ## Scene values
 
 ```java
-LumenSceneControl scene = api.sceneControl();
-LumenOverride night = LumenOverride.of(OWNER).fading(Duration.ofSeconds(3), Duration.ofSeconds(3));
+AvelSceneControl scene = api.sceneControl();
+AvelOverride night = AvelOverride.of(OWNER).fading(Duration.ofSeconds(3), Duration.ofSeconds(3));
 
-scene.setVec3(night, LumenSceneValue.SKY_COLOR, new Vector3f(0.45f, 0.04f, 0.04f));
-scene.setVec3(night, LumenSceneValue.FOG_COLOR, new Vector3f(0.30f, 0.03f, 0.03f));
-scene.setFloat(night, LumenSceneValue.FOG_DENSITY, 3.0f);
-scene.setInt(night, LumenSceneValue.MOON_PHASE, 0);
-scene.setTexture(night, LumenSceneValue.MOON_TEXTURE, MY_MOON_PHASES);
+scene.setVec3(night, AvelSceneValue.SKY_COLOR, new Vector3f(0.45f, 0.04f, 0.04f));
+scene.setVec3(night, AvelSceneValue.FOG_COLOR, new Vector3f(0.30f, 0.03f, 0.03f));
+scene.setFloat(night, AvelSceneValue.FOG_DENSITY, 3.0f);
+scene.setInt(night, AvelSceneValue.MOON_PHASE, 0);
+scene.setTexture(night, AvelSceneValue.MOON_TEXTURE, MY_MOON_PHASES);
 ```
 
 The setter must match the value's type (`value.type()`): floats and vec3s blend smoothly by fade, ints and textures
@@ -39,13 +39,13 @@ The ones people use most:
 | `BLOCK_LIGHT_TINT` | float | strength of coloured block light, 0 turns it off |
 | `EXPOSURE` | float | 0..2, brightness of the final image |
 
-The full list with the exact meaning is in `LumenSceneValue`.
+The full list with the exact meaning is in `AvelSceneValue`.
 
 If the value has to follow something every frame (a boss's health, distance to a portal), use `setDynamic`, it's
 asked once a frame; returning null means "leave what's below me":
 
 ```java
-scene.setDynamic(LumenOverride.of(OWNER), LumenSceneValue.FOG_DENSITY,
+scene.setDynamic(AvelOverride.of(OWNER), AvelSceneValue.FOG_DENSITY,
         (value, partialTick) -> boss == null ? null : 1.0f + boss.rage() * 4.0f);
 ```
 
@@ -58,17 +58,17 @@ scene.setDynamic(LumenOverride.of(OWNER), LumenSceneValue.FOG_DENSITY,
 biome blends nicely:
 
 ```java
-LumenScope swamp = LumenScope.biomeTag(MyTags.TOXIC_BIOMES).blending(Duration.ofSeconds(4));
+AvelScope swamp = AvelScope.biomeTag(MyTags.TOXIC_BIOMES).blending(Duration.ofSeconds(4));
 api.sceneControl().within(swamp)
-        .setVec3(LumenOverride.of(OWNER), LumenSceneValue.FOG_COLOR, new Vector3f(0.3f, 0.42f, 0.12f));
+        .setVec3(AvelOverride.of(OWNER), AvelSceneValue.FOG_COLOR, new Vector3f(0.3f, 0.42f, 0.12f));
 ```
 
 Scopes: `dimension`, `biome`, `biomeTag`, `region(AABB)`, `cameraFluid(FogType)`, `cameraFluid(TagKey<Fluid>)`,
-combined with `and`. Your own scope implements `LumenScope`, but it needs stable `equals`, records are perfect for that.
+combined with `and`. Your own scope implements `AvelScope`, but it needs stable `equals`, records are perfect for that.
 
 ## Who draws the sky, sun, moon, stars, clouds, weather
 
-Each `LumenSkyElement` has a mode:
+Each `AvelSkyElement` has a mode:
 
 - `PACK` - the pack draws it (default);
 - `VANILLA` - vanilla draws it, on top of the pack;
@@ -76,10 +76,10 @@ Each `LumenSkyElement` has a mode:
 - `MOD` - you draw it.
 
 ```java
-LumenElementControl elements = api.elementControl();
-elements.setMode(eclipse, LumenSkyElement.SUN, LumenElementMode.HIDDEN);
-elements.setMode(eclipse, LumenSkyElement.CLOUDS, LumenElementMode.VANILLA);
-elements.setRenderer(eclipse, LumenSkyElement.MOON, MyMoon::draw, false);
+AvelElementControl elements = api.elementControl();
+elements.setMode(eclipse, AvelSkyElement.SUN, AvelElementMode.HIDDEN);
+elements.setMode(eclipse, AvelSkyElement.CLOUDS, AvelElementMode.VANILLA);
+elements.setRenderer(eclipse, AvelSkyElement.MOON, MyMoon::draw, false);
 ```
 
 `setRenderer(..., packShaded)`:
@@ -92,10 +92,10 @@ elements.setRenderer(eclipse, LumenSkyElement.MOON, MyMoon::draw, false);
 
 The renderer's `Context` gives `weight()` (multiply it into your alpha, that's the fade), the camera, `modelView()`
 without translation, `projection()` and `sunPathRotation()`, so you can put things on the same path as the sun.
-Working example: `api/example/sky/LumenExampleBloodMoon` (own moon) and `LumenExampleEclipse` (own sun covering the
+Working example: `api/example/sky/AvelExampleBloodMoon` (own moon) and `AvelExampleEclipse` (own sun covering the
 pack's sun).
 
-Hidden elements are also reported to the pack (`lumenFlags`), so a pack that draws, say, procedural clouds can skip
+Hidden elements are also reported to the pack (`avelFlags`), so a pack that draws, say, procedural clouds can skip
 them. Not every pack listens, and for those there are compat mappings (see [support.md](support.md)).
 
 ## Lightmap
@@ -103,7 +103,7 @@ them. Not every pack listens, and for those there are compat mappings (see [supp
 The 16×16 lightmap (block light × sky light) is what vanilla and every pack sample for lighting. You can recompute it:
 
 ```java
-api.lightmap().set(LumenOverride.of(OWNER).fading(Duration.ofSeconds(1), Duration.ofSeconds(1)),
+api.lightmap().set(AvelOverride.of(OWNER).fading(Duration.ofSeconds(1), Duration.ofSeconds(1)),
         (blockLight, skyLight, vanillaColor, context) -> {
             int red = Math.min(255, ((vanillaColor >> 16) & 0xFF) + blockLight * 6);
             return red << 16 | (vanillaColor & 0x00FFFF);

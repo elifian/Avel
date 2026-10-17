@@ -16,8 +16,8 @@ no fog, not in the G-buffer, so the pack's lighting doesn't touch it. A phase re
 through the pack program of the family you pick, i.e. your geometry is lit like vanilla geometry of that family.
 
 ```java
-LumenPhaseRenderer.Registration beams = api.registerPhaseRenderer(
-        LumenPhaseRenderer.Registration.inPhase(OWNER, LumenPhase.BLOCK_ENTITIES, LumenProgramFamily.BLOCK,
+AvelPhaseRenderer.Registration beams = api.registerPhaseRenderer(
+        AvelPhaseRenderer.Registration.inPhase(OWNER, AvelPhase.BLOCK_ENTITIES, AvelProgramFamily.BLOCK,
                 context -> {
                     PoseStack pose = context.poseStack();
                     Vec3 camera = context.camera().getPosition();
@@ -36,10 +36,10 @@ api.unregisterPhaseRenderer(beams);
 
 - `poseStack()` already has the view rotation, translate by `worldPos - camera`; in the shadow pass it holds the
   shadow view, so the same code draws the shadow;
-- whatever you put into `bufferSource()` is flushed by ChaosLumen after your callback through the family's pack
+- whatever you put into `bufferSource()` is flushed by Avel after your callback through the family's pack
   program, don't call `endBatch` yourself;
 - `castingShadow()` also calls you in the shadow pass with `isShadowPass() == true`;
-- phases: anything from `LumenPhase` that draws geometry (`TERRAIN_OPAQUE`, `ENTITIES`, `BLOCK_ENTITIES`, `PARTICLES`,
+- phases: anything from `AvelPhase` that draws geometry (`TERRAIN_OPAQUE`, `ENTITIES`, `BLOCK_ENTITIES`, `PARTICLES`,
   `WEATHER` ...), not `DEFERRED`/`COMPOSITE`/`FINAL`;
 - a renderer that throws gets unregistered and reported.
 
@@ -49,8 +49,8 @@ Translucent geometry has to be ordered against the pack's water, otherwise it ei
 it:
 
 ```java
-api.registerPhaseRenderer(LumenPhaseRenderer.Registration.translucent(OWNER, LumenTranslucentLayer.AFTER_WATER,
-                LumenProgramFamily.BLOCK_TRANSLUCENT, this::drawForceFields)
+api.registerPhaseRenderer(AvelPhaseRenderer.Registration.translucent(OWNER, AvelTranslucentLayer.AFTER_WATER,
+                AvelProgramFamily.BLOCK_TRANSLUCENT, this::drawForceFields)
         .sortedBy(() -> distanceToNearestField())
         .readingTranslucentDepth());
 ```
@@ -63,36 +63,36 @@ api.registerPhaseRenderer(LumenPhaseRenderer.Registration.translucent(OWNER, Lum
 ## Foreign geometry (LODs)
 
 For mods that have their own meshes, VAOs and draw calls (Distant Horizons is hooked up exactly like this). You
-describe your vertex format once, ChaosLumen compiles pack programs for it, and you just bind and draw.
+describe your vertex format once, Avel compiles pack programs for it, and you just bind and draw.
 
 ```java
-LumenVertexFormat format = new LumenVertexFormat("mylod",
+AvelVertexFormat format = new AvelVertexFormat("mylod",
         List.of("uvec4 mylod_position", "vec4 mylod_color"),          // attributes, locations in list order
         readText("shaders/mylod_declarations.glsl"),                  // uniforms, helpers (your own file reader)
-        readText("shaders/mylod_init.glsl"),                          // fills lumen_position, lumen_color...
+        readText("shaders/mylod_init.glsl"),                          // fills avel_position, avel_color...
         true);                                                       // untextured: use the detail texture
 
-api.geometry().register(new LumenGeometrySource("mylod", format,
+api.geometry().register(new AvelGeometrySource("mylod", format,
         "dh_terrain", "dh_water",          // pack programs to compile it with
         "dhProjection",                    // projection uniform those programs use
         () -> lodDistanceInBlocks,
-        new LumenGeometryShadow("dh_shadow", "dhShadow.enabled", this::drawShadow, () -> lodDistanceInBlocks),
+        new AvelGeometryShadow("dh_shadow", "dhShadow.enabled", this::drawShadow, () -> lodDistanceInBlocks),
         Map.of("MYLOD", "")));             // defines for every pack program
 ```
 
-The init file just fills the `lumen_*` fields:
+The init file just fills the `avel_*` fields:
 
 ```glsl
-lumen_position = vec3(mylod_position.xyz) + mylod_offset;   // camera-relative
-lumen_color = mylod_color;
-lumen_uv2 = vec2(15.5 / 16.0, 15.5 / 16.0);                  // lightmap, normalised
-lumen_normal = MYLOD_NORMALS[mylod_position.w & 7u];
+avel_position = vec3(mylod_position.xyz) + mylod_offset;   // camera-relative
+avel_color = mylod_color;
+avel_uv2 = vec2(15.5 / 16.0, 15.5 / 16.0);                  // lightmap, normalised
+avel_normal = MYLOD_NORMALS[mylod_position.w & 7u];
 ```
 
 Drawing:
 
 ```java
-LumenGeometryDraw draw = api.geometry().begin("mylod", LumenGeometryLayer.OPAQUE);
+AvelGeometryDraw draw = api.geometry().begin("mylod", AvelGeometryLayer.OPAQUE);
 if (draw != null) {                          // null = no pack, not a world frame, or the pack lacks the program
     try (draw) {
         draw.setMatrices(modelView, projection);
@@ -113,17 +113,17 @@ if (draw != null) {                          // null = no pack, not a world fram
   own clip planes, `shadowView(...)` the shadow matrices inside the shadow pass;
 - each source has its own depth buffer (`depthTexture(id, opaqueOnly)`) that the pack's fullscreen passes see merged
   with the scene, so fog and lighting work across your geometry;
-- the shadow caster runs in the shadow pass after opaque terrain and draws with `LumenGeometryLayer.SHADOW`; the pack
+- the shadow caster runs in the shadow pass after opaque terrain and draws with `AvelGeometryLayer.SHADOW`; the pack
   can turn it off with the `enabledFlag` key in its `shaders.properties`.
 
-The full working example is `compat/distanthorizons/LumenDhIntegration`.
+The full working example is `compat/distanthorizons/AvelDhIntegration`.
 
 ## Hands
 
 ```java
-LumenHandControl hands = api.hands();
-hands.set(LumenOverride.of(OWNER), LumenHandValue.FOV, 50.0f);       // hand projection fov
-hands.set(LumenOverride.of(OWNER), LumenHandValue.SCALE, 0.8f);
+AvelHandControl hands = api.hands();
+hands.set(AvelOverride.of(OWNER), AvelHandValue.FOV, 50.0f);       // hand projection fov
+hands.set(AvelOverride.of(OWNER), AvelHandValue.SCALE, 0.8f);
 hands.setHidden(OWNER, InteractionHand.OFF_HAND, true);
 hands.setItemRenderer(OWNER, MyItems.SCOPE.get(), context -> {
     if (!context.drawsOpaque()) {
@@ -143,8 +143,8 @@ hands.setItemRenderer(OWNER, MyItems.SCOPE.get(), context -> {
 ## Extra cameras (portals, mirrors, security cameras)
 
 ```java
-LumenView camera = api.views().create(OWNER, 512, 288,
-        partialTick -> new LumenViewCamera(cameraPos, yRot, xRot, 0.0f, 70.0f));
+AvelView camera = api.views().create(OWNER, 512, 288,
+        partialTick -> new AvelViewCamera(cameraPos, yRot, xRot, 0.0f, 70.0f));
 camera.setInterval(2);                     // render every 2nd frame
 
 // draw it like any texture

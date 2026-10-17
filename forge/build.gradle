@@ -3,8 +3,8 @@ apply plugin: 'net.neoforged.moddev.legacyforge'
 def mc = project.minecraft_version
 
 def mixinConfigs = [
-        'mixins/chaoslumen.mixins.json',
-        'mixins/chaoslumen.sodium.mixins.json'
+        'mixins/avel.mixins.json',
+        'mixins/avel.sodium.mixins.json'
 ]
 
 legacyForge {
@@ -29,14 +29,14 @@ legacyForge {
     }
 
     mods {
-        chaoslumen {
+        avel {
             sourceSet sourceSets.main
         }
     }
 }
 
 mixin {
-    add sourceSets.main, 'chaoslumen.refmap.json'
+    add sourceSets.main, 'avel.refmap.json'
     mixinConfigs.each { config it }
 }
 
@@ -61,8 +61,9 @@ dependencies {
     annotationProcessor "com.google.code.gson:gson:2.10"
     annotationProcessor "com.google.guava:guava:31.1-jre"
 
-    modImplementation(chaosLibArtifact) { transitive = false }
+    modCompileOnly(chaosLibArtifact) { transitive = false }
     modCompileOnly(chaosLibCore) { transitive = false }
+    modRuntimeOnly(chaosLibRunMod) { transitive = false }
     jarJar(chaosLibCore) {
         transitive = false
         version {
@@ -103,7 +104,7 @@ processResources {
     // Every Forge mixin config resolves its injection targets through the SRG refmap.
     filesMatching(mixinConfigs) {
         filter { line -> line.startsWith('  "package"')
-                ? line + System.lineSeparator() + '  "refmap": "chaoslumen.refmap.json",'
+                ? line + System.lineSeparator() + '  "refmap": "avel.refmap.json",'
                 : line }
     }
 }

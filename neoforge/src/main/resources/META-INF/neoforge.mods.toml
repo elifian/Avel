@@ -3,10 +3,10 @@ loaderVersion = "[4,)"
 license = "CC BY-NC-SA 4.0"
 
 [[mods]]
-modId = "chaoslumen"
+modId = "avel"
 version = "${version}"
-displayName = "ChaosLumen"
-logoFile = "assets/chaoslumen/icon/128.png"
+displayName = "Avel"
+logoFile = "assets/avel/icon/128.png"
 description = "Shader pack runtime on the ChaosLib GPU executor: GPU-driven and mod-controllable."
 authors = "Elifian"
 
@@ -14,40 +14,40 @@ authors = "Elifian"
 file = "META-INF/accesstransformer.cfg"
 
 [[mixins]]
-config = "mixins/chaoslumen.mixins.json"
+config = "mixins/avel.mixins.json"
 
 [[mixins]]
-config = "mixins/chaoslumen.sodium.mixins.json"
+config = "mixins/avel.sodium.mixins.json"
 
-[[dependencies.chaoslumen]]
+[[dependencies.avel]]
 modId = "neoforge"
 type = "required"
 versionRange = "[21.1,)"
 ordering = "NONE"
 side = "CLIENT"
 
-[[dependencies.chaoslumen]]
+[[dependencies.avel]]
 modId = "minecraft"
 type = "required"
 versionRange = "[1.21.1,1.22)"
 ordering = "NONE"
 side = "CLIENT"
 
-[[dependencies.chaoslumen]]
+[[dependencies.avel]]
 modId = "chaoslib_core"
 type = "required"
 versionRange = "[2.2.0,)"
 ordering = "AFTER"
 side = "CLIENT"
 
-[[dependencies.chaoslumen]]
+[[dependencies.avel]]
 modId = "chaoslib"
 type = "optional"
 versionRange = "[2.2.0,)"
 ordering = "AFTER"
 side = "CLIENT"
 
-[[dependencies.chaoslumen]]
+[[dependencies.avel]]
 modId = "iris"
 type = "incompatible"
 reason = "Both mods take over world rendering; keep only one of them."

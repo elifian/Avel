@@ -1,0 +1,65 @@
+package dev.elifian.avel.common.compat.sodium;
+
+import dev.elifian.avel.common.compat.sodium.shadow.AvelSodiumShadow;
+import dev.elifian.avel.common.world.terrain.AvelShadowCasterBounds;
+import org.joml.Matrix4fc;
+
+public final class AvelSodiumCompat {
+//#if MC >= 1.21.1
+    private static final String SODIUM_MARKER_CLASS = "net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer";
+//#else
+    //$$ private static final String SODIUM_MARKER_CLASS =
+            //$$ "me.jellysquid.mods.sodium.client.render.SodiumWorldRenderer";
+//#endif
+    private static final boolean IS_SODIUM_PRESENT = isClassPresent(SODIUM_MARKER_CLASS);
+
+    private static volatile boolean usesExtendedVertexFormat;
+
+    private AvelSodiumCompat() {
+    }
+
+    public static boolean isSodiumPresent() {
+        return IS_SODIUM_PRESENT;
+    }
+
+    public static boolean usesExtendedVertexFormat() {
+        return usesExtendedVertexFormat;
+    }
+
+    public static void setUsesExtendedVertexFormat(boolean isExtended) {
+        usesExtendedVertexFormat = isExtended;
+    }
+
+    public static boolean beginShadowTerrain(Matrix4fc modelView, Matrix4fc projection, double cameraX,
+            double cameraY, double cameraZ, AvelShadowCasterBounds bounds) {
+        return IS_SODIUM_PRESENT
+                && AvelSodiumShadow.beginShadowPass(modelView, projection, cameraX, cameraY, cameraZ, bounds);
+    }
+
+    public static void renderOpaqueShadowTerrain() {
+        if (IS_SODIUM_PRESENT) {
+            AvelSodiumShadow.drawOpaqueLayers();
+        }
+    }
+
+    public static void renderTranslucentShadowTerrain() {
+        if (IS_SODIUM_PRESENT) {
+            AvelSodiumShadow.drawTranslucentLayer();
+        }
+    }
+
+    public static void endShadowTerrain() {
+        if (IS_SODIUM_PRESENT) {
+            AvelSodiumShadow.endShadowPass();
+        }
+    }
+
+    static boolean isClassPresent(String className) {
+        try {
+            Class.forName(className, false, AvelSodiumCompat.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException | LinkageError exception) {
+            return false;
+        }
+    }
+}

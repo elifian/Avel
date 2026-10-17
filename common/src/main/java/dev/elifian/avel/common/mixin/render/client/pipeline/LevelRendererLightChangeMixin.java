@@ -1,0 +1,24 @@
+package dev.elifian.avel.common.mixin.render.client.pipeline;
+
+import dev.elifian.avel.common.runtime.frame.AvelLightChanges;
+import dev.elifian.avel.common.runtime.uniform.view.AvelShadowReuse;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.state.BlockState;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(LevelRenderer.class)
+abstract class LevelRendererLightChangeMixin {
+    @Inject(method = "blockChanged", at = @At("HEAD"))
+    private void avel$noteLightChange(BlockGetter level, BlockPos position, BlockState oldState,
+            BlockState newState, int flags, CallbackInfo ci) {
+        AvelLightChanges.onBlockChanged(level, position, oldState, newState);
+        if (oldState != newState) {
+            AvelShadowReuse.onBlockChanged();
+        }
+    }
+}

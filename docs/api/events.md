@@ -5,12 +5,12 @@
 One interface, every method has a default, override only what you need:
 
 ```java
-api.registerListener(new LumenListener() {
+api.registerListener(new AvelListener() {
     @Override
-    public void dayPhaseChanged(LumenDayPhase previous, LumenDayPhase current) {
-        if (current == LumenDayPhase.NIGHT && isBloodMoonNight()) {
+    public void dayPhaseChanged(AvelDayPhase previous, AvelDayPhase current) {
+        if (current == AvelDayPhase.NIGHT && isBloodMoonNight()) {
             startBloodMoon();
-        } else if (previous == LumenDayPhase.NIGHT) {
+        } else if (previous == AvelDayPhase.NIGHT) {
             api.clearOverrides(OWNER);
         }
     }
@@ -27,7 +27,7 @@ break rendering.
 
 | Group | Methods |
 | --- | --- |
-| Frame | `frameBegin(partialTick)`, `frameEnd()`, `phaseBegin/phaseEnd(LumenPhase)` |
+| Frame | `frameBegin(partialTick)`, `frameEnd()`, `phaseBegin/phaseEnd(AvelPhase)` |
 | Pack passes | `beforePass(pass, stage)` (return false to skip the pass this frame), `afterPass`, `passSkipped(pass, stage, reason)` |
 | Shadows | `shadowPassBegin(modelView, projection)`, `shadowPassEnd()` |
 | Pack | `packLoaded(pack, isReload)`, `packUnloaded(pack)`, `packFailed(name, problems)`, `shadersToggled(enabled)` |
@@ -50,11 +50,11 @@ A few notes:
 
 ```java
 if (api.isActive()) {
-    LumenPackInfo pack = api.currentPack();
+    AvelPackInfo pack = api.currentPack();
     pack.name();          // folder/zip name
     pack.profile();       // active profile
     pack.hasShadows();
-    pack.isNative();      // ChaosLumen native pack (lumen.json5)
+    pack.isNative();      // Avel native pack (avel.json5)
 }
 api.availablePacks();     // what's in the shaderpacks folder
 api.passes();             // passes of the current dimension, in execution order
@@ -66,7 +66,7 @@ api.targets();            // allocated render targets with format and size
 ## Pack options from code
 
 ```java
-LumenPackOptions options = api.packOptions();
+AvelPackOptions options = api.packOptions();
 options.value("SHADOW_DISTANCE");          // staged value if changed, else applied
 options.allowedValues("SHADOW_DISTANCE");
 options.set("SHADOW_DISTANCE", "128.0");   // false = unknown option, value not allowed, or a listener vetoed it
@@ -82,7 +82,7 @@ modpack ships a preset".
 Option names are the pack's own. To touch a common setting of any pack, ask for its role (API version 1):
 
 ```java
-String shadows = options.option(LumenOptionRole.SHADOW_RESOLUTION);   // null: this pack has no such option
+String shadows = options.option(AvelOptionRole.SHADOW_RESOLUTION);   // null: this pack has no such option
 if (shadows != null && options.allowedValues(shadows).contains("1024")) {
     options.set(shadows, "1024");
 }
@@ -90,6 +90,6 @@ if (shadows != null && options.allowedValues(shadows).contains("1024")) {
 
 Roles: `SHADOWS`, `SHADOW_RESOLUTION`, `SHADOW_DISTANCE`, `SUN_PATH_ROTATION`, `AMBIENT_OCCLUSION`,
 `VOLUMETRIC_LIGHT`, `BLOOM`, `DEPTH_OF_FIELD`, `MOTION_BLUR`, `REFLECTIONS`, `CLOUDS`, `ANTI_ALIASING`. A native
-pack names them in the `roles` section of `lumen.json5`. Other packs are matched by the OptiFine standard names
+pack names them in the `roles` section of `avel.json5`. Other packs are matched by the OptiFine standard names
 (`shadowMapResolution`, `shadowDistance`, `sunPathRotation`, `ambientOcclusionLevel`) or by a `role.<key>` line in
 `shaders.properties`, aka `role.bloom=BLOOM_ENABLED`.

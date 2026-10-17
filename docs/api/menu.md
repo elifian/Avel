@@ -1,35 +1,35 @@
 # Menu styles
 
-The ChaosLumen screens (pack list, pack options, mod overrides) can be dressed up: theme colours plus layers over the
-background or over everything. A pack does it for its own options screen in `lumen.json5` (see
+The Avel screens (pack list, pack options, mod overrides) can be dressed up: theme colours plus layers over the
+background or over everything. A pack does it for its own options screen in `avel.json5` (see
 [native-packs.md](../native-packs.md#menu)), a mod does it from code on any of the screens, with or without a pack.
 
 ## From a mod
 
 ```java
-LumenMenuStyle gold = LumenMenuStyle.create("gold")
-        .on(LumenMenuScreen.OPTIONS, LumenMenuScreen.PACKS)
-        .color(LumenMenuColor.ACCENT, 0xFFFFC857)
-        .color(LumenMenuColor.ACCENT_LIGHT, 0xFFFFE9B0)
-        .layer(LumenMenuLayer.texture(TILES).fitting(LumenMenuLayer.Fit.TILE).withOpacity(0.3f))
-        .layer(LumenMenuLayer.shader(id("shaders/menu_glow.fsh")).blending(LumenMenuLayer.Blend.ADD))
-        .layer(LumenMenuLayer.custom("gold line", (graphics, context) -> drawLine(graphics, context))
-                .placed(LumenMenuLayer.Placement.OVERLAY));
+AvelMenuStyle gold = AvelMenuStyle.create("gold")
+        .on(AvelMenuScreen.OPTIONS, AvelMenuScreen.PACKS)
+        .color(AvelMenuColor.ACCENT, 0xFFFFC857)
+        .color(AvelMenuColor.ACCENT_LIGHT, 0xFFFFE9B0)
+        .layer(AvelMenuLayer.texture(TILES).fitting(AvelMenuLayer.Fit.TILE).withOpacity(0.3f))
+        .layer(AvelMenuLayer.shader(id("shaders/menu_glow.fsh")).blending(AvelMenuLayer.Blend.ADD))
+        .layer(AvelMenuLayer.custom("gold line", (graphics, context) -> drawLine(graphics, context))
+                .placed(AvelMenuLayer.Placement.OVERLAY));
 
-api.menuStyles().add(LumenOverride.of(OWNER).fading(Duration.ofMillis(600), Duration.ofMillis(600)), gold);
+api.menuStyles().add(AvelOverride.of(OWNER).fading(Duration.ofMillis(600), Duration.ofMillis(600)), gold);
 // later
 api.menuStyles().remove(OWNER, "gold");
 ```
 
 - `on(...)` picks the screens, without it the style goes on all of them;
-- `color(LumenMenuColor, argb)` - accent, text, rows, tooltips, scroll bars, everything in `LumenMenuColor`;
+- `color(AvelMenuColor, argb)` - accent, text, rows, tooltips, scroll bars, everything in `AvelMenuColor`;
 - layers: `color`/`gradient`, `texture(ResourceLocation)` or `texture(label, pngBytes)` with `Fit` `STRETCH`, `COVER`,
   `TILE`, `shader(fragment)`, `custom(label, renderer)` drawing with `GuiGraphics`;
 - each layer: `placed(BACKGROUND | OVERLAY)`, `blending(ALPHA | ADD | MULTIPLY)`, `withOpacity`, `onPages(...)`;
 - several styles stack by override priority, the fade blends colours and layer opacity, so styles appear and leave
   smoothly. The pack's own style is always at the bottom.
 
-A custom renderer gets `LumenMenuContext`: screen, page, size, mouse, seconds and `opacity()` (the fade, multiply it
+A custom renderer gets `AvelMenuContext`: screen, page, size, mouse, seconds and `opacity()` (the fade, multiply it
 into your alpha).
 
 ## Shader layers
@@ -64,4 +64,4 @@ back when the pointer leaves it.
 
 Layers are hidden while the player previews settings over the live world.
 
-Working example: `api/example/menu/LumenExampleMenuStyle`.
+Working example: `api/example/menu/AvelExampleMenuStyle`.

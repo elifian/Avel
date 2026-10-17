@@ -4,7 +4,7 @@ def mc = project.minecraft_version
 def legacy = mc == '1.20.1'
 
 loom {
-    accessWidenerPath = project.rootProject.file('common/src/main/resources/chaoslumen.accesswidener')
+    accessWidenerPath = project.rootProject.file('common/src/main/resources/avel.accesswidener')
     mixin {
         useLegacyMixinAp = false
     }

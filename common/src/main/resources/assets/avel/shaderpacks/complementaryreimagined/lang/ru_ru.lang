@@ -1,0 +1,1164 @@
+# Unofficial Russian translation of Complementary Reimagined (shaders/lang/en_US.lang), provided by Avel.
+# Not made or endorsed by the Complementary authors; a ru_RU.lang shipped by the shader pack itself takes priority.
+# Неофициальный русский перевод Complementary Reimagined от Avel.
+
+#Profiles
+profile.POTATO=§aКартошка
+profile.VERYLOW=§aОчень низкий
+profile.LOW=§aНизкий
+profile.MEDIUM=§aСредний
+profile.HIGH=§eВысокий (по умолчанию)
+profile.VERYHIGH=§cОчень высокий
+profile.ULTRA=§4§lУльтра
+profile.COMPLEMENTARY=§4§l§n§oComplementary
+profile.comment=Профили шейдера меняют настройки производительности, обеспечивая наилучшее соотношение качества картинки и производительности. §e[*]§r Рекомендуется использовать один из этих профилей, если вы не уверены в своих действиях. §e[*]§r Все затрагиваемые настройки находятся в меню «Настройки производительности».
+
+#Information
+screen.INFORMATION=Информация
+screen.INFORMATION.comment=Этот раздел содержит кнопки, которые нужны только для того, чтобы показывать информацию.
+
+option.info0=§bНаведите курсор на кнопку
+value.info0.0=
+option.info0.comment=Этот раздел содержит кнопки, которые нужны только для того, чтобы показывать информацию.
+
+option.info1=Как повысить производительность
+value.info1.0=
+option.info1.comment=Производительность в Minecraft - сложная тема, поскольку на неё влияет множество факторов, но вы можете попробовать следующее:. Уменьшите дальность прорисовки: в идеале она должна быть от 6 до 16 практически на любом устройстве. Понизьте настройку шейдера «Профиль» - профили тщательно протестированы на лучшее соотношение качества и производительности. Больше информации будет добавлено позже.
+
+option.info2=Какие настройки лучше всего
+value.info2.0=
+option.info2.comment=Лучшие настройки - дело вкуса, но для большинства людей настройки по умолчанию будут почти идеальными. Они сформированы годами оценок и отзывов сообщества, с большим вниманием к соотношению качества и производительности. Но всё равно не стесняйтесь экспериментировать и получать от этого удовольствие!
+
+option.info3=Что такое «Профиль» и «Визуальный стиль»
+value.info3.0=
+option.info3.comment=Настройка «Профиль» меняет параметры в меню «Настройки производительности», не затрагивая настройки, зависящие от личных предпочтений. «Визуальный стиль» меняет значения «По стилю», которые есть у многих настроек, зависящих от предпочтений, но заметно на производительность не влияет.
+
+option.info4=Что такое «Поддержка RP»
+value.info4.0=
+option.info4.comment=Параметр «Поддержка RP» определяет, как шейдерпак обрабатывает различные блоки Minecraft. Например, §bIntegratedPBR+§r делает золотые блоки отражающими, а §elabPBR§r или §eseuspbr§r требуют установить ресурспак, который сообщит об этом шейдеру. Если выбрать для «Поддержка RP» значение §aБазовая§r, ни один блок не будет «особым», за исключением пары случаев вроде воды.
+
+option.info5=Что значат жёлтые настройки
+value.info5.0=
+option.info5.comment=Настройка с жёлтым названием заметно влияет на производительность, хотя и не находится в разделе «Настройки производительности». Если при её включении текст параметра становится красным, значит, она очень сильно снижает производительность.
+
+option.info6=
+value.info6.0=
+option.info6.comment=
+
+option.info7=
+value.info7.0=
+option.info7.comment=
+
+option.info8=Как присоединиться к сообществу
+value.info8.0=
+option.info8.comment=Присоединяйтесь к Discord-серверу Complementary, чтобы стать частью нашего дружелюбного сообщества и иметь возможность связаться с разработчиками или опытными участниками. www.complementary.dev/discord
+
+option.info9=Как поддержать Complementary
+value.info9.0=
+option.info9.comment=Лучший способ поддержать разработку Complementary - рассказать о нём друзьям или в социальных сетях, но вы также можете напрямую поддержать разработчика на Patreon. www.patreon.com/emingt
+
+option.info10=Авторы
+value.info10.0=
+option.info10.comment=EminGT: основной разработчик Complementary. Capt Tatsu: разработчик BSL Shaders; именно его щедрость сделала Complementary возможным. Отдельная благодарность: IMS212, sp614x, Chocapic13, Robobo1221, SixthSurge, null511, fayer3, catlikecoding, Builderb0y, Jessie, SpacEagle17, isuewo, flytrap, gri573, FoZy-STYLE, plazmal
+
+#Style
+option.SHADER_STYLE=Визуальный стиль
+option.SHADER_STYLE.comment=Определяет визуальный стиль шейдерпака по умолчанию. §bReimagined§r: дополняет Minecraft, сохраняя его уникальные визуальные элементы. §dUnbound§r: переосмысляет графику Minecraft в полуреалистичном фэнтезийном стиле. §e[*]§r Затрагиваемые настройки: «Стиль воды», «Стиль облаков», «Стиль Солнца/Луны», «Угол Солнца/Луны», «Стиль северного сияния», «Светящиеся руды».
+value.SHADER_STYLE.1=§bReimagined
+value.SHADER_STYLE.4=§dUnbound
+
+#Screens
+screen.PERFORMANCE_SETTINGS=§eНастройки производительности§r
+screen.PERFORMANCE_SETTINGS.comment=Настройки, напрямую связанные с производительностью и изменяемые разными профилями шейдера.
+
+screen.ATMOSPHERE_SETTINGS=Атмосфера
+screen.ATMOSPHERE_SETTINGS.comment=Настройки, связанные с атмосферой.
+
+screen.ATM_COLOR_SETTINGS=Множители цвета атмосферы
+screen.ATM_COLOR_SETTINGS.comment=Позволяет настроить цвета атмосферы, которые в основном видны в небе и тумане.
+
+screen.MORNING_ATM_MULTS=Восход/закат
+screen.NOON_ATM_MULTS=Полдень
+screen.NIGHT_ATM_MULTS=Ночь
+screen.RAIN_ATM_MULTS=Дождь
+screen.NETHER_ATM_MULTS=Нижний мир
+screen.END_ATM_MULTS=Край
+
+screen.CLOUD_SETTINGS=Облака
+screen.CLOUD_SETTINGS.comment=Настройки, связанные с облаками.
+
+screen.CLOUD_COLOR_SETTINGS=Цвет облаков
+screen.CLOUD_COLOR_SETTINGS.comment=Настройки для изменения цвета облаков.
+
+screen.CLOUD_UNBOUND_SETTINGS=Облака Unbound
+screen.CLOUD_REIMAGINED_SETTINGS=Облака Reimagined
+
+screen.FOG_SETTINGS=Туман
+screen.FOG_SETTINGS.comment=Настройки, связанные с различными видами тумана.
+
+screen.SUN_MOON_SETTINGS=Солнце / Луна
+screen.SUN_MOON_SETTINGS.comment=Настройки, связанные с Солнцем и Луной.
+
+screen.NETHER_SETTINGS=Нижний мир
+screen.NETHER_SETTINGS.comment=Настройки, связанные с Нижним миром.
+
+screen.END_SETTINGS=Край
+screen.END_SETTINGS.comment=Настройки, связанные с Краем.
+
+screen.WEATHER_SETTINGS=Дождь / погода
+screen.WEATHER_SETTINGS.comment=Настройки, связанные с погодными условиями
+
+screen.CAMERA_SETTINGS=Камера
+screen.CAMERA_SETTINGS.comment=Настройки, связанные с обзором и камерой.
+
+screen.TONEMAP_SETTINGS=Цветовой баланс
+screen.TONEMAP_SETTINGS.comment=Настройки, определяющие цветовой баланс изображения.
+
+screen.COLORGRADING_SETTINGS=Цветокоррекция
+screen.COLORGRADING_SETTINGS.comment=Настройки для смешивания итоговых цветовых каналов.
+
+screen.WORLD_BLUR_SETTINGS=Размытие мира
+screen.WORLD_BLUR_SETTINGS.comment=Настройки, связанные с эффектными размытиями мира.
+
+screen.TAA_SETTINGS=Настройки временного фильтра
+screen.TAA_SETTINGS.comment=Настройки поведения временного сглаживания.
+
+screen.MATERIAL_SETTINGS=Материалы
+screen.MATERIAL_SETTINGS.comment=Настройки, связанные с материалами Minecraft.
+
+screen.IPBR_SETTINGS=Материалы IntegratedPBR+
+screen.IPBR_SETTINGS.comment=Настройки, связанные с функциями IntegratedPBR+.
+
+screen.GLOWING_ORE_SETTINGS=Светящиеся руды
+screen.GLOWING_ORE_SETTINGS.comment=Настройки свечения рудных блоков.
+
+screen.GLOWING_STUFF_SETTINGS=Прочее свечение
+screen.GLOWING_STUFF_SETTINGS.comment=Настройки свечения прочих блоков.
+
+screen.OTHER_IPBR_SETTINGS=Другие функции IPBR+
+screen.OTHER_IPBR_SETTINGS.comment=Прочие настройки IntegratedPBR+.
+
+screen.CUSTOM_PBR_SETTINGS=Материалы labPBR/seuspbr
+screen.CUSTOM_PBR_SETTINGS.comment=Настройки, связанные с функциями labPBR/seuspbr.
+
+screen.LIGHTING_SETTINGS=Освещение
+screen.LIGHTING_SETTINGS.comment=Настройки, связанные с освещением.
+
+screen.LIGHT_COLOR_SETTINGS=Множители цвета освещения
+screen.LIGHT_COLOR_SETTINGS.comment=Позволяет настроить цвета освещения, видимые на всех поверхностях.
+
+screen.MORNING_LIGHT_MULTS=Восход/закат
+screen.NOON_LIGHT_MULTS=Полдень
+screen.NIGHT_LIGHT_MULTS=Ночь
+screen.RAIN_LIGHT_MULTS=Дождь
+screen.NETHER_LIGHT_MULTS=Нижний мир
+screen.END_LIGHT_MULTS=Край
+
+screen.BLOCKLIGHT_SETTINGS=Свет блоков §e[*]§r
+screen.BLOCKLIGHT_SETTINGS.comment=Настройки освещения, излучаемого блоками-источниками света. §e[*]§r Настройки красного/зелёного/синего цвета не повлияют на большинство источников света, если включена «Продвинутая трассировка цвета».
+
+screen.MOON_PHASE_INF_SETTINGS=Влияние фаз Луны
+screen.MOON_PHASE_INF_SETTINGS.comment=Настройки того, как разные фазы Луны влияют на ночное освещение.
+
+screen.ACT_FEATURES_SETTINGS=Эксклюзивные функции ACT §e[*]§r
+screen.ACT_FEATURES_SETTINGS.comment=Настройки функций, доступных только с «Продвинутой трассировкой цвета». §e[*]§r Эти функции работают, только если «Продвинутая трассировка цвета» включена в «Настройках производительности» и ваша система её поддерживает.
+
+screen.PIXELATED_LIGHTING_SETTINGS=Пиксельное освещение
+screen.PIXELATED_LIGHTING_SETTINGS.comment=Настройки, делающие некоторые эффекты освещения пиксельными.
+
+screen.WATER_SETTINGS=Вода
+screen.WATER_SETTINGS.comment=Настройки, связанные с водой.
+
+screen.WATER_COLOR_SETTINGS=Цвет поверхности воды
+
+screen.UNDERWATER_COLOR_SETTINGS=Цвет под водой
+
+screen.WATER_WAVE_SETTINGS=Волнистые нормали воды §e[*]§r
+screen.WATER_WAVE_SETTINGS.comment=Настройки волн на поверхности воды (нормалей). §e[*]§r Эти настройки работают, только если для «Стиль воды» выбрано «Reimagined + Waves» или «Unbound».
+
+screen.WAVING_SETTINGS=Колышущиеся текстуры
+screen.WAVING_SETTINGS.comment=Настройки колышущихся текстур.
+
+screen.OTHER_SETTINGS=Прочее
+screen.OTHER_SETTINGS.comment=Настройки, не подходящие ни под одну другую категорию.
+
+screen.SELECT_OUTLINE_SETTINGS=Обводка выделения
+screen.SELECT_OUTLINE_SETTINGS.comment=Настройки обводки выделенного блока.
+
+screen.WORLD_OUTLINE_SETTINGS=Обводка мира
+screen.WORLD_OUTLINE_SETTINGS.comment=Настройки дополнительных эффектов обводки.
+
+#Settings
+option.RP_MODE=Поддержка RP
+option.RP_MODE.comment=Меняет многие внутренние расчёты, определяющие, как будут отображаться различные блоки и материалы. §bIntegrated PBR+§r: вычисляемый PBR и дополнительные эффекты, настоятельно рекомендуется в большинстве случаев. §aБазовая§r: без PBR и дополнительных эффектов. §elabPBR/seuspbr§r: материалы из необходимых PBR-ресурспаков.
+value.RP_MODE.0=§aБазовая
+value.RP_MODE.1=§bIntegrated PBR+
+value.RP_MODE.2=§eseuspbr (нужен RP)
+value.RP_MODE.3=§elabPBR (нужен RP)
+
+option.WATER_REFLECT_QUALITY=Качество отражений воды
+option.WATER_REFLECT_QUALITY.comment=Регулирует качество отражений на полупрозрачных поверхностях. §cСреднее§r: трассированные в экранном пространстве отражения на воде и полупрозрачных блоках. §eКартошка§r: заменяет отражения на воде и полупрозрачных блоках более быстрым методом, в некоторых ситуациях может выглядеть неправильно. §aВыкл§r: без отражений.
+value.WATER_REFLECT_QUALITY.-1=§aВыкл
+value.WATER_REFLECT_QUALITY.0=§aТолько небо
+value.WATER_REFLECT_QUALITY.1=§eКартошка
+value.WATER_REFLECT_QUALITY.2=§cСреднее
+
+option.BLOCK_REFLECT_QUALITY=Качество отражений блоков §e[*]§r
+option.BLOCK_REFLECT_QUALITY.comment=Регулирует качество отражений на твёрдых материалах. §cВысокое§r: блики Солнца/Луны + продвинутые зеркальные отражения. §eНизкое§r: только блики Солнца/Луны. §e[*]§r Чтобы появились зеркальные отражения, для «Поддержка RP» должно быть выбрано любое значение, кроме «Базовая».
+value.BLOCK_REFLECT_QUALITY.0=§aВыкл
+value.BLOCK_REFLECT_QUALITY.1=§eНизкое
+value.BLOCK_REFLECT_QUALITY.3=§cВысокое
+
+option.SHADOW_QUALITY=Тени в реальном времени
+option.SHADOW_QUALITY.comment=Регулирует качество теней. Каждый следующий уровень сильнее уменьшает шумовые артефакты теней; §eНизкое§r и §eОчень низкое§r используют упрощённую фильтрацию теней, §eОчень низкое§r также отключает цветные тени, §aВыкл§r полностью отключает тени и лучи света. §e[*]§r Эта настройка внутренне ограничивается значением «Низкое», если отключить временной фильтр или включить «Пиксельные тени».
+value.SHADOW_QUALITY.-1=§aВыкл
+value.SHADOW_QUALITY.0=§eОчень низкое
+value.SHADOW_QUALITY.1=§eНизкое
+value.SHADOW_QUALITY.2=§eСреднее
+value.SHADOW_QUALITY.3=§cВысокое
+value.SHADOW_QUALITY.4=§cОчень высокое
+value.SHADOW_QUALITY.5=§4§lУльтра
+
+option.LIGHTSHAFT_QUALI_DEFINE=Качество лучей света §e[*]§r
+option.LIGHTSHAFT_QUALI_DEFINE.comment=Регулирует качество лучей света. Каждый следующий уровень сильнее уменьшает шумовые артефакты. §e[*]§r Чтобы лучи света работали, для «Тени в реальном времени» должно быть выбрано любое значение, кроме «Выкл». §e[*]§r Эта настройка также управляет качеством лучей Края, но значение «Выкл» для них считается «Низким».
+value.LIGHTSHAFT_QUALI_DEFINE.0=§aВыкл
+value.LIGHTSHAFT_QUALI_DEFINE.1=§eНизкое
+value.LIGHTSHAFT_QUALI_DEFINE.2=§eСреднее
+value.LIGHTSHAFT_QUALI_DEFINE.3=§cВысокое
+value.LIGHTSHAFT_QUALI_DEFINE.4=§4§lОчень высокое
+
+option.shadowDistance=Дальность теней
+option.shadowDistance.comment=Регулирует расстояние от игрока, на котором отображаются тени в реальном времени. §c[-]§r При низких значениях лучи света могут сильно просачиваться.
+value.shadowDistance.64.0=§a4 чанка §c[-]
+value.shadowDistance.80.0=§a5 чанков §c[-]
+value.shadowDistance.96.0=§a6 чанков §c[-]
+value.shadowDistance.112.0=§a7 чанков §c[-]
+value.shadowDistance.128.0=§a8 чанков
+value.shadowDistance.160.0=§e10 чанков
+value.shadowDistance.192.0=§e12 чанков
+value.shadowDistance.224.0=§e14 чанков
+value.shadowDistance.256.0=§c16 чанков
+value.shadowDistance.320.0=§c20 чанков
+value.shadowDistance.384.0=§4§l24 чанка
+value.shadowDistance.512.0=§4§l32 чанка
+value.shadowDistance.768.0=§4§l§n§o48 чанков
+value.shadowDistance.1024.0=§4§k-§r§4§l§n§o64 чанка§r§4§k-
+
+option.ENTITY_SHADOW=Тени сущностей
+option.ENTITY_SHADOW.comment=Включает тени от сущностей и блоков-сущностей. «Обычные сущности» - это, например, животные и монстры, а вариант «Полные» также включает блоки-сущности, такие как сундуки. §c[-]§r Тени сущностей влияют на производительность гораздо сильнее, чем можно ожидать, в некоторых случаях отнимая более 50% FPS.
+value.ENTITY_SHADOW.-1=§aВыкл
+value.ENTITY_SHADOW.1=§cОбычные сущности
+value.ENTITY_SHADOW.2=§4§k-§r§4§l§n§oПолные§r§4§k- §r§c[-]
+
+option.DETAIL_QUALITY=Качество деталей
+option.DETAIL_QUALITY.comment=Настраивает ряд мелочей, влияющих на производительность. Регулирует качество: материала воды, TAA, доработок освещения, ночной туманности, бури Нижнего мира, отражений эффектов неба, точности дождевых луж, эффекта колыхания, размытия в движении
+value.DETAIL_QUALITY.0=§aКартошка
+value.DETAIL_QUALITY.2=§eСреднее
+value.DETAIL_QUALITY.3=§cВысокое
+
+option.CLOUD_QUALITY=Качество облаков
+option.CLOUD_QUALITY.comment=Настраивает освещение, детализацию и качество выборки облаков в стилях Reimagined/Unbound. §e[*]§r Эта настройка работает только со стилями облаков «Reimagined» или «Unbound».
+value.CLOUD_QUALITY.0=§aВыкл
+value.CLOUD_QUALITY.1=§aНизкое
+value.CLOUD_QUALITY.2=§eСреднее
+value.CLOUD_QUALITY.3=§cВысокое
+
+option.FXAA_DEFINE=Сглаживание (FXAA)
+option.FXAA_DEFINE.comment=Включает быстрое приближённое сглаживание (FXAA) - по сути, эффект, делающий изображение более гладким.
+value.FXAA_DEFINE.-1=§aВыкл
+value.FXAA_DEFINE.1=§eВкл
+
+option.SSAO_QUALI_DEFINE=Качество теней на гранях (SSAO)
+option.SSAO_QUALI_DEFINE.comment=Настраивает качество фонового затенения в экранном пространстве (SSAO), которое добавляет дополнительное фоновое затенение на гранях сцены. Каждый следующий уровень сильнее уменьшает шумовые артефакты SSAO.
+value.SSAO_QUALI_DEFINE.0=§aВыкл
+value.SSAO_QUALI_DEFINE.2=§eСреднее
+value.SSAO_QUALI_DEFINE.3=§cВысокое
+
+option.ANISOTROPIC_FILTER=Фильтрация текстур
+option.ANISOTROPIC_FILTER.comment=Улучшает качество текстур с MIP-картами с помощью анизотропной фильтрации. §e[*]§r Убедитесь, что в настройках графики параметр «Мипмаппинг» установлен на максимум (4), иначе хорошего результата не будет.
+value.ANISOTROPIC_FILTER.0=§aВыкл
+value.ANISOTROPIC_FILTER.4=§e4x
+value.ANISOTROPIC_FILTER.8=§e8x
+value.ANISOTROPIC_FILTER.16=§4§l16x
+
+option.COLORED_LIGHTING=Продвинутая трассировка цвета §e[*]§r
+option.COLORED_LIGHTING.comment=Использует вокселизацию и освещение методом заливки (floodfill), чтобы придать цвет свету блоков, а также добавляет несколько новых источников света. §e[*]§r Эта функция работает только на поддерживаемых платформах. §e[*]§r Эта настройка отключается, если «Тени в реальном времени» выключены. §a[+]§r Система продвинутой трассировки цвета также включает ряд других функций, которые можно включать и отключать по отдельности в меню «Прочее» -> «Эксклюзивные функции ACT». §c[-]§r Большие значения дальности в чанках для этого эффекта влияют на производительность гораздо сильнее, чем можно ожидать: каждый следующий шаг может стоить более чем вдвое больше производительности, чем предыдущий. §c[-]§r Цветное освещение может давать протекание цвета света рядом с неполными блоками или блоками из модов.
+value.COLORED_LIGHTING.0=§aВыкл
+value.COLORED_LIGHTING.128=§c4 чанка
+value.COLORED_LIGHTING.192=§c6 чанков
+value.COLORED_LIGHTING.256=§4§l8 чанков
+value.COLORED_LIGHTING.384=§4§l12 чанков
+value.COLORED_LIGHTING.512=§4§l§n§o16 чанков
+value.COLORED_LIGHTING.768=§4§l§n§o24 чанка §r§c[-]
+value.COLORED_LIGHTING.1024=§4§k-§r§4§l§n§o32 чанка§r§4§k- §r§c[-]
+
+option.WORLD_SPACE_REFLECTIONS=Отражения в мировом пространстве §e[*]§r
+option.WORLD_SPACE_REFLECTIONS.comment=Рассчитывает отражения в мировом пространстве, а не в экранном. §e[*]§r Эта функция работает, только если в «Настройках производительности» включена «Продвинутая трассировка цвета» и ваша система её поддерживает. §e[*]§r Максимальная дальность этого эффекта зависит от дальности продвинутой трассировки цвета, но по техническим причинам внутренне ограничена 16 чанками. §c[-]§r Этот эффект может сильно снижать производительность, особенно при большой дальности продвинутой трассировки цвета. §c[-]§r Отражения в мировом пространстве могут вызывать различные проблемы с модами или ресурспаками.
+value.WORLD_SPACE_REFLECTIONS.-1=§aВыкл
+value.WORLD_SPACE_REFLECTIONS.1=§4§l§n§oВкл
+
+option.WORLD_SPACE_REF_MODE=Режим WSR §e[*]§r
+option.WORLD_SPACE_REF_MODE.comment=Определяет режим работы отражений в мировом пространстве. §e[*]§r Режим «Только WSR» хорошо устраняет все артефакты экранных отражений, поскольку показывает только отражения в мировом пространстве, а режим «WSR + SSR» лучше передаёт детали в отражениях в целом, так как экранным отражениям доступны все детали на экране без ограничения блоками или заданной дальностью.
+value.WORLD_SPACE_REF_MODE.1=Только WSR
+value.WORLD_SPACE_REF_MODE.2=WSR + SSR
+
+option.WORLD_SPACE_PLAYER_REF=Отражения игрока (WS)
+option.WORLD_SPACE_PLAYER_REF.comment=Отображает модель текущего игрока в отражениях в мировом пространстве.
+value.WORLD_SPACE_PLAYER_REF.-1=Выкл
+value.WORLD_SPACE_PLAYER_REF.1=Вкл
+
+option.SSAO_I=Сила теней на гранях (SSAO)
+option.SSAO_I.comment=Определяет силу фонового затенения в экранном пространстве (SSAO), которое добавляет дополнительное фоновое затенение на гранях сцены. §e[*]§r Эта настройка не работает, если SSAO отключено в «Настройках производительности».
+value.SSAO_I.0=Выкл
+
+option.VANILLAAO_I=Сила теней на гранях (ванильных)
+option.VANILLAAO_I.comment=Определяет силу фонового затенения Minecraft, которое добавляет дополнительное фоновое затенение на гранях сцены.
+value.VANILLAAO_I.0=Выкл
+
+option.BORDER_FOG=Граничный туман
+option.BORDER_FOG.comment=Плотный туман по краям загруженного мира, скрывающий границы чанков. §e[*]§r Рекомендуется отключать граничный туман при дальности прорисовки менее 8 чанков.
+
+option.ATM_FOG_MULT=Атмосферный туман
+option.ATM_FOG_MULT.comment=Настраивает интенсивность тумана, зависящего от высоты.
+value.ATM_FOG_MULT.0.50=Очень слабый
+value.ATM_FOG_MULT.0.65=Слабый
+value.ATM_FOG_MULT.0.80=Обычный
+value.ATM_FOG_MULT.0.95=Плотный
+
+option.ATM_FOG_DISTANCE=Дальность атмосферного тумана
+option.ATM_FOG_DISTANCE.comment=Настраивает расстояние от камеры, на котором начинает появляться атмосферный туман. §e[*]§r Учтите, что дальность тумана также автоматически подстраивается под параметр «Дальность прорисовки» в настройках графики.
+
+option.ATM_FOG_ALTITUDE=Высота атмосферного тумана
+option.ATM_FOG_ALTITUDE.comment=Определяет высоту, на которой атмосферный туман наиболее заметен.
+
+option.CAVE_FOG=Пещерный туман
+option.CAVE_FOG.comment=Включает дополнительный туман глубоко под землёй.
+
+option.LIGHTSHAFT_BEHAVIOUR=Режим лучей света
+option.LIGHTSHAFT_BEHAVIOUR.comment=Определяет поведение лучей света. §a[+]§r Лучи света с учётом сцены автоматически переключаются между обычным и экстремальным режимами, обеспечивая наилучший результат. §c[-]§r Экстремальный режим не рекомендуется для обычной игры и может сильно снижать производительность.
+value.LIGHTSHAFT_BEHAVIOUR.0=Выкл
+value.LIGHTSHAFT_BEHAVIOUR.1=С учётом сцены §a[+]
+value.LIGHTSHAFT_BEHAVIOUR.2=Обычный
+value.LIGHTSHAFT_BEHAVIOUR.3=Экстремальный §c[-]
+
+option.LIGHTSHAFT_SMOKE=§eДымка лучей света§r
+option.LIGHTSHAFT_SMOKE.comment=Добавляет объёмную дымку в лучи света. §c[-]§r Этот эффект может сильно снижать производительность.
+
+option.SPECIAL_PALE_GARDEN_LIGHTSHAFTS=Особые лучи бледного сада
+option.SPECIAL_PALE_GARDEN_LIGHTSHAFTS.comment=Делает лучи света особенно эффектными в биоме «Бледный сад».
+
+option.LIGHTSHAFT_DAY_I=Множитель лучей днём
+option.LIGHTSHAFT_NIGHT_I=Множитель лучей ночью
+option.LIGHTSHAFT_RAIN_I=Множитель лучей в дождь
+
+option.LIGHTSHAFT_SUNSET_SATURATION=Цвет лучей на закате
+option.LIGHTSHAFT_SUNSET_SATURATION.comment=Настраивает дополнительную насыщенность цвета лучей света на восходе и закате. Более высокие значения дают красновато-оранжевый оттенок, а более низкие смещают его к жёлтому.
+
+option.CLOUD_STYLE_DEFINE=Стиль облаков
+option.CLOUD_STYLE_DEFINE.comment=Определяет стиль облаков. §e[*]§r «По стилю» означает, что значение будет автоматически определяться настройкой «Визуальный стиль» в главном меню настроек шейдеров. §e[*]§r Для стиля «Ванильные» облака должны быть включены в настройках графики.
+value.CLOUD_STYLE_DEFINE.-1=По стилю
+value.CLOUD_STYLE_DEFINE.0=Выкл
+value.CLOUD_STYLE_DEFINE.1=Reimagined
+value.CLOUD_STYLE_DEFINE.3=Unbound
+value.CLOUD_STYLE_DEFINE.50=Ванильные §e[*]
+
+option.CLOUD_SHADOWS=Тени облаков
+option.CLOUD_SHADOWS.comment=Включает тени, отбрасываемые облаками. §e[*]§r Эта настройка работает только со стилями облаков «Reimagined» или «Unbound». §e[*]§r Если выбран стиль облаков «Unbound», тени облаков генерируются случайно из-за большей сложности облаков Unbound.
+
+option.CLOUD_CLOSED_AREA_CHECK=Без облаков в помещениях
+option.CLOUD_CLOSED_AREA_CHECK.comment=Выполняет дополнительные проверки, чтобы убирать облака в закрытых пространствах. §e[*]§r Эта настройка работает только со стилями облаков «Reimagined» или «Unbound». §e[*]§r Эта настройка отключается, если «Тени в реальном времени» выключены.
+
+option.CLOUD_ALT1=Высота облаков §e[*]§r
+option.CLOUD_ALT1.comment=Определяет высоту мира, на которой появляются облака. §e[*]§r Это значение может внутренне увеличиваться или уменьшаться в зависимости от настроек измерения и модов. §e[*]§r Эта настройка работает только со стилями облаков «Reimagined» или «Unbound».
+
+option.CLOUD_SPEED_MULT=Скорость облаков
+option.CLOUD_SPEED_MULT.comment=Определяет скорость движения облаков. Вариант «Синхронно со временем мира» использует время мира Minecraft для смещения облаков, благодаря чему облака выглядят одинаково у всех игроков на одном сервере. §e[*]§r Эта настройка работает только со стилями облаков «Reimagined» или «Unbound».
+value.CLOUD_SPEED_MULT.100=Синхронно со временем мира
+
+option.CLOUD_R=Множитель красного облаков
+option.CLOUD_G=Множитель зелёного облаков
+option.CLOUD_B=Множитель синего облаков
+
+option.CLOUD_UNBOUND_AMOUNT=Количество облаков
+option.CLOUD_UNBOUND_AMOUNT.comment=Настраивает количество облаков Unbound.
+
+option.CLOUD_UNBOUND_SIZE_MULT=Измельчение облаков §c[-]§r
+option.CLOUD_UNBOUND_SIZE_MULT.comment=Настраивает размер облаков Unbound. Чем выше значение, тем мельче облака. §c[-]§r Изменение этой настройки отключает функцию Complementary «синхронизация облаков между игроками на одном сервере».
+
+option.CLOUD_UNBOUND_RAIN_ADD=Дополнительные облака в дождь
+option.CLOUD_UNBOUND_RAIN_ADD.comment=Настраивает, насколько увеличивается количество облаков во время дождя/снега.
+prefix.CLOUD_UNBOUND_RAIN_ADD=+
+
+option.DOUBLE_REIM_CLOUDS=Двойные облака Reimagined
+option.DOUBLE_REIM_CLOUDS.comment=Включает второй слой облаков Reimagined. §e[*]§r Эта настройка работает только со стилем облаков «Reimagined».
+
+option.CLOUD_ALT2=Высота второго слоя облаков
+option.CLOUD_ALT2.comment=Определяет высоту мира, на которой появляется второй слой облаков. §e[*]§r Эта настройка работает, только когда включена опция «Двойные облака Reimagined» при стиле облаков «Reimagined».
+
+option.NETHER_STORM=§eБуря Нижнего мира§r
+option.NETHER_STORM.comment=Добавляет в Нижний мир объёмный эффект, похожий на дым. §c[-]§r Этот эффект может снижать производительность.
+
+option.NETHER_STORM_I=Непрозрачность бури Нижнего мира
+option.NETHER_STORM_I.comment=Настраивает непрозрачность бури Нижнего мира.
+
+option.NETHER_STORM_LOWER_ALT=Нижняя граница бури Нижнего мира
+option.NETHER_STORM_LOWER_ALT.comment=Определяет нижнюю границу бури Нижнего мира. Ниже этой высоты буря не появляется, а ярче всего выглядит прямо над ней.
+
+option.NETHER_STORM_HEIGHT=Высота бури Нижнего мира
+option.NETHER_STORM_HEIGHT.comment=Определяет, насколько высоко распространяется буря Нижнего мира. При уменьшении этого значения буря будет скапливаться возле значения «Нижняя граница бури Нижнего мира».
+
+option.NETHER_VIEW_LIMIT=§eОграничение обзора в Нижнем мире§r
+option.NETHER_VIEW_LIMIT.comment=Определяет максимальную дальность видимости сквозь туман в Нижнем мире. §c[-]§r Увеличение этого значения может снижать производительность, если включена «Буря Нижнего мира».
+value.NETHER_VIEW_LIMIT.96.0=6 чанков
+value.NETHER_VIEW_LIMIT.112.0=7 чанков
+value.NETHER_VIEW_LIMIT.128.0=8 чанков
+value.NETHER_VIEW_LIMIT.160.0=10 чанков
+value.NETHER_VIEW_LIMIT.192.0=12 чанков
+value.NETHER_VIEW_LIMIT.224.0=14 чанков
+value.NETHER_VIEW_LIMIT.256.0=16 чанков
+value.NETHER_VIEW_LIMIT.320.0=20 чанков
+value.NETHER_VIEW_LIMIT.384.0=24 чанка
+value.NETHER_VIEW_LIMIT.512.0=32 чанка §c[-]
+value.NETHER_VIEW_LIMIT.768.0=48 чанков §c[-]
+value.NETHER_VIEW_LIMIT.1024.0=64 чанка §c[-]
+value.NETHER_VIEW_LIMIT.99999.0=Без ограничения §c[-]
+
+option.NETHER_COLOR_MODE=Режим цвета
+option.NETHER_COLOR_MODE.comment=Определяет, как обрабатываются цвета окружения в Нижнем мире. Постоянный: цвета не меняются между биомами. По биому: цвета меняются в зависимости от биома. По биому (изменённый): зависит от биома, но цвета перебалансированы, чтобы лучше соответствовать визуальному стилю Complementary по умолчанию.
+value.NETHER_COLOR_MODE.3=По биому (изменённый)
+value.NETHER_COLOR_MODE.2=По биому
+value.NETHER_COLOR_MODE.0=Постоянный
+
+option.END_BEAM_INTENSITY=Яркость лучей Края
+option.END_BEAM_INTENSITY.comment=Настраивает яркость лучей, видимых в Крае.
+
+option.END_STAR_INTENSITY=Яркость звёзд Края
+option.END_STAR_INTENSITY.comment=Настраивает яркость звёзд, видимых в Крае.
+
+option.END_FLASHES=Вспышки Края
+option.END_FLASHES.comment=Включает поддержку природного явления «вспышки Края», добавленного в Minecraft 1.21.9. Интенсивность вспышек в небе напрямую связана с яркостью лучей Края.
+
+option.END_BEAM_CENTER_ALT=Высота центра лучей Края
+option.END_BEAM_CENTER_ALT.comment=Настраивает высоту (уровень Y мира), вокруг которой центрируются лучи Края.
+
+option.END_BEAM_HEIGHT=Высота лучей Края
+option.END_BEAM_HEIGHT.comment=Настраивает физическую высоту лучей Края.
+
+option.TM_EXPOSURE=Общая яркость
+option.TM_EXPOSURE.comment=Также известна как «экспозиция тонмаппинга». Настраивает общую яркость всего изображения.
+
+option.TM_CONTRAST=Общая контрастность
+option.TM_CONTRAST.comment=Настраивает темноту тёмных цветов и яркость светлых.
+
+option.T_SATURATION=Насыщенность
+option.T_SATURATION.comment=Настраивает общую красочность изображения.
+
+option.T_VIBRANCE=Насыщенность бледных цветов
+option.T_VIBRANCE.comment=Также известна как «вибрантность». Настраивает красочность изображения, но уже насыщенные пиксели затрагиваются меньше.
+
+option.TM_DARK_DESATURATION=Обесцвечивание в темноте
+option.TM_DARK_DESATURATION.comment=Настраивает силу эффекта приглушения цвета, применяемого к тёмным областям.
+
+option.TM_WHITE_PATH=Достижимость белого
+option.TM_WHITE_PATH.comment=Настраивает, насколько легко яркие цвета доходят до белого.
+
+option.COLORGRADING=§eЦветокоррекция
+option.COLORGRADING.comment=Включает настройки для свободного смешивания итоговых цветовых каналов.
+option.GR_RR=Красный в красный
+option.GR_RG=Красный в зелёный
+option.GR_RB=Красный в синий
+option.GR_RC=Кривая красного
+option.GR_GR=Зелёный в красный
+option.GR_GG=Зелёный в зелёный
+option.GR_GB=Зелёный в синий
+option.GR_GC=Кривая зелёного
+option.GR_BR=Синий в красный
+option.GR_BG=Синий в зелёный
+option.GR_BB=Синий в синий
+option.GR_BC=Кривая синего
+
+option.WATER_STYLE_DEFINE=Стиль воды
+option.WATER_STYLE_DEFINE.comment=Определяет стиль воды. §e[*]§r «По стилю» означает, что значение будет автоматически определяться настройкой «Визуальный стиль» в главном меню настроек шейдеров.
+value.WATER_STYLE_DEFINE.-1=По стилю
+value.WATER_STYLE_DEFINE.1=Reimagined
+value.WATER_STYLE_DEFINE.2=Reimagined + волны
+value.WATER_STYLE_DEFINE.3=Unbound
+
+option.WATER_CAUSTIC_STYLE_DEFINE=Стиль каустики воды
+option.WATER_CAUSTIC_STYLE_DEFINE.comment=Определяет стиль теней от воды, также известных как каустика.
+value.WATER_CAUSTIC_STYLE_DEFINE.-1=Как у воды
+value.WATER_CAUSTIC_STYLE_DEFINE.1=Reimagined
+value.WATER_CAUSTIC_STYLE_DEFINE.3=Unbound
+
+option.WATER_REFRACTION_INTENSITY=Сила преломления воды §e[*]§r
+option.WATER_REFRACTION_INTENSITY.comment=Регулирует интенсивность преломления в воде и искажений под водой. §e[*]§r Настройка полностью работает только при «Качество деталей» на «Высокое», иначе она влияет лишь на лёгкое искажение под водой.
+
+option.WATER_FOAM_I=Интенсивность пены
+option.WATER_FOAM_I.comment=Определяет непрозрачность пены у кромки воды. §e[*]§r Настройка работает только при «Качество деталей» на «Среднее» или выше.
+
+option.WATER_ALPHA_MULT=Множитель непрозрачности воды
+option.WATER_ALPHA_MULT.comment=Регулирует, насколько непрозрачной выглядит вода. §c[-]§r Крайние значения нарушат баланс освещения воды. §e[*]§r Настройка работает только при «Качество деталей» на «Среднее» или выше.
+
+option.WATER_FOG_MULT=Множитель тумана в воде
+option.WATER_FOG_MULT.comment=Регулирует, насколько близко начинается туман в воде. Чем выше значение, тем ближе туман. §c[-]§r Крайние значения нарушат баланс освещения воды.
+
+option.WATERCOLOR_R=Множитель красного поверхности воды
+option.WATERCOLOR_G=Множитель зелёного поверхности воды
+option.WATERCOLOR_B=Множитель синего поверхности воды
+
+option.WATERCOLOR_MODE=Режим цвета
+option.WATERCOLOR_MODE.comment=Определяет, как обрабатывается цвет воды. Постоянный: цвет воды не меняется между биомами. По биому: цвет меняется в зависимости от биома. По биому (ограниченный): зависит от биома, но не даёт цвету поверхности становиться странным в некоторых биомах. §e[*]§r Настройка не будет корректно работать в версиях Minecraft ниже 1.13.
+value.WATERCOLOR_MODE.3=По биому (ограниченный)
+value.WATERCOLOR_MODE.2=По биому
+value.WATERCOLOR_MODE.0=Постоянный
+
+option.BRIGHT_CAVE_WATER=Светлее мелкая/пещерная вода
+option.BRIGHT_CAVE_WATER.comment=Делает мелководье и воду в закрытых пространствах ярче, чтобы улучшить видимость в пещерах и добавить цветовых деталей мелким участкам океанов. §e[*]§r По техническим причинам эффект не работает, если «Множитель непрозрачности воды» больше 199.
+
+option.UNDERWATERCOLOR_R=Множитель красного под водой
+option.UNDERWATERCOLOR_G=Множитель зелёного под водой
+option.UNDERWATERCOLOR_B=Множитель синего под водой
+
+option.WATER_BUMPINESS=Сила волн
+option.WATER_BUMPINESS.comment=Регулирует интенсивность волн, меняющих направление поверхности (нормали) воды.
+
+option.WATER_BUMP_SMALL=Сила волн - мелкие волны
+option.WATER_BUMP_SMALL.comment=Регулирует интенсивность волн, которые меньше остальных.
+
+option.WATER_BUMP_MED=Сила волн - средние волны
+option.WATER_BUMP_MED.comment=Регулирует интенсивность волн среднего по сравнению с остальными размера.
+
+option.WATER_BUMP_BIG=Сила волн - крупные волны
+option.WATER_BUMP_BIG.comment=Регулирует интенсивность волн, которые больше остальных.
+
+option.WATER_SPEED_MULT=Скорость волн
+option.WATER_SPEED_MULT.comment=Регулирует скорость движения волн, меняющих направление поверхности (нормали) воды.
+
+option.WATER_SIZE_MULT=Размер волн
+option.WATER_SIZE_MULT.comment=Регулирует размер волн, меняющих направление поверхности (нормали) воды.
+
+option.SUN_ANGLE=Угол Солнца/Луны
+option.SUN_ANGLE.comment=Регулирует угол наклона солнца/луны относительно мира в полдень. §a[+]§r Модель освещения Reimagined специально разработана так, чтобы угол «0» работал не хуже остальных.
+value.SUN_ANGLE.-1=По стилю
+value.SUN_ANGLE.0=0 §r(§bReimagined§r)
+value.SUN_ANGLE.-40=-40 §r(§dUnbound§r)
+
+option.SUN_MOON_STYLE_DEFINE=Стиль Солнца/Луны
+option.SUN_MOON_STYLE_DEFINE.comment=Определяет стиль солнца/луны. §e[*]§r Из-за ограничений в различении солнца, луны и скайбокса настройка может некорректно взаимодействовать с некоторыми ресурспаками.
+value.SUN_MOON_STYLE_DEFINE.-1=По стилю
+value.SUN_MOON_STYLE_DEFINE.1=Reimagined
+value.SUN_MOON_STYLE_DEFINE.2=Unbound
+value.SUN_MOON_STYLE_DEFINE.3=Unbound - уменьшенные
+
+option.SUN_MOON_HORIZON=Солнце/Луна у горизонта
+option.SUN_MOON_HORIZON.comment=Не даёт солнцу/луне появляться ниже линии горизонта.
+
+option.SUN_MOON_DURING_RAIN=Солнце/Луна во время дождя. §e[*]§r
+option.SUN_MOON_DURING_RAIN.comment=Определяет, будут ли солнце и луна видны во время дождя. §e[*]§r Настройка также меняет баланс освещения во время дождя.
+
+option.IMPROVED_RAIN_DEFINE=Улучшенные текстуры погоды
+option.IMPROVED_RAIN_DEFINE.comment=Включает улучшенную обработку текстур погоды, которая даёт более качественные цвета, а также исправляет баг Minecraft, из-за которого дождь/снег не виден за цветным или изменённым стеклом.
+value.IMPROVED_RAIN_DEFINE.0=Выкл
+value.IMPROVED_RAIN_DEFINE.1=Вкл
+
+option.NIGHT_STAR_AMOUNT=Количество звёзд ночью
+option.NIGHT_STAR_AMOUNT.comment=Определяет количество звёзд на ночном небе.
+value.NIGHT_STAR_AMOUNT.0=Выкл
+value.NIGHT_STAR_AMOUNT.1=Мало
+value.NIGHT_STAR_AMOUNT.2=Средне
+value.NIGHT_STAR_AMOUNT.3=Много
+value.NIGHT_STAR_AMOUNT.4=Очень много
+
+option.RAINBOWS=Радуги
+option.RAINBOWS.comment=Включает радуги, появляющиеся на противоположной от солнца стороне неба утром и вечером.
+value.RAINBOWS.0=Выкл
+value.RAINBOWS.1=После дождя
+value.RAINBOWS.3=Всегда
+
+option.RAINBOW_STYLE_DEFINE=Стиль радуги
+option.RAINBOW_STYLE_DEFINE.comment=Определяет стиль радуг. §e[*]§r «По стилю» означает, что значение будет автоматически определяться настройкой «Визуальный стиль» в главном меню настроек шейдеров.
+value.RAINBOW_STYLE_DEFINE.-1=По стилю
+value.RAINBOW_STYLE_DEFINE.1=Reimagined
+value.RAINBOW_STYLE_DEFINE.4=Unbound
+
+option.AURORA_STYLE_DEFINE=Стиль северного сияния
+option.AURORA_STYLE_DEFINE.comment=Определяет стиль северного сияния, появляющегося на ночном небе.
+value.AURORA_STYLE_DEFINE.-1=По стилю
+value.AURORA_STYLE_DEFINE.0=Выкл
+value.AURORA_STYLE_DEFINE.1=Reimagined
+value.AURORA_STYLE_DEFINE.2=Unbound
+
+option.AURORA_CONDITION=Условие сияния
+option.AURORA_CONDITION.comment=Настройка «Условие сияния» определяет, при каких условиях появляется северное сияние. §e[*]§r Независимо от этой настройки северное сияние появляется только ночью
+value.AURORA_CONDITION.0=Каждую ночь
+value.AURORA_CONDITION.1=Полнолуние
+value.AURORA_CONDITION.2=Снежный биом
+value.AURORA_CONDITION.3=Полнолуние в снежном биоме
+value.AURORA_CONDITION.4=Полнолуние или снежный биом
+
+option.NIGHT_NEBULAE=§eНочные туманности§r
+option.NIGHT_NEBULAE.comment=Добавляет на ночное небо туманности в стиле галактик. Туманности генерируются процедурно и каждую ночь выглядят по-разному. §c[-]§r Эффект может снижать производительность. §e[*]§r «Nebulae» в английском - не опечатка, а множественное число от Nebula =D
+value.NIGHT_NEBULAE.-1=Выкл
+value.NIGHT_NEBULAE.1=§eВкл
+
+option.NIGHT_NEBULA_I=Яркость ночных туманностей
+option.NIGHT_NEBULA_I.comment=Регулирует яркость ночных туманностей.
+
+option.RAIN_STYLE=Стиль дождливой погоды
+option.RAIN_STYLE.comment=Определяет стиль дождливой погоды.
+value.RAIN_STYLE.1=Слабый и тёплый
+value.RAIN_STYLE.2=Сильный и холодный
+
+option.SPECIAL_BIOME_WEATHER=Особая погода в холодных/сухих биомах
+option.SPECIAL_BIOME_WEATHER.comment=Меняет баланс атмосферы в холодных и сухих биомах, создавая ощущение метели или песчаной бури.
+
+option.WEATHER_TEX_OPACITY=Непрозрачность текстур погоды
+option.WEATHER_TEX_OPACITY.comment=Регулирует непрозрачность текстур дождя/снегопада.
+
+option.SHADOW_SMOOTHING=§eСглаживание теней§r
+option.SHADOW_SMOOTHING.comment=Определяет резкость теней. §c[-]§r Понижение этой настройки усилит мерцание теней и снизит производительность. §e[*]§r Настройка работает, только если «Тени в реальном времени» установлены на «Низкое» или выше.
+value.SHADOW_SMOOTHING.4=§aОчень мягкие
+value.SHADOW_SMOOTHING.3=§aМягкие
+value.SHADOW_SMOOTHING.2=§cРезкие [-]
+value.SHADOW_SMOOTHING.1=§cОчень резкие [-]
+
+option.PIXELATED_SHADOWS=Пиксельные тени
+option.PIXELATED_SHADOWS.comment=Делает тени от солнца и луны пиксельными.
+
+option.PIXELATED_BLOCKLIGHT=Пиксельный свет блоков
+option.PIXELATED_BLOCKLIGHT.comment=Делает освещение от светящихся блоков пиксельным.
+
+option.PIXELATED_AO=Пиксельные тени на гранях
+option.PIXELATED_AO.comment=Делает ванильное затенение окружения (ambient occlusion) Minecraft пиксельным.
+
+option.PIXEL_SCALE=Масштаб пикселизации
+option.PIXEL_SCALE.comment=Масштаб относительно разрешения текстур.
+value.PIXEL_SCALE.-2=0.25x
+value.PIXEL_SCALE.-1=0.5x
+value.PIXEL_SCALE.1=1x
+value.PIXEL_SCALE.2=2x
+value.PIXEL_SCALE.3=4x
+value.PIXEL_SCALE.4=8x
+value.PIXEL_SCALE.5=16x
+
+option.BLOOM_ENABLED=§eБлум§r
+option.BLOOM_ENABLED.comment=Включает размытое свечение от ярких объектов и влажности. §c[-]§r Эффект может снижать производительность.
+value.BLOOM_ENABLED.-1=Выкл
+value.BLOOM_ENABLED.1=§eВкл
+
+option.BLOOM_STRENGTH=Сила блума
+option.BLOOM_STRENGTH.comment=Определяет интенсивность свечения ярких объектов и блума от дождевой/пещерной влажности. §c[-]§r Слишком сильный блум сделает изображение более размытым и ярким, чем задумано, особенно во влажных условиях.
+value.BLOOM_STRENGTH.0.027=15%
+value.BLOOM_STRENGTH.0.036=20%
+value.BLOOM_STRENGTH.0.045=25%
+value.BLOOM_STRENGTH.0.054=30%
+value.BLOOM_STRENGTH.0.063=35%
+value.BLOOM_STRENGTH.0.072=40%
+value.BLOOM_STRENGTH.0.081=45%
+value.BLOOM_STRENGTH.0.09=50%
+value.BLOOM_STRENGTH.0.10=55%
+value.BLOOM_STRENGTH.0.11=60%
+value.BLOOM_STRENGTH.0.12=65%
+value.BLOOM_STRENGTH.0.13=70%
+value.BLOOM_STRENGTH.0.14=75%
+value.BLOOM_STRENGTH.0.15=80% §c[-]
+value.BLOOM_STRENGTH.0.16=85% §c[-]
+value.BLOOM_STRENGTH.0.17=90% §c[-]
+value.BLOOM_STRENGTH.0.18=95% §c[-]
+value.BLOOM_STRENGTH.0.19=100% §c[-]
+value.BLOOM_STRENGTH.0.21=110% §c[-]
+value.BLOOM_STRENGTH.0.23=120% §c[-]
+value.BLOOM_STRENGTH.0.25=130% §c[-]
+value.BLOOM_STRENGTH.0.28=150% §c[-]
+value.BLOOM_STRENGTH.0.32=180% §c[-]
+value.BLOOM_STRENGTH.10.00=§cБезумно
+
+option.IMAGE_SHARPENING=Повышение резкости
+option.IMAGE_SHARPENING.comment=Делает изображение чётче с помощью фильтра. §c[-]§r Слишком сильное повышение резкости может вызвать визуальные артефакты: лесенки, мерцание, шум и лёгкие изменения яркости.
+value.IMAGE_SHARPENING.0=Выкл
+value.IMAGE_SHARPENING.1=1x
+value.IMAGE_SHARPENING.2=2x
+value.IMAGE_SHARPENING.3=3x
+value.IMAGE_SHARPENING.4=4x
+value.IMAGE_SHARPENING.5=5x
+value.IMAGE_SHARPENING.6=6x §c[-]
+value.IMAGE_SHARPENING.7=7x §c[-]
+value.IMAGE_SHARPENING.8=8x §c[-]
+value.IMAGE_SHARPENING.9=9x §c[-]
+value.IMAGE_SHARPENING.10=10x §c[-]
+
+option.LENSFLARE_MODE=§eБлики линзы§r
+option.LENSFLARE_MODE.comment=Добавляет эффект отражений в объективе камеры при взгляде в сторону солнца или луны. §c[-]§r Эффект может сильно снижать производительность.
+value.LENSFLARE_MODE.0=Выкл
+value.LENSFLARE_MODE.1=§cТолько солнце
+value.LENSFLARE_MODE.2=§cСолнце и луна
+
+option.LENSFLARE_I=Интенсивность бликов линзы
+option.LENSFLARE_I.comment=Регулирует силу эффекта «Блики линзы».
+
+option.TAA_MODE=§eВременная фильтрация§r
+option.TAA_MODE.comment=Включает временное сглаживание (TAA), которое помогает убрать зернистость эффектов, повышает производительность за счёт уменьшения числа выборок у некоторых тяжёлых эффектов и при правильных настройках может уменьшать лесенки. §c[-]§r: Отключение ухудшит производительность и качество эффектов.
+value.TAA_MODE.0=§cВыкл [-]
+value.TAA_MODE.1=Вкл §a[+]
+
+option.TAA_SMOOTHING=Временное сглаживание
+option.TAA_SMOOTHING.comment=Регулирует степень сглаживания, применяемого временным фильтром. Более высокие значения дают более размытое изображение, но уменьшают мерцание и зернистость. Когда вы стоите на месте, разница не будет заметна.
+value.TAA_SMOOTHING.2=Низкое
+value.TAA_SMOOTHING.3=Среднее
+value.TAA_SMOOTHING.4=Высокое
+
+option.TAA_JITTER=Временной джиттер §e[*]§r
+option.TAA_JITTER.comment=Джиттер помогает временному фильтру лучше сглаживать изображение, но имеет некоторые недостатки. §e[*]§r Более высокие значения улучшат сглаживание, но одновременно вызовут сильное мерцание и размытие. §e[*]§r С полным джиттером рекомендуется высокое «Временное сглаживание». §c[-]§r Отключение джиттера лишит вас преимуществ сглаживания.
+value.TAA_JITTER.0=Выкл §c[-]
+value.TAA_JITTER.1=Низкий
+value.TAA_JITTER.2=Средний
+value.TAA_JITTER.3=Полный §e[*]
+
+option.TAA_MOVEMENT_IMPROVEMENT_FILTER=Выборка Catmull-Rom
+option.TAA_MOVEMENT_IMPROVEMENT_FILTER.comment=Уменьшает размытость временного фильтра за счёт более продвинутого метода выборки.
+value.TAA_MOVEMENT_IMPROVEMENT_FILTER.0=Выкл §c[-]
+value.TAA_MOVEMENT_IMPROVEMENT_FILTER.1=Вкл
+
+option.FXAA_STRENGTH=Сила FXAA
+option.FXAA_STRENGTH.comment=Регулирует интенсивность эффекта FXAA. Более высокие значения дают лучшее сглаживание ценой более размытого изображения.
+value.FXAA_STRENGTH.-1=Выкл
+
+option.FXAA_TAA_INTERACTION=Ослаблять FXAA при движении
+option.FXAA_TAA_INTERACTION.comment=Снижает силу FXAA при движении камеры. Более высокие значения дают более чёткое изображение, но и больше мерцания.
+value.FXAA_TAA_INTERACTION.0=Выкл
+value.FXAA_TAA_INTERACTION.2=20
+value.FXAA_TAA_INTERACTION.4=40
+value.FXAA_TAA_INTERACTION.6=60
+value.FXAA_TAA_INTERACTION.8=80
+value.FXAA_TAA_INTERACTION.10=100
+
+option.DISTANT_LIGHT_BOKEH=Боке дальних огней
+option.DISTANT_LIGHT_BOKEH.comment=Делает далёкие источники света рассеянными, применяя вдали размытие в один пиксель. §a[+]§r Этот эффект выигрывает от IntegratedPBR+ (необязательно), который подправляет далёкие источники света для лучшего вида.
+
+option.MOTION_BLUR_EFFECT=§eРазмытие в движении§r
+option.MOTION_BLUR_EFFECT.comment=Размывает изображение при движении камеры. §c[-]§r Этот эффект может снизить производительность.
+value.MOTION_BLUR_EFFECT.-1=Выкл
+value.MOTION_BLUR_EFFECT.1=§eВкл
+
+option.MOTION_BLURRING_STRENGTH=Сила размытия в движении
+option.MOTION_BLURRING_STRENGTH.comment=Регулирует интенсивность размытия в движении.
+
+option.WORLD_BLUR=§eРазмытие мира§r
+option.WORLD_BLUR.comment=Включает размытие мира. Размытие по расстоянию: размытие применяется как туман, в зависимости от расстояния до камеры. Глубина резкости: размытие зависит от точки фокуса камеры. §c[-]§r Этот эффект может сильно снизить производительность.
+value.WORLD_BLUR.0=§aВыкл
+value.WORLD_BLUR.1=§cРазмытие по расстоянию
+value.WORLD_BLUR.2=§cГлубина резкости
+
+option.WB_FOV_SCALED=Размытие с учётом FOV
+option.WB_FOV_SCALED.comment=Масштабирует «Размытие мира» в соответствии с полем зрения (FOV) камеры. Если эта опция включена, размытие мира будет усиливаться при приближении.
+
+option.WB_CHROMATIC=Хроматическое размытие
+option.WB_CHROMATIC.comment=Применяет хроматическую аберрацию к размытым областям, разделяя в них разные цвета.
+
+option.WB_ANAMORPHIC=Анаморфное размытие
+option.WB_ANAMORPHIC.comment=Растягивает размытие в одном направлении. §c[-]§r Эта опция может снизить качество «Размытия мира»
+
+option.WB_DOF_I=Сила глубины резкости
+option.WB_DOF_FOCUS=Фокус глубины резкости
+option.WB_DOF_FOCUS.comment=Определяет фокусное расстояние камеры. Автоматически: точка фокуса подстраивается по центру экрана. Яркость: точка фокуса определяется ползунком «Яркость» в настройках графики.
+value.WB_DOF_FOCUS.-1=Яркость §e[*]
+value.WB_DOF_FOCUS.0=Автоматически
+
+option.WB_DB_DAY_I=Размытие вдали - день
+option.WB_DB_NIGHT_I=Размытие вдали - ночь и помещения
+option.WB_DB_RAIN_I=Размытие вдали - дождь и снег
+option.WB_DB_WATER_I=Размытие вдали - под водой
+option.WB_DB_NETHER_I=Размытие вдали - Нижний мир
+option.WB_DB_END_I=Размытие вдали - Край
+
+option.VIGNETTE_R=Виньетка
+option.VIGNETTE_R.comment=Затемняет края экрана.
+
+option.CHROMA_ABERRATION=Хроматическая аберрация
+option.CHROMA_ABERRATION.comment=Разделяет разные цвета ближе к краям экрана. §c[-]§r Хроматическая аберрация может делать изображение размытым; высокие значения не рекомендуются для игры.
+value.CHROMA_ABERRATION.4=4 §c[-]
+value.CHROMA_ABERRATION.5=5 §c[-]
+value.CHROMA_ABERRATION.6=6 §c[-]
+value.CHROMA_ABERRATION.7=7 §c[-]
+value.CHROMA_ABERRATION.8=8 §c[-]
+
+option.IPBR_EMISSIVE_MODE=Режим свечения IPBR+
+option.IPBR_EMISSIVE_MODE.comment=Определяет обработку свечения в IntegratedPBR+. Варианты labPBR или seuspbr позволяют совместимым ресурспакам полностью заменять свечение IPBR+ на блоках, к которым прикреплены specular-текстуры. §c[-]§r Не рекомендуется менять эту настройку, если вы не знаете, что делаете.
+value.IPBR_EMISSIVE_MODE.1=Только IPBR+
+value.IPBR_EMISSIVE_MODE.3=labPBR > IPBR+
+value.IPBR_EMISSIVE_MODE.2=seuspbr > IPBR+
+
+option.IPBR_COMPAT_MODE_DEFINE=Режим совместимости IPBR+
+option.IPBR_COMPAT_MODE_DEFINE.comment=Изменяет расчёт некоторых функций IPBR+, делая их менее агрессивными, чтобы вызывать меньше проблем с ресурспаками или модами.
+
+option.IPBR_PARTICLE_FEATURES=Функции частиц IPBR+
+option.IPBR_PARTICLE_FEATURES.comment=Включает ряд функций для частиц, например светящиеся частицы лавы и частицы воды с более приятным цветом.
+
+option.FANCY_GLASS=Улучшенное стекло
+option.FANCY_GLASS.comment=Улучшает обычное стекло, добавляя к нему полупрозрачный слой. §e[*]§r Опция «Поддержка RP» должна быть установлена на Integrated PBR+.
+
+option.GREEN_SCREEN_LIME=Лаймовые блоки как хромакей
+option.GREEN_SCREEN_LIME.comment=Превращает «Лаймовый бетон», «Лаймовую шерсть» и «Лаймовый ковёр» в зелёный экран для видеомонтажа. Совет 1: отключите опцию «Блум», чтобы улучшить отделение. Совет 2: размещайте источники света под лаймовыми коврами для освещения. Совет 3: вы можете отключить «Сглаживание (FXAA)» и установить «Качество деталей» на «Картошка» в настройках производительности, чтобы убрать всю фильтрацию и получить попиксельно точное отделение.
+
+option.MIRROR_TINTED_GLASS=Зеркальное тонированное стекло
+option.MIRROR_TINTED_GLASS.comment=Увеличивает отражающую способность и непрозрачность блоков тонированного стекла. Для наилучшего результата включите «Отражения в мировом пространстве».
+
+option.MORE_REFLECTIVE_DISTANT_GLASS=Более отражающее дальнее стекло
+option.MORE_REFLECTIVE_DISTANT_GLASS.comment=Увеличивает отражающую способность и непрозрачность далёкого стекла, чтобы здания со стеклянными окнами выглядели красивее.
+
+option.HIDE_ARMOR=Скрыть броню §e[*]§r
+option.HIDE_ARMOR.comment=Скрывает броню и элитры, надетые на игрока или на все сущности. Элитры отображаются только во время полёта. §e[*]§r Эта настройка не работает в OptiFine. §e[*]§r Вариант «На основном игроке» может выглядеть неаккуратно, если другие сущности в броне подходят к основному игроку очень близко.
+value.HIDE_ARMOR.0=Выкл
+value.HIDE_ARMOR.1=На основном игроке §e[*]§r
+value.HIDE_ARMOR.2=На всех сущностях
+
+option.HAND_SWAYING=Покачивание руки
+option.HAND_SWAYING.comment=Добавляет медленное движение руки игрока, имитируя анимацию дыхания.
+value.HAND_SWAYING.0=Выкл
+value.HAND_SWAYING.1=Слабое
+value.HAND_SWAYING.2=Обычное
+value.HAND_SWAYING.3=Сильное
+
+option.LESS_LAVA_FOG=Меньше тумана в лаве и снегу
+option.LESS_LAVA_FOG.comment=Уменьшает туман внутри лавы и рыхлого снега, улучшая видимость в них.
+
+option.REDUCE_CLOSE_PARTICLES=Меньше частиц вблизи
+option.REDUCE_CLOSE_PARTICLES.comment=Снижает непрозрачность частиц, находящихся близко к камере, для улучшения видимости.
+
+option.SNOWY_WORLD=Заснеженный мир
+option.SNOWY_WORLD.comment=Покрывает весь мир снегом.
+
+option.SHOW_LIGHT_LEVEL=Показывать уровень света
+option.SHOW_LIGHT_LEVEL.comment=В Верхнем мире: жёлтый означает, что мобы могут появляться ночью, красный - что мобы могут появляться в любое время. В Нижнем мире или Крае: жёлтый означает, что могут появляться некоторые мобы, красный - что могут появляться все мобы. §e[*]§r Для точных результатов отключите «Мягкое освещение».
+value.SHOW_LIGHT_LEVEL.0=Выкл
+value.SHOW_LIGHT_LEVEL.1=С паучьим глазом в руке
+value.SHOW_LIGHT_LEVEL.2=С источником света в руке
+value.SHOW_LIGHT_LEVEL.3=Всегда вкл
+
+option.COLOR_CODED_PROGRAMS=Цветовая маркировка программ §c[-]§r
+option.COLOR_CODED_PROGRAMS.comment=Показывает, какие шейдерные программы используются для отрисовки геометрии. §c[-]§r Эта опция предназначена только для разработки и не должна использоваться в игре. §e[*]§r Значения цветов можно найти в файлах шейдерпака: shaders/lib/misc/colorCodedPrograms.glsl
+
+option.GLOWING_COLORED_PARTICLES=Принудительно светящиеся частицы §c[-]§r
+option.GLOWING_COLORED_PARTICLES.comment=Делает светящимися все частицы, которые технически являются «цветными». §c[-]§r Эта опция не рекомендуется для обычной игры, так как заставляет светиться множество частиц, состоящих из материалов, которые вообще не должны светиться.
+
+option.CAVE_LIGHTING=Множитель освещения в пещерах
+option.CAVE_LIGHTING.comment=Добавляет дополнительное освещение в местах без небесного света. §e[*]§r На освещение пещер также влияет ползунок «Яркость» в настройках графики. §c[-]§r Сильное изменение этой настройки может нарушить баланс освещения.
+
+option.AMBIENT_MULT=Множитель света в тени
+option.AMBIENT_MULT.comment=Определяет количество рассеянного освещения в тенях. §c[-]§r Сильное изменение этой настройки может нарушить баланс освещения.
+
+option.PLAYER_SHADOW=Тень игрока §e[*]§r
+option.PLAYER_SHADOW.comment=Определяет, будет ли игрок отбрасывать тень. §e[*]§r Эта настройка не полностью работает в OptiFine. §e[*]§r Эта настройка будет отключена, если «Тени в реальном времени» выключены.
+value.PLAYER_SHADOW.-1=Выкл
+value.PLAYER_SHADOW.1=Вкл
+
+option.GENERATED_NORMALS=Генерируемые нормали
+option.GENERATED_NORMALS.comment=Добавляет поверхностям автоматически сгенерированные рельефные детали. §e[*]§r Опция «Поддержка RP» должна быть установлена на Integrated PBR+. §e[*]§r Может странно выглядеть с некоторыми ресурспаками или модами, использующими текстуры нестандартного разрешения.
+
+option.COATED_TEXTURES=Рельефные текстуры
+option.COATED_TEXTURES.comment=Добавляет текстурам автоматически сгенерированные детали в виде пыли. §e[*]§r Опция «Поддержка RP» должна быть установлена на Integrated PBR+. §e[*]§r Может странно выглядеть с некоторыми ресурспаками или модами, использующими текстуры нестандартного разрешения.
+
+option.ENTITY_GN_AND_CT=GN и CT на сущностях
+option.ENTITY_GN_AND_CT.comment=Определяет, могут ли «Генерируемые нормали» и «Рельефные текстуры» появляться на сущностях. §e[*]§r Это не включит GN или CT на сущностях, если основные опции GN или CT отключены.
+
+option.GENERATED_NORMAL_MULT=Сила генерируемых нормалей
+option.GENERATED_NORMAL_MULT.comment=Регулирует силу автоматически сгенерированных рельефных деталей на поверхностях.
+
+option.GENERATED_NORMAL_RES=Разрешение генерируемых нормалей
+option.GENERATED_NORMAL_RES.comment=Регулирует разрешение/размер автоматически сгенерированных рельефных деталей на поверхностях. §e[*]§r Учтите, что разрешение GN также зависит от разрешения каждой текстуры, поэтому ресурспаки или моды могут нарушить разрешение GN на разных блоках.
+
+option.COATED_TEXTURE_MULT=Сила рельефных текстур
+option.COATED_TEXTURE_MULT.comment=Регулирует силу автоматически сгенерированных деталей в виде пыли на текстурах.
+
+option.GLOWING_ORE_MASTER=§eВключить светящиеся руды
+option.GLOWING_ORE_MASTER.comment=Включает функцию светящихся руд. §e[*]§r При выборе «По стилю» светящиеся руды будут включены, только если «Визуальный стиль» установлен на «Unbound». §e[*]§r Настройки ниже не будут работать, если эта опция не включена.
+value.GLOWING_ORE_MASTER.0=Выкл
+value.GLOWING_ORE_MASTER.1=По стилю
+value.GLOWING_ORE_MASTER.2=§aВкл
+
+option.GLOWING_ORE_MULT=Сила свечения руд
+option.GLOWING_ORE_MULT.comment=Определяет силу излучения светящихся руд.
+
+option.GLOWING_ORE_IRON=Светящаяся железная руда
+option.GLOWING_ORE_GOLD=Светящаяся золотая руда
+option.GLOWING_ORE_COPPER=Светящаяся медная руда
+option.GLOWING_ORE_REDSTONE=Светящаяся редстоуновая руда §e[*]§r
+option.GLOWING_ORE_REDSTONE.comment=§e[*]§r Вся редстоуновая руда всё равно будет светиться, когда она «активирована», независимо от этой настройки.
+option.GLOWING_ORE_LAPIS=Светящаяся лазуритовая руда
+option.GLOWING_ORE_EMERALD=Светящаяся изумрудная руда
+option.GLOWING_ORE_DIAMOND=Светящаяся алмазная руда
+option.GLOWING_ORE_NETHERQUARTZ=Светящаяся кварцевая руда Нижнего мира
+option.GLOWING_ORE_NETHERGOLD=Светящаяся золотая руда Нижнего мира
+option.GLOWING_ORE_GILDEDBLACKSTONE=Светящийся позолоченный чернит
+option.GLOWING_ORE_ANCIENTDEBRIS=Светящиеся древние обломки
+option.GLOWING_ORE_MODDED=Светящиеся руды из модов §e[*]§r
+option.GLOWING_ORE_MODDED.comment=§e[*]§r Чтобы модовые руды светились, добавьте их ID в файл «Complementary-->shaders-->block.properties». Файл block.properties можно открыть любым текстовым редактором, например Блокнотом, после чего добавить ID блоков модовых руд после «block.10024=».
+
+option.GLOWING_AMETHYST=Светящийся аметист
+value.GLOWING_AMETHYST.0=Выкл
+value.GLOWING_AMETHYST.1=Кристалл
+value.GLOWING_AMETHYST.2=Кристалл и блок
+
+option.GLOWING_LICHEN=Светящийся светолишайник
+value.GLOWING_LICHEN.0=Выкл
+value.GLOWING_LICHEN.1=В закрытых местах
+value.GLOWING_LICHEN.2=Всегда
+
+option.EMISSIVE_REDSTONE_BLOCK=Светящийся блок редстоуна
+
+option.EMISSIVE_LAPIS_BLOCK=Светящийся лазуритовый блок
+
+option.GLOWING_ARMOR_TRIM=Светящаяся отделка брони §e[*]§r
+option.GLOWING_ARMOR_TRIM.comment=Делает отделку брони светящейся. §e[*]§r Эта функция не работает в OptiFine, так как он не поддерживает определение отделки брони.
+
+option.NORMAL_MAP_STRENGTH=Сила карты нормалей
+option.NORMAL_MAP_STRENGTH.comment=Регулирует силу рельефных деталей на поверхностях. §e[*]§r Опция «Поддержка RP» должна быть установлена на labPBR/seuspbr, и должен использоваться совместимый ресурспак.
+
+option.CUSTOM_EMISSION_INTENSITY=Интенсивность пользовательского свечения
+option.CUSTOM_EMISSION_INTENSITY.comment=Регулирует интенсивность светящихся поверхностей. §e[*]§r Опция «Поддержка RP» должна быть установлена на labPBR/seuspbr, и должен использоваться совместимый ресурспак.
+
+option.POM=§eParallax Occlusion Mapping§r
+option.POM.comment=Включает 3D-эффект на поверхностях. §c[-]§r Этот эффект может сильно снизить производительность. §e[*]§r Опция «Поддержка RP» должна быть установлена на labPBR/seuspbr, и должен использоваться совместимый ресурспак.
+value.POM.false=Выкл
+value.POM.true=Вкл §c[-]
+
+option.POM_DEPTH=Глубина POM
+option.POM_DEPTH.comment=Регулирует глубину параллакс-окклюзионного маппинга (POM). §e[*]§r Опция «Поддержка RP» должна быть установлена на labPBR/seuspbr, и должен использоваться совместимый ресурспак.
+
+option.POM_QUALITY=§eКачество POM§r
+option.POM_QUALITY.comment=Регулирует резкость/точность параллакс-окклюзионного маппинга (POM). §c[-]§r Значения выше 200 могут сильно снизить производительность. §e[*]§r Значения ниже 100 принудительно переключат «Режим освещения POM» на «Плавный». §e[*]§r Опция «Поддержка RP» должна быть установлена на labPBR/seuspbr, и должен использоваться совместимый ресурспак.
+value.POM_QUALITY.16=16 §e[*]
+value.POM_QUALITY.32=32 §e[*]
+value.POM_QUALITY.64=64 §e[*]
+value.POM_QUALITY.256=256 §c[-]
+value.POM_QUALITY.512=512 §c[-]
+
+option.POM_DISTANCE=§eДальность POM§r
+option.POM_DISTANCE.comment=Определяет, на каком расстоянии рассчитывается параллакс-окклюзионный маппинг. §e[*]§r Рекомендуется держать это значение ниже 50, чтобы немного выиграть в производительности. §e[*]§r Параметр «Поддержка RP» должен быть установлен на labPBR/seuspbr, а также должен использоваться совместимый ресурспак.
+value.POM_DISTANCE.64=64 §e[*]
+value.POM_DISTANCE.128=128 §e[*]
+value.POM_DISTANCE.256=256 §e[*]
+value.POM_DISTANCE.512=512 §e[*]
+value.POM_DISTANCE.1024=1024 §e[*]
+
+option.POM_LIGHTING_MODE=Режим освещения POM
+option.POM_LIGHTING_MODE.comment=Определяет стиль освещения поверхностей с эффектом POM. Резкое: стенки POM не получают свет, если не обращены к источнику света. Плавное: стенки POM получают свет так, будто они не являются стенками. §e[*]§r Этот параметр принудительно устанавливается на «Плавное», если «Качество POM» ниже 100.
+value.POM_LIGHTING_MODE.1=Плавное
+value.POM_LIGHTING_MODE.2=Резкое
+
+option.POM_ALLOW_CUTOUT=§ePOM на вырезанных поверхностях §c[-]§r
+option.POM_ALLOW_CUTOUT.comment=Позволяет POM работать на вырезанных участках блоков (например, на просветах в листве). §c[-]§r Этот эффект может сильно снизить производительность.
+
+option.DIRECTIONAL_BLOCKLIGHT=§eНаправленный свет блоков§r
+option.DIRECTIONAL_BLOCKLIGHT.comment=Добавляет свету блоков глубину в зависимости от нормали поверхности. §c[-]§r В некоторых ситуациях может вызывать визуальные артефакты. §c[-]§r Этот эффект может снизить производительность. §e[*]§r Параметр «Поддержка RP» должен быть установлен на labPBR/seuspbr, а также должен использоваться совместимый ресурспак.
+value.DIRECTIONAL_BLOCKLIGHT.0=Выкл
+value.DIRECTIONAL_BLOCKLIGHT.3=Слабый §c[-]
+value.DIRECTIONAL_BLOCKLIGHT.7=Обычный §c[-]
+value.DIRECTIONAL_BLOCKLIGHT.11=Сильный §c[-]
+
+option.HELD_LIGHTING_MODE=Динамический свет в руке
+option.HELD_LIGHTING_MODE.comment=Позволяет источникам света в руках освещать окружение.
+value.HELD_LIGHTING_MODE.0=Выкл
+value.HELD_LIGHTING_MODE.1=Слабое
+value.HELD_LIGHTING_MODE.2=Обычное
+
+option.BLOCKLIGHT_FLICKERING=Мерцание света блоков
+option.BLOCKLIGHT_FLICKERING.comment=Добавляет эффект мерцания свету, излучаемому блоками.
+value.BLOCKLIGHT_FLICKERING.0=Выкл
+
+option.WAVING_SPEED=Скорость колыхания
+option.WAVING_SPEED.comment=Определяет, насколько быстро происходит колыхание.
+
+option.WAVING_I=Сила колыхания
+option.WAVING_I.comment=Определяет, насколько сильно смещаются блоки при колыхании. §c[-]§r При слишком сильном колыхании блоки могут проходить сквозь другие блоки.
+value.WAVING_I.1.25=1.25 §c[-]
+value.WAVING_I.1.50=1.50 §c[-]
+value.WAVING_I.1.75=1.75 §c[-]
+value.WAVING_I.2.00=2.00 §c[-]
+value.WAVING_I.50.0=§cБезумие
+
+option.NO_WAVING_INDOORS=Без колыхания в закрытых местах
+option.NO_WAVING_INDOORS.comment=Отключает колыхание блоков в закрытых местах, определяя их по освещению от неба. §c[-]§r Включение этого параметра может вызывать проблемы с некоторыми ресурспаками или модами.
+
+option.WAVING_I_RAIN_MULT=§eМножитель колыхания в дождь§r
+option.WAVING_I_RAIN_MULT.comment=Умножает скорость и силу колыхания во время дождя. §c[-]§r При слишком сильном колыхании блоки могут проходить сквозь другие блоки. §c[-]§r Значения выше 100 могут снизить производительность.
+value.WAVING_I.125=125 §c[-]
+value.WAVING_I.150=150 §c[-]
+value.WAVING_I.175=175 §c[-]
+value.WAVING_I.200=200 §c[-]
+
+option.WAVING_FOLIAGE=Колышущаяся трава
+option.WAVING_FOLIAGE.comment=Добавляет движение траве и похожей растительности, имитируя ветер.
+
+option.WAVING_LEAVES=Колышущаяся листва
+option.WAVING_LEAVES.comment=Добавляет движение листве, имитируя ветер.
+
+option.WAVING_LAVA=Волнистая текстура лавы
+option.WAVING_LAVA.comment=Добавляет лаве постоянное движение. §e[*]§r На колыхание лавы не влияет параметр «Без колыхания в закрытых местах».
+
+option.WAVING_LILY_PAD=Колышущиеся кувшинки §c[-]§r
+option.WAVING_LILY_PAD.comment=Добавляет движение кувшинкам и лягушачьей икре, имитируя воздействие волн на воде. §c[-]§r Из-за этого кувшинки на затопленных блоках становятся невидимыми
+
+option.WAVING_WATER_VERTEX=Волны по высоте воды
+option.WAVING_WATER_VERTEX.comment=Добавляет движение поверхности воды, имитируя ветер. §e[*]§r Этот параметр не связан с параметром «Сила волн».
+
+option.WAVING_RAIN=Колышущаяся текстура дождя/снега
+option.WAVING_RAIN.comment=Добавляет движение текстурам падающего дождя и снега, делая их более динамичными.
+
+option.SPECIAL_PORTAL_EFFECTS=Особые эффекты порталов
+option.SPECIAL_PORTAL_EFFECTS.comment=Добавляет особую анимацию и свечение порталам в Нижний мир, порталам в Край и порталам Края.
+
+option.REFLECTION_RES=§eРазрешение отражений§r
+option.REFLECTION_RES.comment=Изменяет разрешение PBR-отражений на блоках (и отражений в мировом пространстве, если этот параметр включён) для повышения производительности. §c[-]§r В некоторых ситуациях отражения в «Полном» разрешении могут снижать производительность гораздо сильнее, чем ожидается. §e[*]§r Эта функция не работает в OptiFine.
+value.REFLECTION_RES.1.0=§4§l§n§oПолное
+value.REFLECTION_RES.0.5=§aПоловинное
+
+option.WORLD_OUTLINE=§eОбводка мира§r
+option.WORLD_OUTLINE.comment=Добавляет яркую обводку вокруг блоков. §c[-]§r Этот эффект может снизить производительность.
+
+option.WORLD_OUTLINE_THICKNESS=§eТолщина обводки мира§r
+option.WORLD_OUTLINE_THICKNESS.comment=Определяет толщину эффекта «Обводка мира». §c[-]§r Увеличение этого значения может снизить производительность.
+
+option.WORLD_OUTLINE_I=Яркость обводки мира
+option.WORLD_OUTLINE_I.comment=Определяет интенсивность эффекта «Обводка мира».
+
+option.WORLD_OUTLINE_ON_ENTITIES=Обводка мира на сущностях
+option.WORLD_OUTLINE_ON_ENTITIES.comment=Определяет, будет ли эффект «Обводка мира» применяться к сущностям. §c[-]§r Этот параметр может работать не идеально с некоторыми пользовательскими PBR-ресурспаками.
+
+option.WORLD_OUTLINE_SCALED=Обводка мира с учётом расстояния
+option.WORLD_OUTLINE_SCALED.comment=Изменяет размер обводки мира в зависимости от расстояния.
+
+option.DARK_OUTLINE=§eТёмная обводка§r
+option.DARK_OUTLINE.comment=Добавляет тёмную обводку вокруг блоков. §c[-]§r Этот эффект может снизить производительность.
+
+option.DARK_OUTLINE_THICKNESS=§eТолщина тёмной обводки§r
+option.DARK_OUTLINE_THICKNESS.comment=Определяет толщину эффекта «Тёмная обводка». §c[-]§r Увеличение этого значения может снизить производительность.
+
+option.RAIN_PUDDLES=§eДождевые лужи§r
+option.RAIN_PUDDLES.comment=Добавляет лужи на местности во время дождя. §c[-]§r Дождевые лужи могут сильно снизить производительность.
+value.RAIN_PUDDLES.0=§aВыкл
+value.RAIN_PUDDLES.1=§cЛужи в дождь
+value.RAIN_PUDDLES.2=§cПолное покрытие в дождь
+value.RAIN_PUDDLES.3=§cЛужи всегда
+value.RAIN_PUDDLES.4=§cПолное покрытие всегда
+
+option.UNDERWATER_DISTORTION=Искажение под водой
+option.UNDERWATER_DISTORTION.comment=Добавляет лёгкое преломление изображения, когда камера находится под водой.
+
+option.SELECT_OUTLINE=Обводка выделения
+option.SELECT_OUTLINE.comment=Определяет цвет обводки выделенного блока.
+value.SELECT_OUTLINE.0=Выкл
+value.SELECT_OUTLINE.1=По умолчанию
+value.SELECT_OUTLINE.2=Радуга
+value.SELECT_OUTLINE.3=Свой цвет
+value.SELECT_OUTLINE.4=Универсальная
+
+option.SELECT_OUTLINE_AUTO_HIDE=Автоскрытие обводки выделения
+option.SELECT_OUTLINE_AUTO_HIDE.comment=Скрывает обводку выделенного блока, если игрок ничего не держит в основной руке.
+
+option.SELECT_OUTLINE_I=Яркость обводки
+option.SELECT_OUTLINE_R=Красный обводки
+option.SELECT_OUTLINE_G=Зелёный обводки
+option.SELECT_OUTLINE_B=Синий обводки
+
+option.MOON_PHASE_INF_LIGHT=Ночное освещение по фазе Луны
+option.MOON_PHASE_INF_LIGHT.comment=Позволяет фазам Луны влиять на яркость ночного освещения.
+
+option.MOON_PHASE_INF_ATMOSPHERE=Ночная атмосфера по фазе Луны
+option.MOON_PHASE_INF_ATMOSPHERE.comment=Позволяет фазам Луны влиять на яркость ночной атмосферы.
+
+option.MOON_PHASE_INF_REFLECTION=Отражение Луны по фазе
+option.MOON_PHASE_INF_REFLECTION.comment=Позволяет фазам Луны влиять на яркость отражений Луны.
+
+option.MOON_PHASE_FULL=Яркость полной Луны
+option.MOON_PHASE_FULL.comment=Определяет влияние фазы Луны во время полнолуния (самой яркой фазы).
+
+option.MOON_PHASE_PARTIAL=Яркость неполной Луны
+option.MOON_PHASE_PARTIAL.comment=Определяет влияние фазы Луны во время всех фаз между полнолунием и новолунием. Именно эту фазу вы будете видеть в Minecraft чаще всего.
+
+option.MOON_PHASE_DARK=Яркость новой Луны
+option.MOON_PHASE_DARK.comment=Определяет влияние фазы Луны во время новолуния (самой тёмной фазы).
+
+option.CONNECTED_GLASS_EFFECT=Соединённое стекло
+option.CONNECTED_GLASS_EFFECT.comment=Соединяет все виды стекла друг с другом. §e[*]§r Эта функция работает, только если в «Настройках производительности» включена «Продвинутая трассировка цвета» и ваша система её поддерживает. §e[*]§r Эта функция автоматически отключается, если установлен мод Continuity.
+
+option.PORTAL_EDGE_EFFECT=Светящиеся края порталов
+option.PORTAL_EDGE_EFFECT.comment=Добавляет светящуюся кайму порталам в Край и Нижний мир. §e[*]§r Эта функция работает, только если в «Настройках производительности» включена «Продвинутая трассировка цвета» и ваша система её поддерживает.
+
+option.PUDDLE_VOXELIZATION=Исправить лужи под стеклом
+option.PUDDLE_VOXELIZATION.comment=Не даёт дождевым лужам появляться в закрытых местах со стеклянной крышей, когда включён параметр «Дождевые лужи». §e[*]§r Эта функция работает, только если включена «Продвинутая трассировка цвета», а «Качество деталей» установлено на «Высокое» или выше.
+
+option.COLORED_CANDLE_LIGHT=Цветной свет свечей
+option.COLORED_CANDLE_LIGHT.comment=Окрашивает свет свечей в цвет самих свечей. §e[*]§r Обесцвеченные варианты свечей по-прежнему используют обычный цвет огня.
+
+option.COLORED_LIGHT_SATURATION=Насыщенность цветного освещения
+option.COLORED_LIGHT_SATURATION.comment=Определяет насыщенность цветов, создаваемых «Продвинутой трассировкой цвета». §e[*]§r Изменять это значение не рекомендуется: изображение настроено так, чтобы выглядеть наиболее сбалансированно при насыщенности по умолчанию.
+
+option.COLORED_LIGHT_FOG=§eЦветной световой туман§r
+option.COLORED_LIGHT_FOG.comment=Добавляет в сцену объёмный туман от света блоков, наиболее заметный ночью или под землёй. §e[*]§r Эта функция работает, только если в «Настройках производительности» включена «Продвинутая трассировка цвета» и ваша система её поддерживает. §c[-]§r Этот эффект может сильно снизить производительность.
+
+option.COLORED_LIGHT_FOG_I=Интенсивность светового тумана
+option.COLORED_LIGHT_FOG_I.comment=Определяет яркость эффекта «Цветной световой туман».
+
+option.LIGHT_COLOR_MULTS=§eМножители цвета освещения
+option.LIGHT_COLOR_MULTS.comment=Позволяет настроить цвета освещения, видимые на всех поверхностях.
+
+option.ATM_COLOR_MULTS=§eМножители цвета атмосферы
+option.ATM_COLOR_MULTS.comment=Позволяет настроить цвета атмосферы, которые в основном видны в небе и тумане.
+
+option.LIGHT_MORNING_R=Множитель красного освещения
+option.LIGHT_MORNING_G=Множитель зелёного освещения
+option.LIGHT_MORNING_B=Множитель синего освещения
+option.LIGHT_MORNING_I=Множитель яркости освещения
+option.ATM_MORNING_R=Множитель красного атмосферы
+option.ATM_MORNING_G=Множитель зелёного атмосферы
+option.ATM_MORNING_B=Множитель синего атмосферы
+option.ATM_MORNING_I=Множитель яркости атмосферы
+option.LIGHT_NOON_R=Множитель красного освещения
+option.LIGHT_NOON_G=Множитель зелёного освещения
+option.LIGHT_NOON_B=Множитель синего освещения
+option.LIGHT_NOON_I=Множитель яркости освещения
+option.ATM_NOON_R=Множитель красного атмосферы
+option.ATM_NOON_G=Множитель зелёного атмосферы
+option.ATM_NOON_B=Множитель синего атмосферы
+option.ATM_NOON_I=Множитель яркости атмосферы
+option.LIGHT_NIGHT_R=Множитель красного освещения
+option.LIGHT_NIGHT_G=Множитель зелёного освещения
+option.LIGHT_NIGHT_B=Множитель синего освещения
+option.LIGHT_NIGHT_I=Множитель яркости освещения
+option.ATM_NIGHT_R=Множитель красного атмосферы
+option.ATM_NIGHT_G=Множитель зелёного атмосферы
+option.ATM_NIGHT_B=Множитель синего атмосферы
+option.ATM_NIGHT_I=Множитель яркости атмосферы
+option.LIGHT_RAIN_R=Множитель красного освещения
+option.LIGHT_RAIN_G=Множитель зелёного освещения
+option.LIGHT_RAIN_B=Множитель синего освещения
+option.LIGHT_RAIN_I=Множитель яркости освещения
+option.ATM_RAIN_R=Множитель красного атмосферы
+option.ATM_RAIN_G=Множитель зелёного атмосферы
+option.ATM_RAIN_B=Множитель синего атмосферы
+option.ATM_RAIN_I=Множитель яркости атмосферы
+option.LIGHT_NETHER_R=Множитель красного освещения
+option.LIGHT_NETHER_G=Множитель зелёного освещения
+option.LIGHT_NETHER_B=Множитель синего освещения
+option.LIGHT_NETHER_I=Множитель яркости освещения
+option.ATM_NETHER_R=Множитель красного атмосферы
+option.ATM_NETHER_G=Множитель зелёного атмосферы
+option.ATM_NETHER_B=Множитель синего атмосферы
+option.ATM_NETHER_I=Множитель яркости атмосферы
+option.LIGHT_END_R=Множитель красного освещения
+option.LIGHT_END_G=Множитель зелёного освещения
+option.LIGHT_END_B=Множитель синего освещения
+option.LIGHT_END_I=Множитель яркости освещения
+option.ATM_END_R=Множитель красного атмосферы
+option.ATM_END_G=Множитель зелёного атмосферы
+option.ATM_END_B=Множитель синего атмосферы
+option.ATM_END_I=Множитель яркости атмосферы
+
+option.XLIGHT_R=Множитель красного света блоков
+option.XLIGHT_G=Множитель зелёного света блоков
+option.XLIGHT_B=Множитель синего света блоков
+option.XLIGHT_I=Яркость света блоков
+
+option.XLIGHT_CURVE=Контрастность света блоков
+option.XLIGHT_CURVE.comment=Определяет, насколько быстро яркость света блоков спадает по мере удаления от источника света.

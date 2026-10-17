@@ -1,0 +1,106 @@
+package dev.elifian.avel.common.mixin.compat;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.objectweb.asm.tree.ClassNode;
+import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
+import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
+import org.spongepowered.asm.service.MixinService;
+
+public final class AvelCompatMixinPlugin implements IMixinConfigPlugin {
+    private static final String COMPAT_PACKAGE_SEGMENT = ".mixin.compat.";
+    private static final char PACKAGE_SEPARATOR = '.';
+    private static final char INTERNAL_NAME_SEPARATOR = '/';
+//#if MC >= 1.21.1
+    private static final String SODIUM_08_WORLD_RENDERER =
+            "net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer";
+//#else
+    //$$ private static final String SODIUM_05_OR_EMBEDDIUM_WORLD_RENDERER =
+            //$$ "me.jellysquid.mods.sodium.client.render.SodiumWorldRenderer";
+    //$$ private static final String EMBEDDIUM_SHADER_MOD_BRIDGE = "org.embeddedt.embeddium.render.ShaderModBridge";
+//#endif
+    private static final String CHAOSLIB_ENGINE = "dev.elifian.chaoslib.common.engine.ChaosEngine";
+    private static final String DISTANT_HORIZONS_LWJGL_SERVICE =
+            "com.seibel.distanthorizons.lwjgl.lwjgl3.LWJGL3Service";
+    private static final String FABRIC_INDIGO_BLOCK_RENDER_CONTEXT =
+            "net.fabricmc.fabric.impl.client.indigo.renderer.render.AbstractBlockRenderContext";
+    private static final String SABLE_SINGLE_BLOCK_RENDER_DATA =
+            "dev.ryanhcode.sable.sublevel.render.vanilla.VanillaSingleSubLevelRenderData";
+    private static final Map<String, List<String>> MARKER_CLASSES_BY_MODULE = Map.of(
+//#if MC >= 1.21.1
+            "sodium", List.of(SODIUM_08_WORLD_RENDERER),
+//#else
+            //$$ "sodium", List.of(SODIUM_05_OR_EMBEDDIUM_WORLD_RENDERER),
+            //$$ "embeddium", List.of(EMBEDDIUM_SHADER_MOD_BRIDGE),
+//#endif
+            "chaoslib", List.of(CHAOSLIB_ENGINE),
+            "distanthorizons", List.of(DISTANT_HORIZONS_LWJGL_SERVICE),
+            "indigo", List.of(FABRIC_INDIGO_BLOCK_RENDER_CONTEXT),
+            "sable", List.of(SABLE_SINGLE_BLOCK_RENDER_DATA)
+    );
+
+    @Override
+    public void onLoad(String mixinPackage) {
+    }
+
+    @Override
+    public String getRefMapperConfig() {
+        return null;
+    }
+
+    @Override
+    public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        String module = compatModuleOf(mixinClassName);
+        return module == null || isAnyMarkerClassPresent(module);
+    }
+
+    @Override
+    public void acceptTargets(Set<String> myTargets, Set<String> otherTargets) {
+    }
+
+    @Override
+    public List<String> getMixins() {
+        return null;
+    }
+
+    @Override
+    public void preApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
+    }
+
+    @Override
+    public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
+    }
+
+    private static String compatModuleOf(String mixinClassName) {
+        int segmentStart = mixinClassName.indexOf(COMPAT_PACKAGE_SEGMENT);
+        if (segmentStart < 0) {
+            return null;
+        }
+        int moduleStart = segmentStart + COMPAT_PACKAGE_SEGMENT.length();
+        int moduleEnd = mixinClassName.indexOf(PACKAGE_SEPARATOR, moduleStart);
+        if (moduleEnd < 0) {
+            return null;
+        }
+        return mixinClassName.substring(moduleStart, moduleEnd);
+    }
+
+    private static boolean isAnyMarkerClassPresent(String module) {
+        for (String markerClass : MARKER_CLASSES_BY_MODULE.getOrDefault(module, List.of())) {
+            if (isClassPresent(markerClass)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isClassPresent(String className) {
+        try {
+            String internalName = className.replace(PACKAGE_SEPARATOR, INTERNAL_NAME_SEPARATOR);
+            MixinService.getService().getBytecodeProvider().getClassNode(internalName);
+            return true;
+        } catch (Exception exception) {
+            return false;
+        }
+    }
+}

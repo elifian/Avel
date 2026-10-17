@@ -6,8 +6,8 @@ plugins {
 }
 
 chaosPreprocess.api {
-    id = 'chaoslumen'
-    packages 'dev.elifian.chaoslumen.common.api'
+    id = 'avel'
+    packages 'dev.elifian.avel.common.api'
 }
 
 configure(chaosPreprocess.nodes) {
@@ -117,22 +117,23 @@ configure(chaosPreprocess.loaderNodes) {
     }
 
     def builtinShaderPack = tasks.register('builtinShaderPack', Zip) {
-        from rootProject.file('examples/ChaosLumen')
-        archiveFileName = 'ChaosLumen.zip'
+        from rootProject.file('examples/Avel')
+        archiveFileName = 'Avel.zip'
         destinationDirectory = layout.buildDirectory.dir('builtinShaderPack')
         preserveFileTimestamps = false
         reproducibleFileOrder = true
     }
     tasks.named('processResources', ProcessResources) {
         from(builtinShaderPack) {
-            into 'assets/chaoslumen/builtin'
+            into 'assets/avel/builtin'
         }
-        filesMatching('assets/chaoslumen/builtin/pack.properties') {
+        filesMatching('assets/avel/builtin/pack.properties') {
             expand version: project.version
         }
     }
-    // -PwithoutChaosLib runs the client with only the nested ChaosLib Core, as players without ChaosLib have it.
-    ext.chaosLibRunMod = project.hasProperty('withoutChaosLib') ? chaosLibCore : chaosLibArtifact
+    // The client runs with only the nested ChaosLib Core, as players without ChaosLib have it; -PwithChaosLib adds
+    // the full ChaosLib.
+    ext.chaosLibRunMod = project.hasProperty('withChaosLib') ? chaosLibArtifact : chaosLibCore
 
     java {
         withSourcesJar()

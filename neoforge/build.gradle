@@ -23,13 +23,13 @@ neoForge {
             gameDirectory = rootProject.file("run/neoforge-${mc}")
             if (project.hasProperty('renderdoc')) {
                 environment.put('LD_PRELOAD', '/usr/lib/librenderdoc.so')
-                environment.put('RENDERDOC_CAPFILE', rootProject.file('run/renderdoc/chaoslumen').absolutePath)
+                environment.put('RENDERDOC_CAPFILE', rootProject.file('run/renderdoc/avel').absolutePath)
             }
             if (project.hasProperty('quickPlay')) {
                 programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
             }
-            if (project.hasProperty('lumenProfile')) {
-                systemProperty('chaoslumen.profile', project.property('lumenProfile').toString())
+            if (project.hasProperty('avelProfile')) {
+                systemProperty('avel.profile', project.property('avelProfile').toString())
             }
         }
         irisClient {
@@ -44,7 +44,7 @@ neoForge {
     }
 
     mods {
-        chaoslumen {
+        avel {
             sourceSet sourceSets.main
         }
     }
@@ -96,7 +96,7 @@ tasks.register('installCompatMods', Sync) {
     into rootProject.file("run/neoforge-${mc}/mods")
 }
 
-def lumenRun = rootProject.file("run/neoforge-${mc}")
+def avelRun = rootProject.file("run/neoforge-${mc}")
 def irisRun = rootProject.file("run/neoforge-${mc}-iris")
 
 tasks.register('installIrisInstance', Sync) {
@@ -107,13 +107,13 @@ tasks.register('installIrisInstance', Sync) {
 tasks.register('syncIrisInstance') {
     dependsOn 'installIrisInstance'
     doLast {
-        def lumenConfig = new File(lumenRun, 'config/chaoslumen/chaoslumen-client.json5')
-        def packMatch = lumenConfig.exists() ? lumenConfig.text =~ /(?m)^\s*pack: "([^"]*)"/ : null
+        def avelConfig = new File(avelRun, 'config/avel/avel-client.json5')
+        def packMatch = avelConfig.exists() ? avelConfig.text =~ /(?m)^\s*pack: "([^"]*)"/ : null
         def pack = packMatch?.find() ? packMatch.group(1) : null
         irisRun.mkdirs()
         ['saves', 'shaderpacks'].each { shared ->
             def link = irisRun.toPath().resolve(shared)
-            def target = lumenRun.toPath().resolve(shared)
+            def target = avelRun.toPath().resolve(shared)
             if (Files.isSymbolicLink(link)) {
                 return
             }
@@ -123,7 +123,7 @@ tasks.register('syncIrisInstance') {
             Files.createSymbolicLink(link, target)
         }
         project.copy {
-            from(lumenRun) {
+            from(avelRun) {
                 include 'options.txt'
             }
             into irisRun

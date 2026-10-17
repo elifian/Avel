@@ -1,0 +1,94 @@
+package dev.elifian.avel.common.debug;
+
+import dev.elifian.avel.common.Avel;
+import dev.elifian.avel.common.world.AvelWorldPhase;
+import dev.elifian.avel.common.world.hook.AvelFrameHooks;
+import dev.elifian.avel.common.world.hook.AvelShaderHooks;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.renderer.ShaderInstance;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public final class AvelGlDebug {
+    private static final long SUMMARY_INTERVAL_NANOS = 30_000_000_000L;
+    private static final int MAX_TRACKED_MESSAGES = 256;
+    private static final Map<String, Repeat> REPEATS = new HashMap<>();
+    private static volatile AvelWorldPhase phase;
+
+    private AvelGlDebug() {
+    }
+
+    public static void enterPhase(AvelWorldPhase current) {
+        phase = current;
+    }
+
+    public static boolean shouldLog(Object entry) {
+        String key = String.valueOf(entry);
+        long now = System.nanoTime();
+        synchronized (REPEATS) {
+            Repeat repeat = REPEATS.get(key);
+            if (repeat == null) {
+                if (REPEATS.size() >= MAX_TRACKED_MESSAGES) {
+                    REPEATS.clear();
+                }
+                REPEATS.put(key, new Repeat(now));
+                logFirst(key);
+                return false;
+            }
+            repeat.total++;
+            repeat.sinceSummary++;
+            if (now - repeat.lastSummary >= SUMMARY_INTERVAL_NANOS) {
+                Avel.LOGGER.warn("OpenGL debug message repeated {} times in the last {} s ({} total): {} [{}]",
+                        repeat.sinceSummary, (now - repeat.lastSummary) / 1_000_000_000L, repeat.total, key, context());
+                repeat.sinceSummary = 0;
+                repeat.lastSummary = now;
+            }
+            return false;
+        }
+    }
+
+    private static void logFirst(String key) {
+        if (!key.contains("type=ERROR")) {
+            Avel.LOGGER.info("OpenGL debug message: {} [{}]", key, context());
+            return;
+        }
+        Avel.LOGGER.warn("OpenGL error: {} [{}]; repeats are summarised every {} s",
+                key, context(), SUMMARY_INTERVAL_NANOS / 1_000_000_000L, new GlCallSite());
+    }
+
+    private static String context() {
+        StringBuilder builder = new StringBuilder();
+        if (AvelFrameHooks.isInFrame()) {
+            builder.append("world frame, phase=").append(phase);
+        } else {
+            builder.append("outside world frame");
+        }
+        String shader = AvelShaderHooks.replacedShaderName();
+        if (shader != null) {
+            builder.append(", vanilla shader replaced by pack program: ").append(shader);
+        }
+        ShaderInstance active = RenderSystem.isOnRenderThread() ? RenderSystem.getShader() : null;
+        if (active != null) {
+            builder.append(", RenderSystem shader=").append(active.getName());
+        }
+        builder.append(", thread=").append(Thread.currentThread().getName());
+        return builder.toString();
+    }
+
+    private static final class Repeat {
+        private long total = 1;
+        private long sinceSummary;
+        private long lastSummary;
+
+        private Repeat(long now) {
+            this.lastSummary = now;
+        }
+    }
+
+    private static final class GlCallSite extends Throwable {
+        private GlCallSite() {
+            super("call site (exact only when GL debug output is synchronous)");
+        }
+    }
+}

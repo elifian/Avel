@@ -3,7 +3,7 @@ apply plugin: legacy ? 'fabric-loom' : 'net.neoforged.moddev'
 
 if (legacy) {
     loom {
-        accessWidenerPath = project.rootProject.file('common/src/main/resources/chaoslumen.accesswidener')
+        accessWidenerPath = project.rootProject.file('common/src/main/resources/avel.accesswidener')
         runConfigs.configureEach {
             ideConfigGenerated = false
         }

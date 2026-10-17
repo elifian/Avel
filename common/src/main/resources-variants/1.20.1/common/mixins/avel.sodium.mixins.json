@@ -1,0 +1,34 @@
+{
+  "required": false,
+  "package": "dev.elifian.avel.common.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "minVersion": "0.8",
+  "plugin": "dev.elifian.avel.common.mixin.compat.AvelCompatMixinPlugin",
+  "client": [
+    "compat.chaoslib.ChaosEngineProfileMixin",
+    "compat.distanthorizons.ClientApiMixin",
+    "compat.distanthorizons.LWJGL3ServiceMixin",
+    "compat.distanthorizons.LodRendererMixin",
+    "compat.embeddium.ShaderModBridgeMixin",
+    "compat.embeddium.TabHeaderWidgetMixin",
+    "compat.indigo.AbstractBlockRenderContextMixin",
+    "compat.sodium.chunk.ChunkBuilderMeshingTask05Mixin",
+    "compat.sodium.chunk.ChunkMeshBufferBuilder05Mixin",
+    "compat.sodium.render.ChunkShaderInterfaceMixin",
+    "compat.sodium.render.DefaultChunkRendererMixin",
+    "compat.sodium.render.ImmediateDrawCommandListMixin",
+    "compat.sodium.render.DefaultChunkRenderer05Mixin",
+    "compat.sodium.chunk.FluidRenderer05Mixin",
+    "compat.sodium.render.RenderRegionDeviceResources05Mixin",
+    "compat.sodium.render.RenderRegionMixin",
+    "compat.sodium.world.RenderSectionMixin",
+    "compat.sodium.world.RenderSectionManagerAccessor",
+    "compat.sodium.world.RenderSectionManager05Mixin",
+    "compat.sodium.render.ShaderChunkRendererMixin",
+    "compat.sodium.world.SodiumWorldRendererAccessor",
+    "compat.sodium.world.SodiumWorldRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

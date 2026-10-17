@@ -1,32 +1,32 @@
 {
   "schemaVersion": 1,
-  "id": "chaoslumen",
+  "id": "avel",
   "version": "${version}",
-  "name": "ChaosLumen",
+  "name": "Avel",
   "description": "Shader pack runtime on the ChaosLib GPU executor: GPU-driven and mod-controllable.",
   "authors": [
     "Elifian"
   ],
   "license": "CC-BY-NC-SA-4.0",
   "icon": {
-    "16": "assets/chaoslumen/icon/16.png",
-    "32": "assets/chaoslumen/icon/32.png",
-    "64": "assets/chaoslumen/icon/64.png",
-    "128": "assets/chaoslumen/icon/128.png"
+    "16": "assets/avel/icon/16.png",
+    "32": "assets/avel/icon/32.png",
+    "64": "assets/avel/icon/64.png",
+    "128": "assets/avel/icon/128.png"
   },
   "environment": "client",
   "entrypoints": {
     "client": [
-      "dev.elifian.chaoslumen.fabric.ChaosLumenFabricClient"
+      "dev.elifian.avel.fabric.AvelFabricClient"
     ],
     "sodium:config_api_user": [
-      "dev.elifian.chaoslumen.common.compat.sodium.config.LumenSodiumConfigEntryPoint"
+      "dev.elifian.avel.common.compat.sodium.config.AvelSodiumConfigEntryPoint"
     ]
   },
-  "accessWidener": "chaoslumen.accesswidener",
+  "accessWidener": "avel.accesswidener",
   "mixins": [
-    "mixins/chaoslumen.mixins.json",
-    "mixins/chaoslumen.sodium.mixins.json"
+    "mixins/avel.mixins.json",
+    "mixins/avel.sodium.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=0.16.0",

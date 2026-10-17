@@ -1,7 +1,7 @@
-# Native packs: `lumen.json5`
+# Native packs: `avel.json5`
 
-A native pack is a shader pack with a `shaders/lumen.json5` file. That file is the whole contract: options, menus,
-render targets and the list of passes. ChaosLumen sees the file and loads the pack as native. No file, and the pack
+A native pack is a shader pack with a `shaders/avel.json5` file. That file is the whole contract: options, menus,
+render targets and the list of passes. Avel sees the file and loads the pack as native. No file, and the pack
 loads the classic way, from `shaders.properties` and file names.
 
 Why a manifest instead of `shaders.properties` and magic file names? Classic packs spread one idea over five places:
@@ -11,14 +11,14 @@ file top to bottom and you know what runs, in what order, and what it writes.
 
 Two working examples live in the repo:
 
-- `examples/ChaosLumenReference` is the smallest useful pack. Start here.
-- `examples/ChaosLumen` is the full one: shadows, water, reflections, fog, god rays, bloom, profiles, menus.
+- `examples/AvelReference` is the smallest useful pack. Start here.
+- `examples/Avel` is the full one: shadows, water, reflections, fog, god rays, bloom, profiles, menus.
 
-While you work on a pack you don't need to restart the game. ChaosLumen watches the selected pack (folder or zip) and
+While you work on a pack you don't need to restart the game. Avel watches the selected pack (folder or zip) and
 its `<pack>.txt` option file and reloads the pack a moment after you save, the world stays loaded. Same for
 `R` (the "Reload Shader Pack" key). Turn the watching off with `watchPack: false` in
-`config/chaoslumen/chaoslumen-client.json5`. `dumpShaders: true` in the same file writes every shader as compiled to
-`chaoslumen/dump/<pack>/`, handy when a line number in an error makes no sense.
+`config/avel/avel-client.json5`. `dumpShaders: true` in the same file writes every shader as compiled to
+`avel/dump/<pack>/`, handy when a line number in an error makes no sense.
 
 ## The file
 
@@ -70,9 +70,9 @@ Top level keys:
 | `dimensions` | no | Folders with shaders for other dimensions. |
 | `passes` | yes | What runs, in order. |
 
-Any other key is an error. So is a typo inside a section. ChaosLumen collects every problem it finds, shows all of
+Any other key is an error. So is a typo inside a section. Avel collects every problem it finds, shows all of
 them on the pack screen and keeps vanilla rendering. Each problem names its path, like
-`lumen.json5: passes[2].writes names bloomTex, which is not a target`, so you fix everything in one go.
+`avel.json5: passes[2].writes names bloomTex, which is not a target`, so you fix everything in one go.
 
 ## Options
 
@@ -235,11 +235,11 @@ layers: [{ shader: "menu/block_light", blend: "add", pages: ["BLOCKLIGHT"] }],
 ```
 
 Keep each option on its own visual channel (size, colour, motion, on/off) so two settings never look alike.
-`examples/ChaosLumen/shaders/menu/` has layers like this for most pages of the example pack.
+`examples/Avel/shaders/menu/` has layers like this for most pages of the example pack.
 
 ## World and shadow
 
-These tell ChaosLumen what to draw and how to set up the shadow pass. Any value can also be the name of an option, in
+These tell Avel what to draw and how to set up the shadow pass. Any value can also be the name of an option, in
 quotes, and then the option's current value is used. That's how a shadow distance slider works:
 
 ```json5
@@ -257,7 +257,7 @@ shadow: { resolution: "SHADOW_RESOLUTION", distance: "SHADOW_DISTANCE", hardware
 | `weatherParticles` | bool | Rain splashes on the ground. |
 | `vignette` | bool | Vanilla vignette. |
 | `underwaterOverlay` | bool | The vanilla underwater texture overlay. |
-| `separateAo` | bool | Vertex AO goes to the alpha of `lumen_vertex_color()` instead of being baked into the colour. |
+| `separateAo` | bool | Vertex AO goes to the alpha of `avel_vertex_color()` instead of being baked into the colour. |
 | `oldLighting` | bool | Vanilla directional shading on blocks. |
 | `sunPathRotation` | number | Tilt of the sun path, in degrees. |
 | `dynamicHandLight` | bool | Light from the item in your hand. Turn it off if your pack lights the hand itself. |
@@ -292,18 +292,18 @@ visible to other expressions, so use them for shared pieces you don't need on th
 
 ### Player comfort
 
-ChaosLumen tells packs about the player's accessibility settings, so a pack can adapt instead of being filtered
+Avel tells packs about the player's accessibility settings, so a pack can adapt instead of being filtered
 afterwards. Declare the ones you use like any uniform:
 
 | Uniform | Type | Meaning |
 | --- | --- | --- |
-| `lumenColorBlindness` | `int` | 0 typical, 1 protan, 2 deutan, 3 tritan (from the calibration or a doctor's diagnosis) |
-| `lumenColorBlindnessSeverity` | `float` | 0..1, 1 = the cone type is missing |
-| `lumenColorCorrection` | `int` | 1 when ChaosLumen corrects colors after your final pass |
-| `lumenFlashProtection` | `int` | 1 when the player turned on Flash Protection: skip strobes, lightning flashes, sudden bloom |
-| `lumenBrightnessLimit` | `float` | 0.4..1 in display (sRGB) units, 1 = no limit |
-| `lumenScreenEffectScale` | `float` | vanilla Distortion Effects slider, 0..1: scale wobble, warping, camera shake |
-| `lumenFovEffectScale` | `float` | vanilla FOV Effects slider, 0..1: scale zoom pulses and motion blur |
+| `avelColorBlindness` | `int` | 0 typical, 1 protan, 2 deutan, 3 tritan (from the calibration or a doctor's diagnosis) |
+| `avelColorBlindnessSeverity` | `float` | 0..1, 1 = the cone type is missing |
+| `avelColorCorrection` | `int` | 1 when Avel corrects colors after your final pass |
+| `avelFlashProtection` | `int` | 1 when the player turned on Flash Protection: skip strobes, lightning flashes, sudden bloom |
+| `avelBrightnessLimit` | `float` | 0.4..1 in display (sRGB) units, 1 = no limit |
+| `avelScreenEffectScale` | `float` | vanilla Distortion Effects slider, 0..1: scale wobble, warping, camera shake |
+| `avelFovEffectScale` | `float` | vanilla FOV Effects slider, 0..1: scale zoom pulses and motion blur |
 
 Flash Protection and the brightness limit are applied to the world view anyway, so reading them is optional.
 
@@ -323,7 +323,7 @@ A target is a screen-sized texture that passes write and read. You name it. The 
 - `clear` is `true` (default), `false` to keep last frame's content, or four numbers for the clear colour.
 - Up to 16 targets.
 - Names that clash with built-in samplers are taken: anything starting with `colortex`, `depthtex`, `shadowtex`,
-  `shadowcolor`, `gaux`, `lumen` or `gl_`, plus `gtexture`, `lightmap`, `noisetex`, `normals`, `specular` and a few
+  `shadowcolor`, `gaux`, `avel` or `gl_`, plus `gtexture`, `lightmap`, `noisetex`, `normals`, `specular` and a few
   more. You get an error if you hit one.
 
 ## Images
@@ -363,7 +363,7 @@ A buffer is GPU memory your shaders read and write as a `buffer` block. Any pass
 - Up to 16 buffers. Same name rules as targets.
 
 A pass lists a buffer in `reads` when it only reads it, in `writes` when it writes it. Not both: writing passes read
-too. The shader declares the block with the buffer's name and ChaosLumen fills in the layout:
+too. The shader declares the block with the buffer's name and Avel fills in the layout:
 
 ```glsl
 buffer exposure {
@@ -397,7 +397,7 @@ resource location instead, like `minecraft:textures/block/stone.png`.
   pack.
 - Put a texture in a pass's `reads` and it shows up under its name, like targets.
 
-`examples/ChaosLumen` dithers the final image with a small noise texture to hide banding in the sky.
+`examples/Avel` dithers the final image with a small noise texture to hide banding in the sky.
 
 ## Dimensions
 
@@ -453,14 +453,14 @@ list you put the shadow pass, but two `composite` passes run in the order they'r
 - `shadow`: renders the shadow map. One at most. It writes depth; `writes` takes buffers only. Shadow variants work too:
   `shadow/cutout`, `shadow/solid` and so on.
 - Geometry: `gbuffers/<what>`, like `gbuffers/terrain`, `gbuffers/water`, `gbuffers/entities`, `gbuffers/skybasic`,
-  `gbuffers/textured`, `gbuffers/basic`. One pass per type. If a type is missing, ChaosLumen falls back the same way
+  `gbuffers/textured`, `gbuffers/basic`. One pass per type. If a type is missing, Avel falls back the same way
   classic packs do: `gbuffers/terrain` falls back to `gbuffers/textured_lit`, then `gbuffers/textured`, then
   `gbuffers/basic`. So a small pack can cover everything with `basic` and `textured`.
 
 ### Shader files
 
 `shader: "composite/bloom"` means `shaders/composite/bloom.vsh` plus `shaders/composite/bloom.fsh`. Screen passes
-can skip the `.vsh`, ChaosLumen then uses its own fullscreen triangle. If `shaders/composite/bloom.csh` exists
+can skip the `.vsh`, Avel then uses its own fullscreen triangle. If `shaders/composite/bloom.csh` exists
 instead, the pass is a compute pass. `setup` passes must be compute, geometry, `shadow` and `final` passes can't be.
 
 ### when
@@ -498,7 +498,7 @@ blend: { waterTex: "off" },       // only this target, the others keep the defau
 Compute passes say how many work groups to launch. Either fixed: `dispatch: { groups: [64, 64, 1] }`, or as a scale
 of the screen size: `dispatch: { scale: [0.5, 0.5] }`. `local_size` stays in the shader as usual.
 
-`examples/ChaosLumen` uses this for clouds: `prepare/clouds` writes the cloud shape of every cell around the
+`examples/Avel` uses this for clouds: `prepare/clouds` writes the cloud shape of every cell around the
 player into `cloudMap`, and `composite/fog` reads it while ray marching instead of computing noise per step.
 
 ### async
@@ -507,7 +507,7 @@ player into `cloudMap`, and `composite/fog` reads it while ray marching instead 
 runs next to the OpenGL work that follows instead of before it. On OpenGL the flag does nothing.
 
 It isn't free. Handing work between OpenGL and Vulkan costs about 0.13 ms a frame on an RTX 4060, so a light pass gets
-slower: the example's cloud pass lost 6% FPS with it. Only turn it on for a heavy pass and measure. ChaosLumen checks
+slower: the example's cloud pass lost 6% FPS with it. Only turn it on for a heavy pass and measure. Avel checks
 the manifest and refuses the flag when it can't help:
 
 - the pass reads targets (they're drawn by OpenGL, so it would wait for them anyway);
@@ -518,29 +518,29 @@ the manifest and refuses the flag when it can't help:
 
 Native shaders are `#version 450 core`. No compatibility profile, no `gl_Vertex`, no `gl_FragData`.
 
-What ChaosLumen gives you without any include:
+What Avel gives you without any include:
 
-- Vertex inputs as functions: `lumen_vertex_position()`, `lumen_vertex_color()`, `lumen_vertex_uv0()`,
-  `lumen_vertex_uv2()` (lightmap), `lumen_vertex_normal()`, `lumen_vertex_entity()` (block or entity id),
-  `lumen_vertex_mid_tex()`. They hide the difference between vanilla, Sodium and Distant Horizons vertex formats.
+- Vertex inputs as functions: `avel_vertex_position()`, `avel_vertex_color()`, `avel_vertex_uv0()`,
+  `avel_vertex_uv2()` (lightmap), `avel_vertex_normal()`, `avel_vertex_entity()` (block or entity id),
+  `avel_vertex_mid_tex()`. They hide the difference between vanilla, Sodium and Distant Horizons vertex formats.
 - The matrices of the current draw: `modelViewMatrix`, `projectionMatrix`, `normalMatrix`, `textureMatrix`.
 - All standard shader-pack uniforms: `gbufferModelView`, `cameraPosition`, `frameTimeCounter`, `viewWidth`,
   `shadowModelView`, `sunPosition`, `rainStrength` and the rest.
 - Your options as `#define`s and your custom uniforms.
 - In screen passes, `texcoord` from the built-in vertex shader. Declare it as `layout(location = 0) in vec2 texcoord;`.
-- In fragment shaders, `lumen_isAlphaTested`: `false` when the draw can't have see-through texels (solid terrain,
-  Distant Horizons LODs). Guard your alpha `discard` with it: `if (lumen_isAlphaTested && albedo.a < 0.1)`.
+- In fragment shaders, `avel_isAlphaTested`: `false` when the draw can't have see-through texels (solid terrain,
+  Distant Horizons LODs). Guard your alpha `discard` with it: `if (avel_isAlphaTested && albedo.a < 0.1)`.
   When it's `false` in a terrain pass, depth is tested before your shader runs, so hidden fragments cost nothing;
   `discard` and `gl_FragDepth` don't change depth there.
 
-The ChaosLumen GLSL library has the helpers most packs end up writing anyway. Include what you need:
-`#include "/lumen/space.glsl"` for view and world space conversions, `/lumen/gbuffer.glsl` for normal packing,
-`/lumen/shadow.glsl` for shadow distortion, `/lumen/sky.glsl`, `/lumen/water.glsl`, `/lumen/noise.glsl` and more.
+The Avel GLSL library has the helpers most packs end up writing anyway. Include what you need:
+`#include "/avel/space.glsl"` for view and world space conversions, `/avel/gbuffer.glsl` for normal packing,
+`/avel/shadow.glsl` for shadow distortion, `/avel/sky.glsl`, `/avel/water.glsl`, `/avel/noise.glsl` and more.
 These paths always point to the mod's copy, so a pack can't shadow them by accident.
 
 ### Bindings
 
-Don't write `binding =` yourself. ChaosLumen generates every binding from the manifest:
+Don't write `binding =` yourself. Avel generates every binding from the manifest:
 
 - binding 0 is the frame uniform block, binding 1 your custom uniforms;
 - samplers start at binding 2, in the order the shader declares them: your `reads` first, then built-ins
@@ -548,7 +548,7 @@ Don't write `binding =` yourself. ChaosLumen generates every binding from the ma
 - images written by a compute pass start at image binding 0, in `writes` order;
 - buffers get the storage binding of their position in `buffers`, the same in every pass.
 
-Explicit bindings are what SPIR-V needs. ChaosLumen still renders through OpenGL today, but every native shader
+Explicit bindings are what SPIR-V needs. Avel still renders through OpenGL today, but every native shader
 already compiles to SPIR-V, and the test suite checks that for both example packs. Two rules keep that true:
 
 - one sampler per `uniform` line;
@@ -557,7 +557,7 @@ already compiles to SPIR-V, and the test suite checks that for both example pack
 ## Block ids
 
 `shaders/block.properties` works as in classic packs: `block.10002 = short_grass tall_grass fern`. The number shows
-up in `lumen_vertex_entity().x`.
+up in `avel_vertex_entity().x`.
 
 ## Not in format 1
 

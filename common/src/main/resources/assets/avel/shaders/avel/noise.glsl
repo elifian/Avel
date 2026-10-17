@@ -1,0 +1,21 @@
+#ifndef AVEL_NOISE
+#define AVEL_NOISE
+
+float avel_hash12(vec2 p) {
+    vec3 q = fract(vec3(p.xyx) * 0.1031);
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+}
+
+float avel_valueNoise(vec2 p) {
+    vec2 cell = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = avel_hash12(cell);
+    float b = avel_hash12(cell + vec2(1.0, 0.0));
+    float c = avel_hash12(cell + vec2(0.0, 1.0));
+    float d = avel_hash12(cell + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+#endif

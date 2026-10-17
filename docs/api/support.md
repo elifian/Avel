@@ -8,8 +8,8 @@ while it moves.
 Below it's problem → fix. Usually a couple of lines in your client init is enough.
 
 ```java
-LumenApi api = ChaosLumenApi.get();
-LumenMaterialRegistry materials = api.materials();
+AvelApi api = AvelApi.get();
+AvelMaterialRegistry materials = api.materials();
 ```
 
 ## Blocks don't behave like the vanilla blocks they look like
@@ -38,7 +38,7 @@ everything assigned from code.
 
 ### Without code: materials.json
 
-The same mappings can live in resources, aka `assets/<namespace>/chaoslumen/materials.json`. Handy for mods that
+The same mappings can live in resources, aka `assets/<namespace>/avel/materials.json`. Handy for mods that
 don't want a hard dependency, and resource packs can add or fix entries for any mod:
 
 ```json
@@ -62,13 +62,13 @@ a lower one, and anything set from code wins over all files. Files are re-read o
 
 ```java
 // the whole block glows
-materials.setEmission(MyBlocks.MAGMA_BRICKS.get(), LumenEmission.uniform(0.8f));
+materials.setEmission(MyBlocks.MAGMA_BRICKS.get(), AvelEmission.uniform(0.8f));
 // only bright texels of the texture glow (runes, eyes, veins)
-materials.setEmission(MyBlocks.RUNE_STONE.get(), LumenEmission.brightTexels(1.0f, 0.7f));
-materials.setEmission(MyItems.FIRE_SWORD.get(), LumenEmission.brightTexels(1.0f, 0.6f));
-materials.setEmission(MyEntities.BLAZE_KNIGHT.get(), LumenEmission.brightTexels(1.0f, 0.8f));
+materials.setEmission(MyBlocks.RUNE_STONE.get(), AvelEmission.brightTexels(1.0f, 0.7f));
+materials.setEmission(MyItems.FIRE_SWORD.get(), AvelEmission.brightTexels(1.0f, 0.6f));
+materials.setEmission(MyEntities.BLAZE_KNIGHT.get(), AvelEmission.brightTexels(1.0f, 0.8f));
 // a separate glow layer your renderer draws over the model
-materials.setEmission(MyRenderTypes.GLOW_LAYER, LumenEmission.uniform(1.0f));
+materials.setEmission(MyRenderTypes.GLOW_LAYER, AvelEmission.uniform(1.0f));
 ```
 
 Emission goes into the pack's emission channel (and its bloom); a pack without one just gets a brighter colour.
@@ -86,22 +86,22 @@ the pack's underwater fog and distortion work too.
 
 ## Your own render types and shaders
 
-If your mod draws with its own `ShaderInstance`s (Create, Botania, Flywheel and the like), ChaosLumen doesn't know
-which pack program should replace them. Tell it through a `LumenProgramProvider`:
+If your mod draws with its own `ShaderInstance`s (Create, Botania, Flywheel and the like), Avel doesn't know
+which pack program should replace them. Tell it through a `AvelProgramProvider`:
 
 ```java
-api.registerProgramProvider(new LumenProgramProvider() {
+api.registerProgramProvider(new AvelProgramProvider() {
     @Override
     public String id() {
         return "mymod:programs";
     }
 
     @Override
-    public LumenProgramFamily familyFor(ShaderInstance shader) {
+    public AvelProgramFamily familyFor(ShaderInstance shader) {
         if (shader == MyShaders.hologram()) {
-            return LumenProgramFamily.ENTITIES_TRANSLUCENT;
+            return AvelProgramFamily.ENTITIES_TRANSLUCENT;
         }
-        return shader == MyShaders.machine() ? LumenProgramFamily.BLOCK : null;
+        return shader == MyShaders.machine() ? AvelProgramFamily.BLOCK : null;
     }
 });
 ```
@@ -117,16 +117,16 @@ swapped in one frame. Same for injection and uniform providers and for unregiste
 A family is a fallback. If a pack wants to draw your hologram its own way, give the shader a program name:
 
 ```java
-static final LumenModProgram HOLOGRAM =
-        new LumenModProgram("gbuffers_mymod_hologram", LumenProgramFamily.ENTITIES_TRANSLUCENT);
+static final AvelModProgram HOLOGRAM =
+        new AvelModProgram("gbuffers_mymod_hologram", AvelProgramFamily.ENTITIES_TRANSLUCENT);
 
 @Override
-public LumenModProgram programFor(ShaderInstance shader) {
+public AvelModProgram programFor(ShaderInstance shader) {
     return shader == MyShaders.hologram() ? HOLOGRAM : null;
 }
 
 @Override
-public List<LumenModProgram> programs() {
+public List<AvelModProgram> programs() {
     return List.of(HOLOGRAM);
 }
 ```
@@ -141,9 +141,9 @@ has to look for the new files), so register it at startup.
 
 ```java
 api.particles().setFlags(MyParticles.SPARK_RENDER_TYPE,
-        LumenParticleFlags.NONE.emissive(LumenEmission.uniform(1.0f)).unlit());
+        AvelParticleFlags.NONE.emissive(AvelEmission.uniform(1.0f)).unlit());
 api.particles().setFlags(MyParticles.SMOKE_RENDER_TYPE,
-        LumenParticleFlags.NONE.translucentSorted().castingShadow());
+        AvelParticleFlags.NONE.translucentSorted().castingShadow());
 ```
 
 - `emissive` - glows and feeds bloom;
@@ -158,18 +158,18 @@ motion vectors (TAA, motion blur) are zero, hence the smearing. Wrap the draw in
 frame's matrix:
 
 ```java
-LumenChunkTransform transform = LumenChunkTransform.moving(shipModel, shipModelLastFrame);
-try (LumenChunkTransforms.Scope scope = api.chunkTransforms().push(transform)) {
+AvelChunkTransform transform = AvelChunkTransform.moving(shipModel, shipModelLastFrame);
+try (AvelChunkTransforms.Scope scope = api.chunkTransforms().push(transform)) {
     renderShip(poseStack, buffers);
     buffers.endBatch(); // batched buffers must be flushed inside the scope
 }
 ```
 
 Matrices are in absolute level space (double): "where it's stored" → "where it's shown". If your mod already moved
-the vertices itself, use `alreadyMoved(...)`, then ChaosLumen only supplies the motion history.
+the vertices itself, use `alreadyMoved(...)`, then Avel only supplies the motion history.
 
 If Minecraft draws the sections itself and your mod only shifts them, register a
-`LumenChunkSectionTransformProvider`: it returns a transform per `SectionPos`, or null for a section that stands
+`AvelChunkSectionTransformProvider`: it returns a transform per `SectionPos`, or null for a section that stands
 still. Works with vanilla, Sodium and Embeddium; with Sodium a region that has moved sections is drawn in a few
 runs instead of one, so keep the number of moving sections small. Example: `floating_section`.
 
@@ -204,7 +204,7 @@ Something shouldn't cast a shadow (shields, holograms, effects), or the other wa
 api.shadows().setCastsShadow("mymod:shadows", MyEntities.GHOST.get(), false);
 api.shadows().setCastsShadow("mymod:shadows", MyRenderTypes.SHIELD, false);
 api.shadows().setEntityFilter("mymod:shadows",
-        LumenShadowControl.EntityFilter.skippingWhen(Entity::isInvisible));
+        AvelShadowControl.EntityFilter.skippingWhen(Entity::isInvisible));
 ```
 
 ## A specific pack draws your stuff wrong and you don't want to touch code

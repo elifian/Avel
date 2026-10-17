@@ -26,4 +26,4 @@ plugins {
 
 apply plugin: 'dev.elifian.chaospreprocess.settings'
 
-rootProject.name = 'chaoslumen'
+rootProject.name = 'avel'

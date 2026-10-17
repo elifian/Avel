@@ -2,7 +2,7 @@ This project includes portions based on the following third-party works.
 
 -----------------------------------------------------------------------
 AMD FidelityFX Super Resolution (FSR 1 and FSR 2)
-Used in: assets/chaoslumen/shaders/runtime/fsr/
+Used in: assets/avel/shaders/runtime/fsr/
 
 Copyright (c) 2021-2022 Advanced Micro Devices, Inc. All rights reserved.
 
