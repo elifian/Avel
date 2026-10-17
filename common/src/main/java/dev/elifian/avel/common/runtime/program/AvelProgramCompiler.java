@@ -290,6 +290,12 @@ public final class AvelProgramCompiler {
                 return reportFailure(this.label, exception);
             }
         }
+
+        void cancel() {
+            if (this.pipeline != null) {
+                this.pipeline.cancel();
+            }
+        }
     }
 
     private AvelProgram.Variant reportFailure(String label, RuntimeException exception) {

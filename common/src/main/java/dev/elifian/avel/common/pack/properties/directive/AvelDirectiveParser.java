@@ -22,8 +22,7 @@ public final class AvelDirectiveParser {
             return withoutComputeLayout(drawBuffers, mipmappedBuffers);
         }
         AvelComputeLayout layout = AvelComputeLayout.parse(compute);
-        return new AvelProgramDirectives(drawBuffers, layout.workGroups(), layout.workGroupsRender(),
-                layout.localSize(), mipmappedBuffers, null, null, false);
+        return new AvelProgramDirectives(drawBuffers, layout.workGroups(), layout.workGroupsRender(), layout.localSize(), mipmappedBuffers, null, null);
     }
 
     public static void collectConstants(String text, Map<String, String> into) {
@@ -47,7 +46,7 @@ public final class AvelDirectiveParser {
         if (drawBuffers == null && mipmappedBuffers == null) {
             return AvelProgramDirectives.NONE;
         }
-        return new AvelProgramDirectives(drawBuffers, null, null, null, mipmappedBuffers, null, null, false);
+        return new AvelProgramDirectives(drawBuffers, null, null, null, mipmappedBuffers, null, null);
     }
 
     private static int mipmapEnabledBuffer(String constantName, String value) {

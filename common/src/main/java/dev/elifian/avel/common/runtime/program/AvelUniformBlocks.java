@@ -35,7 +35,6 @@ public final class AvelUniformBlocks {
     private final AvelBiomeScope biomes = new AvelBiomeScope();
     private final AvelExpression.Scope expressionScope = this::readExpressionInput;
     private final Map<String, float[]> frameInputsByName = new HashMap<>();
-    private final Map<String, BlockCopies> copiesByOwner = new HashMap<>();
 
     public AvelUniformBlocks(ChaosGpuExecutor executor, AvelCustomUniforms customUniforms) {
         this.executor = executor;
@@ -116,33 +115,11 @@ public final class AvelUniformBlocks {
         uploadFrameChanges();
         pass.uniformBlock(AvelFrameLayout.BLOCK_NAME, AvelFrameLayout.BINDING, this.frameBuffer);
         if (usesCustomBlock && this.customBuffer != null) {
-            pass.uniformBlock(AvelGlslTransformer.CUSTOM_BLOCK_NAME, AvelGlslTransformer.CUSTOM_BLOCK_BINDING,
-                    this.customBuffer);
+            pass.uniformBlock(AvelGlslTransformer.CUSTOM_BLOCK_NAME, AvelGlslTransformer.CUSTOM_BLOCK_BINDING, this.customBuffer);
         }
-    }
-
-    void bindCopiesTo(ChaosGpuPass pass, String owner, boolean usesCustomBlock) {
-        uploadFrameChanges();
-        BlockCopies copies = this.copiesByOwner.computeIfAbsent(owner, this::createCopies);
-        this.executor.copyBuffer(this.frameBuffer, copies.frame(), 0L, 0L, AvelFrameLayout.SIZE);
-        pass.uniformBlock(AvelFrameLayout.BLOCK_NAME, AvelFrameLayout.BINDING, copies.frame());
-        if (usesCustomBlock && copies.custom() != null) {
-            this.executor.copyBuffer(this.customBuffer, copies.custom(), 0L, 0L, this.customBuffer.size());
-            pass.uniformBlock(AvelGlslTransformer.CUSTOM_BLOCK_NAME, AvelGlslTransformer.CUSTOM_BLOCK_BINDING,
-                    copies.custom());
-        }
-    }
-
-    private BlockCopies createCopies(String owner) {
-        ChaosGpuBuffer frame = this.executor.createBuffer(FRAME_BUFFER_LABEL + " for " + owner, AvelFrameLayout.SIZE,
-                ChaosGpuBufferUsage.DYNAMIC);
-        ChaosGpuBuffer custom = this.customBuffer == null ? null : this.executor.createBuffer(
-                CUSTOM_BUFFER_LABEL + " for " + owner, this.customBuffer.size(), ChaosGpuBufferUsage.DYNAMIC);
-        return new BlockCopies(frame, custom);
     }
 
     public void close() {
-        this.copiesByOwner.values().forEach(BlockCopies::close);
         this.frameBuffer.close();
         if (this.customBuffer != null) {
             this.customBuffer.close();
@@ -181,12 +158,4 @@ public final class AvelUniformBlocks {
         this.frame.close();
     }
 
-    private record BlockCopies(ChaosGpuBuffer frame, ChaosGpuBuffer custom) {
-        public void close() {
-            this.frame.close();
-            if (this.custom != null) {
-                this.custom.close();
-            }
-        }
-    }
 }

@@ -217,7 +217,7 @@ class AvelGlslTransformerTest {
                 """);
         AvelProgramKind kind = AvelProgramKind.GBUFFERS_TERRAIN;
         AvelProgramSource program = new AvelProgramSource(AvelDimension.OVERWORLD, AvelProgramId.of(kind), kind.fileName(), stages,
-                new AvelProgramDirectives(new int[] {0}, null, null, null, null, null, null, false));
+                new AvelProgramDirectives(new int[] {0}, null, null, null, null, null, null));
         AvelTransformedProgram result = AvelGlslTransformer.transform(program, context(kind, new int[] {0}, AvelVertexLayouts.vanillaBlock(),
                 MODERN_GLSL, Map.of(), Map.of(), List.of()));
         assertEquals(List.of(), result.errors());
@@ -338,7 +338,7 @@ class AvelGlslTransformerTest {
         stages.put(AvelShaderStage.VERTEX, VERTEX);
         stages.put(AvelShaderStage.FRAGMENT, fragment);
         AvelProgramSource program = new AvelProgramSource(AvelDimension.OVERWORLD, AvelProgramId.of(kind), kind.fileName(), stages,
-                new AvelProgramDirectives(drawBuffers, null, null, null, null, null, null, false));
+                new AvelProgramDirectives(drawBuffers, null, null, null, null, null, null));
         return AvelGlslTransformer.transform(program, context(kind, drawBuffers, layout, maxGlsl, customUniforms, constantOverrides, injections));
     }
 
@@ -346,7 +346,7 @@ class AvelGlslTransformerTest {
         Map<AvelShaderStage, String> stages = new EnumMap<>(AvelShaderStage.class);
         stages.put(AvelShaderStage.COMPUTE, compute);
         AvelProgramSource program = new AvelProgramSource(AvelDimension.ROOT, new AvelProgramId(AvelProgramKind.COMPOSITE, 0), "measure", stages,
-                new AvelProgramDirectives(null, new int[] {1, 1, 1}, null, new int[] {1, 1, 1}, null, Map.of(), storageBuffers, false));
+                new AvelProgramDirectives(null, new int[] {1, 1, 1}, null, new int[] {1, 1, 1}, null, Map.of(), storageBuffers));
         return AvelGlslTransformer.transform(program, context(AvelProgramKind.COMPOSITE, null, null, MODERN_GLSL, Map.of(), Map.of(), List.of()));
     }
 

@@ -39,6 +39,8 @@ public final class AvelProgram {
     private final AvelProgramSource[] sourcesBySet;
     private final List<Map<String, Variant>> variantsBySet;
     private final List<Map<String, Variant>> variantsWithoutAlphaTestBySet;
+    private final List<Map<String, AvelProgramCompiler.Pending>> pendingDrawsBySet;
+    private final List<Map<String, AvelProgramCompiler.Pending>> pendingDrawsWithoutAlphaTestBySet;
     private final AvelTerrainProgram terrainDraw = new TerrainDraw(true);
     private final AvelTerrainProgram terrainDrawWithoutAlphaTest = new TerrainDraw(false);
 
@@ -53,8 +55,10 @@ public final class AvelProgram {
         this.gbufferBinding = gbufferBinding;
         this.variantSelector = variantSelector;
         this.sourcesBySet = variantSelector.sourcesBySet(source);
-        this.variantsBySet = variantMapsSharedBySameSource(this.sourcesBySet);
-        this.variantsWithoutAlphaTestBySet = variantMapsSharedBySameSource(this.sourcesBySet);
+        this.variantsBySet = mapsSharedBySameSource(this.sourcesBySet);
+        this.variantsWithoutAlphaTestBySet = mapsSharedBySameSource(this.sourcesBySet);
+        this.pendingDrawsBySet = mapsSharedBySameSource(this.sourcesBySet);
+        this.pendingDrawsWithoutAlphaTestBySet = mapsSharedBySameSource(this.sourcesBySet);
     }
 
     public AvelProgramSource source() {
@@ -95,15 +99,40 @@ public final class AvelProgram {
 
     public Variant drawVariant(AvelVertexLayout layout, boolean isAlphaTested) {
         Map<String, Variant> variants = activeVariants(variantMaps(isAlphaTested));
-        AvelProgramSource setSource = activeSource();
-        return variants.computeIfAbsent(layout.name(),
-                name -> this.compiler.compileDraw(this, setSource, layout, isAlphaTested));
+        Variant variant = variants.get(layout.name());
+        if (variant != null) {
+            return variant;
+        }
+        AvelProgramCompiler.Pending pending = activePendingDraws(isAlphaTested).remove(layout.name());
+        variant = pending != null ? pending.finish() : this.compiler.compileDraw(this, activeSource(), layout, isAlphaTested);
+        variants.put(layout.name(), variant);
+        return variant;
+    }
+
+    public Variant pollDrawVariant(AvelVertexLayout layout, boolean isAlphaTested) {
+        Map<String, Variant> variants = activeVariants(variantMaps(isAlphaTested));
+        Variant variant = variants.get(layout.name());
+        if (variant != null) {
+            return variant;
+        }
+        Map<String, AvelProgramCompiler.Pending> pendingDraws = activePendingDraws(isAlphaTested);
+        AvelProgramCompiler.Pending pending = pendingDraws.get(layout.name());
+        if (pending == null) {
+            pending = this.compiler.beginDraw(this, activeSource(), layout, isAlphaTested);
+        }
+        if (!pending.isReady()) {
+            pendingDraws.put(layout.name(), pending);
+            return null;
+        }
+        pendingDraws.remove(layout.name());
+        variant = pending.finish();
+        variants.put(layout.name(), variant);
+        return variant;
     }
 
     public Variant computeVariant() {
         AvelProgramSource setSource = activeSource();
-        return activeVariants(this.variantsBySet).computeIfAbsent(COMPUTE_LAYOUT_NAME,
-                name -> this.compiler.compileCompute(this, setSource));
+        return activeVariants(this.variantsBySet).computeIfAbsent(COMPUTE_LAYOUT_NAME, name -> this.compiler.compileCompute(this, setSource));
     }
 
     private Variant drawVariant(String layoutName, boolean isAlphaTested) {
@@ -138,7 +167,13 @@ public final class AvelProgram {
     }
 
     void close() {
-        for (Map<String, Variant> variants : distinctVariantMaps()) {
+        for (Map<String, AvelProgramCompiler.Pending> pendingDraws : distinctMaps(this.pendingDrawsBySet, this.pendingDrawsWithoutAlphaTestBySet)) {
+            for (AvelProgramCompiler.Pending pending : pendingDraws.values()) {
+                pending.cancel();
+            }
+            pendingDraws.clear();
+        }
+        for (Map<String, Variant> variants : distinctMaps(this.variantsBySet, this.variantsWithoutAlphaTestBySet)) {
             for (Variant variant : variants.values()) {
                 variant.close();
             }
@@ -152,6 +187,10 @@ public final class AvelProgram {
 
     private Map<String, Variant> activeVariants(List<Map<String, Variant>> variantsBySet) {
         return variantsBySet.get(activeSet());
+    }
+
+    private Map<String, AvelProgramCompiler.Pending> activePendingDraws(boolean isAlphaTested) {
+        return (isAlphaTested ? this.pendingDrawsBySet : this.pendingDrawsWithoutAlphaTestBySet).get(activeSet());
     }
 
     private AvelProgramSource activeSource() {
@@ -168,25 +207,24 @@ public final class AvelProgram {
         Map<String, Variant> variants = activeVariants(variantsBySet);
         if (!variants.containsKey(layoutName)) {
             AvelProgramSource setSource = activeSource();
-            compilations.add(() -> variants.containsKey(layoutName) ? null
-                    : new PendingVariant(begin.apply(setSource), variants, layoutName));
+            compilations.add(() -> variants.containsKey(layoutName) ? null : new PendingVariant(begin.apply(setSource), variants, layoutName));
         }
     }
 
-    private Set<Map<String, Variant>> distinctVariantMaps() {
-        Set<Map<String, Variant>> distinctMaps = Collections.newSetFromMap(new IdentityHashMap<>());
-        distinctMaps.addAll(this.variantsBySet);
-        distinctMaps.addAll(this.variantsWithoutAlphaTestBySet);
+    private static <T> Set<Map<String, T>> distinctMaps(List<Map<String, T>> first, List<Map<String, T>> second) {
+        Set<Map<String, T>> distinctMaps = Collections.newSetFromMap(new IdentityHashMap<>());
+        distinctMaps.addAll(first);
+        distinctMaps.addAll(second);
         return distinctMaps;
     }
 
-    private static List<Map<String, Variant>> variantMapsSharedBySameSource(AvelProgramSource[] sourcesBySet) {
-        Map<AvelProgramSource, Map<String, Variant>> variantsBySource = new IdentityHashMap<>();
-        List<Map<String, Variant>> variantsBySet = new ArrayList<>(sourcesBySet.length);
+    private static <T> List<Map<String, T>> mapsSharedBySameSource(AvelProgramSource[] sourcesBySet) {
+        Map<AvelProgramSource, Map<String, T>> mapsBySource = new IdentityHashMap<>();
+        List<Map<String, T>> mapsBySet = new ArrayList<>(sourcesBySet.length);
         for (AvelProgramSource setSource : sourcesBySet) {
-            variantsBySet.add(variantsBySource.computeIfAbsent(setSource, key -> new HashMap<>()));
+            mapsBySet.add(mapsBySource.computeIfAbsent(setSource, key -> new HashMap<>()));
         }
-        return List.copyOf(variantsBySet);
+        return List.copyOf(mapsBySet);
     }
 
     private final class TerrainDraw implements AvelTerrainProgram {

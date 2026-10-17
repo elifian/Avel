@@ -79,26 +79,15 @@ public final class AvelComputeDispatch {
     }
 
     private void run(AvelProgram program, AvelProgram.Variant variant, Consumer<ChaosGpuComputePass> command) {
-        boolean isAsync = program.source().directives().runsAsync() && this.resources.bindsOnlyImages(program,
-                variant);
         ChaosGpuComputePass pass = this.executor.beginComputePass(program.stem());
         try {
-            if (isAsync) {
-                pass.async();
-                pass.setPipeline(variant.pipeline());
-                this.resources.bindForAsync(pass, program, variant);
-            } else {
-                pass.setPipeline(variant.pipeline());
-                this.resources.bind(pass, program, variant);
-            }
+            pass.setPipeline(variant.pipeline());
+            this.resources.bind(pass, program, variant);
             command.accept(pass);
         } finally {
             pass.close();
         }
         this.executor.barrier(AFTER_COMPUTE_BARRIERS);
-        if (isAsync) {
-            this.executor.flushCompute();
-        }
     }
 
     private static WorkGroups packWorkGroups(AvelProgramDirectives directives, int width, int height) {

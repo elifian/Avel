@@ -96,7 +96,7 @@ class AvelSurfaceDefinesTest {
         stages.put(AvelShaderStage.VERTEX, VERTEX);
         stages.put(AvelShaderStage.FRAGMENT, fragment);
         AvelProgramSource program = new AvelProgramSource(AvelDimension.OVERWORLD, AvelProgramId.of(AvelProgramKind.GBUFFERS_TERRAIN),
-                "gbuffers_terrain", stages, new AvelProgramDirectives(drawBuffers, null, null, null, null, null, null, false));
+                "gbuffers_terrain", stages, new AvelProgramDirectives(drawBuffers, null, null, null, null, null, null));
         AvelTransformContext context = new AvelTransformContext(AvelProgramKind.GBUFFERS_TERRAIN, AvelVertexLayouts.vanillaBlock(), drawBuffers,
                 Map.of(), List.of(surfaceHook), null, AvelGlslTransformerTest.MODERN_GLSL, Map.of(), gbuffer, true, false);
         return AvelGlslTransformer.transform(program, context).stages().get(AvelShaderStage.FRAGMENT);

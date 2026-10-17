@@ -38,6 +38,11 @@ public final class AvelFsrUpscaler {
     private final AvelTemporalUpscaler temporal;
     private ChaosGpuPipeline easu;
     private ChaosGpuPipeline rcas;
+    private int easuSource;
+    private int easuSourceSize;
+    private int easuOutputSize;
+    private int rcasSource;
+    private int rcasSharpness;
     private boolean hasFailed;
     private ChaosGpuTexture input;
     private ChaosGpuRenderTarget inputTarget;
@@ -94,17 +99,17 @@ public final class AvelFsrUpscaler {
             pass.setDrawBuffers(AvelAttachments.sequential(1));
             pass.setRenderState(this.state.viewport(0, 0, outputWidth, outputHeight));
             pass.bind(this.bindings.clear().texture2D(SOURCE_UNIT, this.input));
-            pass.uniformInt(this.easu.uniform("avel_source"), SOURCE_UNIT);
-            pass.uniformFloat2(this.easu.uniform("avel_sourceSize"), this.input.width(), this.input.height());
-            pass.uniformFloat2(this.easu.uniform("avel_outputSize"), outputWidth, outputHeight);
+            pass.uniformInt(this.easuSource, SOURCE_UNIT);
+            pass.uniformFloat2(this.easuSourceSize, this.input.width(), this.input.height());
+            pass.uniformFloat2(this.easuOutputSize, outputWidth, outputHeight);
             pass.drawFullscreen();
 
             pass.setPipeline(this.rcas);
             pass.setRenderTarget(this.executor.mainRenderTarget());
             pass.setRenderState(this.state.viewport(0, 0, outputWidth, outputHeight));
             pass.bind(this.bindings.clear().texture2D(SOURCE_UNIT, this.upscaled));
-            pass.uniformInt(this.rcas.uniform("avel_source"), SOURCE_UNIT);
-            pass.uniformFloat(this.rcas.uniform("avel_sharpness"), sharpness());
+            pass.uniformInt(this.rcasSource, SOURCE_UNIT);
+            pass.uniformFloat(this.rcasSharpness, sharpness());
             pass.drawFullscreen();
         } finally {
             pass.close();
@@ -119,8 +124,8 @@ public final class AvelFsrUpscaler {
             pass.setDrawBuffers(AvelAttachments.sequential(1));
             pass.setRenderState(this.state.viewport(0, 0, outputWidth, outputHeight));
             pass.bind(this.bindings.clear().texture2D(SOURCE_UNIT, source));
-            pass.uniformInt(this.rcas.uniform("avel_source"), SOURCE_UNIT);
-            pass.uniformFloat(this.rcas.uniform("avel_sharpness"), sharpness);
+            pass.uniformInt(this.rcasSource, SOURCE_UNIT);
+            pass.uniformFloat(this.rcasSharpness, sharpness);
             pass.drawFullscreen();
         } finally {
             pass.close();
@@ -155,10 +160,14 @@ public final class AvelFsrUpscaler {
         try {
             this.easu = createPipeline("avel fsr easu", vertex, AvelShaderResources.load(EASU_SHADER));
             this.rcas = createPipeline("avel fsr rcas", vertex, AvelShaderResources.load(RCAS_SHADER));
+            this.easuSource = this.easu.uniform("avel_source");
+            this.easuSourceSize = this.easu.uniform("avel_sourceSize");
+            this.easuOutputSize = this.easu.uniform("avel_outputSize");
+            this.rcasSource = this.rcas.uniform("avel_source");
+            this.rcasSharpness = this.rcas.uniform("avel_sharpness");
         } catch (RuntimeException exception) {
             Avel.LOGGER.error("Cannot build the FSR upscaler", exception);
-            this.problemReporter.accept("FSR upscaler is unavailable, using bilinear scaling: "
-                    + exception.getMessage());
+            this.problemReporter.accept("FSR upscaler is unavailable, using bilinear scaling: " + exception.getMessage());
             this.hasFailed = true;
             if (this.easu != null) {
                 this.easu.close();

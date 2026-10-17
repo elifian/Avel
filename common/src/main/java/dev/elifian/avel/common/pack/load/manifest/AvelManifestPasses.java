@@ -4,7 +4,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
 import dev.elifian.avel.common.pack.load.include.AvelStageSourceReader;
-import dev.elifian.avel.common.pack.load.manifest.AvelManifestAsync.PassUse;
 import dev.elifian.avel.common.pack.load.manifest.AvelManifestImages.Image;
 import dev.elifian.avel.common.pack.load.program.AvelDimensionProgramAssembler;
 import dev.elifian.avel.common.pack.program.AvelComputeChain;
@@ -59,24 +58,18 @@ final class AvelManifestPasses {
     private Map<String, Image> images = Map.of();
     private Map<String, Integer> buffers = Map.of();
     private Map<String, BoundResource> textures = Map.of();
-    private final List<PassUse> passUses = new ArrayList<>();
-    private final Map<PassUse, AvelManifestObject> asyncRequests = new LinkedHashMap<>();
-    private final Map<AvelProgramId, AvelProgramSource> drawPrograms = new TreeMap<>(
-            AvelDimensionProgramAssembler.PIPELINE_ORDER);
-    private final Map<AvelProgramId, AvelComputeChain> computeChains = new TreeMap<>(
-            AvelDimensionProgramAssembler.PIPELINE_ORDER);
+    private final Map<AvelProgramId, AvelProgramSource> drawPrograms = new TreeMap<>(AvelDimensionProgramAssembler.PIPELINE_ORDER);
+    private final Map<AvelProgramId, AvelComputeChain> computeChains = new TreeMap<>(AvelDimensionProgramAssembler.PIPELINE_ORDER);
     private final Map<Group, Integer> passCounts = new EnumMap<>(Group.class);
     private final Set<String> passNames = new HashSet<>();
     private final Map<AvelProgramId, PassFiles> passFiles = new HashMap<>();
 
-    AvelManifestPasses(AvelManifestObject root, AvelStageSourceReader stageReader, List<String> shaderPaths,
-            Map<String, String> optionMacros) {
+    AvelManifestPasses(AvelManifestObject root, AvelStageSourceReader stageReader, List<String> shaderPaths, Map<String, String> optionMacros) {
         this.root = root;
         this.stageReader = stageReader;
         this.shaderPaths = new HashSet<>(shaderPaths);
         this.conditions = new AvelMacroTable(root.problems());
-        optionMacros.forEach((name, value) -> this.conditions.define(name, value == null || value.isEmpty()
-                ? "1" : value));
+        optionMacros.forEach((name, value) -> this.conditions.define(name, value == null || value.isEmpty() ? "1" : value));
         this.conditions.location(AvelManifestLoading.MANIFEST_FILE);
         this.conditions.define("true", "1");
         this.conditions.define("false", "0");
@@ -164,28 +157,9 @@ final class AvelManifestPasses {
         readTargets(this.root.object("targets"), constants);
         this.images = AvelManifestImages.read(this.root.object("images"), this::isFreeName, entries);
         this.buffers = AvelManifestBuffers.read(this.root.object("buffers"), this::isFreeName, entries);
-        this.textures = AvelManifestTextures.read(this.root.object("textures"), this::isFreeName,
-                this.shaderPaths, entries);
+        this.textures = AvelManifestTextures.read(this.root.object("textures"), this::isFreeName, this.shaderPaths, entries);
         for (AvelManifestObject pass : this.root.objectList("passes")) {
             readPass(pass, entries);
-        }
-        markAsyncPasses();
-    }
-
-    private void markAsyncPasses() {
-        Set<String> cleared = new HashSet<>();
-        this.images.values().stream().filter(Image::shouldClear).forEach(image -> cleared.add(image.name()));
-        for (Map.Entry<PassUse, AvelManifestObject> request : this.asyncRequests.entrySet()) {
-            String blocker = AvelManifestAsync.blocker(this.passUses, cleared, request.getKey());
-            if (blocker != null) {
-                request.getValue().problem("async", blocker);
-                continue;
-            }
-            AvelProgramId id = request.getKey().id();
-            AvelProgramSource program = this.computeChains.get(id).stages().get(0);
-            AvelProgramSource async = new AvelProgramSource(program.dimension(), id, program.name(),
-                    program.stages(), program.directives().asAsync());
-            this.computeChains.put(id, new AvelComputeChain(id, List.of(async)));
         }
     }
 
@@ -304,14 +278,12 @@ final class AvelManifestPasses {
         Map<AvelShaderStage, String> stages = new EnumMap<>(AvelShaderStage.class);
         Map<String, String> ignoredConstants = new HashMap<>();
         for (Map.Entry<AvelShaderStage, String> stage : stagePaths.entrySet()) {
-            stages.put(stage.getKey(), this.stageReader.readCollectingConstants(stage.getValue(), stage.getKey(),
-                    ignoredConstants));
+            stages.put(stage.getKey(), this.stageReader.readCollectingConstants(stage.getValue(), stage.getKey(), ignoredConstants));
         }
         boolean isCompute = stages.containsKey(AvelShaderStage.COMPUTE);
         this.passFiles.put(id, new PassFiles(shader, stagePaths));
-        AvelProgramDirectives directives = directives(pass, id, name, isCompute, stages);
-        AvelProgramSource program = new AvelProgramSource(AvelDimension.ROOT, id, name,
-                Collections.unmodifiableMap(stages), directives);
+        AvelProgramDirectives directives = directives(pass, id, isCompute, stages);
+        AvelProgramSource program = new AvelProgramSource(AvelDimension.ROOT, id, name, Collections.unmodifiableMap(stages), directives);
         if (isCompute) {
             this.computeChains.put(id, new AvelComputeChain(id, List.of(program)));
         } else {
@@ -386,19 +358,15 @@ final class AvelManifestPasses {
         return paths;
     }
 
-    private AvelProgramDirectives directives(AvelManifestObject pass, AvelProgramId id, String passName,
-            boolean isCompute, Map<AvelShaderStage, String> stages) {
+    private AvelProgramDirectives directives(AvelManifestObject pass, AvelProgramId id, boolean isCompute, Map<AvelShaderStage, String> stages) {
         Map<String, BoundResource> bound = new LinkedHashMap<>();
         Map<String, Integer> storage = new LinkedHashMap<>();
-        Set<String> readResources = new HashSet<>();
         Set<String> writtenResources = new HashSet<>();
-        boolean readsTargets = false;
         for (String name : pass.strings("reads")) {
             Image image = this.images.get(name);
             BoundResource texture = this.textures.get(name);
             if (image != null) {
                 bound.put(name, image.sampled());
-                readResources.add(name);
                 continue;
             }
             if (texture != null) {
@@ -407,13 +375,11 @@ final class AvelManifestPasses {
             }
             if (this.buffers.containsKey(name)) {
                 storage.put(name, this.buffers.get(name));
-                readResources.add(name);
                 continue;
             }
             Target target = target(pass, "reads", name);
             if (target != null) {
                 bound.put(name, new BoundResource(COLOR_TARGET_PREFIX + target.index(), target.samplerType(), null));
-                readsTargets = true;
             }
         }
         List<Integer> mipmapped = new ArrayList<>();
@@ -433,33 +399,15 @@ final class AvelManifestPasses {
             dispatch.rejectKeysOtherThan(DISPATCH_KEYS);
             int[] groups = integers(dispatch, "groups", GROUP_COMPONENTS);
             float[] scale = groups == null ? scale(dispatch) : null;
-            directives = new AvelProgramDirectives(null, groups, scale, layout.localSize(), mipmappedBuffers, bound,
-                    storage, false);
+            directives = new AvelProgramDirectives(null, groups, scale, layout.localSize(), mipmappedBuffers, bound, storage);
         } else {
             int[] drawBuffers = drawBuffers(pass, id.kind(), storage, writtenResources);
-            directives = new AvelProgramDirectives(drawBuffers, null, null, null, mipmappedBuffers, bound, storage,
-                    false);
+            directives = new AvelProgramDirectives(drawBuffers, null, null, null, mipmappedBuffers, bound, storage);
         }
-        PassUse use = new PassUse(id, passName, isCompute, readsTargets, !storage.isEmpty(), readResources,
-                writtenResources);
-        this.passUses.add(use);
-        readAsyncRequest(pass, use);
         return directives;
     }
 
-    private void readAsyncRequest(AvelManifestObject pass, PassUse use) {
-        if (!pass.has("async")) {
-            return;
-        }
-        if (!AvelManifestObject.isBoolean(pass.get("async"))) {
-            pass.problem("async", "must be true or false");
-        } else if (pass.get("async").getAsBoolean()) {
-            this.asyncRequests.put(use, pass);
-        }
-    }
-
-    private void readComputeWrites(AvelManifestObject pass, Map<String, BoundResource> bound,
-            Map<String, Integer> storage, Set<String> writtenResources) {
+    private void readComputeWrites(AvelManifestObject pass, Map<String, BoundResource> bound, Map<String, Integer> storage, Set<String> writtenResources) {
         for (String name : pass.strings("writes")) {
             Image image = this.images.get(name);
             if (writesBuffer(pass, name, storage, writtenResources)) {

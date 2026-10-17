@@ -109,8 +109,8 @@ public final class AvelVanillaShaderBinding {
         AvelProgram program = draw.program();
         boolean isPlainBlock = drawsPlainBlock(shader, AvelShaderHooks.boundVertexFormat());
         AvelVertexLayout layout = isPlainBlock ? layoutForExact(DefaultVertexFormat.BLOCK) : vanillaShader.layout();
-        AvelProgram.Variant variant = program.drawVariant(layout, draw.alphaTest().canDiscard());
-        if (variant.isFailed()) {
+        AvelProgram.Variant variant = program.pollDrawVariant(layout, draw.alphaTest().canDiscard());
+        if (variant == null || variant.isFailed()) {
             return false;
         }
         this.executor.captureHostState(this.hostStateBeforeDraw, DRAW_HOST_STATE);
@@ -124,30 +124,26 @@ public final class AvelVanillaShaderBinding {
         return true;
     }
 
-    public ChaosGpuPipeline bindRetained(ChaosGpuRenderPass pass, ShaderInstance shader,
-            List<AvelShaderInjection> injections) {
+    public ChaosGpuPipeline bindRetained(ChaosGpuRenderPass pass, ShaderInstance shader, List<AvelShaderInjection> injections) {
         return bindChaosGeometry(pass, shader, injections, AvelVertexLayouts.chaosEngine());
     }
 
-    public ChaosGpuPipeline bindEffect(ChaosGpuRenderPass pass, ShaderInstance shader,
-            List<AvelShaderInjection> injections) {
+    public ChaosGpuPipeline bindEffect(ChaosGpuRenderPass pass, ShaderInstance shader, List<AvelShaderInjection> injections) {
         return bindChaosGeometry(pass, shader, injections, cachedShader(shader).layout());
     }
 
-    private ChaosGpuPipeline bindChaosGeometry(ChaosGpuRenderPass pass, ShaderInstance shader,
-            List<AvelShaderInjection> injections, AvelVertexLayout layout) {
+    private ChaosGpuPipeline bindChaosGeometry(ChaosGpuRenderPass pass, ShaderInstance shader, List<AvelShaderInjection> injections, AvelVertexLayout layout) {
         AvelVanillaShader vanillaShader = cachedShader(shader);
         Draw draw = drawFor(shader, vanillaShader);
         if (draw.keepsVanilla()) {
             return null;
         }
-        AvelProgram program = injections.isEmpty() ? draw.program()
-                : this.library.program(draw.kind(), withInjections(draw.program().injections(), injections));
+        AvelProgram program = injections.isEmpty() ? draw.program() : this.library.program(draw.kind(), withInjections(draw.program().injections(), injections));
         if (program == null) {
             return null;
         }
-        AvelProgram.Variant variant = program.drawVariant(layout, draw.alphaTest().canDiscard());
-        if (variant.isFailed()) {
+        AvelProgram.Variant variant = program.pollDrawVariant(layout, draw.alphaTest().canDiscard());
+        if (variant == null || variant.isFailed()) {
             return null;
         }
         this.executor.captureHostState(this.hostStateBeforeDraw, DRAW_HOST_STATE);

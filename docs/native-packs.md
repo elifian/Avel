@@ -444,7 +444,6 @@ list you put the shadow pass, but two `composite` passes run in the order they'r
 | `mipmaps` | no | Targets to build mipmaps for right before this pass. |
 | `blend` | no | Blend mode for the whole pass, or per target. |
 | `dispatch` | compute only | Work group count. |
-| `async` | no | Compute only. Run on the Vulkan compute queue next to other work. |
 
 ### Types
 
@@ -500,19 +499,6 @@ of the screen size: `dispatch: { scale: [0.5, 0.5] }`. `local_size` stays in the
 
 `examples/Avel` uses this for clouds: `prepare/clouds` writes the cloud shape of every cell around the
 player into `cloudMap`, and `composite/fog` reads it while ray marching instead of computing noise per step.
-
-### async
-
-`async: true` on a compute pass sends it to the Vulkan compute queue (ChaosLib with `graphicsApi: "vulkan"`), where it
-runs next to the OpenGL work that follows instead of before it. On OpenGL the flag does nothing.
-
-It isn't free. Handing work between OpenGL and Vulkan costs about 0.13 ms a frame on an RTX 4060, so a light pass gets
-slower: the example's cloud pass lost 6% FPS with it. Only turn it on for a heavy pass and measure. Avel checks
-the manifest and refuses the flag when it can't help:
-
-- the pass reads targets (they're drawn by OpenGL, so it would wait for them anyway);
-- the pass writes no images, or uses a buffer (only images are shared with the compute queue);
-- the very next step uses what it writes, like a `composite` right after it reading the same image.
 
 ## GLSL
 

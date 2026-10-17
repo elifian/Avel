@@ -54,6 +54,14 @@ public final class AvelTextureFormats {
         return name.endsWith(UNSIGNED_INTEGER_SUFFIX) || name.endsWith(SIGNED_INTEGER_SUFFIX);
     }
 
+    static String glslTypePrefix(ChaosGpuTextureFormat format) {
+        String name = format.name();
+        if (name.endsWith(UNSIGNED_INTEGER_SUFFIX)) {
+            return "u";
+        }
+        return name.endsWith(SIGNED_INTEGER_SUFFIX) ? "i" : "";
+    }
+
     static ChaosGpuSampler clampedSampler(ChaosGpuTextureFormat format) {
         return isInteger(format) ? ChaosGpuSampler.NEAREST_CLAMP : ChaosGpuSampler.LINEAR_CLAMP;
     }

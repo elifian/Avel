@@ -74,28 +74,8 @@ public final class AvelProgramResources {
         this.uniformBlocks.bindTo(pass, variant.usesCustomBlock());
     }
 
-    public void bindForAsync(ChaosGpuPass pass, AvelProgram program, AvelProgram.Variant variant) {
-        bindSamplersAndStorage(pass, program, variant);
-        this.uniformBlocks.bindCopiesTo(pass, program.stem(), variant.usesCustomBlock());
-    }
-
-    public boolean bindsOnlyImages(AvelProgram program, AvelProgram.Variant variant) {
-        List<AvelSamplerSource> sources = this.samplerResolver.sources(program, variant,
-                this.colorBuffersWrittenInChain, this.frameState.isBindingForeignGeometry());
-        List<AvelProgram.SamplerUniform> samplers = variant.samplerUniforms();
-        for (int i = 0; i < samplers.size(); i++) {
-            AvelSamplerSource source = sources.get(i);
-            boolean isImage = source instanceof WritableImage || source instanceof SampledImage;
-            if (samplers.get(i).isActive() && !isImage) {
-                return false;
-            }
-        }
-        return true;
-    }
-
     private void bindSamplersAndStorage(ChaosGpuPass pass, AvelProgram program, AvelProgram.Variant variant) {
-        bindSamplers(pass, variant, this.samplerResolver.sources(program, variant, this.colorBuffersWrittenInChain,
-                this.frameState.isBindingForeignGeometry()));
+        bindSamplers(pass, variant, this.samplerResolver.sources(program, variant, this.colorBuffersWrittenInChain, this.frameState.isBindingForeignGeometry()));
         if (this.storageBuffers != null) {
             this.storageBuffers.bind(this.bindings);
         }
