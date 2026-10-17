@@ -38,6 +38,7 @@ const float BOX_RANGE_SIGMA = 2.0;
 const float BOX_MIN_EXTENT = 2.0 / 255.0;
 const float MOTION_CLIP_GAMMA = 0.75;
 const float MOTION_FULL_PIXELS = 1.0;
+const float MOTION_WINDOW_PIXELS = 4.0;
 const float MOTION_ACCUMULATION_SCALE = 0.4;
 const float REACTIVE_START_SIGMA = 5.0;
 const float REACTIVE_FULL_SIGMA = 15.0;
@@ -50,6 +51,8 @@ const float SUBPIXEL_FULL_PIXELS = 1.0;
 const float SUBPIXEL_START_PIXELS = 3.0;
 const float SUBPIXEL_BOX_SIGMA = 2.0;
 const float SUBPIXEL_ACCUMULATION_BOOST = 3.0;
+const float SUBPIXEL_REJECT_START_SIGMA = 10.0;
+const float SUBPIXEL_REJECT_FULL_SIGMA = 30.0;
 const float RELIGHT_ACCUMULATION = 2.0;
 
 vec3 toYCoCg(vec3 rgb) {
@@ -194,8 +197,9 @@ void main() {
         isEntity = isEntity || texelFetch(avel_previousReactive, previousTexel, 0).r >= ENTITY_REACTIVE;
     }
 
-    float motionPixels = length(motion.xy * avel_outputSize) / avel_frameScale;
-    float motionRamp = smoothstep(0.0, MOTION_FULL_PIXELS, motionPixels);
+    float travelPixels = length(motion.xy * avel_outputSize);
+    float motionRamp = max(smoothstep(0.0, MOTION_FULL_PIXELS, travelPixels / avel_frameScale),
+            smoothstep(0.0, MOTION_WINDOW_PIXELS, travelPixels * avel_maxAccumulation));
 
     float historyCount = 0.0;
     vec3 history = current;
@@ -206,15 +210,15 @@ void main() {
         float blockPixels = motion.z < SKY_DISTANCE
                 ? 0.5 * avel_projectionScale * avel_inputSize.y / max(motion.z, 1.0e-3) : SUBPIXEL_START_PIXELS;
         float subpixel = 1.0 - smoothstep(SUBPIXEL_FULL_PIXELS, SUBPIXEL_START_PIXELS, blockPixels);
-        float staticSubpixel = subpixel * (1.0 - motionRamp);
         float boxSigma = isEntity ? ENTITY_BOX_SIGMA
                 : BOX_RANGE_SIGMA + max(gamma - 1.0, 0.0) + subpixel * SUBPIXEL_BOX_SIGMA;
         vec3 extents = max(deviation * boxSigma, vec3(BOX_MIN_EXTENT));
         vec3 clipped = clipTowardsCentre(raw, centre, extents);
         vec3 sigmas = abs(raw - centre) / max(deviation, vec3(REACTIVE_MIN_SIGMA));
-        float rejected = smoothstep(REACTIVE_START_SIGMA, REACTIVE_FULL_SIGMA, max(sigmas.x, max(sigmas.y, sigmas.z)))
-                * (1.0 - subpixel);
+        float rejected = smoothstep(mix(REACTIVE_START_SIGMA, SUBPIXEL_REJECT_START_SIGMA, subpixel),
+                mix(REACTIVE_FULL_SIGMA, SUBPIXEL_REJECT_FULL_SIGMA, subpixel), max(sigmas.x, max(sigmas.y, sigmas.z)));
         reactive = max(reactive, rejected);
+        float staticSubpixel = isEntity ? 0.0 : subpixel * (1.0 - motionRamp) * (1.0 - reactive);
         float clampStrength = isEntity ? 1.0
                 : mix(avel_clampFloor, 1.0, max(max(motionRamp, reactive), max(disocclusion, avel_relight)));
         clampStrength *= 1.0 - staticSubpixel * (1.0 - disocclusion);

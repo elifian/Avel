@@ -94,6 +94,10 @@ public final class AvelTemporalUpscaler {
     private float projectionScale;
     private ChaosGpuPipeline pipeline;
     private ChaosGpuPipeline taaPipeline;
+    private TemporalUniforms reconstructUniforms;
+    private TemporalUniforms accumulateUniforms;
+    private TemporalUniforms taaUniforms;
+    private TemporalUniforms scatterUniforms;
     private boolean hasFailed;
     private boolean isCompute;
     private boolean hasHistory;
@@ -275,8 +279,8 @@ public final class AvelTemporalUpscaler {
     }
 
     private void reconstruct(ChaosGpuPass pass, ChaosGpuTexture color, AvelTargets targets) {
-        ChaosGpuPipeline pipeline = this.reconstructPipeline;
-        pass.setPipeline(pipeline);
+        TemporalUniforms uniforms = this.reconstructUniforms;
+        pass.setPipeline(this.reconstructPipeline);
         ChaosGpuTexture depth = targets.depthTexture(AvelTargets.MAIN_DEPTH);
         ChaosGpuTexture distantDepth = targets.takeCurrentGeometryDepth(this.distantInverseProjection);
         pass.bind(this.bindings.clear().texture2D(COLOR_UNIT, color)
@@ -285,23 +289,23 @@ public final class AvelTemporalUpscaler {
                 .texture2D(TERRAIN_DEPTH_UNIT, targets.depthTexture(AvelTargets.DEPTH_OPAQUE_TERRAIN))
                 .texture2D(SWAY_UNIT, targets.swayMotionTexture())
                 .texture2D(DISTANT_DEPTH_UNIT, distantDepth != null ? distantDepth : depth));
-        pass.uniformInt(pipeline.uniform("avel_distantDepth"), DISTANT_DEPTH_UNIT);
-        pass.uniformInt(pipeline.uniform("avel_hasDistantDepth"), distantDepth != null ? 1 : 0);
-        pass.uniformMatrix4(pipeline.uniform("avel_distantInverseProjection"), this.distantInverseProjection);
-        pass.uniformInt(pipeline.uniform("avel_sway"), SWAY_UNIT);
-        pass.uniformInt(pipeline.uniform("avel_color"), COLOR_UNIT);
-        pass.uniformInt(pipeline.uniform("avel_depth"), DEPTH_UNIT);
-        pass.uniformInt(pipeline.uniform("avel_depthSolid"), SOLID_DEPTH_UNIT);
-        pass.uniformInt(pipeline.uniform("avel_depthTerrain"), TERRAIN_DEPTH_UNIT);
-        pass.uniformMatrix4(pipeline.uniform("avel_viewReprojection"), this.viewReprojection);
-        pass.uniformMatrix4(pipeline.uniform("avel_inverseProjection"), this.inverseProjection);
-        pass.uniformFloat2(pipeline.uniform("avel_inputSize"), color.width(), color.height());
-        pass.uniformFloat2(pipeline.uniform("avel_jitter"), this.jitterX, this.jitterY);
+        pass.uniformInt(uniforms.distantDepth, DISTANT_DEPTH_UNIT);
+        pass.uniformInt(uniforms.hasDistantDepth, distantDepth != null ? 1 : 0);
+        pass.uniformMatrix4(uniforms.distantInverseProjection, this.distantInverseProjection);
+        pass.uniformInt(uniforms.sway, SWAY_UNIT);
+        pass.uniformInt(uniforms.color, COLOR_UNIT);
+        pass.uniformInt(uniforms.depth, DEPTH_UNIT);
+        pass.uniformInt(uniforms.depthSolid, SOLID_DEPTH_UNIT);
+        pass.uniformInt(uniforms.depthTerrain, TERRAIN_DEPTH_UNIT);
+        pass.uniformMatrix4(uniforms.viewReprojection, this.viewReprojection);
+        pass.uniformMatrix4(uniforms.inverseProjection, this.inverseProjection);
+        pass.uniformFloat2(uniforms.inputSize, color.width(), color.height());
+        pass.uniformFloat2(uniforms.jitter, this.jitterX, this.jitterY);
     }
 
     private void antiAlias(ChaosGpuPass pass, ChaosGpuTexture color, AvelTargets targets, int previous) {
-        ChaosGpuPipeline pipeline = this.taaPipeline;
-        pass.setPipeline(pipeline);
+        TemporalUniforms uniforms = this.taaUniforms;
+        pass.setPipeline(this.taaPipeline);
         ChaosGpuTexture depth = targets.depthTexture(AvelTargets.MAIN_DEPTH);
         ChaosGpuTexture distantDepth = targets.takeCurrentGeometryDepth(this.distantInverseProjection);
         pass.bind(this.bindings.clear().texture2D(COLOR_UNIT, color)
@@ -310,57 +314,55 @@ public final class AvelTemporalUpscaler {
                 .texture2D(SWAY_UNIT, targets.swayMotionTexture())
                 .texture2D(DISTANT_DEPTH_UNIT, distantDepth != null ? distantDepth : depth)
                 .texture2D(TAA_HISTORY_UNIT, this.history[previous]));
-        pass.uniformInt(pipeline.uniform("avel_color"), COLOR_UNIT);
-        pass.uniformInt(pipeline.uniform("avel_depth"), DEPTH_UNIT);
-        pass.uniformInt(pipeline.uniform("avel_depthTerrain"), TERRAIN_DEPTH_UNIT);
-        pass.uniformInt(pipeline.uniform("avel_sway"), SWAY_UNIT);
-        pass.uniformInt(pipeline.uniform("avel_distantDepth"), DISTANT_DEPTH_UNIT);
-        pass.uniformInt(pipeline.uniform("avel_history"), TAA_HISTORY_UNIT);
-        pass.uniformInt(pipeline.uniform("avel_hasDistantDepth"), distantDepth != null ? 1 : 0);
-        pass.uniformFloat(pipeline.uniform("avel_hasHistory"), this.hasHistory ? 1.0F : 0.0F);
-        pass.uniformMatrix4(pipeline.uniform("avel_distantInverseProjection"), this.distantInverseProjection);
-        pass.uniformMatrix4(pipeline.uniform("avel_viewReprojection"), this.viewReprojection);
-        pass.uniformMatrix4(pipeline.uniform("avel_inverseProjection"), this.inverseProjection);
-        pass.uniformFloat2(pipeline.uniform("avel_inputSize"), color.width(), color.height());
-        pass.uniformFloat2(pipeline.uniform("avel_jitter"), this.jitterX, this.jitterY);
+        pass.uniformInt(uniforms.color, COLOR_UNIT);
+        pass.uniformInt(uniforms.depth, DEPTH_UNIT);
+        pass.uniformInt(uniforms.depthTerrain, TERRAIN_DEPTH_UNIT);
+        pass.uniformInt(uniforms.sway, SWAY_UNIT);
+        pass.uniformInt(uniforms.distantDepth, DISTANT_DEPTH_UNIT);
+        pass.uniformInt(uniforms.history, TAA_HISTORY_UNIT);
+        pass.uniformInt(uniforms.hasDistantDepth, distantDepth != null ? 1 : 0);
+        pass.uniformFloat(uniforms.hasHistory, this.hasHistory ? 1.0F : 0.0F);
+        pass.uniformMatrix4(uniforms.distantInverseProjection, this.distantInverseProjection);
+        pass.uniformMatrix4(uniforms.viewReprojection, this.viewReprojection);
+        pass.uniformMatrix4(uniforms.inverseProjection, this.inverseProjection);
+        pass.uniformFloat2(uniforms.inputSize, color.width(), color.height());
+        pass.uniformFloat2(uniforms.jitter, this.jitterX, this.jitterY);
     }
 
     private void scatterPreviousDepth(ChaosGpuComputePass pass, int width, int height) {
         pass.setPipeline(this.scatterPipeline);
-        pass.bind(this.bindings.clear().texture2D(MOTION_UNIT, this.motion[this.current])
-                .image(SCATTER_IMAGE, this.scatteredDepth, 0, true, ChaosGpuTextureFormat.R32UI));
-        pass.uniformInt(this.scatterPipeline.uniform("avel_motion"), MOTION_UNIT);
-        pass.uniformFloat2(this.scatterPipeline.uniform("avel_inputSize"), width, height);
+        pass.bind(this.bindings.clear().texture2D(MOTION_UNIT, this.motion[this.current]).image(SCATTER_IMAGE, this.scatteredDepth, 0, true, ChaosGpuTextureFormat.R32UI));
+        pass.uniformInt(this.scatterUniforms.motion, MOTION_UNIT);
+        pass.uniformFloat2(this.scatterUniforms.inputSize, width, height);
         dispatch(pass, width, height);
     }
 
-    private void accumulate(ChaosGpuPass pass, ChaosGpuTexture color, int previous, int outputWidth,
-            int outputHeight) {
-        ChaosGpuPipeline pipeline = this.pipeline;
+    private void accumulate(ChaosGpuPass pass, ChaosGpuTexture color, int previous, int outputWidth, int outputHeight) {
+        TemporalUniforms uniforms = this.accumulateUniforms;
         ChaosGpuTexture previousDepth = this.isCompute ? this.scatteredDepth : this.motion[previous];
-        pass.setPipeline(pipeline);
+        pass.setPipeline(this.pipeline);
         pass.bind(this.bindings.clear().texture2D(COLOR_UNIT, color)
                 .texture2D(MOTION_UNIT, this.motion[this.current])
                 .texture2D(REACTIVE_UNIT, this.reactive[this.current])
                 .texture2D(HISTORY_UNIT, this.history[previous])
                 .texture2D(PREVIOUS_DEPTH_UNIT, previousDepth)
                 .texture2D(PREVIOUS_REACTIVE_UNIT, this.reactive[previous]));
-        pass.uniformInt(pipeline.uniform("avel_color"), COLOR_UNIT);
-        pass.uniformInt(pipeline.uniform("avel_motion"), MOTION_UNIT);
-        pass.uniformInt(pipeline.uniform("avel_reactive"), REACTIVE_UNIT);
-        pass.uniformInt(pipeline.uniform("avel_history"), HISTORY_UNIT);
-        pass.uniformInt(pipeline.uniform("avel_previousDepth"), PREVIOUS_DEPTH_UNIT);
-        pass.uniformInt(pipeline.uniform("avel_previousReactive"), PREVIOUS_REACTIVE_UNIT);
-        pass.uniformFloat2(pipeline.uniform("avel_jitter"), this.jitterX, this.jitterY);
-        pass.uniformFloat2(pipeline.uniform("avel_inputSize"), color.width(), color.height());
-        pass.uniformFloat2(pipeline.uniform("avel_outputSize"), outputWidth, outputHeight);
-        pass.uniformFloat(pipeline.uniform("avel_hasHistory"), this.hasHistory ? 1.0F : 0.0F);
-        pass.uniformFloat(pipeline.uniform("avel_maxAccumulation"), this.maxAccumulation);
-        pass.uniformFloat(pipeline.uniform("avel_frameScale"), this.frameScale);
-        pass.uniformFloat(pipeline.uniform("avel_clipGamma"), this.clipGamma);
-        pass.uniformFloat(pipeline.uniform("avel_clampFloor"), this.clampFloor);
-        pass.uniformFloat(pipeline.uniform("avel_projectionScale"), this.projectionScale);
-        pass.uniformFloat(pipeline.uniform("avel_relight"), AvelLightChanges.relight());
+        pass.uniformInt(uniforms.color, COLOR_UNIT);
+        pass.uniformInt(uniforms.motion, MOTION_UNIT);
+        pass.uniformInt(uniforms.reactive, REACTIVE_UNIT);
+        pass.uniformInt(uniforms.history, HISTORY_UNIT);
+        pass.uniformInt(uniforms.previousDepth, PREVIOUS_DEPTH_UNIT);
+        pass.uniformInt(uniforms.previousReactive, PREVIOUS_REACTIVE_UNIT);
+        pass.uniformFloat2(uniforms.jitter, this.jitterX, this.jitterY);
+        pass.uniformFloat2(uniforms.inputSize, color.width(), color.height());
+        pass.uniformFloat2(uniforms.outputSize, outputWidth, outputHeight);
+        pass.uniformFloat(uniforms.hasHistory, this.hasHistory ? 1.0F : 0.0F);
+        pass.uniformFloat(uniforms.maxAccumulation, this.maxAccumulation);
+        pass.uniformFloat(uniforms.frameScale, this.frameScale);
+        pass.uniformFloat(uniforms.clipGamma, this.clipGamma);
+        pass.uniformFloat(uniforms.clampFloor, this.clampFloor);
+        pass.uniformFloat(uniforms.projectionScale, this.projectionScale);
+        pass.uniformFloat(uniforms.relight, AvelLightChanges.relight());
     }
 
     void close() {
@@ -438,32 +440,34 @@ public final class AvelTemporalUpscaler {
 
     private void createPipeline() {
         try {
-            this.isCompute = this.executor.supports(ChaosGpuFeature.COMPUTE)
-                    && this.executor.supports(ChaosGpuFeature.SHADER_IMAGE);
+            this.isCompute = this.executor.supports(ChaosGpuFeature.COMPUTE) && this.executor.supports(ChaosGpuFeature.SHADER_IMAGE);
             String accumulate = AvelShaderResources.load(ACCUMULATE_SHADER);
             String reconstruct = AvelShaderResources.load(RECONSTRUCT_SHADER);
             String taa = AvelShaderResources.load(TAA_SHADER);
             if (this.isCompute) {
-                this.scatterPipeline = computePipeline("avel fsr2 previous depth",
-                        AvelShaderResources.load(SCATTER_SHADER));
+                this.scatterPipeline = computePipeline("avel fsr2 previous depth", AvelShaderResources.load(SCATTER_SHADER));
                 this.reconstructPipeline = computePipeline("avel fsr2 reconstruct", asCompute(reconstruct));
                 this.pipeline = computePipeline("avel fsr2 accumulate", asCompute(accumulate));
                 this.taaPipeline = computePipeline("avel taa", asCompute(taa));
-                return;
+                this.scatterUniforms = new TemporalUniforms(this.scatterPipeline);
+            } else {
+                String vertex = AvelShaderResources.load(VERTEX_SHADER);
+                this.reconstructPipeline = this.executor.createPipeline(ChaosGpuPipelineDescriptor.draw(
+                        "avel fsr2 reconstruct", ChaosGpuShaderSource.raw("avel fsr2 vertex", vertex),
+                        ChaosGpuShaderSource.raw("avel fsr2 reconstruct", reconstruct))
+                        .fragmentOutput("avel_motion", 0).fragmentOutput("avel_reactive", 1));
+                this.pipeline = this.executor.createPipeline(ChaosGpuPipelineDescriptor.draw("avel fsr2 accumulate",
+                        ChaosGpuShaderSource.raw("avel fsr2 vertex", vertex),
+                        ChaosGpuShaderSource.raw("avel fsr2 accumulate", accumulate))
+                        .fragmentOutput("avel_fragColor", 0));
+                this.taaPipeline = this.executor.createPipeline(ChaosGpuPipelineDescriptor.draw("avel taa",
+                        ChaosGpuShaderSource.raw("avel fsr2 vertex", vertex),
+                        ChaosGpuShaderSource.raw("avel taa", taa))
+                        .fragmentOutput("avel_fragColor", 0));
             }
-            String vertex = AvelShaderResources.load(VERTEX_SHADER);
-            this.reconstructPipeline = this.executor.createPipeline(ChaosGpuPipelineDescriptor.draw(
-                    "avel fsr2 reconstruct", ChaosGpuShaderSource.raw("avel fsr2 vertex", vertex),
-                    ChaosGpuShaderSource.raw("avel fsr2 reconstruct", reconstruct))
-                    .fragmentOutput("avel_motion", 0).fragmentOutput("avel_reactive", 1));
-            this.pipeline = this.executor.createPipeline(ChaosGpuPipelineDescriptor.draw("avel fsr2 accumulate",
-                    ChaosGpuShaderSource.raw("avel fsr2 vertex", vertex),
-                    ChaosGpuShaderSource.raw("avel fsr2 accumulate", accumulate))
-                    .fragmentOutput("avel_fragColor", 0));
-            this.taaPipeline = this.executor.createPipeline(ChaosGpuPipelineDescriptor.draw("avel taa",
-                    ChaosGpuShaderSource.raw("avel fsr2 vertex", vertex),
-                    ChaosGpuShaderSource.raw("avel taa", taa))
-                    .fragmentOutput("avel_fragColor", 0));
+            this.reconstructUniforms = new TemporalUniforms(this.reconstructPipeline);
+            this.accumulateUniforms = new TemporalUniforms(this.pipeline);
+            this.taaUniforms = new TemporalUniforms(this.taaPipeline);
         } catch (RuntimeException exception) {
             Avel.LOGGER.error("Cannot build the FSR 2 upscaler", exception);
             this.problemReporter.accept("FSR 2 is unavailable, using FSR 1: " + exception.getMessage());
@@ -497,5 +501,61 @@ public final class AvelTemporalUpscaler {
             result += fraction * (value % base);
         }
         return result;
+    }
+
+    private static final class TemporalUniforms {
+        private final int color;
+        private final int depth;
+        private final int depthSolid;
+        private final int depthTerrain;
+        private final int sway;
+        private final int distantDepth;
+        private final int hasDistantDepth;
+        private final int distantInverseProjection;
+        private final int viewReprojection;
+        private final int inverseProjection;
+        private final int motion;
+        private final int reactive;
+        private final int history;
+        private final int previousDepth;
+        private final int previousReactive;
+        private final int inputSize;
+        private final int outputSize;
+        private final int jitter;
+        private final int hasHistory;
+        private final int maxAccumulation;
+        private final int frameScale;
+        private final int clipGamma;
+        private final int clampFloor;
+        private final int projectionScale;
+        private final int relight;
+
+        private TemporalUniforms(ChaosGpuPipeline pipeline) {
+            this.color = pipeline.uniform("avel_color");
+            this.depth = pipeline.uniform("avel_depth");
+            this.depthSolid = pipeline.uniform("avel_depthSolid");
+            this.depthTerrain = pipeline.uniform("avel_depthTerrain");
+            this.sway = pipeline.uniform("avel_sway");
+            this.distantDepth = pipeline.uniform("avel_distantDepth");
+            this.hasDistantDepth = pipeline.uniform("avel_hasDistantDepth");
+            this.distantInverseProjection = pipeline.uniform("avel_distantInverseProjection");
+            this.viewReprojection = pipeline.uniform("avel_viewReprojection");
+            this.inverseProjection = pipeline.uniform("avel_inverseProjection");
+            this.motion = pipeline.uniform("avel_motion");
+            this.reactive = pipeline.uniform("avel_reactive");
+            this.history = pipeline.uniform("avel_history");
+            this.previousDepth = pipeline.uniform("avel_previousDepth");
+            this.previousReactive = pipeline.uniform("avel_previousReactive");
+            this.inputSize = pipeline.uniform("avel_inputSize");
+            this.outputSize = pipeline.uniform("avel_outputSize");
+            this.jitter = pipeline.uniform("avel_jitter");
+            this.hasHistory = pipeline.uniform("avel_hasHistory");
+            this.maxAccumulation = pipeline.uniform("avel_maxAccumulation");
+            this.frameScale = pipeline.uniform("avel_frameScale");
+            this.clipGamma = pipeline.uniform("avel_clipGamma");
+            this.clampFloor = pipeline.uniform("avel_clampFloor");
+            this.projectionScale = pipeline.uniform("avel_projectionScale");
+            this.relight = pipeline.uniform("avel_relight");
+        }
     }
 }

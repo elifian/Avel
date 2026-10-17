@@ -12,6 +12,7 @@ import java.util.Map;
 
 public final class AvelGlDebug {
     private static final long SUMMARY_INTERVAL_NANOS = 30_000_000_000L;
+    private static final String DEBUG_CALLBACK = "org.lwjgl.opengl.GLDebugMessage";
     private static final int MAX_TRACKED_MESSAGES = 256;
     private static final Map<String, Repeat> REPEATS = new HashMap<>();
     private static volatile AvelWorldPhase phase;
@@ -53,8 +54,30 @@ public final class AvelGlDebug {
             Avel.LOGGER.info("OpenGL debug message: {} [{}]", key, context());
             return;
         }
-        Avel.LOGGER.warn("OpenGL error: {} [{}]; repeats are summarised every {} s",
-                key, context(), SUMMARY_INTERVAL_NANOS / 1_000_000_000L, new GlCallSite());
+        StackWalker.StackFrame caller = caller();
+        if (caller != null && isOwn(caller)) {
+            Avel.LOGGER.warn("OpenGL error: {} [{}]; repeats are summarised every {} s", key, context(), SUMMARY_INTERVAL_NANOS / 1_000_000_000L, new GlCallSite());
+            return;
+        }
+        Avel.LOGGER.warn("OpenGL error: {} [{}, caller={}]; repeats are summarised every {} s", key, context(), caller == null ? "unknown" : caller.toStackTraceElement(), SUMMARY_INTERVAL_NANOS / 1_000_000_000L);
+    }
+
+    private static StackWalker.StackFrame caller() {
+        return StackWalker.getInstance().walk(frames -> frames
+                .dropWhile(frame -> !frame.getClassName().startsWith(DEBUG_CALLBACK))
+                .skip(1)
+                .filter(frame -> isOwn(frame) || !isGlWrapper(frame.getClassName()))
+                .findFirst()
+                .orElse(null));
+    }
+
+    private static boolean isOwn(StackWalker.StackFrame frame) {
+        String method = frame.getMethodName();
+        return frame.getClassName().startsWith("dev.elifian.") || method.contains("avel$") || method.contains("chaoslib$");
+    }
+
+    private static boolean isGlWrapper(String className) {
+        return className.startsWith("org.lwjgl.") || className.startsWith("com.mojang.blaze3d.") || className.startsWith("net.minecraft.");
     }
 
     private static String context() {

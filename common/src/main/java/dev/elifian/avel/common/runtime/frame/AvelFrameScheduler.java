@@ -410,22 +410,12 @@ public final class AvelFrameScheduler {
             return;
         }
         this.vanillaShaderBinding.release();
-        this.executor.captureHostState(this.hostStateBeforePasses, ChaosGpuHostState.ALL);
-        try {
-            this.targets.copyDepthInto(depthIndex);
-        } finally {
-            restoreStateAfterPasses();
-        }
+        this.targets.copyDepthInto(depthIndex);
     }
 
     private void beginSolidHand() {
         this.vanillaShaderBinding.release();
-        this.executor.captureHostState(this.hostStateBeforePasses, ChaosGpuHostState.ALL);
-        try {
-            this.targets.copyDepthInto(AvelTargets.DEPTH_WITHOUT_HAND);
-        } finally {
-            restoreStateAfterPasses();
-        }
+        this.targets.copyDepthInto(AvelTargets.DEPTH_WITHOUT_HAND);
         enterGbuffersPhase(AvelWorldPhase.HAND, AvelRenderStage.HAND_SOLID);
     }
 
@@ -434,12 +424,7 @@ public final class AvelFrameScheduler {
             return NO_TEXTURE;
         }
         this.vanillaShaderBinding.release();
-        this.executor.captureHostState(this.hostStateBeforePasses, ChaosGpuHostState.ALL);
-        try {
-            return ChaosGlInterop.id(this.targets.copyTranslucentDepth());
-        } finally {
-            restoreStateAfterPasses();
-        }
+        return ChaosGlInterop.id(this.targets.copyTranslucentDepth());
     }
 
     private void endGbuffers() {
