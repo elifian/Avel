@@ -11,7 +11,7 @@ void avel_vertex_init() {
     avel_uv0 = texBias * avel_sodium_texCoordShrink
             + vec2(a_TexCoord & AVEL_SODIUM_TEXTURE_MAX_VALUE) / float(AVEL_SODIUM_TEXTURE_MAX_COORD);
     avel_uv1 = vec2(0.0, 10.0);
-    avel_uv2 = (vec2(a_LightAndData.xy) + 8.0) / 256.0;
+    avel_uv2 = (vec2(a_LightAndData.xy) + AVEL_SODIUM_LIGHT_BIAS) / 256.0;
     avel_albedoLodBias = avel_sodium_albedoLodBias(a_LightAndData.z);
     avel_sodium_extended();
 }

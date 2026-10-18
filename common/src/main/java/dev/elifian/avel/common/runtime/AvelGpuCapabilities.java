@@ -15,27 +15,38 @@ public final class AvelGpuCapabilities {
     private static final int MAJOR_VERSION_WEIGHT = 100;
     private static final int MINOR_VERSION_WEIGHT = 10;
     private static final int UNKNOWN_GL_VERSION = 330;
+    private static final String VULKAN_EXECUTOR = "vulkan";
+    private static final int VULKAN_GLSL_VERSION = 460;
+    private static final int VULKAN_MINIMUM_GLSL_VERSION = 450;
+    private static final int NO_MINIMUM_GLSL_VERSION = 0;
 
     private AvelGpuCapabilities() {
     }
 
     public static int glVersion(ChaosGpuExecutor executor) {
+        if (isVulkan(executor)) return VULKAN_GLSL_VERSION;
         String version = executor.version();
-        if (version == null) {
-            return UNKNOWN_GL_VERSION;
-        }
+        if (version == null) return UNKNOWN_GL_VERSION;
         Matcher matcher = GL_VERSION.matcher(version);
-        if (!matcher.find()) {
-            return UNKNOWN_GL_VERSION;
-        }
+        if (!matcher.find()) return UNKNOWN_GL_VERSION;
         return Integer.parseInt(matcher.group(1)) * MAJOR_VERSION_WEIGHT + Integer.parseInt(matcher.group(2)) * MINOR_VERSION_WEIGHT;
     }
 
     public static int maxGlslVersion(ChaosGpuExecutor executor) {
-        if (!executor.supports(ChaosGpuFeature.GLSL_330)) {
-            return GLSL_150;
-        }
+        if (!executor.supports(ChaosGpuFeature.GLSL_330)) return GLSL_150;
         return Math.max(GLSL_330, glVersion(executor));
+    }
+
+    public static int minimumGlslVersion(ChaosGpuExecutor executor) {
+        return isVulkan(executor) ? VULKAN_MINIMUM_GLSL_VERSION : NO_MINIMUM_GLSL_VERSION;
+    }
+
+    public static boolean reducesTrigonometry(ChaosGpuExecutor executor) {
+        return isVulkan(executor);
+    }
+
+    private static boolean isVulkan(ChaosGpuExecutor executor) {
+        return executor.name().equals(VULKAN_EXECUTOR);
     }
 
     public static boolean hasComputeShaders(ChaosGpuExecutor executor) {
