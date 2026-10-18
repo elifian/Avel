@@ -3,8 +3,8 @@ package dev.elifian.avel.common.gui.screen;
 import static dev.elifian.avel.common.api.menu.AvelMenuColor.ACCENT;
 import static dev.elifian.avel.common.api.menu.AvelMenuColor.ACCENT_DARK;
 import static dev.elifian.avel.common.api.menu.AvelMenuColor.ACCENT_LIGHT;
+import static dev.elifian.avel.common.api.menu.AvelMenuColor.ERROR;
 import static dev.elifian.avel.common.api.menu.AvelMenuColor.HEADER;
-import static dev.elifian.avel.common.api.menu.AvelMenuColor.HIGHLIGHT;
 import static dev.elifian.avel.common.api.menu.AvelMenuColor.HOVER;
 import static dev.elifian.avel.common.api.menu.AvelMenuColor.MUTED;
 import static dev.elifian.avel.common.api.menu.AvelMenuColor.ROW;
@@ -12,6 +12,7 @@ import static dev.elifian.avel.common.api.menu.AvelMenuColor.TEXT;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.elifian.avel.common.api.menu.AvelMenuScreen;
+import dev.elifian.avel.common.gui.AvelTextEffects;
 import dev.elifian.avel.common.gui.menu.AvelMenuPainter;
 import dev.elifian.avel.common.gui.option.AvelOptionSearch;
 import dev.elifian.avel.common.gui.option.AvelOptionsState;
@@ -21,15 +22,19 @@ import dev.elifian.avel.common.gui.widget.AvelFlatButton;
 import dev.elifian.avel.common.pack.AvelPack;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import java.util.List;
-import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+//#if MC >= 26.3
+//$$ import net.minecraft.client.input.KeyEvent;
+//$$ import net.minecraft.client.input.MouseButtonEvent;
+//#endif
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 
 public class AvelOptionsScreen extends AvelStyledScreen {
@@ -63,7 +68,7 @@ public class AvelOptionsScreen extends AvelStyledScreen {
     private static final int PAGE_TEXT_PADDING = 8;
     private static final int PAGE_END_PADDING = 14;
     private static final int PAGE_INDENT_PER_DEPTH = 8;
-    private static final int ROW_TEXT_TOP = 5;
+    private static final int ROW_TEXT_TOP = 4;
     private static final int SELECTION_BAR_WIDTH = 3;
     private static final int NO_RESULTS_TEXT_TOP = ROW_HEIGHT + SECTION_GAP + ROW_TEXT_TOP;
     private static final int BOTTOM_BUTTON_COUNT = 4;
@@ -77,7 +82,7 @@ public class AvelOptionsScreen extends AvelStyledScreen {
     private static final long PREVIEW_APPLY_DELAY_MILLIS = 250L;
 
     private final AvelOptionsState state;
-    private final Component packName;
+    private final Component packHeading;
     private final AvelOptionRowList rowList;
     private final AvelOptionHighlight revealHighlight = new AvelOptionHighlight();
     private AvelOptionPageTree pageTree;
@@ -101,24 +106,18 @@ public class AvelOptionsScreen extends AvelStyledScreen {
         super(Component.translatable(TITLE_KEY), parent);
         AvelPack pack = AvelRuntimeManager.get().loadedPack();
         this.state = pack == null ? null : new AvelOptionsState(pack);
-        this.packName = pack == null ? null : Component.literal(pack.name());
-        this.rowList = pack == null ? null : new AvelOptionRowList(this, this.state, titleHeaderText(this.packName));
-        if (this.hasPack()) {
-            this.loadPageTreeKeepingOpenPage();
-        }
+        this.packHeading = pack == null ? null : Component.literal(pack.name());
+        this.rowList = pack == null ? null : new AvelOptionRowList(this, this.state, this.packHeading);
+        if (this.hasPack()) this.loadPageTreeKeepingOpenPage();
     }
 
     @Override
     public void tick() {
 //#if MC < 1.21.1
-        //$$ if (this.searchBox != null) {
-            //$$ this.searchBox.tick();
-        //$$ }
+        //$$ if (this.searchBox != null) this.searchBox.tick();
 //#endif
         boolean isApplyDue = this.isLivePreview && this.draggedSlider == null && Util.getMillis() >= this.previewApplyAtMillis && this.state.hasPendingChanges();
-        if (isApplyDue) {
-            this.applyPendingChanges();
-        }
+        if (isApplyDue) this.applyPendingChanges();
     }
 
     @Override
@@ -136,7 +135,12 @@ public class AvelOptionsScreen extends AvelStyledScreen {
     }
 
     @Override
+//#if MC >= 26.3
+    //$$ public boolean keyPressed(KeyEvent event) {
+        //$$ int keyCode = event.key();
+//#else
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+//#endif
         boolean shouldEscapeClearSearch = keyCode == InputConstants.KEY_ESCAPE && this.searchBox != null && this.hasSearchText();
         if (shouldEscapeClearSearch) {
             this.searchBox.setValue("");
@@ -146,14 +150,31 @@ public class AvelOptionsScreen extends AvelStyledScreen {
             this.toggleLivePreview();
             return true;
         }
+//#if MC >= 26.3
+        //$$ if (this.isMovementKey(event)) {
+            //$$ KeyMapping.set(InputConstants.getKey(event), true);
+            //$$ return true;
+        //$$ }
+        //$$ return super.keyPressed(event);
+//#else
         if (this.isMovementKey(keyCode, scanCode)) {
             KeyMapping.set(InputConstants.getKey(keyCode, scanCode), true);
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
+//#endif
     }
 
     @Override
+//#if MC >= 26.3
+    //$$ public boolean keyReleased(KeyEvent event) {
+        //$$ if (this.isMovementKey(event)) {
+            //$$ KeyMapping.set(InputConstants.getKey(event), false);
+            //$$ return true;
+        //$$ }
+        //$$ return super.keyReleased(event);
+    //$$ }
+//#else
     public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
         if (this.isMovementKey(keyCode, scanCode)) {
             KeyMapping.set(InputConstants.getKey(keyCode, scanCode), false);
@@ -161,6 +182,7 @@ public class AvelOptionsScreen extends AvelStyledScreen {
         }
         return super.keyReleased(keyCode, scanCode, modifiers);
     }
+//#endif
 
     @Override
     public boolean isPauseScreen() {
@@ -192,33 +214,42 @@ public class AvelOptionsScreen extends AvelStyledScreen {
     }
 
     @Override
+//#if MC >= 26.3
+    //$$ public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        //$$ double mouseX = event.x();
+        //$$ double mouseY = event.y();
+        //$$ int button = event.button();
+        //$$ if (super.mouseClicked(mouseX, mouseY, button)) {
+//#else
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (super.mouseClicked(mouseX, mouseY, button)) {
+//#endif
             return true;
         }
-        if (!this.hasPack()) {
-            return false;
-        }
-        if (mouseY < SEARCH_BAR_HEIGHT && mouseX < this.panelRight) {
-            return this.clickSearchBar(mouseX, mouseY);
-        }
+        if (!this.hasPack()) return false;
+        if (mouseY < SEARCH_BAR_HEIGHT && mouseX < this.panelRight) return this.clickSearchBar(mouseX, mouseY);
         if (this.isLivePreview && mouseX >= this.panelRight) {
             this.stopTypingIntoSearch();
             this.isTurningCamera = true;
             return true;
         }
         this.stopTypingIntoSearch();
-        if (mouseY < CONTENT_TOP) {
-            return false;
+        if (mouseY < CONTENT_TOP) return false;
+        if (isOverScrollbar(mouseX, mouseY, this.rowArea.right() + MARGIN, this.rowArea.top(), this.rowArea.bottom())) {
+            return this.startScrollbarDrag(mouseY,
+                    y -> this.rowScroll = scrollAt(y, this.rowArea.top(), this.rowArea.bottom(), this.rowList.contentHeight()));
         }
-        if (mouseX < this.pageListWidth) {
-            return this.clickPageList(mouseY);
-        }
+        if (mouseX < this.pageListWidth) return this.clickPageList(mouseY);
         return this.clickRowList(mouseX, mouseY, button);
     }
 
     @Override
+//#if MC >= 26.3
+    //$$ public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        //$$ double mouseX = event.x();
+//#else
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+//#endif
         if (this.draggedSlider != null) {
             this.draggedSlider.dragTo(mouseX, this.rowArea.right());
             return true;
@@ -228,17 +259,29 @@ public class AvelOptionsScreen extends AvelStyledScreen {
             this.minecraft.player.turn(dragX * pixelsPerGuiUnit, dragY * pixelsPerGuiUnit);
             return true;
         }
+//#if MC >= 26.3
+        //$$ return super.mouseDragged(event, dragX, dragY);
+//#else
         return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+//#endif
     }
 
     @Override
+//#if MC >= 26.3
+    //$$ public boolean mouseReleased(MouseButtonEvent event) {
+//#else
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+//#endif
         this.isTurningCamera = false;
         if (this.draggedSlider != null) {
             this.draggedSlider = null;
             return true;
         }
+//#if MC >= 26.3
+        //$$ return super.mouseReleased(mouseX, mouseY, button);
+//#else
         return super.mouseReleased(mouseX, mouseY, button);
+//#endif
     }
 
 //#if MC >= 1.21.1
@@ -330,8 +373,8 @@ public class AvelOptionsScreen extends AvelStyledScreen {
 
     private int measurePageListWidth() {
         int screenShareLimit = this.width / PAGE_LIST_MAX_SHARE_OF_SCREEN_WIDTH;
-        int maxWidth = Math.max(PAGE_LIST_MIN_WIDTH, Math.min(screenShareLimit, PAGE_LIST_MAX_WIDTH));
-        return Math.min(Math.max(this.widestPageEntryWidth(), PAGE_LIST_MIN_WIDTH), maxWidth);
+        int maxWidth = Mth.clamp(screenShareLimit, PAGE_LIST_MIN_WIDTH, PAGE_LIST_MAX_WIDTH);
+        return Mth.clamp(this.widestPageEntryWidth(), PAGE_LIST_MIN_WIDTH, maxWidth);
     }
 
     private int previewRowsWidth() {
@@ -345,13 +388,20 @@ public class AvelOptionsScreen extends AvelStyledScreen {
         this.rebuildWidgets();
     }
 
+//#if MC >= 26.3
+    //$$ private boolean isMovementKey(KeyEvent event) {
+//#else
     private boolean isMovementKey(int keyCode, int scanCode) {
-        if (!this.isLivePreview || this.getFocused() == this.searchBox) {
-            return false;
-        }
+//#endif
+        if (!this.isLivePreview || this.getFocused() == this.searchBox) return false;
         Options options = this.minecraft.options;
-        for (KeyMapping key : new KeyMapping[] {options.keyUp, options.keyDown, options.keyLeft, options.keyRight, options.keyJump, options.keyShift, options.keySprint}) {
+        KeyMapping[] movementKeys = {options.keyUp, options.keyDown, options.keyLeft, options.keyRight, options.keyJump, options.keyShift, options.keySprint};
+        for (KeyMapping key : movementKeys) {
+//#if MC >= 26.3
+            //$$ if (key.matches(keyCode, scanCode)) {
+//#else
             if (key.matches(keyCode, scanCode)) {
+//#endif
                 return true;
             }
         }
@@ -391,7 +441,8 @@ public class AvelOptionsScreen extends AvelStyledScreen {
         this.searchBox = new EditBox(this.font, MARGIN, SEARCH_TEXT_TOP, searchWidth, SEARCH_TEXT_HEIGHT, hint);
         this.searchBox.setBordered(false);
         this.searchBox.setMaxLength(SEARCH_MAX_LENGTH);
-        this.searchBox.setHint(hint.copy().withStyle(ChatFormatting.GRAY));
+        this.searchBox.setTextColor(color(TEXT));
+        this.searchBox.setHint(hint.copy().withStyle(style -> style.withColor(color(MUTED))));
         this.searchBox.setValue(this.query);
         this.searchBox.setResponder(this::updateSearch);
         this.addWidget(this.searchBox);
@@ -503,20 +554,20 @@ public class AvelOptionsScreen extends AvelStyledScreen {
     }
 
     private void renderNoPackMessage(GuiGraphics graphics) {
-        Component message = Component.translatable(NO_PACK_KEY).withStyle(ChatFormatting.RED);
+        Component message = Component.translatable(NO_PACK_KEY);
         int textTop = this.height / 2 - FONT_GLYPH_HEIGHT / 2;
-        graphics.drawCenteredString(this.font, message, this.width / 2, textTop, color(TEXT));
+        graphics.drawCenteredString(this.font, message, this.width / 2, textTop, color(ERROR));
     }
 
     private void renderSearchBar(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         graphics.fill(0, 0, this.panelRight, SEARCH_BAR_HEIGHT, color(HEADER));
+//#if MC >= 26.3
+        //$$ this.searchBox.extractRenderState(graphics, mouseX, mouseY, partialTick);
+//#else
         this.searchBox.render(graphics, mouseX, mouseY, partialTick);
-        if (this.hasSearchText()) {
-            this.renderClearSearchButton(graphics, mouseX, mouseY);
-        }
-        if (this.canPreview()) {
-            this.renderPreviewToggle(graphics, mouseX, mouseY);
-        }
+//#endif
+        if (this.hasSearchText()) this.renderClearSearchButton(graphics, mouseX, mouseY);
+        if (this.canPreview()) this.renderPreviewToggle(graphics, mouseX, mouseY);
     }
 
     private void renderClearSearchButton(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -530,12 +581,10 @@ public class AvelOptionsScreen extends AvelStyledScreen {
 
     private void renderPreviewToggle(GuiGraphics graphics, int mouseX, int mouseY) {
         int left = this.previewToggleLeft();
-        boolean isHovered = this.isOverPreviewToggle(mouseX, mouseY);
-        if (isHovered) {
+        if (this.isOverPreviewToggle(mouseX, mouseY)) {
             graphics.fill(left, 0, this.panelRight, SEARCH_BAR_HEIGHT, color(HOVER));
         }
-        int textColor = this.isLivePreview || isHovered ? color(ACCENT_LIGHT) : color(ACCENT);
-        graphics.drawString(this.font, this.previewToggleLabel(), left + PAGE_TEXT_PADDING, SEARCH_TEXT_TOP, textColor);
+        this.renderLink(graphics, this.panelRight, (SEARCH_BAR_HEIGHT - ROW_HEIGHT) / 2, this.previewToggleLabel(), this.panelRight - left, true);
     }
 
     private Component previewToggleLabel() {
@@ -543,10 +592,8 @@ public class AvelOptionsScreen extends AvelStyledScreen {
     }
 
     private int previewToggleLeft() {
-        if (!this.canPreview()) {
-            return this.panelRight;
-        }
-        return this.panelRight - this.font.width(this.previewToggleLabel()) - 2 * PAGE_TEXT_PADDING;
+        if (!this.canPreview()) return this.panelRight;
+        return this.panelRight - this.linkWidth(this.previewToggleLabel()) - 2 * PAGE_TEXT_PADDING;
     }
 
     private boolean isOverPreviewToggle(double mouseX, double mouseY) {
@@ -578,7 +625,7 @@ public class AvelOptionsScreen extends AvelStyledScreen {
 
     private void renderPageListHeader(GuiGraphics graphics, int headerTop) {
         int textWidth = this.pageListWidth - PAGE_TEXT_PADDING - PAGE_END_PADDING;
-        graphics.drawString(this.font, this.fitToWidth(this.packName, textWidth), PAGE_TEXT_PADDING, headerTop + PACK_NAME_TEXT_TOP, color(ACCENT_LIGHT));
+        AvelTextEffects.drawBold(graphics, this.font, this.fitToWidth(this.packHeading, textWidth), PAGE_TEXT_PADDING, headerTop + PACK_NAME_TEXT_TOP, color(ACCENT_LIGHT));
         graphics.drawString(this.font, this.fitToWidth(this.title, textWidth), PAGE_TEXT_PADDING, headerTop + SCREEN_TITLE_TEXT_TOP, color(ACCENT_LIGHT));
     }
 
@@ -591,38 +638,26 @@ public class AvelOptionsScreen extends AvelStyledScreen {
         int entryBottom = entryTop + ROW_HEIGHT;
         boolean isOpen = page == this.openPage;
         boolean isHovered = mouseX >= 0 && mouseX < right && mouseY >= Math.max(entryTop, CONTENT_TOP) && mouseY < entryBottom;
-        graphics.fill(0, entryTop, right, entryBottom, pageEntryBackgroundColor(isOpen, isHovered));
-        if (isOpen) {
-            graphics.fill(right - SELECTION_BAR_WIDTH, entryTop, right, entryBottom, color(ACCENT_LIGHT));
+        if (isOpen || isHovered) {
+            graphics.fill(0, entryTop, right, entryBottom, isHovered ? color(HOVER) : color(HEADER));
         }
+        if (isOpen) graphics.fill(right - SELECTION_BAR_WIDTH, entryTop, right, entryBottom, color(ACCENT_LIGHT));
         int indent = pageTitleIndent(page);
-        graphics.drawString(this.font, this.fitToWidth(page.title(), right - indent - PAGE_END_PADDING), indent, entryTop + ROW_TEXT_TOP, pageTitleColor(isOpen, isHovered));
-    }
-
-    private static int pageEntryBackgroundColor(boolean isOpen, boolean isHovered) {
-        if (isHovered) {
-            return color(HIGHLIGHT);
-        }
-        return isOpen ? color(HEADER) : color(ROW);
+        FormattedCharSequence pageTitle = this.fitToWidth(page.title(), right - indent - PAGE_END_PADDING);
+        graphics.drawString(this.font, pageTitle, indent, entryTop + ROW_TEXT_TOP, pageTitleColor(isOpen, isHovered));
     }
 
     private static int pageTitleColor(boolean isOpen, boolean isHovered) {
-        if (isOpen) {
-            return color(ACCENT_LIGHT);
-        }
+        if (isOpen) return color(ACCENT_LIGHT);
         return isHovered ? color(ACCENT) : color(ACCENT_DARK);
     }
 
     private void renderRowList(GuiGraphics graphics, int mouseX, int mouseY) {
         HoveredRow hoveredRow = this.renderVisibleRows(graphics, mouseX, mouseY);
         AvelMenuPainter.get().hoverOption(hoveredRow == null ? null : hoveredRow.row().optionName());
-        if (this.rowList.hasNoSearchResults()) {
-            this.renderNoResultsMessage(graphics);
-        }
+        if (this.rowList.hasNoSearchResults()) this.renderNoResultsMessage(graphics);
         renderScrollbar(graphics, this.rowArea.right() + MARGIN, this.rowArea.top(), this.rowArea.bottom(), this.rowScroll, this.rowList.contentHeight());
-        if (hoveredRow != null) {
-            this.renderRowTooltip(graphics, hoveredRow);
-        }
+        if (hoveredRow != null) this.renderRowTooltip(graphics, hoveredRow, mouseX);
     }
 
     private HoveredRow renderVisibleRows(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -645,11 +680,11 @@ public class AvelOptionsScreen extends AvelStyledScreen {
     }
 
     private boolean isRowHovered(Row row, int rowLeft, int rowTop, int mouseX, int mouseY) {
-        if (this.draggedSlider != null) {
-            return this.draggedSlider == row;
-        }
+        if (this.draggedSlider != null) return this.draggedSlider == row;
         boolean isWithinRowX = mouseX >= rowLeft && mouseX < this.rowArea.right();
-        boolean isWithinVisibleRowY = mouseY >= Math.max(rowTop, this.rowArea.top()) && mouseY < Math.min(rowTop + ROW_HEIGHT, this.rowArea.bottom());
+        int visibleTop = Math.max(rowTop, this.rowArea.top());
+        int visibleBottom = Math.min(rowTop + ROW_HEIGHT, this.rowArea.bottom());
+        boolean isWithinVisibleRowY = mouseY >= visibleTop && mouseY < visibleBottom;
         return row.isHoverable() && isWithinRowX && isWithinVisibleRowY;
     }
 
@@ -658,15 +693,13 @@ public class AvelOptionsScreen extends AvelStyledScreen {
         graphics.drawCenteredString(this.font, Component.translatable(NO_RESULTS_KEY), centerX, this.rowArea.top() + NO_RESULTS_TEXT_TOP, color(MUTED));
     }
 
-    private void renderRowTooltip(GuiGraphics graphics, HoveredRow hoveredRow) {
+    private void renderRowTooltip(GuiGraphics graphics, HoveredRow hoveredRow, int mouseX) {
         Row row = hoveredRow.row();
         Component description = row.description();
         Component footer = row.footer();
-        if (description == null && footer == null) {
-            return;
-        }
+        if (description == null && footer == null) return;
         int rowLeft = this.rowArea.left() + row.leftInset();
-        this.renderTooltip(graphics, rowLeft, hoveredRow.top(), this.rowArea.right() - rowLeft, ROW_HEIGHT, this.rowArea.top(), this.rowArea.bottom(), description, footer);
+        this.renderTooltip(graphics, rowLeft, hoveredRow.top(), this.rowArea.right() - rowLeft, ROW_HEIGHT, this.rowArea.top(), this.rowArea.bottom(), mouseX, description, footer);
     }
 
     private boolean clickSearchBar(double mouseX, double mouseY) {

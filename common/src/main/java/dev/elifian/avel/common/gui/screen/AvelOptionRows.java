@@ -2,6 +2,7 @@ package dev.elifian.avel.common.gui.screen;
 
 import static dev.elifian.avel.common.api.menu.AvelMenuColor.MUTED;
 import static dev.elifian.avel.common.api.menu.AvelMenuColor.TEXT;
+import static dev.elifian.avel.common.gui.screen.AvelStyledScreen.NO_SLIDER_TRIM;
 import static dev.elifian.avel.common.gui.screen.AvelStyledScreen.ROW_HEIGHT;
 import static dev.elifian.avel.common.gui.screen.AvelStyledScreen.ROW_INSET;
 import static dev.elifian.avel.common.gui.screen.AvelStyledScreen.TICK_BOX_CONTROL_WIDTH;
@@ -10,7 +11,6 @@ import static dev.elifian.avel.common.gui.screen.AvelStyledScreen.isOverSlider;
 import static dev.elifian.avel.common.gui.screen.AvelStyledScreen.renderRowBackground;
 import static dev.elifian.avel.common.gui.screen.AvelStyledScreen.renderRowMarker;
 import static dev.elifian.avel.common.gui.screen.AvelStyledScreen.renderTickBox;
-import static dev.elifian.avel.common.gui.screen.AvelStyledScreen.sectionHeaderText;
 import static dev.elifian.avel.common.gui.screen.AvelStyledScreen.sliderPosition;
 
 import com.mojang.blaze3d.platform.InputConstants;
@@ -19,6 +19,9 @@ import dev.elifian.avel.common.pack.option.AvelOptionSet;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
+//#if MC >= 26.3
+//$$ import net.minecraft.client.Minecraft;
+//#endif
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -128,7 +131,7 @@ final class AvelOptionRows {
             super(screen);
             this.page = page;
             this.firstResultOptionName = firstResultOptionName;
-            this.text = sectionHeaderText(page.breadcrumb());
+            this.text = page.breadcrumb();
         }
 
         static SectionRow pageHeader(AvelOptionsScreen screen, AvelOptionPage page) {
@@ -330,25 +333,21 @@ final class AvelOptionRows {
 
         @Override
         int renderControl(GuiGraphics graphics, int right, int y, int maxValueWidth, boolean isHovered) {
-            return this.screen.renderSlider(graphics, right, y, this.currentValueName(), maxValueWidth, this.currentPosition(), isHovered);
+            return this.screen.renderSlider(graphics, right, NO_SLIDER_TRIM, y, this.currentValueName(), maxValueWidth, this.currentPosition(), true, isHovered);
         }
 
         @Override
         boolean click(double mouseX, int right, int button) {
-            if (!isPrimaryClick(button) || !isOverSlider(mouseX, right)) {
-                return false;
-            }
+            if (!isPrimaryClick(button) || !isOverSlider(mouseX, right, NO_SLIDER_TRIM)) return false;
             this.screen.startDragging(this);
             this.dragTo(mouseX, right);
             return true;
         }
 
         void dragTo(double mouseX, int right) {
-            int index = (int) Math.round(sliderPosition(mouseX, right) * this.lastCandidateIndex());
+            int index = (int) Math.round(sliderPosition(mouseX, right, NO_SLIDER_TRIM) * this.lastCandidateIndex());
             String value = this.candidates.get(index);
-            if (!value.equals(this.currentValue())) {
-                this.screen.setOptionValue(this.option.name(), value);
-            }
+            if (!value.equals(this.currentValue())) this.screen.setOptionValue(this.option.name(), value);
         }
 
         private double currentPosition() {
@@ -375,10 +374,9 @@ final class AvelOptionRows {
         int renderControl(GuiGraphics graphics, int right, int y, int maxValueWidth, boolean isHovered) {
             Component profileName = this.state.profileName(this.state.profile());
             int valueWidth = this.screen.renderValue(graphics, right, y, profileName, maxValueWidth, color(TEXT));
-            if (!isHovered) {
-                return valueWidth;
-            }
-            return valueWidth + this.screen.renderValue(graphics, right - valueWidth, y, PROFILE_HINT, maxValueWidth - valueWidth, color(MUTED));
+            if (!isHovered) return valueWidth;
+            int hintWidth = this.screen.renderValue(graphics, right - valueWidth, y, PROFILE_HINT, maxValueWidth - valueWidth, color(MUTED));
+            return valueWidth + hintWidth;
         }
 
         @Override

@@ -1,11 +1,13 @@
 package dev.elifian.avel.common.gui;
 
 import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
+import net.minecraft.util.FormattedCharSequence;
 
 public final class AvelTextEffects {
     private static final String SHAKE_MARKER = "avel:shake";
@@ -28,7 +30,25 @@ public final class AvelTextEffects {
         return SHAKE_MARKER.equals(text.getStyle().getInsertion());
     }
 
-    public static void drawShaking(GuiGraphics graphics, Font font, Component text, int x, int y, int color) {
+    public static void drawBold(GuiGraphics graphics, Font font, FormattedCharSequence text, int x, int y, int color) {
+        graphics.drawString(font, text, x, y, color, true);
+        float pixel = 1.0F / (float) Minecraft.getInstance().getWindow().getGuiScale();
+//#if MC >= 26.3
+        //$$ graphics.pose().pushMatrix();
+        //$$ graphics.pose().translate(pixel, 0.0F);
+//#else
+        graphics.pose().pushPose();
+        graphics.pose().translate(pixel, 0.0F, 0.0F);
+//#endif
+        graphics.drawString(font, text, x, y, color, false);
+//#if MC >= 26.3
+        //$$ graphics.pose().popMatrix();
+//#else
+        graphics.pose().popPose();
+//#endif
+    }
+
+    public static void drawShaking(GuiGraphics graphics, Font font, Component text, int x, int y, int color, boolean isBold) {
         Style style = text.getStyle();
         String characters = text.getString();
         long frame = Util.getMillis() / SHAKE_FRAME_MILLIS;
@@ -38,7 +58,8 @@ public final class AvelTextEffects {
             long seed = (frame * SHAKE_FRAME_PRIME + i) * SHAKE_GLYPH_PRIME;
             int dx = (int) Math.floorMod(seed >> SHAKE_X_SHIFT, SHAKE_SPAN) - SHAKE_CENTER;
             int dy = (int) Math.floorMod(seed >> SHAKE_Y_SHIFT, SHAKE_SPAN) - SHAKE_CENTER;
-            graphics.drawString(font, glyph, glyphX + dx, y + dy, color);
+            if (isBold) drawBold(graphics, font, glyph.getVisualOrderText(), glyphX + dx, y + dy, color);
+            else graphics.drawString(font, glyph, glyphX + dx, y + dy, color);
             glyphX += font.width(glyph);
         }
     }

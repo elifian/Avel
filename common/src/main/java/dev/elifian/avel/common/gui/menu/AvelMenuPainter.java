@@ -13,6 +13,9 @@ import dev.elifian.avel.common.pack.AvelPack;
 import dev.elifian.avel.common.pack.option.AvelOptionSet;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.runtime.control.AvelMenuStylesImpl.AppliedMenuStyle;
+//#if MC >= 26.3
+//$$ import dev.elifian.chaoslib.common.api.gui.ChaosGuiPasses;
+//#endif
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -89,18 +92,26 @@ public final class AvelMenuPainter {
         }
         AvelMenuFrame frame = null;
         for (PlacedLayer placed : this.layers) {
-            if (placed.layer().placement() != placement) {
-                continue;
-            }
-            if (frame == null) {
-                frame = this.frame(mouseX, mouseY);
-            }
-            graphics.flush();
-            if (placed.layer().kind() == AvelMenuLayer.Kind.CUSTOM) {
-                this.paintCustom(graphics, placed, frame, mouseX, mouseY);
-            } else {
-                this.gpuLayers.draw(placed.layer(), placed.opacity(), frame);
-            }
+            if (placed.layer().placement() != placement) continue;
+            if (frame == null) frame = this.frame(mouseX, mouseY);
+            this.paintLayer(graphics, placed, frame, mouseX, mouseY);
+        }
+    }
+
+    private void paintLayer(GuiGraphics graphics, PlacedLayer placed, AvelMenuFrame frame, int mouseX, int mouseY) {
+//#if MC >= 26.3
+        //$$ ChaosGuiPasses.insert(graphics, () -> this.drawLayer(graphics, placed, frame, mouseX, mouseY));
+//#else
+        graphics.flush();
+        this.drawLayer(graphics, placed, frame, mouseX, mouseY);
+//#endif
+    }
+
+    private void drawLayer(GuiGraphics graphics, PlacedLayer placed, AvelMenuFrame frame, int mouseX, int mouseY) {
+        if (placed.layer().kind() == AvelMenuLayer.Kind.CUSTOM) {
+            this.paintCustom(graphics, placed, frame, mouseX, mouseY);
+        } else {
+            this.gpuLayers.draw(placed.layer(), placed.opacity(), frame);
         }
     }
 

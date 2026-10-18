@@ -10,5 +10,7 @@ public enum AvelMenuScreen {
     /** Options of the loaded pack; the only screen the pack's own menu section applies to. */
     OPTIONS,
     /** Mod override settings. */
-    OVERRIDES
+    OVERRIDES,
+    /** Avel and Minecraft video settings. */
+    SETTINGS
 }

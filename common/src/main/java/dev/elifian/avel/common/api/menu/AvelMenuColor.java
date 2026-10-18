@@ -5,26 +5,28 @@ import dev.elifian.chaoslib.common.api.ChaosApi;
 /** Theme colours of the Avel menus, as ARGB. key() is the name in the menu section of avel.json5. */
 @ChaosApi.Since("0.1.0")
 public enum AvelMenuColor {
-    /** Selection markers, checked boxes, section titles. */
-    ACCENT("accent", 0xFF94E4D3),
-    /** Hovered section titles, slider tracks, the screen title. */
-    ACCENT_LIGHT("accentLight", 0xFFCCFDEE),
+    /** Selection markers, checked boxes, section titles, slider fill. */
+    ACCENT("accent", 0xFFFFC02E),
+    /** Hovered section titles, the screen title. */
+    ACCENT_LIGHT("accentLight", 0xFFFFD670),
     /** Option pages that are neither open nor hovered. */
-    ACCENT_DARK("accentDark", 0xFF7A9E9E),
+    ACCENT_DARK("accentDark", 0xFFFFA928),
     TEXT("text", 0xFFFFFFFF),
     /** Disabled controls, hints and secondary text. */
     MUTED("muted", 0xFFAAAAAA),
     ERROR("error", 0xFFFF5555),
+    /** A shader pack that loaded without problems. */
+    SUCCESS("success", 0xFF55FF55),
     ROW("row", 0x40000000),
     HEADER("header", 0x90000000),
     HOVER("hover", 0xE0000000),
     /** Tint of the row the search jumped to. */
     HIGHLIGHT("highlight", 0x08FFFFFF),
-    FOCUS("focus", 0x8000FFEE),
+    FOCUS("focus", 0xFFFFC02E),
     TITLE("title", 0xB0000000),
     TOOLTIP("tooltip", 0xEA000000),
-    SCROLL_TRACK("scrollTrack", 0x96323232),
-    SCROLL_THUMB("scrollThumb", 0x96646464);
+    SCROLL_TRACK("scrollTrack", 0x40000000),
+    SCROLL_THUMB("scrollThumb", 0xFFE6E6E6);
 
     private final String key;
     private final int defaultArgb;

@@ -1,3 +1,4 @@
+//#file-if MC < 26.3
 package dev.elifian.avel.common.mixin.entity.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -24,9 +25,7 @@ public abstract class HumanoidArmorLayerMixin {
 //#if MC >= 1.21.1
     private static final String TRIM = "renderTrim(Lnet/minecraft/core/Holder;Lcom/mojang/blaze3d/vertex/PoseStack;" + "Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/item/armortrim/ArmorTrim;";
 //#else
-    //$$ private static final String TRIM = "renderTrim(Lnet/minecraft/world/item/ArmorMaterial;"
-            //$$ + "Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I"
-            //$$ + "Lnet/minecraft/world/item/armortrim/ArmorTrim;";
+    //$$ private static final String TRIM = "renderTrim(Lnet/minecraft/world/item/ArmorMaterial;" + "Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I" + "Lnet/minecraft/world/item/armortrim/ArmorTrim;";
 //#endif
     private static final String TRIM_HUMANOID = TRIM + "Lnet/minecraft/client/model/HumanoidModel;Z)V";
 //#if MC >= 1.21.1
@@ -47,8 +46,7 @@ public abstract class HumanoidArmorLayerMixin {
 //#if MC >= 1.21.1
     private void avel$beginTrim(Holder<?> material, PoseStack poseStack, MultiBufferSource buffers, int light,
 //#else
-    //$$ private void avel$beginTrim(ArmorMaterial material, PoseStack poseStack, MultiBufferSource buffers,
-            //$$ int light,
+    //$$ private void avel$beginTrim(ArmorMaterial material, PoseStack poseStack, MultiBufferSource buffers, int light,
 //#endif
             ArmorTrim trim, HumanoidModel<?> model, boolean inner, CallbackInfo ci) {
         AvelMaterialIds.beginTrim(trim);

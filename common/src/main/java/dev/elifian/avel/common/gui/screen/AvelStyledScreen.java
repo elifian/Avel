@@ -19,10 +19,15 @@ import dev.elifian.avel.common.api.menu.AvelMenuScreen;
 import dev.elifian.avel.common.gui.AvelTextEffects;
 import dev.elifian.avel.common.gui.menu.AvelMenuPainter;
 import java.util.List;
+import java.util.function.DoubleConsumer;
 import java.util.function.UnaryOperator;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+//#if MC >= 26.3
+//$$ import net.minecraft.client.input.KeyEvent;
+//$$ import net.minecraft.client.input.MouseButtonEvent;
+//#endif
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
@@ -33,44 +38,63 @@ import net.minecraft.util.Mth;
 
 public abstract class AvelStyledScreen extends Screen {
     static final int MARGIN = 5;
-    static final int ROW_HEIGHT = 18;
+    static final int ROW_HEIGHT = 16;
     static final int DETAIL_LINE_HEIGHT = 11;
     static final int GROUP_GAP = 3;
     static final int SECTION_GAP = 6;
     static final int ROW_INSET = 3;
     static final int BUTTON_WIDTH = 65;
     static final int BUTTON_HEIGHT = 20;
-    static final int SCROLLBAR_WIDTH = 7;
+    static final int SCROLLBAR_WIDTH = 4;
     static final int SCROLLBAR_SPACE = MARGIN + SCROLLBAR_WIDTH;
     static final int SCROLL_STEP = ROW_HEIGHT * 2;
     static final int TICK_BOX_CONTROL_WIDTH = 30;
+    static final int TICK_BOX_TRIM = 14;
     static final int SLIDER_WIDTH = 90;
+    static final int NO_SLIDER_TRIM = 0;
+    private static final int SCROLLBAR_HIT_SLOP = 3;
     private static final int MARGINS_AROUND_BUTTON_ROW = 3;
+    private static final Component LINK_SUFFIX = Component.literal(" >");
     private static final int TEXT_PADDING = 6;
-    private static final int TEXT_TOP = 5;
+    private static final int TEXT_TOP = 4;
     private static final int DETAIL_TEXT_TOP = 3;
     private static final int LABEL_END_PADDING = 20;
-    private static final int TICK_BOX_SIZE = 10;
+    private static final int TICK_BOX_SIZE = 8;
     private static final int TICK_BOX_CHECK_INSET = 2;
-    private static final int TICK_BOX_CORNER_LENGTH = 3;
+    private static final int TICK_BOX_CORNER_LENGTH = 2;
+    private static final int TICK_BOX_HIT_SLOP = 2;
     private static final int LINE_THICKNESS = 1;
     private static final int SLIDER_HEIGHT = 10;
-    private static final int SLIDER_THUMB_WIDTH = 4;
+    private static final int SLIDER_TRACK_HEIGHT = 4;
+    private static final int SLIDER_THUMB_WIDTH = 3;
+    private static final int CONTROL = 0xEE101010;
+    private static final int CONTROL_LIT = 0xEE2A2A2A;
+    private static final int CONTROL_BORDER = 0x66555555;
+    private static final int CONTROL_BORDER_LIT = 0x99A0A0A0;
+    private static final int CONTROL_BORDER_SELECTED = 0xFFE6E6E6;
+    private static final int CONTROL_LABEL = 0xFFE6E6E6;
+    private static final int CONTROL_LABEL_LIT = 0xFFFFFFFF;
+    private static final int CONTROL_LABEL_DISABLED = 0xFF8A8A8A;
     private static final int TOOLTIP_PADDING = 4;
     private static final int TOOLTIP_LINE_HEIGHT = 11;
     private static final int TOOLTIP_PARAGRAPH_GAP = 8;
+    private static final int TOOLTIP_MAX_WIDTH = 300;
+//#if MC < 26.3
     private static final float TOOLTIP_Z_OFFSET = 400.0F;
+//#endif
     private static final float CLICK_SOUND_PITCH = 1.0F;
 
     static final Component PATH_SEPARATOR = Component.literal(" \u203A ");
     private static final Component ELLIPSIS = Component.literal("...");
-    private static final Component SECTION_MARK = Component.literal("\u25C6 ");
+    private static final int SECTION_MARK_WIDTH = 4;
+    private static final int SECTION_MARK_GAP = 4;
     private static final Component PREVIEW_HINT = Component.translatable("avel.screen.preview.hint");
 
     final Screen parent;
     private final UnaryOperator<String> menuOptionValues = this::menuOptionValue;
     private boolean shouldCloseOnEscapeRelease;
     private boolean isPreviewing;
+    private DoubleConsumer scrollbarDrag;
 
     AvelStyledScreen(Component title, Screen parent) {
         super(title);
@@ -78,7 +102,11 @@ public abstract class AvelStyledScreen extends Screen {
     }
 
     @Override
+//#if MC >= 26.3
+    //$$ public final void extractRenderState(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+//#else
     public final void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+//#endif
         AvelMenuPainter painter = AvelMenuPainter.get();
         painter.begin(this.menuScreen(), this.menuPage(), this.menuOptionValues);
         if (this.isPreviewing) {
@@ -126,35 +154,98 @@ public abstract class AvelStyledScreen extends Screen {
     }
 
     @Override
+//#if MC >= 26.3
+    //$$ public boolean keyPressed(KeyEvent event) {
+//#else
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+//#endif
         if (this.isPreviewing) {
             this.isPreviewing = false;
             return true;
         }
+//#if MC >= 26.3
+        //$$ if (event.key() == InputConstants.KEY_ESCAPE) {
+//#else
         if (keyCode == InputConstants.KEY_ESCAPE) {
+//#endif
             this.shouldCloseOnEscapeRelease = true;
             return true;
         }
+//#if MC >= 26.3
+        //$$ return super.keyPressed(event);
+//#else
         return super.keyPressed(keyCode, scanCode, modifiers);
+//#endif
     }
 
     @Override
+//#if MC >= 26.3
+    //$$ public boolean keyReleased(KeyEvent event) {
+        //$$ if (event.key() == InputConstants.KEY_ESCAPE && this.shouldCloseOnEscapeRelease) {
+//#else
     public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
         if (keyCode == InputConstants.KEY_ESCAPE && this.shouldCloseOnEscapeRelease) {
+//#endif
             this.shouldCloseOnEscapeRelease = false;
             this.onClose();
             return true;
         }
+//#if MC >= 26.3
+        //$$ return super.keyReleased(event);
+//#else
         return super.keyReleased(keyCode, scanCode, modifiers);
+//#endif
     }
 
     @Override
+//#if MC >= 26.3
+    //$$ public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+//#else
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+//#endif
         if (this.isPreviewing) {
             this.isPreviewing = false;
             return true;
         }
+//#if MC >= 26.3
+        //$$ return super.mouseClicked(mouseX, mouseY, button);
+//#else
         return super.mouseClicked(mouseX, mouseY, button);
+//#endif
+    }
+
+    boolean startScrollbarDrag(double mouseY, DoubleConsumer scrollToMouseY) {
+        this.scrollbarDrag = scrollToMouseY;
+        scrollToMouseY.accept(mouseY);
+        return true;
+    }
+
+    @Override
+//#if MC >= 26.3
+    //$$ public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        //$$ double mouseY = event.y();
+//#else
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+//#endif
+        if (this.scrollbarDrag != null) {
+            this.scrollbarDrag.accept(mouseY);
+            return true;
+        }
+//#if MC >= 26.3
+        //$$ return super.mouseDragged(event, dragX, dragY);
+//#else
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+//#endif
+    }
+
+    @Override
+//#if MC >= 26.3
+    //$$ public boolean mouseReleased(MouseButtonEvent event) {
+//#else
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+//#endif
+        this.scrollbarDrag = null;
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override
@@ -186,14 +277,6 @@ public abstract class AvelStyledScreen extends Screen {
         return this.height - MARGIN - BUTTON_HEIGHT;
     }
 
-    static Component titleHeaderText(Component title) {
-        return title.copy().withStyle(ChatFormatting.BOLD);
-    }
-
-    static Component sectionHeaderText(Component title) {
-        return SECTION_MARK.copy().append(title);
-    }
-
     static void renderRowBackground(GuiGraphics graphics, int x, int y, int width, int height, boolean isHovered) {
         graphics.fill(x, y, x + width, y + height, isHovered ? color(HOVER) : color(ROW));
     }
@@ -205,12 +288,21 @@ public abstract class AvelStyledScreen extends Screen {
     void renderTitleHeader(GuiGraphics graphics, int x, int y, int width, Component title, Component detail) {
         graphics.fill(x, y, x + width, y + ROW_HEIGHT, color(TITLE));
         int detailWidth = detail == null ? 0 : this.renderValue(graphics, x + width, y, detail, width / 2, color(MUTED));
-        this.renderLabel(graphics, x, y, width, title, color(ACCENT_LIGHT), detailWidth);
+        FormattedCharSequence text = this.fitToWidth(title, width - detailWidth - LABEL_END_PADDING);
+        AvelTextEffects.drawBold(graphics, this.font, text, x + TEXT_PADDING, y + TEXT_TOP, color(ACCENT_LIGHT));
     }
 
     void renderSectionHeader(GuiGraphics graphics, int x, int y, int width, Component title, boolean isHovered) {
         graphics.fill(x, y, x + width, y + ROW_HEIGHT, isHovered ? color(HOVER) : color(HEADER));
-        this.renderLabel(graphics, x, y, width, title, isHovered ? color(ACCENT_LIGHT) : color(ACCENT), 0);
+        int textColor = isHovered ? color(ACCENT_LIGHT) : color(ACCENT);
+        int markLeft = x + TEXT_PADDING;
+        int markBottom = y + TEXT_TOP + 2 * SECTION_MARK_WIDTH - 1;
+        for (int column = 0; column < SECTION_MARK_WIDTH; column++) {
+            graphics.fill(markLeft + column, y + TEXT_TOP + column, markLeft + column + 1, markBottom - column, textColor);
+        }
+        int textLeft = markLeft + SECTION_MARK_WIDTH + SECTION_MARK_GAP;
+        FormattedCharSequence text = this.fitToWidth(title, width - (textLeft - x) - LABEL_END_PADDING);
+        graphics.drawString(this.font, text, textLeft, y + TEXT_TOP, textColor);
     }
 
     void renderLabel(GuiGraphics graphics, int x, int y, int width, Component label, int color, int controlWidth) {
@@ -219,15 +311,24 @@ public abstract class AvelStyledScreen extends Screen {
     }
 
     int renderValue(GuiGraphics graphics, int right, int y, Component value, int maxWidth, int color) {
-        if (AvelTextEffects.isShaking(value)) {
-            int shakingWidth = this.font.width(value);
-            AvelTextEffects.drawShaking(graphics, this.font, value, right - TEXT_PADDING - shakingWidth, y + TEXT_TOP, color);
+        boolean isBold = value.getStyle().isBold();
+        Component plain = isBold ? value.copy().withStyle(style -> style.withBold(false)) : value;
+        if (AvelTextEffects.isShaking(plain)) {
+            int shakingWidth = this.font.width(plain);
+            AvelTextEffects.drawShaking(graphics, this.font, plain, right - TEXT_PADDING - shakingWidth, y + TEXT_TOP, color, isBold);
             return TEXT_PADDING + shakingWidth;
         }
-        FormattedCharSequence text = this.fitToWidth(value, maxWidth);
+        FormattedCharSequence text = this.fitToWidth(plain, maxWidth);
         int textWidth = this.font.width(text);
-        graphics.drawString(this.font, text, right - TEXT_PADDING - textWidth, y + TEXT_TOP, color);
+        int textLeft = right - TEXT_PADDING - textWidth;
+        if (isBold) AvelTextEffects.drawBold(graphics, this.font, text, textLeft, y + TEXT_TOP, color);
+        else graphics.drawString(this.font, text, textLeft, y + TEXT_TOP, color);
         return TEXT_PADDING + textWidth;
+    }
+
+    int renderLink(GuiGraphics graphics, int right, int y, Component label, int maxWidth, boolean isActive) {
+        Component link = isActive ? Component.empty().append(label.copy().withStyle(ChatFormatting.UNDERLINE)).append(LINK_SUFFIX.copy().withStyle(style -> style.withColor(color(ACCENT)))) : disabledText(label);
+        return this.renderValue(graphics, right, y, link, maxWidth, color(TEXT));
     }
 
     void renderDetailLine(GuiGraphics graphics, int x, int y, int width, Component text) {
@@ -243,18 +344,18 @@ public abstract class AvelStyledScreen extends Screen {
         if (isChecked) {
             graphics.fill(left + TICK_BOX_CHECK_INSET, top + TICK_BOX_CHECK_INSET, boxRight - TICK_BOX_CHECK_INSET, boxBottom - TICK_BOX_CHECK_INSET, color);
         }
-        if (isEnabled) {
-            renderBorder(graphics, left, top, boxRight, boxBottom, color);
-        } else {
-            renderCorners(graphics, left, top, boxRight, boxBottom, color);
-        }
+        if (isEnabled) renderBorder(graphics, left, top, boxRight, boxBottom, color);
+        else renderCorners(graphics, left, top, boxRight, boxBottom, color);
         return left;
     }
 
+    static boolean isOverTickBox(double mouseX, int right) {
+        int left = right - TEXT_PADDING - TICK_BOX_SIZE;
+        return mouseX >= left - TICK_BOX_HIT_SLOP && mouseX < left + TICK_BOX_SIZE + TICK_BOX_HIT_SLOP;
+    }
+
     private static int tickBoxColor(boolean isChecked, boolean isEnabled) {
-        if (!isEnabled) {
-            return color(MUTED);
-        }
+        if (!isEnabled) return color(MUTED);
         return isChecked ? color(ACCENT) : color(TEXT);
     }
 
@@ -278,70 +379,127 @@ public abstract class AvelStyledScreen extends Screen {
         graphics.fill(right - line, bottom - corner, right, bottom, color);
     }
 
-    int renderSlider(GuiGraphics graphics, int right, int y, Component value, int maxWidth, double position, boolean isActive) {
-        int sliderControlWidth = TEXT_PADDING + SLIDER_WIDTH;
-        if (!isActive) {
-            return this.renderValue(graphics, right, y, value, maxWidth, color(TEXT)) + sliderControlWidth;
+    public static void renderControl(GuiGraphics graphics, int left, int top, int right, int bottom, boolean isLit, boolean isSelected) {
+        graphics.fill(left, top, right, bottom, isLit ? CONTROL_LIT : CONTROL);
+        int borderColor = isSelected ? CONTROL_BORDER_SELECTED : isLit ? CONTROL_BORDER_LIT : CONTROL_BORDER;
+        renderBorder(graphics, left, top, right, bottom, borderColor);
+    }
+
+    public static int controlLabelColor(boolean isActive, boolean isLit) {
+        if (!isActive) return CONTROL_LABEL_DISABLED;
+        return isLit ? CONTROL_LABEL_LIT : CONTROL_LABEL;
+    }
+
+    public static void renderSliderControl(GuiGraphics graphics, int left, int top, int right, int bottom, double position, boolean isActive, boolean isLit) {
+        boolean isActiveLit = isActive && isLit;
+        int trackTop = (top + bottom - SLIDER_TRACK_HEIGHT) / 2;
+        int trackBottom = trackTop + SLIDER_TRACK_HEIGHT;
+        renderControl(graphics, left, trackTop, right, trackBottom, isActiveLit, false);
+        int thumbLeft = left + (int) Math.round(position * (right - left - SLIDER_THUMB_WIDTH));
+        if (isActive) {
+            graphics.fill(left + LINE_THICKNESS, trackTop + LINE_THICKNESS, thumbLeft, trackBottom - LINE_THICKNESS, color(ACCENT));
         }
+        graphics.fill(thumbLeft, top, thumbLeft + SLIDER_THUMB_WIDTH, bottom, controlLabelColor(isActive, isActiveLit));
+    }
+
+    int renderSlider(GuiGraphics graphics, int right, int trim, int y, Component value, int maxWidth, double position, boolean isActive, boolean isLit) {
         int sliderLeft = sliderLeft(right);
         int top = y + (ROW_HEIGHT - SLIDER_HEIGHT) / 2;
-        int trackY = top + (SLIDER_HEIGHT - LINE_THICKNESS) / 2;
-        graphics.fill(sliderLeft, trackY, sliderLeft + SLIDER_WIDTH, trackY + LINE_THICKNESS, color(ACCENT_LIGHT));
-        int thumbLeft = sliderLeft + (int) (position * SLIDER_WIDTH) - SLIDER_THUMB_WIDTH / 2;
-        graphics.fill(thumbLeft, top, thumbLeft + SLIDER_THUMB_WIDTH, top + SLIDER_HEIGHT, color(TEXT));
-        return this.renderValue(graphics, sliderLeft, y, value, maxWidth, color(TEXT)) + sliderControlWidth;
+        renderSliderControl(graphics, sliderLeft, top, sliderLeft + SLIDER_WIDTH - trim, top + SLIDER_HEIGHT, position, isActive, isLit);
+        return this.renderValue(graphics, sliderLeft, y, value, maxWidth, isActive ? color(TEXT) : color(MUTED)) + right - sliderLeft;
     }
 
-    static double sliderPosition(double mouseX, int right) {
-        return Mth.clamp((mouseX - sliderLeft(right)) / SLIDER_WIDTH, 0.0, 1.0);
+    static double sliderPosition(double mouseX, int right, int trim) {
+        double trackLeft = sliderLeft(right) + SLIDER_THUMB_WIDTH / 2.0;
+        return Mth.clamp((mouseX - trackLeft) / (SLIDER_WIDTH - trim - SLIDER_THUMB_WIDTH), 0.0, 1.0);
     }
 
-    static boolean isOverSlider(double mouseX, int right) {
+    static boolean isOverSlider(double mouseX, int right, int trim) {
         int sliderLeft = sliderLeft(right);
-        return mouseX >= sliderLeft - SLIDER_THUMB_WIDTH && mouseX <= sliderLeft + SLIDER_WIDTH + SLIDER_THUMB_WIDTH;
+        return mouseX >= sliderLeft && mouseX < sliderLeft + SLIDER_WIDTH - trim;
     }
 
     private static int sliderLeft(int right) {
         return right - TEXT_PADDING - SLIDER_WIDTH;
     }
 
+    static Component disabledText(Component text) {
+        return text.copy().withStyle(style -> style.withStrikethrough(true).withColor(color(MUTED)));
+    }
+
     static void renderScrollbar(GuiGraphics graphics, int x, int top, int bottom, double scroll, int contentHeight) {
         int visibleHeight = bottom - top;
-        if (contentHeight <= visibleHeight) {
-            return;
-        }
-        int thumbHeight = Math.max(ROW_HEIGHT, visibleHeight * visibleHeight / contentHeight);
+        if (contentHeight <= visibleHeight) return;
+        int thumbHeight = scrollThumbHeight(visibleHeight, contentHeight);
         double scrolledFraction = scroll / (contentHeight - visibleHeight);
         int thumbTop = top + (int) ((visibleHeight - thumbHeight) * scrolledFraction);
         graphics.fill(x, top, x + SCROLLBAR_WIDTH, bottom, color(SCROLL_TRACK));
         graphics.fill(x, thumbTop, x + SCROLLBAR_WIDTH, thumbTop + thumbHeight, color(SCROLL_THUMB));
     }
 
-    void renderTooltip(GuiGraphics graphics, int rowX, int rowY, int rowWidth, int rowHeight, int listTop, int listBottom, Component description, Component footer) {
-        int boxLeft = rowX + ROW_INSET;
-        int boxWidth = rowWidth - 2 * ROW_INSET;
-        int textWidth = boxWidth - 2 * TOOLTIP_PADDING;
-        List<FormattedCharSequence> descriptionLines = this.splitLines(description, textWidth);
-        List<FormattedCharSequence> footerLines = this.splitLines(footer, textWidth);
+    static boolean isOverScrollbar(double mouseX, double mouseY, int x, int top, int bottom) {
+        return mouseX >= x - SCROLLBAR_HIT_SLOP && mouseX < x + SCROLLBAR_WIDTH + SCROLLBAR_HIT_SLOP && mouseY >= top && mouseY < bottom;
+    }
+
+    static double scrollAt(double mouseY, int top, int bottom, int contentHeight) {
+        int visibleHeight = bottom - top;
+        if (contentHeight <= visibleHeight) return 0.0;
+        int thumbHeight = scrollThumbHeight(visibleHeight, contentHeight);
+        double fraction = Mth.clamp((mouseY - top - thumbHeight / 2.0) / (visibleHeight - thumbHeight), 0.0, 1.0);
+        return fraction * (contentHeight - visibleHeight);
+    }
+
+    private static int scrollThumbHeight(int visibleHeight, int contentHeight) {
+        return Math.max(ROW_HEIGHT, visibleHeight * visibleHeight / contentHeight);
+    }
+
+    void renderTooltip(GuiGraphics graphics, int rowX, int rowY, int rowWidth, int rowHeight, int listTop, int listBottom, int anchorX, Component description, Component footer) {
+        int areaLeft = rowX + ROW_INSET;
+        int areaRight = rowX + rowWidth - ROW_INSET;
+        int wrapWidth = Math.min(areaRight - areaLeft, TOOLTIP_MAX_WIDTH) - 2 * TOOLTIP_PADDING;
+        List<FormattedCharSequence> descriptionLines = this.splitLines(description, wrapWidth);
+        List<FormattedCharSequence> footerLines = this.splitLines(footer, wrapWidth);
+        int boxWidth = Math.max(this.widestLine(descriptionLines), this.widestLine(footerLines)) + 2 * TOOLTIP_PADDING;
+        int boxLeft = Mth.clamp(anchorX - boxWidth / 2, areaLeft, areaRight - boxWidth);
         boolean hasBothParagraphs = !descriptionLines.isEmpty() && !footerLines.isEmpty();
         int paragraphGap = hasBothParagraphs ? TOOLTIP_PARAGRAPH_GAP - this.lastLineSpacing() : 0;
         int lineCount = descriptionLines.size() + footerLines.size();
         int boxHeight = 2 * TOOLTIP_PADDING + lineCount * TOOLTIP_LINE_HEIGHT - this.lastLineSpacing() + paragraphGap;
         int boxTop = tooltipTop(rowY, rowHeight, listTop, listBottom, boxHeight);
         int boxBottom = Math.min(listBottom, boxTop + boxHeight);
-        graphics.pose().pushPose();
-        graphics.pose().translate(0.0F, 0.0F, TOOLTIP_Z_OFFSET);
+        beginTooltipLayer(graphics);
         graphics.enableScissor(boxLeft, boxTop, boxLeft + boxWidth, boxBottom);
         graphics.fill(boxLeft, boxTop, boxLeft + boxWidth, boxBottom, color(TOOLTIP));
         int textLeft = boxLeft + TOOLTIP_PADDING;
         int textY = this.renderLines(graphics, descriptionLines, textLeft, boxTop + TOOLTIP_PADDING, color(TEXT));
         this.renderLines(graphics, footerLines, textLeft, textY + paragraphGap, color(MUTED));
         graphics.disableScissor();
+        endTooltipLayer(graphics);
+    }
+
+    private static void beginTooltipLayer(GuiGraphics graphics) {
+        //#if MC >= 26.3
+        //$$ graphics.nextStratum();
+        //#else
+        graphics.pose().pushPose();
+        graphics.pose().translate(0.0F, 0.0F, TOOLTIP_Z_OFFSET);
+        //#endif
+    }
+
+    private static void endTooltipLayer(GuiGraphics graphics) {
+        //#if MC < 26.3
         graphics.pose().popPose();
+        //#endif
     }
 
     private List<FormattedCharSequence> splitLines(Component text, int width) {
         return text == null ? List.of() : this.font.split(text, width);
+    }
+
+    private int widestLine(List<FormattedCharSequence> lines) {
+        int width = 0;
+        for (FormattedCharSequence line : lines) width = Math.max(width, this.font.width(line));
+        return width;
     }
 
     private int lastLineSpacing() {
@@ -349,11 +507,11 @@ public abstract class AvelStyledScreen extends Screen {
     }
 
     private static int tooltipTop(int rowY, int rowHeight, int listTop, int listBottom, int boxHeight) {
-        int belowRow = rowY + rowHeight + ROW_INSET;
-        int roomBelow = listBottom - belowRow;
+        int aboveRow = rowY - ROW_INSET - boxHeight;
         int roomAbove = rowY - ROW_INSET - listTop;
-        boolean fitsBelow = boxHeight <= roomBelow || roomBelow >= roomAbove;
-        return fitsBelow ? belowRow : Math.max(listTop, rowY - ROW_INSET - boxHeight);
+        int roomBelow = listBottom - (rowY + rowHeight + ROW_INSET);
+        boolean fitsAbove = boxHeight <= roomAbove || roomAbove >= roomBelow;
+        return fitsAbove ? Math.max(listTop, aboveRow) : rowY + rowHeight + ROW_INSET;
     }
 
     private int renderLines(GuiGraphics graphics, List<FormattedCharSequence> lines, int x, int y, int color) {
@@ -375,5 +533,9 @@ public abstract class AvelStyledScreen extends Screen {
 
     void playClickSound() {
         this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, CLICK_SOUND_PITCH));
+    }
+
+    int linkWidth(Component label) {
+        return this.font.width(label) + this.font.width(LINK_SUFFIX);
     }
 }

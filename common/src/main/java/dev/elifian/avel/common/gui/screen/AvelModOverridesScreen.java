@@ -27,6 +27,9 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+//#if MC >= 26.3
+//$$ import net.minecraft.client.input.MouseButtonEvent;
+//#endif
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -46,11 +49,8 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
     private static final String EXAMPLE_OWNER_PREFIX = Avel.MOD_ID + ":example_";
     private static final String EXAMPLE_SECTION = "example_api";
     private static final char OWNER_NAMESPACE_SEPARATOR = ':';
-    private static final AvelModNames MOD_NAMES = ServiceLoader.load(AvelModNames.class)
-            .findFirst()
-            .orElseGet(AvelModNames.Ids::new);
+    private static final AvelModNames MOD_NAMES = ServiceLoader.load(AvelModNames.class).findFirst().orElseGet(AvelModNames.Ids::new);
 
-    private final Component heading;
     private final Set<String> blockedOwners = new TreeSet<>();
     private final Map<String, Set<AvelOverrideTarget>> blockedTargetsByOwner = new TreeMap<>();
     private final Set<String> expandedOwners = new HashSet<>();
@@ -65,7 +65,6 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
 
     public AvelModOverridesScreen(Screen parent) {
         super(Component.translatable("avel.overrides.title"), parent);
-        this.heading = titleHeaderText(this.title);
         AvelOverridePolicy policy = AvelRuntimeManager.get().overridePolicy();
         this.areModOverridesEnabled = policy.areModOverridesEnabled();
         this.blockedOwners.addAll(policy.blockedOwners());
@@ -224,24 +223,32 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
     private void renderRowIfVisible(GuiGraphics graphics, Row row, int mouseX, int mouseY) {
         int y = LIST_TOP + row.contentTop - (int) this.scroll;
         int bottom = y + row.height();
-        if (bottom <= LIST_TOP || y >= this.rowsBottom) {
-            return;
-        }
+        if (bottom <= LIST_TOP || y >= this.rowsBottom) return;
         int x = MARGIN + row.inset();
         int right = this.rowsRight();
-        boolean isHovered = row.isClickable() && mouseX >= x && mouseX < right && mouseY >= Math.max(y, LIST_TOP) && mouseY < Math.min(bottom, this.rowsBottom);
+        boolean isWithinRowY = mouseY >= Math.max(y, LIST_TOP) && mouseY < Math.min(bottom, this.rowsBottom);
+        boolean isHovered = row.isClickable() && mouseX >= x && mouseX < right && isWithinRowY;
         row.render(graphics, x, y, right - x, isHovered);
     }
 
     @Override
+//#if MC >= 26.3
+    //$$ public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        //$$ double mouseX = event.x();
+        //$$ double mouseY = event.y();
+        //$$ int button = event.button();
+        //$$ if (super.mouseClicked(mouseX, mouseY, button)) {
+//#else
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (super.mouseClicked(mouseX, mouseY, button)) {
+//#endif
             return true;
         }
+        boolean isLeftClick = button == InputConstants.MOUSE_BUTTON_LEFT;
+        if (isLeftClick && isOverScrollbar(mouseX, mouseY, this.rowsRight() + MARGIN, LIST_TOP, this.rowsBottom)) return this.startScrollbarDrag(mouseY,
+                y -> this.scroll = scrollAt(y, LIST_TOP, this.rowsBottom, this.contentHeight));
         boolean isOverRows = mouseY >= LIST_TOP && mouseY < this.rowsBottom && mouseX < this.rowsRight();
-        if (button != InputConstants.MOUSE_BUTTON_LEFT || !isOverRows) {
-            return false;
-        }
+        if (button != InputConstants.MOUSE_BUTTON_LEFT || !isOverRows) return false;
         double contentY = mouseY - LIST_TOP + this.scroll;
         for (Row row : this.rows) {
             if (row.isClickable() && mouseX >= MARGIN + row.inset() && row.containsContentY(contentY)) {
@@ -343,7 +350,7 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
         @Override
         void render(GuiGraphics graphics, int x, int y, int width, boolean isHovered) {
             AvelModOverridesScreen screen = AvelModOverridesScreen.this;
-            screen.renderTitleHeader(graphics, x, y, width, screen.heading, screen.summary);
+            screen.renderTitleHeader(graphics, x, y, width, screen.title, screen.summary);
         }
     }
 
@@ -351,7 +358,7 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
         private final Component title;
 
         SectionRow(Component title) {
-            this.title = sectionHeaderText(title);
+            this.title = title;
         }
 
         @Override
@@ -524,15 +531,15 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
         void render(GuiGraphics graphics, int x, int y, int width, boolean isHovered) {
             AvelModOverridesScreen screen = AvelModOverridesScreen.this;
             renderRowBackground(graphics, x, y, width, ROW_HEIGHT, isHovered);
-            if (!this.isAllowed) {
-                renderRowMarker(graphics, x, y, ROW_HEIGHT);
-            }
+            if (!this.isAllowed) renderRowMarker(graphics, x, y, ROW_HEIGHT);
             int right = x + width;
             int tickBoxLeft = renderTickBox(graphics, right, y, this.isAllowed, screen.areModOverridesEnabled);
-            int stateWidth = screen.renderValue(graphics, tickBoxLeft, y, this.state, width / 2, this.isAllowed ? color(MUTED) : color(ERROR));
+            int valueColor = this.isAllowed ? color(MUTED) : color(ERROR);
+            int stateWidth = screen.renderValue(graphics, tickBoxLeft, y, this.state, width / 2, valueColor);
             int controlWidth = right - tickBoxLeft + stateWidth;
+            Component shownLabel = screen.areModOverridesEnabled ? this.label : disabledText(this.label);
             int labelColor = screen.areModOverridesEnabled ? color(TEXT) : color(MUTED);
-            screen.renderLabel(graphics, x, y, width, this.label, labelColor, controlWidth);
+            screen.renderLabel(graphics, x, y, width, shownLabel, labelColor, controlWidth);
         }
     }
 
@@ -571,15 +578,14 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
             boolean isEditable = this.isClickable();
             boolean isAllowed = !screen.blockedTargetsOf(this.owner).contains(this.target);
             renderRowBackground(graphics, x, y, width, ROW_HEIGHT, isHovered);
-            if (!isAllowed) {
-                renderRowMarker(graphics, x, y, ROW_HEIGHT);
-            }
+            if (!isAllowed) renderRowMarker(graphics, x, y, ROW_HEIGHT);
             int right = x + width;
             int tickBoxLeft = renderTickBox(graphics, right, y, isAllowed, isEditable);
             Component state = isAllowed ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF;
             int stateWidth = screen.renderValue(graphics, tickBoxLeft, y, state, width / 2, isAllowed ? color(MUTED) : color(ERROR));
             int controlWidth = right - tickBoxLeft + stateWidth;
-            screen.renderLabel(graphics, x, y, width, this.label, isEditable ? color(TEXT) : color(MUTED), controlWidth);
+            Component shownLabel = isEditable ? this.label : disabledText(this.label);
+            screen.renderLabel(graphics, x, y, width, shownLabel, isEditable ? color(TEXT) : color(MUTED), controlWidth);
         }
     }
 
@@ -590,8 +596,9 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
         private final int color;
 
         OverrideRow(AvelOverrideInfo info) {
-            this.label = targetLabel(AvelOverrideTarget.of(info));
-            this.value = info.value();
+            Component label = targetLabel(AvelOverrideTarget.of(info));
+            this.label = info.isEffective() ? label : disabledText(label);
+            this.value = info.isEffective() ? info.value() : disabledText(info.value());
             this.color = info.isEffective() ? color(TEXT) : color(MUTED);
             this.details = this.describe(info);
         }
