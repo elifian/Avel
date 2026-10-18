@@ -1,14 +1,15 @@
 package dev.elifian.avel.common.api.example.terrain;
 
-import dev.elifian.chaoslib.common.api.tick.ChaosTicks;
 import dev.elifian.avel.common.api.AvelApi;
 import dev.elifian.avel.common.api.chunk.AvelChunkSectionTransformProvider;
 import dev.elifian.avel.common.api.chunk.AvelChunkTransform;
 import dev.elifian.avel.common.api.event.AvelListener;
 import dev.elifian.avel.common.api.example.AvelExample;
+import dev.elifian.chaoslib.common.api.tick.ChaosTicks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4d;
 
 /**
@@ -45,10 +46,9 @@ public final class AvelExampleFloatingSection implements AvelExample {
     @Override
     public void enable(AvelApi api) {
         Player player = Minecraft.getInstance().player;
-        if (player == null) {
-            return;
-        }
-        this.section = SectionPos.of(player.position().add(player.getForward().multiply(1.0, 0.0, 1.0).normalize().scale(SECTIONS_AHEAD * SECTION_SIZE)).add(0.0, -SECTION_SIZE, 0.0));
+        if (player == null) return;
+        Vec3 ahead = player.getForward().multiply(1.0, 0.0, 1.0).normalize().scale(SECTIONS_AHEAD * SECTION_SIZE);
+        this.section = SectionPos.of(player.position().add(ahead).add(0.0, -SECTION_SIZE, 0.0));
         this.model.identity();
         move(0.0f);
         api.registerListener(this.frames);

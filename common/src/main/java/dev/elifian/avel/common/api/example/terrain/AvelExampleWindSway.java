@@ -65,10 +65,10 @@ public final class AvelExampleWindSway implements AvelExample {
 
     private float wind() {
         ClientLevel level = Minecraft.getInstance().level;
-        if (level == null) {
-            return 0.0f;
-        }
-        float weather = CALM_WIND + level.getRainLevel(CURRENT_TICK) * EXTRA_WIND_IN_RAIN + level.getThunderLevel(CURRENT_TICK) * EXTRA_WIND_IN_THUNDER;
+        if (level == null) return 0.0f;
+        float rain = level.getRainLevel(CURRENT_TICK) * EXTRA_WIND_IN_RAIN;
+        float thunder = level.getThunderLevel(CURRENT_TICK) * EXTRA_WIND_IN_THUNDER;
+        float weather = CALM_WIND + rain + thunder;
         return weather * this.fade.strength();
     }
 

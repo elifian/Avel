@@ -131,14 +131,13 @@ final class AvelProfileNames {
     private static AvelProfileLabel groupLabel(String programName, String scopeId) {
         String family = passFamily(programName);
         String groupId = programName + GROUP_ID_SUFFIX;
-        return family.equals(UNKNOWN_FAMILY) ? label("group." + family, groupId, null, scopeId, "family." + family) : label("group." + family, null, groupId, scopeId, "family." + family);
+        String familyHelpKey = "family." + family;
+        return family.equals(UNKNOWN_FAMILY) ? label("group." + family, groupId, null, scopeId, familyHelpKey) : label("group." + family, null, groupId, scopeId, familyHelpKey);
     }
 
     private static String passFamily(String programName) {
         for (String family : PASS_FAMILIES) {
-            if (programName.startsWith(family)) {
-                return family;
-            }
+            if (programName.startsWith(family)) return family;
         }
         return UNKNOWN_FAMILY;
     }

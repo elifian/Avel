@@ -105,7 +105,8 @@ public final class AvelManifestLoading {
         readSettings(root.object("shadow"), SHADOW_SETTINGS, optionSet, entries, constants);
         readExpressions(root.object("uniforms"), "uniform.", entries);
         readExpressions(root.object("variables"), "variable.", entries);
-        AvelStageSourceReader stageReader = new AvelStageSourceReader(new AvelIncludeResolver(this.source, Map.of(), Map.of()), macros, this.problems);
+        AvelIncludeResolver includeResolver = new AvelIncludeResolver(this.source, Map.of(), Map.of());
+        AvelStageSourceReader stageReader = new AvelStageSourceReader(includeResolver, macros, this.problems);
         List<String> shaderPaths = this.source.list(SHADERS_FOLDER);
         AvelManifestPasses passes = new AvelManifestPasses(root, stageReader, shaderPaths, macros);
         passes.read(entries, constants);

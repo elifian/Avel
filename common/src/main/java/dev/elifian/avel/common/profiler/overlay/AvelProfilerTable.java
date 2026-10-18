@@ -312,8 +312,10 @@ final class AvelProfilerTable {
         List<FormattedCharSequence> lines = new ArrayList<>();
         lines.addAll(font.split(Component.literal(translatedName(language, label)).withStyle(ChatFormatting.YELLOW), TOOLTIP_WIDTH));
         lines.add(Component.literal(label.scopeId()).withStyle(ChatFormatting.DARK_GRAY).getVisualOrderText());
-        lines.add(Component.literal(String.format(Locale.ROOT, TIMES_FORMAT, row.formattedGpuMillis(), row.cpuMillis())).getVisualOrderText());
-        lines.add(Component.literal(String.format(Locale.ROOT, COUNTS_FORMAT, row.runs(), row.draws(), row.stateChanges())).getVisualOrderText());
+        String times = String.format(Locale.ROOT, TIMES_FORMAT, row.formattedGpuMillis(), row.cpuMillis());
+        lines.add(Component.literal(times).getVisualOrderText());
+        String counts = String.format(Locale.ROOT, COUNTS_FORMAT, row.runs(), row.draws(), row.stateChanges());
+        lines.add(Component.literal(counts).getVisualOrderText());
         String help = language.getOrDefault(label.helpTranslationKey(), label.englishHelp());
         if (!help.isEmpty()) {
             lines.addAll(font.split(Component.literal(help).withStyle(ChatFormatting.GRAY), TOOLTIP_WIDTH));

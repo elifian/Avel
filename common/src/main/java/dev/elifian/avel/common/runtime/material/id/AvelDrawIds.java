@@ -47,14 +47,7 @@ public final class AvelDrawIds {
         this.emission = saved.emission;
     }
 
-    boolean matches(AvelDrawIds other) {
-        return this.entityId == other.entityId
-                && this.blockEntityId == other.blockEntityId
-                && this.itemId == other.itemId
-                && this.emission.equals(other.emission)
-                && this.objectEffects == other.objectEffects
-                && this.motionX == other.motionX
-                && this.motionY == other.motionY
-                && this.motionZ == other.motionZ;
+    public boolean matches(AvelDrawIds other) {
+        return this.entityId == other.entityId && this.blockEntityId == other.blockEntityId && this.itemId == other.itemId && this.emission.equals(other.emission) && this.objectEffects == other.objectEffects && this.motionX == other.motionX && this.motionY == other.motionY && this.motionZ == other.motionZ;
     }
 }

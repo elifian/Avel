@@ -594,20 +594,27 @@ public final class AvelTargets implements AutoCloseable {
         SplittableRandom random = new SplittableRandom(SURFACE_DETAIL_SEED);
         for (int i = 0; i < texels; i++) {
             byte value = (byte) random.nextInt(SURFACE_DETAIL_DARKEST, 256);
-            pixels.put(value).put(value).put(value).put((byte) 255);
+            pixels.put(value)
+                    .put(value)
+                    .put(value)
+                    .put((byte) 255);
         }
         pixels.flip();
         this.executor.writeTexture2D(texture, 0, 0, SURFACE_DETAIL_SIZE, SURFACE_DETAIL_SIZE, ChaosGpuTextureFormat.RGBA8, pixels);
         MemoryUtil.memFree(pixels);
         this.executor.generateMipmaps(texture);
-        this.executor.setSampler(texture, new ChaosGpuSampler(ChaosGpuSampler.Filter.LINEAR, ChaosGpuSampler.Filter.NEAREST, ChaosGpuSampler.Wrap.REPEAT, true, false));
+        this.executor.setSampler(texture, ChaosGpuSampler.of(ChaosGpuSampler.Filter.LINEAR, ChaosGpuSampler.Filter.NEAREST, ChaosGpuSampler.Wrap.REPEAT, true, false));
         return texture;
     }
 
     private ChaosGpuTexture createSolidTexture(String label, int red, int green, int blue, int alpha) {
         ChaosGpuTexture texture = this.executor.createTexture2D(label, ChaosGpuTextureFormat.RGBA8, 1, 1, 1);
         ByteBuffer pixel = MemoryUtil.memAlloc(RGBA_PIXEL_BYTES);
-        pixel.put((byte) red).put((byte) green).put((byte) blue).put((byte) alpha).flip();
+        pixel.put((byte) red)
+                .put((byte) green)
+                .put((byte) blue)
+                .put((byte) alpha)
+                .flip();
         this.executor.writeTexture2D(texture, 0, 0, 1, 1, ChaosGpuTextureFormat.RGBA8, pixel);
         MemoryUtil.memFree(pixel);
         this.executor.setSampler(texture, ChaosGpuSampler.NEAREST_REPEAT);

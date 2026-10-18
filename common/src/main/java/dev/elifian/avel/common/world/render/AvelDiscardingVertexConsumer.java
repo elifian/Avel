@@ -2,8 +2,8 @@ package dev.elifian.avel.common.world.render;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-final class AvelDiscardingVertexConsumer implements VertexConsumer {
-    static final AvelDiscardingVertexConsumer INSTANCE = new AvelDiscardingVertexConsumer();
+public final class AvelDiscardingVertexConsumer implements VertexConsumer {
+    public static final AvelDiscardingVertexConsumer INSTANCE = new AvelDiscardingVertexConsumer();
 
     private AvelDiscardingVertexConsumer() {
     }

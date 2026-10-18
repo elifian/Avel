@@ -291,34 +291,28 @@ final class AvelShadowTargets {
     private boolean lastDefinedFlag(String... namesFromGroupToSpecific) {
         boolean value = false;
         for (String name : namesFromGroupToSpecific) {
-            if (name != null && this.constants.raw(name) != null) {
-                value = this.constants.flag(name, value);
-            }
+            if (name != null && this.constants.raw(name) != null) value = this.constants.flag(name, value);
         }
         return value;
     }
 
     private static ChaosGpuSampler shadowSampler(boolean isNearest, boolean isMipmapped, boolean comparesDepth) {
         ChaosGpuSampler.Filter filter = AvelTextureFormats.filterFor(isNearest);
-        return new ChaosGpuSampler(filter, filter, ChaosGpuSampler.Wrap.CLAMP_TO_EDGE, isMipmapped, comparesDepth);
+        return ChaosGpuSampler.of(filter, filter, ChaosGpuSampler.Wrap.CLAMP_TO_EDGE, isMipmapped, comparesDepth);
     }
 
     private static boolean packRequestsFeature(AvelPack pack, String feature) {
         Map<String, String> properties = pack.properties().raw();
         for (String key : FEATURE_LIST_KEYS) {
             String features = properties.get(key);
-            if (features != null && listsFeature(features, feature)) {
-                return true;
-            }
+            if (features != null && listsFeature(features, feature)) return true;
         }
         return false;
     }
 
     private static boolean listsFeature(String features, String feature) {
         for (String listed : features.trim().split("\\s+")) {
-            if (listed.equalsIgnoreCase(feature)) {
-                return true;
-            }
+            if (listed.equalsIgnoreCase(feature)) return true;
         }
         return false;
     }
