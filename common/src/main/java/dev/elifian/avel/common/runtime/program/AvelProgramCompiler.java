@@ -1,11 +1,5 @@
 package dev.elifian.avel.common.runtime.program;
 
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPendingPipeline;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuFeature;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipelineDescriptor;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuShaderSource;
 import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.api.surface.AvelGbufferLayout;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayout;
@@ -19,16 +13,25 @@ import dev.elifian.avel.common.pack.program.AvelShaderStage;
 import dev.elifian.avel.common.runtime.AvelGpuCapabilities;
 import dev.elifian.avel.common.runtime.pack.AvelShaderDump;
 import dev.elifian.avel.common.runtime.uniform.AvelCustomUniforms;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuFeature;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPendingPipeline;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipelineDescriptor;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuShaderSource;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import net.minecraft.Util;
 
 public final class AvelProgramCompiler {
     private static final Pattern VERSION_DIRECTIVE = Pattern.compile("#version\\s+(\\d+)");
@@ -46,15 +49,14 @@ public final class AvelProgramCompiler {
     private final Consumer<String> problemReporter;
     private final IntConsumer depthSampled;
     private final int maxGlslVersion;
+    private final int minimumGlslVersion;
     private final boolean hasComputeShaders;
     private final boolean writesSwayMotion;
     private final AvelShaderDump dump;
     private final Set<String> reportedUnknownUniforms = new HashSet<>();
     private boolean isComputeSkipReported;
 
-    public AvelProgramCompiler(ChaosGpuExecutor executor, AvelCustomUniforms customUniforms,
-            Map<String, String> constantOverrides, AvelGbufferLayout gbuffer, Consumer<String> problemReporter,
-            IntConsumer depthSampled, boolean writesSwayMotion, AvelShaderDump dump) {
+    public AvelProgramCompiler(ChaosGpuExecutor executor, AvelCustomUniforms customUniforms, Map<String, String> constantOverrides, AvelGbufferLayout gbuffer, Consumer<String> problemReporter, IntConsumer depthSampled, boolean writesSwayMotion, AvelShaderDump dump) {
         this.writesSwayMotion = writesSwayMotion;
         this.dump = dump;
         this.executor = executor;
@@ -64,6 +66,7 @@ public final class AvelProgramCompiler {
         this.problemReporter = problemReporter;
         this.depthSampled = depthSampled;
         this.maxGlslVersion = AvelGpuCapabilities.maxGlslVersion(executor);
+        this.minimumGlslVersion = AvelGpuCapabilities.minimumGlslVersion(executor);
         this.hasComputeShaders = AvelGpuCapabilities.hasComputeShaders(executor);
     }
 
@@ -78,13 +81,8 @@ public final class AvelProgramCompiler {
     Pending beginDraw(AvelProgram program, AvelProgramSource source, AvelVertexLayout layout, boolean isAlphaTested) {
         String layoutLabel = isAlphaTested ? layout.name() : layout.name() + WITHOUT_ALPHA_TEST_LABEL_SUFFIX;
         String label = program.compileLabel(source, layoutLabel);
-        try {
-            int minimumVersion = AvelGlslTransformer.graphicsGlslVersion(this.maxGlslVersion);
-            AvelTransformedProgram transformed = transform(program, source, layout, isAlphaTested, minimumVersion, label);
-            return beginDrawLink(program, source, layout, transformed, label);
-        } catch (RuntimeException exception) {
-            return new Pending(label, reportFailure(label, exception));
-        }
+        int minimumVersion = Math.max(AvelGlslTransformer.graphicsGlslVersion(this.maxGlslVersion), this.minimumGlslVersion);
+        return new Pending(label, transform(program, source, layout, isAlphaTested, minimumVersion, label), transformed -> beginDrawLink(program, source, layout, transformed, label));
     }
 
     Pending beginCompute(AvelProgram program, AvelProgramSource source) {
@@ -93,66 +91,48 @@ public final class AvelProgramCompiler {
             reportComputeSkippedOnce(program);
             return new Pending(label, AvelProgram.Variant.failed());
         }
-        try {
-            AvelTransformedProgram transformed = transform(program, source, null, COMPUTE_IS_ALPHA_TESTED, MINIMUM_COMPUTE_GLSL_VERSION, label);
-            return beginComputeLink(program, transformed, label);
-        } catch (RuntimeException exception) {
-            return new Pending(label, reportFailure(label, exception));
-        }
+        int computeGlslVersion = Math.max(MINIMUM_COMPUTE_GLSL_VERSION, this.minimumGlslVersion);
+        return new Pending(label, transform(program, source, null, COMPUTE_IS_ALPHA_TESTED, computeGlslVersion, label), transformed -> beginComputeLink(program, transformed, label));
     }
 
     private void reportComputeSkippedOnce(AvelProgram program) {
-        if (this.isComputeSkipReported) {
-            return;
-        }
+        if (this.isComputeSkipReported) return;
         this.isComputeSkipReported = true;
         this.problemReporter.accept("Compute programs are skipped (first: " + program.stem() + "): this GPU has no compute shaders");
     }
 
-    private AvelTransformedProgram transform(AvelProgram program, AvelProgramSource source, AvelVertexLayout layout, boolean isAlphaTested, int minimumVersion, String label) {
-        AvelTransformContext context = new AvelTransformContext(program.kind(), layout,
-                source.directives().drawBuffers(), this.customUniforms.declarations(),
-                program.injections(), coreGlslVersion(source, minimumVersion), this.maxGlslVersion,
-                this.constantOverrides, this.gbuffer, isAlphaTested,
-                this.writesSwayMotion && layout != null
-                        && (isTerrain(program.kind()) || layout == AvelVertexLayouts.chaosEngine()
-                                || layout == AvelVertexLayouts.vanillaEntity()));
+    private CompletableFuture<AvelTransformedProgram> transform(AvelProgram program, AvelProgramSource source, AvelVertexLayout layout, boolean isAlphaTested, int minimumVersion, String label) {
+        AvelTransformContext context = new AvelTransformContext(program.kind(), layout, source.directives().drawBuffers(), this.customUniforms.declarations(), program.injections(), coreGlslVersion(source, minimumVersion), this.maxGlslVersion, this.constantOverrides, this.gbuffer, isAlphaTested, this.writesSwayMotion && layout != null && (isTerrain(program.kind()) || layout == AvelVertexLayouts.chaosEngine() || layout == AvelVertexLayouts.vanillaEntity()), AvelGpuCapabilities.reducesTrigonometry(this.executor));
+        return CompletableFuture.supplyAsync(() -> transform(source, context, label), Util.backgroundExecutor());
+    }
+
+    private AvelTransformedProgram transform(AvelProgramSource source, AvelTransformContext context, String label) {
         AvelTransformedProgram transformed = AvelGlslTransformer.transform(source, context);
-        for (String warning : transformed.warnings()) {
-            Avel.LOGGER.debug("{}: {}", label, warning);
-        }
+        for (String warning : transformed.warnings()) Avel.LOGGER.debug("{}: {}", label, warning);
         if (!transformed.errors().isEmpty()) {
             throw new IllegalStateException(String.join("; ", transformed.errors()));
         }
-        if (this.dump != null) {
-            this.dump.write(label, transformed.stages());
-        }
+        if (this.dump != null) this.dump.write(label, transformed.stages());
         return transformed;
     }
 
-    private Pending beginDrawLink(AvelProgram program, AvelProgramSource source, AvelVertexLayout layout, AvelTransformedProgram transformed, String label) {
+    private Link beginDrawLink(AvelProgram program, AvelProgramSource source, AvelVertexLayout layout, AvelTransformedProgram transformed, String label) {
         String vertexSource = transformed.stages().get(AvelShaderStage.VERTEX);
         String fragmentSource = transformed.stages().get(AvelShaderStage.FRAGMENT);
-        ChaosGpuPipelineDescriptor descriptor = ChaosGpuPipelineDescriptor.draw(label,
-                ChaosGpuShaderSource.raw(label + " vsh", vertexSource),
-                ChaosGpuShaderSource.raw(label + " fsh", fragmentSource));
+        ChaosGpuPipelineDescriptor descriptor = ChaosGpuPipelineDescriptor.draw(label, ChaosGpuShaderSource.raw(label + " vsh", vertexSource), ChaosGpuShaderSource.raw(label + " fsh", fragmentSource));
         addIntermediateStages(descriptor, transformed, label);
         bindVertexAttributes(descriptor, layout);
         int highestOutputLocation = bindFragmentOutputs(descriptor, transformed);
         int[] drawBuffers = drawBuffers(source.directives().drawBuffers(), highestOutputLocation);
-        if (transformed.writesSwayMotion()) {
-            descriptor.fragmentOutput(SWAY_MOTION_OUTPUT, drawBuffers.length);
-        }
-        return new Pending(label, this.executor.beginPipeline(descriptor),
-                pipeline -> new AvelProgram.Variant(pipeline, vertexSource, fragmentSource, drawBuffers,
-                        samplerUniforms(program, pipeline, transformed), transformed.usesCustomBlock(),
-                        transformed.writesSwayMotion()));
+        if (transformed.writesSwayMotion()) descriptor.fragmentOutput(SWAY_MOTION_OUTPUT, drawBuffers.length);
+        return new Link(this.executor.beginPipeline(descriptor), pipeline -> new AvelProgram.Variant(pipeline, vertexSource, fragmentSource, drawBuffers, samplerUniforms(program, pipeline, transformed), transformed.usesCustomBlock(), transformed.writesSwayMotion()));
     }
 
-    private Pending beginComputeLink(AvelProgram program, AvelTransformedProgram transformed, String label) {
+    private Link beginComputeLink(AvelProgram program, AvelTransformedProgram transformed, String label) {
         String computeSource = transformed.stages().get(AvelShaderStage.COMPUTE);
-        ChaosGpuPendingPipeline pipeline = this.executor.beginPipeline(ChaosGpuPipelineDescriptor.compute(label, ChaosGpuShaderSource.raw(label + " csh", computeSource)));
-        return new Pending(label, pipeline, linked -> AvelProgram.Variant.compute(linked, samplerUniforms(program, linked, transformed), transformed.usesCustomBlock()));
+        ChaosGpuShaderSource shaderSource = ChaosGpuShaderSource.raw(label + " csh", computeSource);
+        ChaosGpuPendingPipeline pipeline = this.executor.beginPipeline(ChaosGpuPipelineDescriptor.compute(label, shaderSource));
+        return new Link(pipeline, linked -> AvelProgram.Variant.compute(linked, samplerUniforms(program, linked, transformed), transformed.usesCustomBlock()));
     }
 
     private void addIntermediateStages(ChaosGpuPipelineDescriptor descriptor, AvelTransformedProgram transformed, String label) {
@@ -160,16 +140,12 @@ public final class AvelProgramCompiler {
         String evaluationSource = transformed.stages().get(AvelShaderStage.TESS_EVALUATION);
         if (evaluationSource != null) {
             if (!this.executor.supports(ChaosGpuFeature.TESSELLATION)) {
-                throw new IllegalStateException("tessellation stages need OpenGL 4.0");
+                throw new IllegalStateException("this GPU backend does not support tessellation stages");
             }
-            descriptor.tessellation(controlSource == null ? null
-                    : ChaosGpuShaderSource.raw(label + " tcs", controlSource),
-                    ChaosGpuShaderSource.raw(label + " tes", evaluationSource));
+            descriptor.tessellation(controlSource == null ? null : ChaosGpuShaderSource.raw(label + " tcs", controlSource), ChaosGpuShaderSource.raw(label + " tes", evaluationSource));
         }
         String geometrySource = transformed.stages().get(AvelShaderStage.GEOMETRY);
-        if (geometrySource != null) {
-            descriptor.geometry(ChaosGpuShaderSource.raw(label + " gsh", geometrySource));
-        }
+        if (geometrySource != null) descriptor.geometry(ChaosGpuShaderSource.raw(label + " gsh", geometrySource));
     }
 
     private static void bindVertexAttributes(ChaosGpuPipelineDescriptor descriptor, AvelVertexLayout layout) {
@@ -213,12 +189,10 @@ public final class AvelProgramCompiler {
         for (Map.Entry<String, String> declared : transformed.samplerTypes().entrySet()) {
             String sampler = declared.getKey();
             int location = pipeline.uniform(sampler);
-            samplers.add(new AvelProgram.SamplerUniform(sampler, declared.getValue(), location, transformed.bindings().getOrDefault(sampler, AvelProgram.SamplerUniform.NO_BINDING)));
-            if (location >= 0 && sampler.equals("depthtex1")) {
-                this.depthSampled.accept(1);
-            } else if (location >= 0 && sampler.equals("depthtex2")) {
-                this.depthSampled.accept(2);
-            }
+            int binding = transformed.bindings().getOrDefault(sampler, AvelProgram.SamplerUniform.NO_BINDING);
+            samplers.add(new AvelProgram.SamplerUniform(sampler, declared.getValue(), location, binding));
+            if (location >= 0 && sampler.equals("depthtex1")) this.depthSampled.accept(1);
+            else if (location >= 0 && sampler.equals("depthtex2")) this.depthSampled.accept(2);
         }
         reportUnknownUniforms(program, pipeline, transformed);
         return List.copyOf(samplers);
@@ -233,42 +207,48 @@ public final class AvelProgramCompiler {
         }
     }
 
+    private record Link(ChaosGpuPendingPipeline pipeline, Function<ChaosGpuPipeline, AvelProgram.Variant> variant) {
+    }
+
     final class Pending {
         private final String label;
-        private final ChaosGpuPendingPipeline pipeline;
-        private final Function<ChaosGpuPipeline, AvelProgram.Variant> variant;
-        private final AvelProgram.Variant failed;
+        private final CompletableFuture<AvelTransformedProgram> transform;
+        private final Function<AvelTransformedProgram, Link> linker;
+        private Link link;
+        private AvelProgram.Variant failed;
 
-        private Pending(String label, ChaosGpuPendingPipeline pipeline, Function<ChaosGpuPipeline, AvelProgram.Variant> variant) {
+        private Pending(String label, CompletableFuture<AvelTransformedProgram> transform, Function<AvelTransformedProgram, Link> linker) {
             this.label = label;
-            this.pipeline = pipeline;
-            this.variant = variant;
-            this.failed = null;
+            this.transform = transform;
+            this.linker = linker;
         }
 
         private Pending(String label, AvelProgram.Variant failed) {
             this.label = label;
-            this.pipeline = null;
-            this.variant = null;
+            this.transform = null;
+            this.linker = null;
             this.failed = failed;
         }
 
         boolean isReady() {
-            return this.pipeline == null || this.pipeline.isReady();
+            if (this.failed == null && this.link == null) {
+                if (!this.transform.isDone()) return false;
+                startLink();
+            }
+            return this.failed != null || this.link.pipeline().isReady();
         }
 
         AvelProgram.Variant finish() {
-            if (this.pipeline == null) {
-                return this.failed;
-            }
+            if (this.failed == null && this.link == null) startLink();
+            if (this.failed != null) return this.failed;
             ChaosGpuPipeline linked;
             try {
-                linked = this.pipeline.finish();
+                linked = this.link.pipeline().finish();
             } catch (RuntimeException exception) {
                 return reportFailure(this.label, exception);
             }
             try {
-                return this.variant.apply(linked);
+                return this.link.variant().apply(linked);
             } catch (RuntimeException exception) {
                 linked.close();
                 return reportFailure(this.label, exception);
@@ -276,8 +256,17 @@ public final class AvelProgramCompiler {
         }
 
         void cancel() {
-            if (this.pipeline != null) {
-                this.pipeline.cancel();
+            if (this.link != null) this.link.pipeline().cancel();
+            else if (this.transform != null) this.transform.cancel(false);
+        }
+
+        private void startLink() {
+            try {
+                this.link = this.linker.apply(this.transform.join());
+            } catch (CompletionException exception) {
+                this.failed = reportFailure(this.label, exception.getCause() instanceof RuntimeException cause ? cause : exception);
+            } catch (RuntimeException exception) {
+                this.failed = reportFailure(this.label, exception);
             }
         }
     }

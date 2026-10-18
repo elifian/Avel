@@ -1,3 +1,4 @@
+//#file-if MC < 26.3
 package dev.elifian.avel.common.compat.sable;
 
 //#if MC >= 1.21.1

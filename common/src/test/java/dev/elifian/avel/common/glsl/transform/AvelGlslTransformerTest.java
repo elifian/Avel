@@ -65,6 +65,82 @@ class AvelGlslTransformerTest {
     }
 
     @Test
+    void interfaceBlocksBecomeNamedVaryings() {
+        String vertex = """
+                #version 330 core
+                out VertexData {
+                    vec4 color;
+                    flat uint materialId;
+                } vOut;
+                void main() {
+                    gl_Position = ftransform();
+                    vOut.color = vec4(1.0);
+                    vOut.materialId = 3u;
+                }
+                """;
+        String fragment = """
+                #version 330 core
+                in VertexData {
+                    vec4 color;
+                    flat uint materialId;
+                } vIn;
+                layout(location = 0) out vec4 albedo;
+                void main() {
+                    albedo = vIn.color * float(vIn.materialId);
+                }
+                """;
+        AvelTransformedProgram result = transform(AvelProgramKind.COMPOSITE, vertex, fragment, new int[] {0}, null, MODERN_GLSL, Map.of(), Map.of(), List.of());
+        String vertexText = result.stages().get(AvelShaderStage.VERTEX);
+        String fragmentText = result.stages().get(AvelShaderStage.FRAGMENT);
+        assertEquals("out vec4 VertexData_color_vsh;", line(vertexText, "out vec4 VertexData_color_vsh"));
+        assertEquals("out flat uint VertexData_materialId_vsh;", line(vertexText, "out flat uint VertexData_materialId_vsh"));
+        assertEquals("in vec4 VertexData_color_vsh;", line(fragmentText, "in vec4 VertexData_color_vsh"));
+        assertEquals("in flat uint VertexData_materialId_vsh;", line(fragmentText, "in flat uint VertexData_materialId_vsh"));
+        assertEquals("albedo = VertexData_color_vsh   * float(VertexData_materialId_vsh  );", line(fragmentText, "albedo = "));
+    }
+
+    @Test
+    void geometryBlocksKeepInputAndOutputApart() {
+        Map<AvelShaderStage, String> stages = new EnumMap<>(AvelShaderStage.class);
+        stages.put(AvelShaderStage.VERTEX, "#version 330 core\nout Data { vec2 uv; } vOut;\nvoid main() { gl_Position = ftransform(); vOut.uv = vec2(0.0); }\n");
+        stages.put(AvelShaderStage.GEOMETRY, """
+                #version 330 core
+                layout(triangles) in;
+                layout(triangle_strip, max_vertices = 3) out;
+                in Data { vec2 uv; } vIn[];
+                out Data { vec2 uv; } vOut;
+                void main() {
+                    for (int i = 0; i < 3; i++) {
+                        gl_Position = gl_in[i].gl_Position;
+                        vOut.uv = vIn[i].uv;
+                        EmitVertex();
+                    }
+                }
+                """);
+        stages.put(AvelShaderStage.FRAGMENT, "#version 330 core\nin Data { vec2 uv; } vIn;\nlayout(location = 0) out vec4 albedo;\nvoid main() { albedo = vec4(vIn.uv, 0.0, 1.0); }\n");
+        AvelProgramSource program = new AvelProgramSource(AvelDimension.OVERWORLD, AvelProgramId.of(AvelProgramKind.COMPOSITE), "composite", stages, new AvelProgramDirectives(new int[] {0}, null, null, null, null, null, null));
+        AvelTransformedProgram result = AvelGlslTransformer.transform(program, context(AvelProgramKind.COMPOSITE, new int[] {0}, null, MODERN_GLSL, Map.of(), Map.of(), List.of()));
+        String geometry = result.stages().get(AvelShaderStage.GEOMETRY);
+        assertEquals("in vec2 Data_uv_vsh[];", line(geometry, "in vec2 Data_uv_vsh"));
+        assertEquals("out vec2 Data_uv_gsh;", line(geometry, "out vec2 Data_uv_gsh"));
+        assertEquals("Data_uv_gsh   = Data_uv_vsh[i]  ;", line(geometry, "Data_uv_gsh   ="));
+        assertEquals("in vec2 Data_uv_gsh;", line(result.stages().get(AvelShaderStage.FRAGMENT), "in vec2 Data_uv_gsh"));
+    }
+
+    @Test
+    void perVertexRedeclarationIsDropped() {
+        String vertex = """
+                #version 330 core
+                out gl_PerVertex { vec4 gl_Position; };
+                void main() {
+                    gl_Position = ftransform();
+                }
+                """;
+        AvelTransformedProgram result = transform(AvelProgramKind.COMPOSITE, vertex, "#version 330 core\nlayout(location = 0) out vec4 albedo;\nvoid main() { albedo = vec4(1.0); }\n", new int[] {0}, null, MODERN_GLSL, Map.of(), Map.of(), List.of());
+        assertNull(line(result.stages().get(AvelShaderStage.VERTEX), "gl_PerVertex"));
+    }
+
+    @Test
     void gl32DropsLayouts() {
         String fragment = """
                 #version 330 core
@@ -308,11 +384,107 @@ class AvelGlslTransformerTest {
         assertEquals(List.of("compute: buffer tiles is not in this pass's reads or writes"), transformCompute(compute, Map.of("exposure", 0)).errors());
     }
 
+    @Test
+    void zeroInitialisesPrivateVariables() {
+        String fragment = """
+                #version 330 core
+                in vec2 texcoord;
+                float shared_value;
+                const float kept = 2.0;
+                float blend(float amount, out vec2 extra) {
+                    float local, scaled = amount;
+                    vec3 weights[2];
+                    for (int i = 0; i < 2; i++) {
+                        float step;
+                        step = float(i);
+                        local += step + weights[i].x;
+                    }
+                    extra = texcoord;
+                    return local + scaled;
+                }
+                layout(location = 0) out vec4 albedo;
+                void main() {
+                    bool ready;
+                    uvec2 cell;
+                    albedo = vec4(blend(shared_value, texcoord));
+                    if (ready) {
+                        albedo += float(cell.x);
+                    }
+                }
+                """;
+        String text = transform(AvelProgramKind.COMPOSITE, fragment, new int[] {0}, null, MODERN_GLSL).stages().get(AvelShaderStage.FRAGMENT);
+        assertEquals("float shared_value = float(0);", line(text, "float shared_value"));
+        assertEquals("const float kept = 2.0;", line(text, "const float kept"));
+        assertEquals("float blend(float amount, out vec2 extra) {", line(text, "float blend"));
+        assertEquals("float local = float(0), scaled = amount;", line(text, "float local"));
+        assertEquals("vec3 weights[2]; for (int avel_zero_0 = 0; avel_zero_0 < 2; avel_zero_0++) { weights[avel_zero_0] = vec3(0); }", line(text, "vec3 weights"));
+        assertEquals("for (int i = 0; i < 2; i++) {", line(text, "for (int i"));
+        assertEquals("float step;", line(text, "float step"));
+        assertEquals("bool ready = bool(0);", line(text, "bool ready"));
+        assertEquals("uvec2 cell = uvec2(0);", line(text, "uvec2 cell"));
+    }
+
+    @Test
+    void zeroInitialisesStructsAndConstantLengthArrays() {
+        String fragment = """
+                #version 330 core
+                const int COUNT = 2 + 1;
+                struct Light {
+                    vec3 color;
+                    float taps[COUNT];
+                };
+                layout(location = 0) out vec4 albedo;
+                void main() {
+                    Light lights[2];
+                    float grid[COUNT][2];
+                    switch (COUNT) {
+                        case 3:
+                            Light spare;
+                            albedo = vec4(spare.color, lights[1].taps[0] + grid[0][1]);
+                            break;
+                        default:
+                            albedo = vec4(0.0);
+                    }
+                }
+                """;
+        String text = transform(AvelProgramKind.COMPOSITE, fragment, new int[] {0}, null, MODERN_GLSL).stages().get(AvelShaderStage.FRAGMENT);
+        assertEquals("Light lights[2]; for (int avel_zero_0 = 0; avel_zero_0 < 2; avel_zero_0++) { lights[avel_zero_0].color = vec3(0); for (int avel_zero_1 = 0; avel_zero_1 < COUNT; avel_zero_1++) { lights[avel_zero_0].taps[avel_zero_1] = float(0); } }", line(text, "Light lights"));
+        assertEquals("float grid[COUNT][2]; for (int avel_zero_0 = 0; avel_zero_0 < COUNT; avel_zero_0++) { for (int avel_zero_1 = 0; avel_zero_1 < 2; avel_zero_1++) { grid[avel_zero_0][avel_zero_1] = float(0); } }", line(text, "float grid"));
+        assertEquals("Light spare; spare.color = vec3(0); for (int avel_zero_0 = 0; avel_zero_0 < COUNT; avel_zero_0++) { spare.taps[avel_zero_0] = float(0); }", line(text, "Light spare"));
+    }
+
+    @Test
+    void vertexPositionIsInvariant() {
+        String text = transform(AvelProgramKind.COMPOSITE, FRAG_DATA, new int[] {0}, null, MODERN_GLSL).stages().get(AvelShaderStage.VERTEX);
+        assertEquals("invariant gl_Position;", line(text, "invariant gl_Position"));
+    }
+
+    @Test
+    void sixteenBitTypesAreWidened() {
+        String fragment = """
+                #version 450
+                #extension GL_AMD_gpu_shader_half_float : require
+                #extension GL_EXT_shader_explicit_arithmetic_types_int16 : require
+                in f16vec2 texcoord;
+                layout(location = 0) out f16vec4 albedo;
+                void main() {
+                    float16_t gain = 0.5hf;
+                    uint16_t mask = 3us;
+                    albedo = f16vec4(texcoord * gain, float16_t(mask), 1.0hf);
+                }
+                """;
+        String text = transform(AvelProgramKind.COMPOSITE, fragment, new int[] {0}, null, MODERN_GLSL).stages().get(AvelShaderStage.FRAGMENT);
+        assertEquals("in vec2 texcoord;", line(text, "in vec2 texcoord"));
+        assertEquals("layout(location = 0) out vec4 albedo;", line(text, "out vec4 albedo"));
+        assertEquals("float gain = 0.5;", line(text, "float gain"));
+        assertEquals("uint mask = 3u;", line(text, "uint mask"));
+        assertEquals("albedo = vec4(texcoord * gain, float(mask), 1.0);", line(text, "albedo = "));
+        assertNull(line(text, "#extension"));
+    }
+
     static String line(String text, String needle) {
         int at = text.indexOf(needle);
-        if (at < 0) {
-            return null;
-        }
+        if (at < 0) return null;
         return text.substring(text.lastIndexOf('\n', at) + 1, text.indexOf('\n', at)).strip();
     }
 
