@@ -59,6 +59,7 @@ public final class AvelEnvironmentMacros {
         macros.put("MC_VERSION", Integer.toString(AvelPackLoader.MC_VERSION));
         macros.put("MC_GL_VERSION", DEFAULT_GL_VERSION);
         macros.put("MC_GLSL_VERSION", DEFAULT_GL_VERSION);
+        macros.put("__VERSION__", DEFAULT_GL_VERSION);
         macros.put(operatingSystemMacro(System.getProperty("os.name", "")), DEFINED_WITHOUT_VALUE);
         macros.put(OTHER_GL_VENDOR, DEFINED_WITHOUT_VALUE);
         macros.put(OTHER_GL_RENDERER, DEFINED_WITHOUT_VALUE);
@@ -84,6 +85,7 @@ public final class AvelEnvironmentMacros {
         Map<String, String> macros = new LinkedHashMap<>();
         macros.put("MC_GL_VERSION", Integer.toString(glVersion));
         macros.put("MC_GLSL_VERSION", Integer.toString(glslVersion));
+        macros.put("__VERSION__", Integer.toString(glslVersion));
         macros.put(firstPrefixMatch(GL_VENDOR_RULES, lowerCase(vendor), OTHER_GL_VENDOR), DEFINED_WITHOUT_VALUE);
         macros.put(firstPrefixMatch(GL_RENDERER_RULES, lowerCase(renderer), OTHER_GL_RENDERER), DEFINED_WITHOUT_VALUE);
         return macros;

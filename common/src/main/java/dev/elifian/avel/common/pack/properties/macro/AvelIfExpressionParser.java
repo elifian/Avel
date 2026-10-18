@@ -172,17 +172,13 @@ final class AvelIfExpressionParser {
     }
 
     private AvelIfExpressionValue parsePrimary() {
-        if (this.position >= this.tokens.size()) {
-            throw new MalformedExpressionException();
+        if (this.position >= this.tokens.size() || this.tokens.get(this.position).isPunctuator()) {
+            return AvelIfExpressionValue.ofBoolean(true);
         }
         Token token = this.tokens.get(this.position);
         this.position++;
-        if (token.isNumber()) {
-            return parseNumberLiteral(token.text);
-        }
-        if (token.isIdentifier()) {
-            return AvelIfExpressionValue.ofBoolean(token.text.equals(TRUE_KEYWORD));
-        }
+        if (token.isNumber()) return parseNumberLiteral(token.text);
+        if (token.isIdentifier()) return AvelIfExpressionValue.ofBoolean(token.text.equals(TRUE_KEYWORD));
         throw new MalformedExpressionException();
     }
 

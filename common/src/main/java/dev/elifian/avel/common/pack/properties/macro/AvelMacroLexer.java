@@ -37,15 +37,10 @@ final class AvelMacroLexer {
     private List<Token> readAllTokens() {
         while (this.position < this.end) {
             char character = this.text.charAt(this.position);
-            if (isBlankOrControl(character)) {
-                this.position++;
-            } else if (AvelTextLines.isIdentifierStart(character)) {
-                readIdentifier();
-            } else if (isNumberStart(character)) {
-                readNumber();
-            } else {
-                readPunctuator(character);
-            }
+            if (isBlankOrControl(character)) this.position++;
+            else if (AvelTextLines.isIdentifierStart(character)) readResourceLocation();
+            else if (isNumberStart(character)) readNumber();
+            else readPunctuator(character);
         }
         return this.tokens;
     }
@@ -54,7 +49,7 @@ final class AvelMacroLexer {
         return character <= LAST_BLANK_OR_CONTROL_CHARACTER;
     }
 
-    private void readIdentifier() {
+    private void readResourceLocation() {
         int start = this.position;
         this.position = Math.min(AvelTextLines.skipIdentifier(this.text, start), this.end);
         this.tokens.add(Token.lexed(this.text.substring(start, this.position), Kind.IDENTIFIER, start));

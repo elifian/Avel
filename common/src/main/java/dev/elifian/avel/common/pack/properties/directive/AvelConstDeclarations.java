@@ -37,36 +37,28 @@ final class AvelConstDeclarations {
             return;
         }
         cursor.skipSpaces();
-        if (!CONST_TYPES.contains(cursor.readIdentifier())) {
+        if (!CONST_TYPES.contains(cursor.readResourceLocation())) {
             return;
         }
         cursor.skipSpaces();
         if (!cursor.isAtIdentifierStart()) {
             return;
         }
-        String name = cursor.readIdentifier();
+        String name = cursor.readResourceLocation();
         cursor.skipSpaces();
         String initializer = readInitializer(cursor);
-        if (initializer != null && isLiteral(initializer)) {
-            constants.put(name, initializer);
-        }
+        if (initializer != null && isLiteral(initializer)) constants.put(name, initializer);
     }
 
     private static String readInitializer(AvelTextCursor cursor) {
-        if (!cursor.consume(ASSIGNMENT)) {
-            return null;
-        }
+        if (!cursor.consume(ASSIGNMENT)) return null;
         int statementEnd = cursor.text().indexOf(STATEMENT_END, cursor.position());
-        if (statementEnd < 0) {
-            return null;
-        }
+        if (statementEnd < 0) return null;
         return cursor.text().substring(cursor.position(), statementEnd).trim();
     }
 
     private static boolean isLiteral(String value) {
-        if (value.isEmpty()) {
-            return false;
-        }
+        if (value.isEmpty()) return false;
         return isSingleToken(value) || isVectorConstructor(value);
     }
 

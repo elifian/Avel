@@ -13,7 +13,7 @@ record AvelDirectiveLine(String line, String name, String arguments, boolean end
         cursor.skipSpaces();
         cursor.consume(DIRECTIVE_MARKER);
         cursor.skipSpaces();
-        String name = cursor.readIdentifier();
+        String name = cursor.readResourceLocation();
         AvelScannedLine arguments = AvelCommentScanner.stripComments(line, cursor.position());
         return new AvelDirectiveLine(line, name, arguments.text().trim(), arguments.endsInsideBlockComment());
     }
@@ -21,7 +21,7 @@ record AvelDirectiveLine(String line, String name, String arguments, boolean end
     String firstArgumentIdentifier() {
         AvelTextCursor cursor = new AvelTextCursor(this.arguments);
         cursor.skipSpaces();
-        return cursor.readIdentifier();
+        return cursor.readResourceLocation();
     }
 
     String withoutIndentation() {

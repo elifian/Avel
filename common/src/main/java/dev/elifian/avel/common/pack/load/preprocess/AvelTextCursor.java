@@ -77,7 +77,7 @@ public final class AvelTextCursor {
         this.position = AvelTextLines.skipSpaces(this.text, this.position);
     }
 
-    public String readIdentifier() {
+    public String readResourceLocation() {
         int start = this.position;
         this.position = AvelTextLines.skipIdentifier(this.text, start);
         return this.text.substring(start, this.position);

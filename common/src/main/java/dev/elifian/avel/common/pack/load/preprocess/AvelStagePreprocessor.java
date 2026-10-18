@@ -1,5 +1,6 @@
 package dev.elifian.avel.common.pack.load.preprocess;
 
+import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.pack.load.AvelOptionAppliedFiles;
 import dev.elifian.avel.common.pack.load.include.AvelIncludePaths;
 import dev.elifian.avel.common.pack.load.include.AvelIncludedFile;
@@ -13,8 +14,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class AvelStagePreprocessor {
-    private static final int MAX_INCLUDE_DEPTH = 64;
-    private static final int FIRST_LINE = 1;
+    private static final int MAX_PROCESSED_LINES = 1_000_000;
 
     private final AvelOptionAppliedFiles files;
     private final AvelLineFileIndex lineFileIndex;
@@ -23,6 +23,8 @@ public final class AvelStagePreprocessor {
     private final AvelCodeMacroExpander expander;
     private final AvelStageOutput output;
     private final Deque<String> includeStack = new ArrayDeque<>();
+    private int processedLines;
+    private boolean isTruncated;
 
     public AvelStagePreprocessor(AvelOptionAppliedFiles files, AvelLineFileIndex lineFileIndex, List<String> problems) {
         this.files = files;
@@ -43,17 +45,22 @@ public final class AvelStagePreprocessor {
 
     private void preprocessFile(String path) throws IOException {
         List<String> physicalLines = requireLines(path);
-        if (this.includeStack.size() >= MAX_INCLUDE_DEPTH) {
-            reportProblem(path, FIRST_LINE, "include nesting too deep");
-            return;
-        }
         this.includeStack.push(path);
         AvelIncludedFile file = new AvelIncludedFile(path, this.lineFileIndex.indexOf(path), physicalLines);
-        while (file.lines().hasNextLine()) {
+        while (file.lines().hasNextLine() && !isOverBudget(file)) {
+            this.processedLines++;
             preprocessNextLine(file);
         }
         reportUnterminatedConditionals(file);
         this.includeStack.pop();
+    }
+
+    private boolean isOverBudget(AvelIncludedFile file) {
+        if (!this.isTruncated && this.processedLines >= MAX_PROCESSED_LINES) {
+            this.isTruncated = true;
+            reportProblem(file, "includes expand to more than " + MAX_PROCESSED_LINES + " lines, stage truncated");
+        }
+        return this.isTruncated;
     }
 
     private List<String> requireLines(String path) throws IOException {
@@ -143,7 +150,7 @@ public final class AvelStagePreprocessor {
             case "extension" -> this.output.hoistExtension(directive.line().strip());
             case "pragma" -> emit(file, directive.withoutIndentation());
             case "line" -> handleLine(file, directive);
-            case "error" -> reportProblem(file, "#error " + directive.arguments());
+            case "error" -> warn(file, "#error " + directive.arguments());
             case "warning", "" -> {
             }
             default -> reportProblem(file, "unknown directive #" + directive.name());
@@ -168,10 +175,8 @@ public final class AvelStagePreprocessor {
         boolean isParentActive = file.isActive();
         String macroName = directive.firstArgumentIdentifier();
         if (macroName.isEmpty()) {
-            if (isParentActive) {
-                reportProblem(file, "#" + directive.name() + " without macro name");
-            }
-            file.conditionals().open(isParentActive, false);
+            if (isParentActive) warn(file, "#" + directive.name() + " without macro name, taken");
+            file.conditionals().open(isParentActive, isParentActive);
             return;
         }
         boolean isDefined = this.macros.isDefined(macroName);
@@ -270,7 +275,11 @@ public final class AvelStagePreprocessor {
     }
 
     private void reportMissingIf(AvelIncludedFile file, AvelDirectiveLine directive) {
-        reportProblem(file, "#" + directive.name() + " without #if");
+        warn(file, "#" + directive.name() + " without #if, ignored");
+    }
+
+    private void warn(AvelIncludedFile file, String message) {
+        Avel.LOGGER.warn("{}:{}: {}", AvelIncludePaths.displayName(file.path()), file.lines().lineNumber(), message);
     }
 
     private void reportProblem(AvelIncludedFile file, String message) {

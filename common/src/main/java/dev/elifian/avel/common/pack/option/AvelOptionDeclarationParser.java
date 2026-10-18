@@ -38,38 +38,24 @@ final class AvelOptionDeclarationParser {
         line.skipSpaces();
         int declarationStart = line.position();
         boolean isCommentedOut = line.consume(COMMENT_MARKER);
-        if (isCommentedOut) {
-            line.skipSpaces();
-        }
+        if (isCommentedOut) line.skipSpaces();
         if (line.consume(DEFINE_DIRECTIVE)) {
             return parseDefineOption(line, isCommentedOut, declarationStart, sourcePath);
         }
-        if (!isCommentedOut && line.consume(CONST_KEYWORD)) {
-            return parseConstOption(line, declarationStart, sourcePath);
-        }
+        if (!isCommentedOut && line.consume(CONST_KEYWORD)) return parseConstOption(line, declarationStart, sourcePath);
         return null;
     }
 
     private static AvelOptionDeclaration parseDefineOption(AvelTextCursor line, boolean isCommentedOut, int declarationStart, String sourcePath) {
-        if (!line.isAtSpace()) {
-            return null;
-        }
+        if (!line.isAtSpace()) return null;
         line.skipSpaces();
-        if (!line.isAtIdentifierStart()) {
-            return null;
-        }
-        String name = line.readIdentifier();
+        if (!line.isAtIdentifierStart()) return null;
+        String name = line.readResourceLocation();
         boolean isFunctionLikeMacro = line.isAt(MACRO_PARAMETERS_OPEN);
-        if (isFunctionLikeMacro) {
-            return null;
-        }
+        if (isFunctionLikeMacro) return null;
         line.skipSpaces();
-        if (isAtEndOrComment(line)) {
-            return parseToggleOption(name, isCommentedOut, declarationStart, sourcePath);
-        }
-        if (isCommentedOut) {
-            return null;
-        }
+        if (isAtEndOrComment(line)) return parseToggleOption(name, isCommentedOut, declarationStart, sourcePath);
+        if (isCommentedOut) return null;
         return parseValueDefineOption(line, name, declarationStart, sourcePath);
     }
 
@@ -112,23 +98,15 @@ final class AvelOptionDeclarationParser {
     }
 
     private static AvelOptionDeclaration parseConstOption(AvelTextCursor line, int declarationStart, String sourcePath) {
-        if (!line.isAtSpace()) {
-            return null;
-        }
+        if (!line.isAtSpace()) return null;
         line.skipSpaces();
-        String type = line.readIdentifier();
-        if (!CONSTANT_TYPES.contains(type)) {
-            return null;
-        }
+        String type = line.readResourceLocation();
+        if (!CONSTANT_TYPES.contains(type)) return null;
         line.skipSpaces();
-        if (!line.isAtIdentifierStart()) {
-            return null;
-        }
-        String name = line.readIdentifier();
+        if (!line.isAtIdentifierStart()) return null;
+        String name = line.readResourceLocation();
         line.skipSpaces();
-        if (!line.consume(ASSIGNMENT)) {
-            return null;
-        }
+        if (!line.consume(ASSIGNMENT)) return null;
         line.skipSpaces();
         return parseConstValue(line, type, name, declarationStart, sourcePath);
     }

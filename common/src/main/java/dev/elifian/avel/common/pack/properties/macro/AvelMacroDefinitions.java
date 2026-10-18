@@ -38,7 +38,7 @@ final class AvelMacroDefinitions {
             this.problems.report("malformed #define: " + directiveBody.trim());
             return;
         }
-        String name = cursor.readIdentifier();
+        String name = cursor.readResourceLocation();
         if (cursor.isAt(PARAMETER_LIST_OPEN)) {
             defineFunctionLikeFromDirective(name, directiveBody, cursor.position());
             return;

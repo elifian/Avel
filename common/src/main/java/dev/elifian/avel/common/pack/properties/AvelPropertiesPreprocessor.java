@@ -109,7 +109,7 @@ public final class AvelPropertiesPreprocessor {
     private void handleDirectiveOrComment(String line) {
         AvelTextCursor cursor = new AvelTextCursor(line, DIRECTIVE_MARKER.length());
         cursor.skipSpaces();
-        String directiveName = cursor.readIdentifier();
+        String directiveName = cursor.readResourceLocation();
         String arguments = codeBeforeComment(cursor.remaining()).trim();
         switch (directiveName) {
             case "if" -> handleIf(arguments);
@@ -202,14 +202,12 @@ public final class AvelPropertiesPreprocessor {
 
     private String macroNameArgument(String directiveName, String arguments) {
         String macroName = leadingIdentifier(arguments);
-        if (macroName.isEmpty() && isActive()) {
-            this.table.reportProblem("#" + directiveName + " without macro name");
-        }
+        if (macroName.isEmpty() && isActive()) this.table.reportProblem("#" + directiveName + " without macro name");
         return macroName;
     }
 
     private static String leadingIdentifier(String text) {
-        return new AvelTextCursor(text).readIdentifier();
+        return new AvelTextCursor(text).readResourceLocation();
     }
 
     private AvelConditionalBlock innermostBlock(String directiveName) {

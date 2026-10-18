@@ -75,20 +75,15 @@ public final class AvelOptionScanner {
             return;
         }
         line.skipSpaces();
-        String directive = line.readIdentifier();
-        if (MACRO_TESTING_DIRECTIVES.contains(directive)) {
-            collectTestedMacro(line, testedMacros);
-        } else if (CONDITION_DIRECTIVES.contains(directive)) {
-            collectDefinedOperands(line, testedMacros);
-        }
+        String directive = line.readResourceLocation();
+        if (MACRO_TESTING_DIRECTIVES.contains(directive)) collectTestedMacro(line, testedMacros);
+        else if (CONDITION_DIRECTIVES.contains(directive)) collectDefinedOperands(line, testedMacros);
     }
 
     private static void collectTestedMacro(AvelTextCursor line, Set<String> testedMacros) {
         line.skipSpaces();
-        String name = line.readIdentifier();
-        if (!name.isEmpty()) {
-            testedMacros.add(name);
-        }
+        String name = line.readResourceLocation();
+        if (!name.isEmpty()) testedMacros.add(name);
     }
 
     private static void collectDefinedOperands(AvelTextCursor line, Set<String> testedMacros) {
