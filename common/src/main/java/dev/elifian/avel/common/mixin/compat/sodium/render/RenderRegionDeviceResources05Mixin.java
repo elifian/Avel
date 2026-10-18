@@ -1,3 +1,4 @@
+//#file-if MC < 26.3
 //#if MC < 1.21.1
 //$$ package dev.elifian.avel.common.mixin.compat.sodium.render;
 //$$
@@ -13,11 +14,8 @@
 //$$
 //$$ @Mixin(value = RenderRegion.DeviceResources.class, remap = false)
 //$$ abstract class RenderRegionDeviceResources05Mixin {
-    //$$ @WrapOperation(method = "<init>", at = @At(value = "NEW",
-            //$$ target = "me/jellysquid/mods/sodium/client/gl/arena/GlBufferArena", ordinal = 0),
-            //$$ require = 0, remap = false)
-    //$$ private GlBufferArena avel$sizeVertexArenaForCurrentStride(CommandList commandList, int initialCapacity,
-            //$$ int sodiumVertexStride, StagingBuffer stagingBuffer, Operation<GlBufferArena> newArena) {
+    //$$ @WrapOperation(method = "<init>", at = @At(value = "NEW", target = "me/jellysquid/mods/sodium/client/gl/arena/GlBufferArena", ordinal = 0), require = 0, remap = false)
+    //$$ private GlBufferArena avel$sizeVertexArenaForCurrentStride(CommandList commandList, int initialCapacity, int sodiumVertexStride, StagingBuffer stagingBuffer, Operation<GlBufferArena> newArena) {
         //$$ return newArena.call(commandList, initialCapacity, AvelSodium05ChunkVertex.currentVertexStride(sodiumVertexStride), stagingBuffer);
     //$$ }
 //$$ }

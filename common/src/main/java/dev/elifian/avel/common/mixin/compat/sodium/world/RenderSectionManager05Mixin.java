@@ -1,3 +1,4 @@
+//#file-if MC < 26.3
 //#if MC < 1.21.1
 //$$ package dev.elifian.avel.common.mixin.compat.sodium.world;
 //$$
@@ -15,19 +16,13 @@
 //$$
 //$$ @Mixin(value = RenderSectionManager.class, remap = false)
 //$$ abstract class RenderSectionManager05Mixin {
-    //$$ @WrapOperation(method = "<init>", at = @At(value = "NEW",
-            //$$ target = "me/jellysquid/mods/sodium/client/render/chunk/DefaultChunkRenderer"),
-            //$$ require = 0, remap = false)
-    //$$ private DefaultChunkRenderer avel$chooseRendererVertexType(RenderDevice device,
-            //$$ ChunkVertexType sodiumVertexType, Operation<DefaultChunkRenderer> newRenderer) {
+    //$$ @WrapOperation(method = "<init>", at = @At(value = "NEW", target = "me/jellysquid/mods/sodium/client/render/chunk/DefaultChunkRenderer"), require = 0, remap = false)
+    //$$ private DefaultChunkRenderer avel$chooseRendererVertexType(RenderDevice device, ChunkVertexType sodiumVertexType, Operation<DefaultChunkRenderer> newRenderer) {
         //$$ return newRenderer.call(device, AvelSodium05ChunkVertex.chooseForNewSectionManager(sodiumVertexType));
     //$$ }
 //$$
-    //$$ @WrapOperation(method = "<init>", at = @At(value = "NEW",
-            //$$ target = "me/jellysquid/mods/sodium/client/render/chunk/compile/executor/ChunkBuilder"),
-            //$$ require = 0, remap = false)
-    //$$ private ChunkBuilder avel$matchBuilderToRendererVertexType(ClientLevel level,
-            //$$ ChunkVertexType sodiumVertexType, Operation<ChunkBuilder> newBuilder) {
+    //$$ @WrapOperation(method = "<init>", at = @At(value = "NEW", target = "me/jellysquid/mods/sodium/client/render/chunk/compile/executor/ChunkBuilder"), require = 0, remap = false)
+    //$$ private ChunkBuilder avel$matchBuilderToRendererVertexType(ClientLevel level, ChunkVertexType sodiumVertexType, Operation<ChunkBuilder> newBuilder) {
         //$$ return newBuilder.call(level, AvelSodium05ChunkVertex.currentVertexType(sodiumVertexType));
     //$$ }
 //$$ }

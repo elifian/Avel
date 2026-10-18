@@ -1,3 +1,4 @@
+//#file-if MC < 26.3
 //#if MC >= 1.21.1
 package dev.elifian.avel.common.mixin.compat.sodium.render;
 

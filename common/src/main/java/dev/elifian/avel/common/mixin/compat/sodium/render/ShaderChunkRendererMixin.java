@@ -1,5 +1,44 @@
 package dev.elifian.avel.common.mixin.compat.sodium.render;
 
+//#if MC >= 26.3
+//$$ import com.mojang.blaze3d.vertex.VertexFormat;
+//$$ import java.util.Map;
+//$$ import net.caffeinemc.mods.sodium.client.render.chunk.ShaderChunkRenderer;
+//$$ import org.spongepowered.asm.mixin.Final;
+//$$ import org.spongepowered.asm.mixin.Mixin;
+//$$ import org.spongepowered.asm.mixin.Shadow;
+//$$ import org.spongepowered.asm.mixin.Unique;
+//$$ import org.spongepowered.asm.mixin.injection.At;
+//$$ import org.spongepowered.asm.mixin.injection.Inject;
+//$$ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+//$$
+//$$ @Mixin(value = ShaderChunkRenderer.class, remap = false)
+//$$ abstract class ShaderChunkRendererMixin {
+    //$$ @Unique
+    //$$ private static VertexFormat avel$cachedProgramFormat;
+//$$
+    //$$ @Shadow
+    //$$ @Final
+    //$$ private static Map<?, ?> programs;
+//$$
+    //$$ @Shadow
+    //$$ @Final
+    //$$ private static Map<?, ?> oitPrograms;
+//$$
+    //$$ @Shadow
+    //$$ @Final
+    //$$ protected VertexFormat vertexFormat;
+//$$
+    //$$ @Inject(method = "<init>", at = @At("RETURN"), remap = false)
+    //$$ private void avel$forgetProgramsOfOtherVertexFormat(CallbackInfo ci) {
+        //$$ if (this.vertexFormat != avel$cachedProgramFormat) {
+            //$$ programs.clear();
+            //$$ oitPrograms.clear();
+            //$$ avel$cachedProgramFormat = this.vertexFormat;
+        //$$ }
+    //$$ }
+//$$ }
+//#else
 import dev.elifian.avel.common.compat.sodium.AvelSodiumProgramTakeover;
 //#if MC >= 1.21.1
 import net.caffeinemc.mods.sodium.client.gl.shader.GlProgram;
@@ -33,3 +72,4 @@ abstract class ShaderChunkRendererMixin {
         AvelSodiumProgramTakeover.unbindPackProgram();
     }
 }
+//#endif

@@ -25,9 +25,7 @@
 //$$
     //$$ @Inject(method = "<init>", at = @At("TAIL"), require = 0, remap = false)
     //$$ private void avel$useTabSizedIcon(Dim2i dim, String modId, CallbackInfo ci) {
-        //$$ if (Avel.MOD_ID.equals(modId)) {
-            //$$ this.logoTexture = AVEL_TAB_ICON;
-        //$$ }
+        //$$ if (Avel.MOD_ID.equals(modId)) this.logoTexture = AVEL_TAB_ICON;
     //$$ }
 //$$ }
 //#endif

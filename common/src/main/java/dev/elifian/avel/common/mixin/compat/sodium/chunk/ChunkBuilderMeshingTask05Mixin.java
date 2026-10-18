@@ -1,3 +1,4 @@
+//#file-if MC < 26.3
 //#if MC < 1.21.1
 //$$ package dev.elifian.avel.common.mixin.compat.sodium.chunk;
 //$$
@@ -23,30 +24,13 @@
 //$$
 //$$ @Mixin(value = ChunkBuilderMeshingTask.class, remap = false)
 //$$ abstract class ChunkBuilderMeshingTask05Mixin {
-    //$$ @Inject(method = "execute(Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildContext;"
-            //$$ + "Lme/jellysquid/mods/sodium/client/util/task/CancellationToken;"
-            //$$ + ")Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildOutput;",
-            //$$ at = @At(value = "INVOKE",
-                    //$$ target = "Lnet/minecraft/core/BlockPos$MutableBlockPos;"
-                    //$$ + "set(III)Lnet/minecraft/core/BlockPos$MutableBlockPos;",
-                    //$$ ordinal = 1, remap = true),
-            //$$ require = 0, remap = false)
-    //$$ private void avel$voxelizeLightBlock(CallbackInfoReturnable<?> cir, @Local ChunkBuildBuffers buffers,
-            //$$ @Local BlockState state, @Local(ordinal = 0) BlockPos.MutableBlockPos pos) {
+    //$$ @Inject(method = "execute(Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildContext;" + "Lme/jellysquid/mods/sodium/client/util/task/CancellationToken;" + ")Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildOutput;", at = @At(value = "INVOKE", target = "Lnet/minecraft/core/BlockPos$MutableBlockPos;" + "set(III)Lnet/minecraft/core/BlockPos$MutableBlockPos;", ordinal = 1, remap = true), require = 0, remap = false)
+    //$$ private void avel$voxelizeLightBlock(CallbackInfoReturnable<?> cir, @Local ChunkBuildBuffers buffers, @Local BlockState state, @Local(ordinal = 0) BlockPos.MutableBlockPos pos) {
         //$$ AvelSodiumLightBlocks.voxelize(buffers, state, pos);
     //$$ }
 //$$
-    //$$ @WrapOperation(method = "execute(Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildContext;"
-            //$$ + "Lme/jellysquid/mods/sodium/client/util/task/CancellationToken;"
-            //$$ + ")Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildOutput;",
-            //$$ at = @At(value = "INVOKE",
-                    //$$ target = "Lme/jellysquid/mods/sodium/client/render/chunk/compile/pipeline/BlockRenderer;"
-                    //$$ + "renderModel(Lme/jellysquid/mods/sodium/client/render/chunk/compile/pipeline/"
-                    //$$ + "BlockRenderContext;Lme/jellysquid/mods/sodium/client/render/chunk/compile/"
-                    //$$ + "ChunkBuildBuffers;)V"),
-            //$$ require = 0, remap = false)
-    //$$ private void avel$renderModelInsideBlockContext(BlockRenderer renderer, BlockRenderContext context,
-            //$$ ChunkBuildBuffers buffers, Operation<Void> renderModel) {
+    //$$ @WrapOperation(method = "execute(Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildContext;" + "Lme/jellysquid/mods/sodium/client/util/task/CancellationToken;" + ")Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildOutput;", at = @At(value = "INVOKE", target = "Lme/jellysquid/mods/sodium/client/render/chunk/compile/pipeline/BlockRenderer;" + "renderModel(Lme/jellysquid/mods/sodium/client/render/chunk/compile/pipeline/" + "BlockRenderContext;Lme/jellysquid/mods/sodium/client/render/chunk/compile/" + "ChunkBuildBuffers;)V"), require = 0, remap = false)
+    //$$ private void avel$renderModelInsideBlockContext(BlockRenderer renderer, BlockRenderContext context, ChunkBuildBuffers buffers, Operation<Void> renderModel) {
         //$$ if (!AvelSodiumCompat.usesExtendedVertexFormat()) {
             //$$ renderModel.call(renderer, context, buffers);
             //$$ return;
@@ -60,17 +44,8 @@
         //$$ }
     //$$ }
 //$$
-    //$$ @WrapOperation(method = "execute(Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildContext;"
-            //$$ + "Lme/jellysquid/mods/sodium/client/util/task/CancellationToken;"
-            //$$ + ")Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildOutput;",
-            //$$ at = @At(value = "INVOKE",
-                    //$$ target = "Lme/jellysquid/mods/sodium/client/render/chunk/compile/pipeline/FluidRenderer;"
-                    //$$ + "render"),
-            //$$ require = 0, remap = false)
-    //$$ private void avel$renderFluidInsideBlockContext(FluidRenderer renderer, WorldSlice slice,
-            //$$ FluidState fluid,
-            //$$ BlockPos pos, BlockPos offset, ChunkBuildBuffers buffers, Operation<Void> renderFluid,
-            //$$ @Local(ordinal = 0) BlockState containingBlock) {
+    //$$ @WrapOperation(method = "execute(Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildContext;" + "Lme/jellysquid/mods/sodium/client/util/task/CancellationToken;" + ")Lme/jellysquid/mods/sodium/client/render/chunk/compile/ChunkBuildOutput;", at = @At(value = "INVOKE", target = "Lme/jellysquid/mods/sodium/client/render/chunk/compile/pipeline/FluidRenderer;" + "render"), require = 0, remap = false)
+    //$$ private void avel$renderFluidInsideBlockContext(FluidRenderer renderer, WorldSlice slice, FluidState fluid, BlockPos pos, BlockPos offset, ChunkBuildBuffers buffers, Operation<Void> renderFluid, @Local(ordinal = 0) BlockState containingBlock) {
         //$$ if (!AvelSodiumCompat.usesExtendedVertexFormat()) {
             //$$ renderFluid.call(renderer, slice, fluid, pos, offset, buffers);
             //$$ return;

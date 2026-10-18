@@ -14,7 +14,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = RenderSection.class, remap = false)
 abstract class RenderSectionMixin {
-//#if MC >= 1.21.1
+//#if MC >= 26.3
+    //$$ @Inject(method = "setInfo", at = @At("HEAD"), remap = false)
+    //$$ private void avel$forgetShadowSectionsOnRebuild(CallbackInfoReturnable<Integer> cir) {
+        //$$ AvelSodiumShadow.forgetSection((RenderSection) (Object) this);
+    //$$ }
+//#elseif MC >= 1.21.1
     @Inject(method = "setInfo", at = @At("HEAD"), remap = false)
     private void avel$forgetShadowSectionsOnRebuild(CallbackInfoReturnable<Boolean> cir) {
         AvelSodiumShadow.forgetSection((RenderSection) (Object) this);

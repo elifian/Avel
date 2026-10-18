@@ -1,3 +1,4 @@
+//#file-if MC < 26.3
 package dev.elifian.avel.common.mixin.compat.sodium.render;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
@@ -8,8 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 //#if MC >= 1.21.1
 @Mixin(targets = "net.caffeinemc.mods.sodium.client.gl.device.GLRenderDevice$ImmediateDrawCommandList", remap = false)
 //#else
-//$$ @Mixin(targets = "me.jellysquid.mods.sodium.client.gl.device.GLRenderDevice$ImmediateDrawCommandList",
-        //$$ remap = false)
+//$$ @Mixin(targets = "me.jellysquid.mods.sodium.client.gl.device.GLRenderDevice$ImmediateDrawCommandList", remap = false)
 //#endif
 abstract class ImmediateDrawCommandListMixin {
     @ModifyExpressionValue(method = "multiDrawElementsBaseVertex", at = @At(value = "INVOKE",

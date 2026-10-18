@@ -11,12 +11,9 @@
 //$$ @Pseudo
 //$$ @Mixin(targets = "org.embeddedt.embeddium.render.ShaderModBridge", remap = false)
 //$$ abstract class ShaderModBridgeMixin {
-    //$$ @Inject(method = "emulateLegacyColorBrightnessFormat", at = @At("HEAD"), cancellable = true, require = 0,
-            //$$ remap = false)
+    //$$ @Inject(method = "emulateLegacyColorBrightnessFormat", at = @At("HEAD"), cancellable = true, require = 0, remap = false)
     //$$ private static void avel$keepAmbientOcclusionInAlphaWhenSeparate(CallbackInfoReturnable<Boolean> cir) {
-        //$$ if (AvelWorld.hasSeparateAo()) {
-            //$$ cir.setReturnValue(true);
-        //$$ }
+        //$$ if (AvelWorld.hasSeparateAo()) cir.setReturnValue(true);
     //$$ }
 //$$ }
 //#endif
