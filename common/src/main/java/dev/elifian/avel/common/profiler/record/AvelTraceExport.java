@@ -41,6 +41,7 @@ public final class AvelTraceExport {
     private final List<Integer> scopeParents = new ArrayList<>();
     private final List<String> stackFrameNames = new ArrayList<>();
     private final List<int[]> stacks = new ArrayList<>();
+    private final long[] scopeThreadEnds = new long[SAMPLES_THREAD];
     private int[] openFrames = new int[0];
     private long[] openStarts = new long[0];
     private int openDepth;
@@ -178,41 +179,49 @@ public final class AvelTraceExport {
             draws[i] = in.readInt();
             states[i] = in.readInt();
         }
-        event("{\"name\":%s,\"ph\":\"X\",\"pid\":%d,\"tid\":%d,\"ts\":%s,\"dur\":%s,\"args\":{\"frame\":%d,"
-                        + "\"frame ms\":%s,\"typical ms\":%s,\"lag threshold ms\":%s,\"GC ms\":%s,\"paced ms\":%s}}",
-                quote(isLag ? "LAG frame" : "frame"), PROCESS, FRAMES_THREAD, micros(start), micros(end - start),
-                index, millis(end - start), millis(baseline), millis(threshold), millis(gc), millis(paced));
+        event("{\"name\":%s,\"ph\":\"X\",\"pid\":%d,\"tid\":%d,\"ts\":%s,\"dur\":%s,\"args\":{\"frame\":%d," + "\"frame ms\":%s,\"typical ms\":%s,\"lag threshold ms\":%s,\"GC ms\":%s,\"paced ms\":%s}}", quote(isLag ? "LAG frame" : "frame"), PROCESS, FRAMES_THREAD, micros(start), micros(end - start), index, millis(end - start), millis(baseline), millis(threshold), millis(gc), millis(paced));
         FrameScopes frame = new FrameScopes(scopes, runs, draws, states);
-        writeScopeTree(frame, cpu, CPU_THREAD, start, end);
-        if (hasGpu) {
-            writeScopeTree(frame, gpu, GPU_THREAD, start, end);
-        }
+        writeScopeTree(frame, cpu, CPU_THREAD, start);
+        if (hasGpu) writeScopeTree(frame, gpu, GPU_THREAD, start);
     }
 
-    private void writeScopeTree(FrameScopes frame, long[] durations, int thread, long start, long end) throws IOException {
-        long cursor = start;
-        for (int i = 0; i < frame.scopes.length; i++) {
-            if (parentEntry(frame, i) < 0 && durations[i] > 0) {
-                cursor = writeScope(frame, durations, i, thread, cursor, end);
+    private void writeScopeTree(FrameScopes frame, long[] durations, int thread, long frameStart) throws IOException {
+        long cursor = Math.max(frameStart, this.scopeThreadEnds[thread]);
+        int total = frameTotalEntry(frame);
+        if (total >= 0 && durations[total] > 0) {
+            cursor = writeScope(frame, durations, total, thread, cursor, cursor + durations[total]);
+        } else {
+            for (int i = 0; i < frame.scopes.length; i++) {
+                if (parentEntry(frame, i) < 0 && durations[i] > 0) {
+                    cursor = writeScope(frame, durations, i, thread, cursor, Long.MAX_VALUE);
+                }
             }
         }
+        this.scopeThreadEnds[thread] = cursor;
+    }
+
+    private int frameTotalEntry(FrameScopes frame) {
+        for (int i = 0; i < frame.scopes.length; i++) {
+            if (isFrameTotal(frame.scopes[i])) return i;
+        }
+        return -1;
+    }
+
+    private boolean isFrameTotal(int scope) {
+        return scope < this.scopeKinds.size() && this.scopeKinds.get(scope) == AvelProfileKind.FRAME;
     }
 
     private long writeScope(FrameScopes frame, long[] durations, int entry, int thread, long start, long limit) throws IOException {
         long end = Math.min(limit, start + durations[entry]);
-        if (end <= start) {
-            return start;
-        }
+        if (end <= start) return start;
         int scope = frame.scopes[entry];
-        event("{\"name\":%s,\"cat\":%s,\"ph\":\"X\",\"pid\":%d,\"tid\":%d,\"ts\":%s,\"dur\":%s,\"args\":{"
-                        + "\"ms\":%s,\"runs\":%d,\"draws\":%d,\"state changes\":%d}}",
-                quote(scopeName(scope)), quote(scopeKind(scope)), PROCESS, thread, micros(start), micros(end - start),
-                millis(durations[entry]), frame.runs[entry], frame.draws[entry], frame.states[entry]);
+        event("{\"name\":%s,\"cat\":%s,\"ph\":\"X\",\"pid\":%d,\"tid\":%d,\"ts\":%s,\"dur\":%s,\"args\":{" + "\"ms\":%s,\"runs\":%d,\"draws\":%d,\"state changes\":%d}}", quote(scopeName(scope)), quote(scopeKind(scope)), PROCESS, thread, micros(start), micros(end - start), millis(durations[entry]), frame.runs[entry], frame.draws[entry], frame.states[entry]);
         long cursor = start;
+        boolean isFrameTotal = isFrameTotal(scope);
         for (int child = 0; child < frame.scopes.length; child++) {
-            if (parentEntry(frame, child) == entry && durations[child] > 0) {
-                cursor = writeScope(frame, durations, child, thread, cursor, end);
-            }
+            int parent = parentEntry(frame, child);
+            boolean isChild = parent == entry || isFrameTotal && child != entry && parent < 0;
+            if (isChild && durations[child] > 0) cursor = writeScope(frame, durations, child, thread, cursor, end);
         }
         return end;
     }
