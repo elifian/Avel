@@ -16,9 +16,11 @@ if (legacy) {
         neoFormVersion = project.neoform_version
         accessTransformers = [rootProject.file('neoforge/src/main/resources/META-INF/accesstransformer.cfg')]
 
-        parchment {
-            minecraftVersion = project.parchment_minecraft_version
-            mappingsVersion = project.parchment_mappings_version
+        if (project.hasProperty('parchment_mappings_version')) {
+            parchment {
+                minecraftVersion = project.parchment_minecraft_version
+                mappingsVersion = project.parchment_mappings_version
+            }
         }
 
         addModdingDependenciesTo sourceSets.test
@@ -48,7 +50,9 @@ dependencies {
         testImplementation(chaosLibArtifact) { transitive = false }
         testImplementation(chaosLibCore) { transitive = false }
         compileOnly sodiumModJar
-        compileOnly distantHorizonsMod
+        if (project.hasProperty('distant_horizons_version')) {
+            compileOnly distantHorizonsMod
+        }
     }
 
     compileOnly "org.spongepowered:mixin:0.8.5"

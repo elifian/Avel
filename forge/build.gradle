@@ -74,6 +74,9 @@ dependencies {
     // Forge 1.20.1 has Embeddium instead of Sodium.
     modImplementation "curse.maven:embeddium-908741:${project.embeddium_file}"
     modImplementation distantHorizonsMod
+    if (rootProject.hasProperty("gameprobe_jar_${mc}")) {
+        compatMods files(rootProject.property("gameprobe_jar_${mc}"))
+    }
 }
 
 tasks.register('installCompatMods', Sync) {

@@ -62,7 +62,7 @@ configure(chaosPreprocess.nodes) {
 
     tasks.withType(JavaCompile).configureEach {
         options.release = project.java_version as int
-        options.compilerArgs += ['-parameters']
+        options.compilerArgs += ['-parameters', '-Xmaxerrs', '2000']
         options.encoding = 'UTF-8'
     }
 
@@ -78,13 +78,13 @@ configure(chaosPreprocess.nodes) {
     ext.chaosLibArtifact = "dev.elifian.chaoslib:chaoslib-${chaosLibCoordinates}"
     ext.chaosLibCore = "dev.elifian.chaoslib:chaoslib-core-${chaosLibCoordinates}"
 
-    // Sodium's CurseForge jar nests the Mojang-mapped mod jar the common code compiles against.
-    if (project.hasProperty('sodium_file')) {
+    // Sodium's NeoForge jar nests the Mojang-mapped mod jar the common code compiles against.
+    if (project.hasProperty('sodium_neoforge')) {
         def sodiumArchive = configurations.create('sodiumArchive') {
             canBeConsumed = false
             transitive = false
         }
-        dependencies.add(sodiumArchive.name, "curse.maven:sodium-394468:${project.sodium_file}")
+        dependencies.add(sodiumArchive.name, project.sodium_neoforge)
         def extractSodiumMod = tasks.register('extractSodiumMod', Sync) {
             from({ zipTree(sodiumArchive.singleFile) }) {
                 include 'META-INF/jarjar/net.caffeinemc.sodium-*-mod.jar'

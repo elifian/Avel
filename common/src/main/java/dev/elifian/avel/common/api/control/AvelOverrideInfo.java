@@ -1,13 +1,13 @@
 package dev.elifian.avel.common.api.control;
 
-import dev.elifian.chaoslib.common.api.ChaosApi;
 import dev.elifian.avel.common.api.AvelApi;
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import net.minecraft.network.chat.Component;
 
 /**
  * One live override, as listed by AvelApi.activeOverrides() (the settings screen's mod overrides section).
  *
- * @param owner           owner of the override
+ * @param owner           mod id or caller key that set the override
  * @param kind            which control the override was set through
  * @param target          overridden target: scene value, element, program name or inserted pass id
  * @param value           override value, localized for display

@@ -3,6 +3,7 @@ import java.nio.file.Files
 apply plugin: 'net.neoforged.moddev'
 
 def mc = project.minecraft_version
+def hasIris = project.hasProperty('iris_neoforge_version')
 
 sourceSets {
     irisRun
@@ -12,9 +13,11 @@ neoForge {
     version = project.neoforge_version
     accessTransformers = [rootProject.file('neoforge/src/main/resources/META-INF/accesstransformer.cfg')]
 
-    parchment {
-        minecraftVersion = project.parchment_minecraft_version
-        mappingsVersion = project.parchment_mappings_version
+    if (project.hasProperty('parchment_mappings_version')) {
+        parchment {
+            minecraftVersion = project.parchment_minecraft_version
+            mappingsVersion = project.parchment_mappings_version
+        }
     }
 
     runs {
@@ -25,6 +28,9 @@ neoForge {
                 environment.put('LD_PRELOAD', '/usr/lib/librenderdoc.so')
                 environment.put('RENDERDOC_CAPFILE', rootProject.file('run/renderdoc/avel').absolutePath)
             }
+            if (project.hasProperty('graphicsBackend')) {
+                programArguments.addAll('--graphicsBackend', project.property('graphicsBackend').toString())
+            }
             if (project.hasProperty('quickPlay')) {
                 programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
             }
@@ -32,13 +38,15 @@ neoForge {
                 systemProperty('avel.profile', project.property('avelProfile').toString())
             }
         }
-        irisClient {
-            client()
-            loadedMods = []
-            sourceSet = sourceSets.irisRun
-            gameDirectory = rootProject.file("run/neoforge-${mc}-iris")
-            if (project.hasProperty('quickPlay')) {
-                programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
+        if (hasIris) {
+            irisClient {
+                client()
+                loadedMods = []
+                sourceSet = sourceSets.irisRun
+                gameDirectory = rootProject.file("run/neoforge-${mc}-iris")
+                if (project.hasProperty('quickPlay')) {
+                    programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
+                }
             }
         }
     }
@@ -49,7 +57,9 @@ neoForge {
         }
     }
 
-    addModdingDependenciesTo sourceSets.irisRun
+    if (hasIris) {
+        addModdingDependenciesTo sourceSets.irisRun
+    }
 }
 
 configurations {
@@ -69,20 +79,26 @@ dependencies {
         }
     }
     compileOnly sodiumModJar
-    compileOnly distantHorizonsMod
 
     compatMods(chaosLibRunMod) { transitive = false }
-    compatMods "curse.maven:sodium-394468:${project.sodium_file}"
-    compatMods "curse.maven:chloride-931925:${project.chloride_file}"
-    compatMods distantHorizonsMod
+    compatMods project.sodium_neoforge
+    if (project.hasProperty('chloride_file')) {
+        compatMods "curse.maven:chloride-931925:${project.chloride_file}"
+    }
+    if (project.hasProperty('distant_horizons_version')) {
+        compileOnly distantHorizonsMod
+        compatMods distantHorizonsMod
+    }
     if (rootProject.hasProperty("gameprobe_jar_${mc}")) {
         compatMods files(rootProject.property("gameprobe_jar_${mc}"))
     }
 
-    irisMods(chaosLibArtifact) { transitive = false }
-    irisMods "curse.maven:sodium-394468:${project.sodium_file}"
-    irisMods "curse.maven:chloride-931925:${project.chloride_file}"
-    irisMods "maven.modrinth:iris:${project.iris_neoforge_version}"
+    if (hasIris) {
+        irisMods(chaosLibArtifact) { transitive = false }
+        irisMods project.sodium_neoforge
+        irisMods "curse.maven:chloride-931925:${project.chloride_file}"
+        irisMods "maven.modrinth:iris:${project.iris_neoforge_version}"
+    }
 }
 
 tasks.register('installCompatMods', Sync) {
@@ -99,52 +115,54 @@ tasks.register('installCompatMods', Sync) {
 def avelRun = rootProject.file("run/neoforge-${mc}")
 def irisRun = rootProject.file("run/neoforge-${mc}-iris")
 
-tasks.register('installIrisInstance', Sync) {
-    from configurations.irisMods
-    into new File(irisRun, 'mods')
-}
-
-tasks.register('syncIrisInstance') {
-    dependsOn 'installIrisInstance'
-    doLast {
-        def avelConfig = new File(avelRun, 'config/avel/avel-client.json5')
-        def packMatch = avelConfig.exists() ? avelConfig.text =~ /(?m)^\s*pack: "([^"]*)"/ : null
-        def pack = packMatch?.find() ? packMatch.group(1) : null
-        irisRun.mkdirs()
-        ['saves', 'shaderpacks'].each { shared ->
-            def link = irisRun.toPath().resolve(shared)
-            def target = avelRun.toPath().resolve(shared)
-            if (Files.isSymbolicLink(link)) {
-                return
-            }
-            if (Files.exists(link)) {
-                project.delete(link.toFile())
-            }
-            Files.createSymbolicLink(link, target)
-        }
-        project.copy {
-            from(avelRun) {
-                include 'options.txt'
-            }
-            into irisRun
-        }
-        def irisConfig = new File(irisRun, 'config/iris.properties')
-        irisConfig.parentFile.mkdirs()
-        def properties = new Properties()
-        if (irisConfig.exists()) {
-            irisConfig.withInputStream { properties.load(it) }
-        }
-        properties.setProperty('enableShaders', pack ? 'true' : 'false')
-        if (pack) {
-            properties.setProperty('shaderPack', pack.toString())
-        }
-        properties.setProperty('disableUpdateMessage', 'true')
-        irisConfig.withOutputStream { properties.store(it, null) }
+if (hasIris) {
+    tasks.register('installIrisInstance', Sync) {
+        from configurations.irisMods
+        into new File(irisRun, 'mods')
     }
-}
 
-tasks.matching { it.name == 'runIrisClient' }.configureEach {
-    dependsOn 'syncIrisInstance'
+    tasks.register('syncIrisInstance') {
+        dependsOn 'installIrisInstance'
+        doLast {
+            def avelConfig = new File(avelRun, 'config/avel/avel-client.json5')
+            def packMatch = avelConfig.exists() ? avelConfig.text =~ /(?m)^\s*pack: "([^"]*)"/ : null
+            def pack = packMatch?.find() ? packMatch.group(1) : null
+            irisRun.mkdirs()
+            ['saves', 'shaderpacks'].each { shared ->
+                def link = irisRun.toPath().resolve(shared)
+                def target = avelRun.toPath().resolve(shared)
+                if (Files.isSymbolicLink(link)) {
+                    return
+                }
+                if (Files.exists(link)) {
+                    project.delete(link.toFile())
+                }
+                Files.createSymbolicLink(link, target)
+            }
+            project.copy {
+                from(avelRun) {
+                    include 'options.txt'
+                }
+                into irisRun
+            }
+            def irisConfig = new File(irisRun, 'config/iris.properties')
+            irisConfig.parentFile.mkdirs()
+            def properties = new Properties()
+            if (irisConfig.exists()) {
+                irisConfig.withInputStream { properties.load(it) }
+            }
+            properties.setProperty('enableShaders', pack ? 'true' : 'false')
+            if (pack) {
+                properties.setProperty('shaderPack', pack.toString())
+            }
+            properties.setProperty('disableUpdateMessage', 'true')
+            irisConfig.withOutputStream { properties.store(it, null) }
+        }
+    }
+
+    tasks.matching { it.name == 'runIrisClient' }.configureEach {
+        dependsOn 'syncIrisInstance'
+    }
 }
 
 tasks.matching { it.name == 'runClient' }.configureEach {

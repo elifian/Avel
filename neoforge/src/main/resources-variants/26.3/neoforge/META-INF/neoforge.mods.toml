@@ -1,0 +1,49 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "CC BY-NC-SA 4.0"
+
+[[mods]]
+modId = "avel"
+version = "${version}"
+displayName = "Avel"
+bannerFile = "assets/avel/icon/128.png"
+iconFile = "assets/avel/icon/128.png"
+description = "Shader pack runtime on the ChaosLib GPU executor: GPU-driven and mod-controllable."
+authors = "Elifian"
+
+[[accessTransformers]]
+file = "META-INF/accesstransformer.cfg"
+
+[[mixins]]
+config = "mixins/avel.mixins.json"
+
+[[mixins]]
+config = "mixins/avel.sodium.mixins.json"
+
+[[dependencies.avel]]
+modId = "neoforge"
+type = "required"
+versionRange = "[26.3.0,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.avel]]
+modId = "minecraft"
+type = "required"
+versionRange = "[26.3,26.4)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.avel]]
+modId = "chaoslib_core"
+type = "required"
+versionRange = "[2.2.0,)"
+ordering = "AFTER"
+side = "CLIENT"
+
+[[dependencies.avel]]
+modId = "chaoslib"
+type = "optional"
+versionRange = "[2.2.0,)"
+ordering = "AFTER"
+side = "CLIENT"
