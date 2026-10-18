@@ -18,7 +18,6 @@ import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 import net.minecraft.SharedConstants;
-import org.lwjgl.opengl.GL11;
 
 public final class AvelProfiler {
     public static final int NO_SCOPE = -1;
@@ -200,8 +199,8 @@ public final class AvelProfiler {
         metadata.put("minecraft", SharedConstants.getCurrentVersion().getName());
         String pack = this.packName.get();
         metadata.put("pack", pack == null ? "none" : pack);
-        metadata.put("gpu", String.valueOf(GL11.glGetString(GL11.GL_RENDERER)));
-        metadata.put("driver", String.valueOf(GL11.glGetString(GL11.GL_VERSION)));
+        metadata.put("gpu", ChaosGpu.executor().renderer());
+        metadata.put("driver", ChaosGpu.executor().version());
         metadata.put("java", System.getProperty("java.vm.name") + " " + System.getProperty("java.version"));
         metadata.put("os", System.getProperty("os.name") + " " + System.getProperty("os.version"));
         metadata.put("cpu threads", Integer.toString(Runtime.getRuntime().availableProcessors()));

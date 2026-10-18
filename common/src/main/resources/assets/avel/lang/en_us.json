@@ -148,7 +148,7 @@
   "avel.video.profiler_overlay": "Profiler Overlay",
   "avel.video.profiler_overlay.tooltip": "Shows a table of GPU and CPU time per shader pass in the corner of the screen. Costs a little performance while shown. Applies at once.",
   "avel.video.profiler_recording": "Record Profile",
-  "avel.video.profiler_recording.tooltip": "While on, frame times, profiler scopes, GC pauses and render thread stacks are written to config/avel/profiles/*.clprof. Lags (frames over 2x the median and 8 ms) keep about 1 s of history before them. A Perfetto trace (.json) is exported when recording stops; open it at ui.perfetto.dev.",
+  "avel.video.profiler_recording.tooltip": "While on, every frame's CPU and GPU time per profiler scope, GC pauses and render thread stacks are written to config/avel/profiles/*.clprof. Lags (frames over 2x the median and 8 ms) are marked. A Perfetto trace (.json) is exported when recording stops; open it at ui.perfetto.dev.",
   "avel.overrides.title": "Mod Overrides",
   "avel.overrides.enabled": "Allow Mod Overrides",
   "avel.overrides.summary": "Active overrides: %s · Blocked mods: %s · Blocked overrides: %s",
