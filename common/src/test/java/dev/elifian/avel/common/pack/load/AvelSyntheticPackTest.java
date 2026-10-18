@@ -81,6 +81,19 @@ class AvelSyntheticPackTest {
     }
 
     @Test
+    void emptyMacroVanishesFromItsLine() throws Exception {
+        draw("final", """
+                #version 330 core
+                #define QUALIFIER
+                layout(std430, binding = 0) QUALIFIER buffer Data { uint values[]; };
+                void main() {}
+                """);
+        String fragment = fragment("final");
+        assertFalse(fragment.contains("QUALIFIER"));
+        assertTrue(fragment.contains("buffer Data"));
+    }
+
+    @Test
     void commentHidesDirective() throws Exception {
         draw("final", """
                 #version 330 core
@@ -108,6 +121,49 @@ class AvelSyntheticPackTest {
                 void main() {}
                 """);
         assertTrue(fragment("final").contains("float hexadecimal"));
+    }
+
+    @Test
+    void shaderVersionMacroIsDefined() throws Exception {
+        draw("final", """
+                #version 330 core
+                #if __VERSION__ < 130
+                float legacy = 1.0;
+                #else
+                float modern = 1.0;
+                #endif
+                void main() {}
+                """);
+        String fragment = fragment("final");
+        assertTrue(fragment.contains("float modern"));
+        assertFalse(fragment.contains("float legacy"));
+    }
+
+    @Test
+    void emptyMacroOperandCountsAsDefined() throws Exception {
+        draw("final", """
+                #version 330 core
+                #define FLAG
+                #if (defined FLAG && FLAG) || 0
+                float enabled = 1.0;
+                #endif
+                void main() {}
+                """);
+        assertTrue(fragment("final").contains("float enabled"));
+    }
+
+    @Test
+    void looseDirectivesDoNotRefuseThePack() throws Exception {
+        draw("final", """
+                #version 330 core
+                #error guarded by a setting that is on
+                #ifdef
+                float unnamedGroup = 1.0;
+                #endif
+                #endif
+                void main() {}
+                """);
+        assertTrue(fragment("final").contains("float unnamedGroup"));
     }
 
     @Test
@@ -142,6 +198,34 @@ class AvelSyntheticPackTest {
         draw("gbuffers_basic", "#version 330 core\n#include \"/lib/missing.glsl\"\nvoid main() {}\n");
         AvelPackException exception = assertThrows(AvelPackException.class, () -> load(Map.of(), null));
         assertTrue(exception.problems().stream().anyMatch(problem -> problem.contains("missing.glsl")));
+    }
+
+    @Test
+    void macroDoublingIsBounded() throws Exception {
+        StringBuilder source = new StringBuilder("#version 330 core\n#define M0 1.0\n");
+        for (int level = 1; level <= 30; level++) {
+            source.append("#define M")
+                    .append(level)
+                    .append(" M")
+                    .append(level - 1)
+                    .append(" + M")
+                    .append(level - 1)
+                    .append('\n');
+        }
+        draw("final", source + "float total = M30;\nvoid main() {}\n");
+        AvelPackException exception = assertThrows(AvelPackException.class, () -> load(Map.of(), null));
+        assertTrue(exception.problems().stream().anyMatch(problem -> problem.contains("macro expansion exceeds")));
+    }
+
+    @Test
+    void includeFanOutIsBounded() throws Exception {
+        for (int level = 0; level < 24; level++) {
+            write("lib/level" + level + ".glsl", "#include \"/lib/level" + (level + 1) + ".glsl\"\n#include \"/lib/level" + (level + 1) + ".glsl\"\n");
+        }
+        write("lib/level24.glsl", "float leaf;\n");
+        draw("final", "#version 330 core\n#include \"/lib/level0.glsl\"\nvoid main() {}\n");
+        AvelPackException exception = assertThrows(AvelPackException.class, () -> load(Map.of(), null));
+        assertTrue(exception.problems().stream().anyMatch(problem -> problem.contains("stage truncated")));
     }
 
     @Test

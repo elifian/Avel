@@ -24,10 +24,20 @@ final class AvelMacroRenderer {
 
     private static void appendGap(StringBuilder rendered, Token previous, Token next, String original) {
         if (hasOriginalGapBetween(previous, next, original)) {
-            rendered.append(original, previous.end(), next.start);
+            appendSourceGap(rendered, original, previous.end(), next.start);
         } else if (wouldMergeWithoutSpace(previous, next)) {
             rendered.append(' ');
         }
+    }
+
+    private static void appendSourceGap(StringBuilder rendered, String original, int from, int to) {
+        for (int i = from; i < to; i++) {
+            if (!Character.isWhitespace(original.charAt(i))) {
+                rendered.append(' ');
+                return;
+            }
+        }
+        rendered.append(original, from, to);
     }
 
     private static boolean hasOriginalGapBetween(Token previous, Token next, String original) {
@@ -35,12 +45,8 @@ final class AvelMacroRenderer {
     }
 
     private static boolean wouldMergeWithoutSpace(Token previous, Token next) {
-        if (previous.isWord() && next.isWord()) {
-            return true;
-        }
-        if (previous.isPunctuator() && next.isPunctuator()) {
-            return !isSeparator(previous) && !isSeparator(next);
-        }
+        if (previous.isWord() && next.isWord()) return true;
+        if (previous.isPunctuator() && next.isPunctuator()) return !isSeparator(previous) && !isSeparator(next);
         return false;
     }
 

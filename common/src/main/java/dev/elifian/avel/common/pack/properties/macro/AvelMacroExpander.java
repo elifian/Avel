@@ -14,9 +14,11 @@ final class AvelMacroExpander {
     private static final String TOKEN_PASTE = "##";
     private static final int NO_CLOSING_PARENTHESIS = -1;
     private static final int TYPICAL_HIDE_SET_CAPACITY = 4;
+    private static final int MAX_EXPANSION_WORK = 100_000;
 
     private final AvelMacroDefinitions definitions;
     private final AvelMacroProblems problems;
+    private int remainingWork;
 
     AvelMacroExpander(AvelMacroDefinitions definitions, AvelMacroProblems problems) {
         this.definitions = definitions;
@@ -24,15 +26,23 @@ final class AvelMacroExpander {
     }
 
     List<Token> expand(List<Token> tokens) {
+        this.remainingWork = MAX_EXPANSION_WORK;
+        return expandWithinBudget(tokens);
+    }
+
+    private List<Token> expandWithinBudget(List<Token> tokens) {
         ArrayDeque<Token> pending = new ArrayDeque<>(tokens);
         List<Token> expanded = new ArrayList<>(tokens.size());
         while (!pending.isEmpty()) {
+            if (--this.remainingWork < 0) {
+                reportWorkExceeded();
+                expanded.addAll(pending);
+                break;
+            }
             Token token = pending.pollFirst();
             AvelMacroDefinition definition = expandableDefinition(token);
             boolean wasReplaced = definition != null && replaceInvocation(token, definition, pending);
-            if (!wasReplaced) {
-                expanded.add(token);
-            }
+            if (!wasReplaced) expanded.add(token);
         }
         return expanded;
     }
@@ -109,6 +119,12 @@ final class AvelMacroExpander {
         return arguments.size() == 1 && arguments.get(0).isEmpty() && definition.parameterCount() == 0;
     }
 
+    private void reportWorkExceeded() {
+        if (this.remainingWork == -1) {
+            this.problems.report("macro expansion exceeds " + MAX_EXPANSION_WORK + " tokens, rest left unexpanded");
+        }
+    }
+
     private void reportArgumentCountMismatch(AvelMacroDefinition definition, int argumentCount) {
         this.problems.report("macro " + definition.name() + " expects " + definition.parameterCount() + " arguments, got " + argumentCount);
     }
@@ -124,7 +140,7 @@ final class AvelMacroExpander {
                 continue;
             }
             List<Token> argument = arguments.get(parameterIndex);
-            List<Token> replacement = isPasteOperand(body, i) ? argument : expand(argument);
+            List<Token> replacement = isPasteOperand(body, i) ? argument : expandWithinBudget(argument);
             for (Token argumentToken : replacement) {
                 substituted.add(argumentToken.generatedWithHideSet(union(argumentToken.hideSet, hideSet)));
             }

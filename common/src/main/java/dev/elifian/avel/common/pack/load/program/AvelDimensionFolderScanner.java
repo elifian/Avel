@@ -7,6 +7,7 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 public final class AvelDimensionFolderScanner {
@@ -19,25 +20,26 @@ public final class AvelDimensionFolderScanner {
     private AvelDimensionFolderScanner() {
     }
 
-    public static List<AvelDimensionFolder> scan(List<String> shaderPaths) {
+    public static List<AvelDimensionFolder> scan(List<String> shaderPaths, Set<String> listedFolders) {
         Map<String, Map<String, Map<AvelShaderStage, String>>> pathsByFolderAndStem = new TreeMap<>();
         for (String path : shaderPaths) {
             ProgramFile programFile = ProgramFile.parse(path);
-            if (programFile != null) {
-                pathsByFolderAndStem.computeIfAbsent(programFile.folderName(), folderName -> new TreeMap<>())
-                        .computeIfAbsent(programFile.stem(), stem -> new EnumMap<>(AvelShaderStage.class))
-                        .put(programFile.stage(), path);
+            if (programFile != null && isDimensionFolder(programFile.folderName(), listedFolders)) {
+                pathsByFolderAndStem.computeIfAbsent(programFile.folderName(), folderName -> new TreeMap<>()).computeIfAbsent(programFile.stem(), stem -> new EnumMap<>(AvelShaderStage.class)).put(programFile.stage(), path);
             }
         }
         List<AvelDimensionFolder> folders = new ArrayList<>();
         for (Map.Entry<String, Map<String, Map<AvelShaderStage, String>>> entry : pathsByFolderAndStem.entrySet()) {
             AvelDimensionFolder folder = toDimensionFolder(entry.getKey(), entry.getValue());
-            if (folder.hasAnyProgram()) {
-                folders.add(folder);
-            }
+            if (folder.hasAnyProgram()) folders.add(folder);
         }
         folders.sort(Comparator.comparingInt(folder -> loadingPriority(folder.dimension())));
         return folders;
+    }
+
+    private static boolean isDimensionFolder(String folderName, Set<String> listedFolders) {
+        AvelDimension dimension = dimensionOf(folderName);
+        return dimension.equals(AvelDimension.ROOT) || VANILLA_DIMENSION_ORDER.contains(dimension) || listedFolders.contains(folderName);
     }
 
     private static AvelDimensionFolder toDimensionFolder(String folderName, Map<String, Map<AvelShaderStage, String>> pathsByStem) {

@@ -120,7 +120,7 @@ public final class AvelPackLoading {
         AvelStageSourceReader stageReader = new AvelStageSourceReader(resolver, sourceMacros, this.problems);
         AvelDimensionProgramAssembler assembler = new AvelDimensionProgramAssembler(new AvelProgramToggles(properties), stageReader);
         List<AvelDimensionPrograms> programsByDimension = new ArrayList<>();
-        for (AvelDimensionFolder folder : AvelDimensionFolderScanner.scan(shaderPaths)) {
+        for (AvelDimensionFolder folder : AvelDimensionFolderScanner.scan(shaderPaths, properties.dimensions().keySet())) {
             programsByDimension.add(assembler.assemble(folder));
         }
         return programsByDimension;
