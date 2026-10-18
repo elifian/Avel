@@ -1,3 +1,4 @@
+//#file-if MC < 26.3
 //#if MC < 1.21.1
 //$$ package dev.elifian.avel.common.compat.sodium.vertex;
 //$$
@@ -30,16 +31,7 @@
 //$$
     //$$ private static final int EMBEDDIUM_FIRST_COMPACT_LOCATION = 0;
     //$$ private static final int SODIUM_FIRST_COMPACT_LOCATION = 1;
-    //$$ private static final List<CompactElement> COMPACT_ELEMENTS = List.of(
-            //$$ new CompactElement(ChunkMeshAttribute.POSITION_MATERIAL_MESH, POSITION_OFFSET,
-                    //$$ ComponentType.UNSIGNED_SHORT,
-                    //$$ 4, Interpretation.INTEGER),
-            //$$ new CompactElement(ChunkMeshAttribute.COLOR_SHADE, COLOR_OFFSET, ComponentType.UNSIGNED_BYTE, 4,
-                    //$$ Interpretation.NORMALIZED_FLOAT),
-            //$$ new CompactElement(ChunkMeshAttribute.BLOCK_TEXTURE, TEXTURE_OFFSET, ComponentType.UNSIGNED_SHORT, 2,
-                    //$$ Interpretation.FLOAT),
-            //$$ new CompactElement(ChunkMeshAttribute.LIGHT_TEXTURE, LIGHT_OFFSET, ComponentType.UNSIGNED_SHORT, 2,
-                    //$$ Interpretation.INTEGER));
+    //$$ private static final List<CompactElement> COMPACT_ELEMENTS = List.of(new CompactElement(ChunkMeshAttribute.POSITION_MATERIAL_MESH, POSITION_OFFSET, ComponentType.UNSIGNED_SHORT, 4, Interpretation.INTEGER), new CompactElement(ChunkMeshAttribute.COLOR_SHADE, COLOR_OFFSET, ComponentType.UNSIGNED_BYTE, 4, Interpretation.NORMALIZED_FLOAT), new CompactElement(ChunkMeshAttribute.BLOCK_TEXTURE, TEXTURE_OFFSET, ComponentType.UNSIGNED_SHORT, 2, Interpretation.FLOAT), new CompactElement(ChunkMeshAttribute.LIGHT_TEXTURE, LIGHT_OFFSET, ComponentType.UNSIGNED_SHORT, 2, Interpretation.INTEGER));
     //$$ private static final GlVertexFormat<ChunkMeshAttribute> VERTEX_FORMAT = createVertexFormat();
     //$$ private static final GlVertexAttribute[] ATTRIBUTES = createAttributes();
     //$$ private static final GlVertexAttributeBinding[] EMBEDDIUM_BINDINGS = createBindings(EMBEDDIUM_FIRST_COMPACT_LOCATION);
@@ -67,12 +59,8 @@
     //$$ }
 //$$
     //$$ public static GlVertexAttributeBinding[] withTerrainAttributeBindings(GlVertexAttributeBinding[] sodiumBindings) {
-        //$$ if (sodiumBindings == null) {
-            //$$ return EMBEDDIUM_BINDINGS;
-        //$$ }
-        //$$ if (sodiumBindings.length > COMPACT_ATTRIBUTE_COUNT) {
-            //$$ return sodiumBindings;
-        //$$ }
+        //$$ if (sodiumBindings == null) return EMBEDDIUM_BINDINGS;
+        //$$ if (sodiumBindings.length > COMPACT_ATTRIBUTE_COUNT) return sodiumBindings;
         //$$ return attributeBindings(sodiumBindings[0].getIndex());
     //$$ }
 //$$
@@ -112,9 +100,7 @@
     //$$ private static GlVertexFormat<ChunkMeshAttribute> createVertexFormat() {
         //$$ GlVertexFormat.Builder<ChunkMeshAttribute> builder = GlVertexFormat.builder(ChunkMeshAttribute.class, STRIDE);
         //$$ for (CompactElement element : COMPACT_ELEMENTS) {
-            //$$ builder.addElement(element.attribute(), element.offset(), toSodiumFormat(element.componentType()),
-                    //$$ element.componentCount(), element.interpretation().isNormalized(),
-                    //$$ element.interpretation().isInteger());
+            //$$ builder.addElement(element.attribute(), element.offset(), toSodiumFormat(element.componentType()), element.componentCount(), element.interpretation().isNormalized(), element.interpretation().isInteger());
         //$$ }
         //$$ return builder.build();
     //$$ }
@@ -124,9 +110,7 @@
         //$$ for (CompactElement element : COMPACT_ELEMENTS) {
             //$$ attributes.add(VERTEX_FORMAT.getAttribute(element.attribute()));
         //$$ }
-        //$$ for (TerrainAttribute attribute : TERRAIN_ATTRIBUTES) {
-            //$$ attributes.add(toSodiumAttribute(attribute));
-        //$$ }
+        //$$ for (TerrainAttribute attribute : TERRAIN_ATTRIBUTES) attributes.add(toSodiumAttribute(attribute));
         //$$ return attributes.toArray(GlVertexAttribute[]::new);
     //$$ }
 //$$
@@ -139,9 +123,7 @@
     //$$ }
 //$$
     //$$ private static GlVertexAttribute toSodiumAttribute(TerrainAttribute attribute) {
-        //$$ return new GlVertexAttribute(toSodiumFormat(attribute.componentType()), attribute.componentCount(),
-                //$$ attribute.interpretation().isNormalized(), attribute.offsetInVertex(), STRIDE,
-                //$$ attribute.interpretation().isInteger());
+        //$$ return new GlVertexAttribute(toSodiumFormat(attribute.componentType()), attribute.componentCount(), attribute.interpretation().isNormalized(), attribute.offsetInVertex(), STRIDE, attribute.interpretation().isInteger());
     //$$ }
 //$$
     //$$ private static GlVertexAttributeFormat toSodiumFormat(ComponentType componentType) {

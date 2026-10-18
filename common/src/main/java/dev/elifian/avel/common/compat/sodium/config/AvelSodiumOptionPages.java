@@ -43,9 +43,7 @@
         //$$ AvelVideoSettings settings = AvelVideoSettings.get();
         //$$ settings.loadProfile();
         //$$ List<Page> pages = new ArrayList<>(List.of(createShadersPage(settings), createRenderingPage(settings), createToolsPage(settings), createSpecialPage(settings), createExperimentalPage()));
-        //$$ if (settings.hasDistantHorizons()) {
-            //$$ pages.add(createDistantHorizonsPage());
-        //$$ }
+        //$$ if (settings.hasDistantHorizons()) pages.add(createDistantHorizonsPage());
         //$$ return pages;
     //$$ }
 //$$
@@ -55,9 +53,7 @@
                 //$$ .add(profileSlider(settings))
                 //$$ .add(packSettingsButton(settings))
                 //$$ .build();
-        //$$ OptionGroup loading = OptionGroup.createBuilder()
-                //$$ .add(showLoadingProgressToggle())
-                //$$ .build();
+        //$$ OptionGroup loading = OptionGroup.createBuilder().add(showLoadingProgressToggle()).build();
         //$$ return Page.of("shaders", shaderPack, loading);
     //$$ }
 //$$
@@ -68,21 +64,12 @@
                 //$$ .build();
         //$$ OptionGroup shadows = OptionGroup.createBuilder()
                 //$$ .add(shadowCadenceSlider(settings))
-                //$$ .add(toggle("shadow_reuse", AvelConfig.SHADOW_REUSE, AvelVideoSettings::applyShadowReuse,
-                        //$$ AvelVideoSettings::loadShadowReuse))
-                //$$ .add(shadowReuseFramesSlider(settings))
+                //$$ .add(shadowReuseSlider(settings))
                 //$$ .add(shadowDistanceSlider(settings))
                 //$$ .build();
         //$$ OptionGroup framePacing = OptionGroup.createBuilder()
-                //$$ .add(adaptiveFramePacingToggle())
                 //$$ .add(framePacingTargetSlider(settings))
-                //$$ .add(toggle("menu_throttling", AvelConfig.MENU_THROTTLING,
-                        //$$ AvelVideoSettings::applyMenuThrottlingEnabled,
-                        //$$ AvelVideoSettings::loadMenuThrottlingEnabled))
                 //$$ .add(menuFpsSlider(settings))
-                //$$ .add(toggle("background_throttling", AvelConfig.BACKGROUND_THROTTLING,
-                        //$$ AvelVideoSettings::applyBackgroundThrottlingEnabled,
-                        //$$ AvelVideoSettings::loadBackgroundThrottlingEnabled))
                 //$$ .add(backgroundFpsSlider(settings))
                 //$$ .build();
         //$$ return Page.of("rendering", rendering, shadows, framePacing);
@@ -90,12 +77,8 @@
 //$$
     //$$ private static Page createDistantHorizonsPage() {
         //$$ OptionGroup distantHorizons = OptionGroup.createBuilder()
-                //$$ .add(toggle("distant_horizons_shadows", AvelConfig.DISTANT_HORIZONS_SHADOWS,
-                        //$$ AvelVideoSettings::applyDistantHorizonsShadows,
-                        //$$ AvelVideoSettings::loadDistantHorizonsShadows))
-                //$$ .add(toggle("distant_horizons_translucent", AvelConfig.DISTANT_HORIZONS_TRANSLUCENT,
-                        //$$ AvelVideoSettings::applyDistantHorizonsTranslucent,
-                        //$$ AvelVideoSettings::loadDistantHorizonsTranslucent))
+                //$$ .add(toggle("distant_horizons_shadows", AvelConfig.DISTANT_HORIZONS_SHADOWS, AvelVideoSettings::applyDistantHorizonsShadows, AvelVideoSettings::loadDistantHorizonsShadows))
+                //$$ .add(toggle("distant_horizons_translucent", AvelConfig.DISTANT_HORIZONS_TRANSLUCENT, AvelVideoSettings::applyDistantHorizonsTranslucent, AvelVideoSettings::loadDistantHorizonsTranslucent))
                 //$$ .build();
         //$$ return Page.of("distant_horizons", distantHorizons);
     //$$ }
@@ -115,9 +98,7 @@
                 //$$ .add(profilerOverlayToggle())
                 //$$ .add(profilerRecordingToggle())
                 //$$ .build();
-        //$$ OptionGroup modOverrides = OptionGroup.createBuilder()
-                //$$ .add(modOverridesButton())
-                //$$ .build();
+        //$$ OptionGroup modOverrides = OptionGroup.createBuilder().add(modOverridesButton()).build();
         //$$ return Page.of("tools", profiler, modOverrides);
     //$$ }
 //$$
@@ -125,26 +106,20 @@
         //$$ OptionGroup special = OptionGroup.createBuilder()
                 //$$ .add(menuFollowsCursorToggle())
                 //$$ .add(colorCalibrationButton())
-                //$$ .add(toggle("flash_protection", AvelConfig.FLASH_PROTECTION,
-                        //$$ AvelVideoSettings::applyFlashProtection, AvelVideoSettings::loadFlashProtection))
+                //$$ .add(toggle("flash_protection", AvelConfig.FLASH_PROTECTION, AvelVideoSettings::applyFlashProtection, AvelVideoSettings::loadFlashProtection))
                 //$$ .add(brightnessLimitSlider(settings))
                 //$$ .build();
         //$$ return Page.of("special", special);
     //$$ }
 //$$
     //$$ private static Page createExperimentalPage() {
-        //$$ OptionGroup experimental = OptionGroup.createBuilder()
-                //$$ .add(toggle("spread_entity_ticks", AvelConfig.SPREAD_ENTITY_TICKS,
-                        //$$ AvelVideoSettings::applySpreadEntityTicks, AvelVideoSettings::loadSpreadEntityTicks))
-                //$$ .build();
+        //$$ OptionGroup experimental = OptionGroup.createBuilder().add(toggle("spread_entity_ticks", AvelConfig.SPREAD_ENTITY_TICKS, AvelVideoSettings::applySpreadEntityTicks, AvelVideoSettings::loadSpreadEntityTicks)).build();
         //$$ return Page.of("experimental", experimental);
     //$$ }
 //$$
     //$$ private static OptionImpl<AvelVideoSettings, Integer> brightnessLimitSlider(AvelVideoSettings settings) {
         //$$ return integerOption("brightness_limit")
-                //$$ .setControl(slider(AvelVideoSettings.MIN_BRIGHTNESS_LIMIT,
-                        //$$ AvelVideoSettings.MAX_BRIGHTNESS_LIMIT, AvelVideoSettings.BRIGHTNESS_LIMIT_STEP,
-                        //$$ settings::brightnessLimitLabel))
+                //$$ .setControl(slider(AvelVideoSettings.MIN_BRIGHTNESS_LIMIT, AvelVideoSettings.MAX_BRIGHTNESS_LIMIT, AvelVideoSettings.BRIGHTNESS_LIMIT_STEP, settings::brightnessLimitLabel))
                 //$$ .setBinding(AvelVideoSettings::applyBrightnessLimit, AvelVideoSettings::loadBrightnessLimit)
                 //$$ .setImpact(OptionImpact.LOW)
                 //$$ .build();
@@ -155,8 +130,7 @@
                 //$$ .setName(text("profiler_overlay"))
                 //$$ .setTooltip(toggleTooltip("profiler_overlay", AvelConfig.PROFILER_OVERLAY))
                 //$$ .setControl(TickBoxControl::new)
-                //$$ .setBinding(AvelVideoSettings::applyProfilerOverlayEnabled,
-                        //$$ AvelVideoSettings::loadProfilerOverlayEnabled)
+                //$$ .setBinding(AvelVideoSettings::applyProfilerOverlayEnabled, AvelVideoSettings::loadProfilerOverlayEnabled)
                 //$$ .setImpact(OptionImpact.LOW)
                 //$$ .build();
     //$$ }
@@ -202,30 +176,22 @@
 //$$
     //$$ private static OptionImpl<AvelVideoSettings, Boolean> packSettingsButton(AvelVideoSettings settings) {
         //$$ return screenButton("pack_settings")
-                //$$ .setControl(option -> new ScreenButtonControl(option, AvelVideoSettings::openPackSettings, false,
-                        //$$ null))
+                //$$ .setControl(option -> new ScreenButtonControl(option, AvelVideoSettings::openPackSettings, false, null))
                 //$$ .setEnabled(settings.isPackLoaded())
                 //$$ .build();
     //$$ }
 //$$
     //$$ private static OptionImpl<AvelVideoSettings, Boolean> modOverridesButton() {
-        //$$ return screenButton("mod_overrides")
-                //$$ .setControl(option -> new ScreenButtonControl(option, AvelVideoSettings::openModOverrides, false,
-                        //$$ null))
-                //$$ .build();
+        //$$ return screenButton("mod_overrides").setControl(option -> new ScreenButtonControl(option, AvelVideoSettings::openModOverrides, false, null)).build();
     //$$ }
 //$$
     //$$ private static OptionImpl<AvelVideoSettings, Boolean> colorCalibrationButton() {
-        //$$ return screenButton("color_calibration")
-                //$$ .setControl(option -> new ScreenButtonControl(option, AvelVideoSettings::openColorCalibration,
-                        //$$ false, text("color_calibration.button")))
-                //$$ .build();
+        //$$ return screenButton("color_calibration").setControl(option -> new ScreenButtonControl(option, AvelVideoSettings::openColorCalibration, false, text("color_calibration.button"))).build();
     //$$ }
 //$$
     //$$ private static OptionImpl<AvelVideoSettings, Integer> renderScaleSlider(AvelVideoSettings settings) {
         //$$ return integerOption("render_scale")
-                //$$ .setControl(slider(AvelVideoSettings.FIRST_RENDER_SCALE_STEP,
-                        //$$ AvelVideoSettings.RENDER_SCALE_STEPS, SLIDER_STEP, settings::renderScaleLabel))
+                //$$ .setControl(slider(AvelVideoSettings.FIRST_RENDER_SCALE_STEP, AvelVideoSettings.RENDER_SCALE_STEPS, SLIDER_STEP, settings::renderScaleLabel))
                 //$$ .setBinding(AvelVideoSettings::stageRenderScaleStep, AvelVideoSettings::loadRenderScaleStep)
                 //$$ .setImpact(OptionImpact.HIGH)
                 //$$ .build();
@@ -233,9 +199,7 @@
 //$$
     //$$ private static OptionImpl<AvelVideoSettings, Integer> upscalerSharpnessSlider(AvelVideoSettings settings) {
         //$$ return integerOption("upscaler_sharpness")
-                //$$ .setControl(slider(AvelVideoSettings.MIN_UPSCALER_SHARPNESS,
-                        //$$ AvelVideoSettings.MAX_UPSCALER_SHARPNESS,
-                        //$$ AvelVideoSettings.UPSCALER_SHARPNESS_STEP, settings::upscalerSharpnessLabel))
+                //$$ .setControl(slider(AvelVideoSettings.MIN_UPSCALER_SHARPNESS, AvelVideoSettings.MAX_UPSCALER_SHARPNESS, AvelVideoSettings.UPSCALER_SHARPNESS_STEP, settings::upscalerSharpnessLabel))
                 //$$ .setBinding(AvelVideoSettings::applyUpscalerSharpness, AvelVideoSettings::loadUpscalerSharpness)
                 //$$ .setImpact(OptionImpact.LOW)
                 //$$ .build();
@@ -249,33 +213,15 @@
                 //$$ .build();
     //$$ }
 //$$
-    //$$ private static OptionImpl<AvelVideoSettings, Integer> shadowReuseFramesSlider(AvelVideoSettings settings) {
-        //$$ return integerOption("shadow_reuse_frames")
-                //$$ .setControl(slider(AvelVideoSettings.MIN_SHADOW_REUSE_FRAMES,
-                        //$$ AvelVideoSettings.MAX_SHADOW_REUSE_FRAMES, 1, settings::shadowReuseFramesLabel))
-                //$$ .setBinding(AvelVideoSettings::applyShadowReuseFrames, AvelVideoSettings::loadShadowReuseFrames)
-                //$$ .setImpact(OptionImpact.MEDIUM)
-                //$$ .build();
+    //$$ private static AvelCheckedSliderOption shadowReuseSlider(AvelVideoSettings settings) {
+        //$$ return checkedSlider(integerOption("shadow_reuse", "shadow_reuse").setBinding(AvelVideoSettings::applyShadowReuseFrames, AvelVideoSettings::loadShadowReuseFrames).setImpact(OptionImpact.MEDIUM), AvelVideoSettings.MIN_SHADOW_REUSE_FRAMES, AvelVideoSettings.MAX_SHADOW_REUSE_FRAMES, 1, settings::shadowReuseFramesLabel, AvelVideoSettings::loadShadowReuse, AvelVideoSettings::applyShadowReuse);
     //$$ }
 //$$
     //$$ private static OptionImpl<AvelVideoSettings, Integer> shadowDistanceSlider(AvelVideoSettings settings) {
         //$$ return integerOption("shadow_distance")
-                //$$ .setControl(slider(AvelVideoSettings.UNLIMITED_SHADOW_DISTANCE_STEP,
-                        //$$ settings::shadowDistanceLabel))
-                //$$ .setBinding(AvelVideoSettings::stageShadowDistanceStep,
-                        //$$ AvelVideoSettings::loadShadowDistanceStep)
+                //$$ .setControl(slider(AvelVideoSettings.UNLIMITED_SHADOW_DISTANCE_STEP, settings::shadowDistanceLabel))
+                //$$ .setBinding(AvelVideoSettings::stageShadowDistanceStep, AvelVideoSettings::loadShadowDistanceStep)
                 //$$ .setImpact(OptionImpact.HIGH)
-                //$$ .build();
-    //$$ }
-//$$
-    //$$ private static OptionImpl<AvelVideoSettings, Boolean> adaptiveFramePacingToggle() {
-        //$$ return OptionImpl.createBuilder(boolean.class, STORAGE)
-                //$$ .setName(text("adaptive_frame_pacing"))
-                //$$ .setTooltip(toggleTooltip("adaptive_frame_pacing", AvelConfig.ADAPTIVE_FRAME_PACING))
-                //$$ .setControl(TickBoxControl::new)
-                //$$ .setBinding(AvelVideoSettings::applyAdaptiveFramePacingEnabled,
-                        //$$ AvelVideoSettings::loadAdaptiveFramePacingEnabled)
-                //$$ .setImpact(OptionImpact.LOW)
                 //$$ .build();
     //$$ }
 //$$
@@ -284,43 +230,35 @@
                 //$$ .setName(text("show_loading_progress"))
                 //$$ .setTooltip(toggleTooltip("show_loading_progress", AvelConfig.SHOW_LOADING_PROGRESS))
                 //$$ .setControl(TickBoxControl::new)
-                //$$ .setBinding(AvelVideoSettings::applyShowLoadingProgress,
-                        //$$ AvelVideoSettings::loadShowLoadingProgress)
+                //$$ .setBinding(AvelVideoSettings::applyShowLoadingProgress, AvelVideoSettings::loadShowLoadingProgress)
                 //$$ .setImpact(OptionImpact.LOW)
                 //$$ .build();
     //$$ }
 //$$
-    //$$ private static OptionImpl<AvelVideoSettings, Integer> framePacingTargetSlider(AvelVideoSettings settings) {
-        //$$ return integerOption("frame_pacing_target")
-                //$$ .setControl(slider(AvelVideoSettings.FRAME_PACING_TARGET_STEPS, settings::framePacingTargetLabel))
-                //$$ .setBinding(AvelVideoSettings::applyFramePacingTargetStep,
-                        //$$ AvelVideoSettings::loadFramePacingTargetStep)
-                //$$ .setImpact(OptionImpact.LOW)
-                //$$ .build();
+    //$$ private static AvelCheckedSliderOption framePacingTargetSlider(AvelVideoSettings settings) {
+        //$$ return checkedSlider(integerOption("adaptive_frame_pacing", "frame_pacing").setBinding(AvelVideoSettings::applyFramePacingTargetStep, AvelVideoSettings::loadFramePacingTargetStep).setImpact(OptionImpact.LOW), SLIDER_MIN, AvelVideoSettings.FRAME_PACING_TARGET_STEPS, SLIDER_STEP, settings::framePacingTargetLabel, AvelVideoSettings::loadAdaptiveFramePacingEnabled, AvelVideoSettings::applyAdaptiveFramePacingEnabled);
     //$$ }
 //$$
-    //$$ private static OptionImpl<AvelVideoSettings, Integer> menuFpsSlider(AvelVideoSettings settings) {
-        //$$ return integerOption("menu_fps")
-                //$$ .setControl(slider(AvelVideoSettings.MIN_MENU_FPS, AvelVideoSettings.MAX_MENU_FPS,
-                        //$$ AvelVideoSettings.IDLE_FPS_STEP, settings::menuFpsLabel))
-                //$$ .setBinding(AvelVideoSettings::applyMenuFps, AvelVideoSettings::loadMenuFps)
-                //$$ .setImpact(OptionImpact.LOW)
-                //$$ .build();
+    //$$ private static AvelCheckedSliderOption menuFpsSlider(AvelVideoSettings settings) {
+        //$$ return checkedSlider(integerOption("menu_fps", "menu_fps_limit").setBinding(AvelVideoSettings::applyMenuFps, AvelVideoSettings::loadMenuFps).setImpact(OptionImpact.LOW), AvelVideoSettings.MIN_MENU_FPS, AvelVideoSettings.MAX_MENU_FPS, AvelVideoSettings.IDLE_FPS_STEP, settings::menuFpsLabel, AvelVideoSettings::loadMenuThrottlingEnabled, AvelVideoSettings::applyMenuThrottlingEnabled);
     //$$ }
 //$$
-    //$$ private static OptionImpl<AvelVideoSettings, Integer> backgroundFpsSlider(AvelVideoSettings settings) {
-        //$$ return integerOption("background_fps")
-                //$$ .setControl(slider(AvelVideoSettings.MIN_BACKGROUND_FPS, AvelVideoSettings.MAX_BACKGROUND_FPS,
-                        //$$ AvelVideoSettings.IDLE_FPS_STEP, settings::backgroundFpsLabel))
-                //$$ .setBinding(AvelVideoSettings::applyBackgroundFps, AvelVideoSettings::loadBackgroundFps)
-                //$$ .setImpact(OptionImpact.LOW)
-                //$$ .build();
+    //$$ private static AvelCheckedSliderOption backgroundFpsSlider(AvelVideoSettings settings) {
+        //$$ return checkedSlider(integerOption("background_fps", "background_fps_limit").setBinding(AvelVideoSettings::applyBackgroundFps, AvelVideoSettings::loadBackgroundFps).setImpact(OptionImpact.LOW), AvelVideoSettings.MIN_BACKGROUND_FPS, AvelVideoSettings.MAX_BACKGROUND_FPS, AvelVideoSettings.IDLE_FPS_STEP, settings::backgroundFpsLabel, AvelVideoSettings::loadBackgroundThrottlingEnabled, AvelVideoSettings::applyBackgroundThrottlingEnabled);
     //$$ }
 //$$
     //$$ private static OptionImpl.Builder<AvelVideoSettings, Integer> integerOption(String key) {
-        //$$ return OptionImpl.createBuilder(int.class, STORAGE)
-                //$$ .setName(text(key))
-                //$$ .setTooltip(tooltip(key));
+        //$$ return integerOption(key, key);
+    //$$ }
+//$$
+    //$$ private static OptionImpl.Builder<AvelVideoSettings, Integer> integerOption(String nameKey, String tooltipKey) {
+        //$$ return OptionImpl.createBuilder(int.class, STORAGE).setName(text(nameKey)).setTooltip(tooltip(tooltipKey));
+    //$$ }
+//$$
+    //$$ private static AvelCheckedSliderOption checkedSlider(OptionImpl.Builder<AvelVideoSettings, Integer> option, int min, int max, int step, ControlValueFormatter formatter, Function<AvelVideoSettings, Boolean> isOn, BiConsumer<AvelVideoSettings, Boolean> set) {
+        //$$ AvelRowCheckbox.Toggle toggle = new AvelRowCheckbox.Toggle(() -> isOn.apply(AvelVideoSettings.get()),
+                //$$ checked -> set.accept(AvelVideoSettings.get(), checked));
+        //$$ return new AvelCheckedSliderOption(option, toggle, row -> new SliderControl(row, min, max, step, formatter));
     //$$ }
 //$$
     //$$ private static OptionImpl.Builder<AvelVideoSettings, Boolean> screenButton(String key) {
@@ -406,11 +344,6 @@
         //$$ private static final int ARROW_RIGHT_PADDING = 6;
         //$$ private static final int GAP_BEFORE_ARROW = 6;
         //$$ private static final int HALF_TEXT_HEIGHT = 4;
-        //$$ private static final int CHECKBOX_SIZE = 10;
-        //$$ private static final int CHECKBOX_SPACE = 16;
-        //$$ private static final int CHECKBOX_INSET = 2;
-        //$$ private static final int CLICK_MARGIN = 3;
-        //$$ private static final int ACCENT_COLOR = 0xFF94E4D3;
         //$$ private static final int HIGHLIGHT_COLOR = 0x3094E4D3;
         //$$ private static final int ACCENT_WIDTH = 2;
 //$$
@@ -429,14 +362,14 @@
         //$$ public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
             //$$ if (this.showsCurrentPack) {
                 //$$ graphics.fill(this.dim.x(), this.dim.y(), this.dim.getLimitX(), this.dim.getLimitY(), HIGHLIGHT_COLOR);
-                //$$ graphics.fill(this.dim.x(), this.dim.y(), this.dim.x() + ACCENT_WIDTH, this.dim.getLimitY(), ACCENT_COLOR);
+                //$$ graphics.fill(this.dim.x(), this.dim.y(), this.dim.x() + ACCENT_WIDTH, this.dim.getLimitY(), AvelRowCheckbox.ACCENT_COLOR);
             //$$ }
             //$$ super.render(graphics, mouseX, mouseY, delta);
             //$$ int textColor = this.option.isAvailable() ? AVAILABLE_TEXT_COLOR : UNAVAILABLE_TEXT_COLOR;
             //$$ int arrowX = this.dim.getLimitX() - this.getStringWidth(ARROW) - ARROW_RIGHT_PADDING;
             //$$ if (this.showsCurrentPack) {
-                //$$ arrowX -= CHECKBOX_SPACE;
-                //$$ this.drawShadersCheckbox(graphics);
+                //$$ arrowX -= AvelRowCheckbox.SPACE;
+                //$$ AvelRowCheckbox.draw(graphics, this.dim, AvelVideoSettings.get().areShadersEnabled(), this.option.isAvailable(), AvelRowCheckbox.ACCENT_COLOR);
             //$$ }
             //$$ int textY = this.dim.getCenterY() - HALF_TEXT_HEIGHT;
             //$$ this.drawString(graphics, ARROW, arrowX, textY, textColor);
@@ -449,10 +382,8 @@
 //$$
         //$$ @Override
         //$$ public boolean mouseClicked(double mouseX, double mouseY, int button) {
-            //$$ if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT || !this.dim.containsCursor(mouseX, mouseY)) {
-                //$$ return false;
-            //$$ }
-            //$$ if (this.showsCurrentPack && mouseX >= this.checkboxX() - CLICK_MARGIN) {
+            //$$ if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT || !this.dim.containsCursor(mouseX, mouseY)) return false;
+            //$$ if (this.showsCurrentPack && AvelRowCheckbox.isOver(this.dim, mouseX, mouseY)) {
                 //$$ return this.toggleShaders();
             //$$ }
             //$$ return this.openScreen();
@@ -460,36 +391,13 @@
 //$$
         //$$ @Override
         //$$ public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-            //$$ if (!this.isFocused()) {
-                //$$ return false;
-            //$$ }
-            //$$ if (this.showsCurrentPack && keyCode == GLFW.GLFW_KEY_SPACE) {
-                //$$ return this.toggleShaders();
-            //$$ }
+            //$$ if (!this.isFocused()) return false;
+            //$$ if (this.showsCurrentPack && keyCode == GLFW.GLFW_KEY_SPACE) return this.toggleShaders();
             //$$ return CommonInputs.selected(keyCode) && this.openScreen();
         //$$ }
 //$$
-        //$$ private int checkboxX() {
-            //$$ return this.dim.getLimitX() - ARROW_RIGHT_PADDING - CHECKBOX_SIZE;
-        //$$ }
-//$$
-        //$$ private void drawShadersCheckbox(GuiGraphics graphics) {
-            //$$ int x1 = this.checkboxX();
-            //$$ int y1 = this.dim.getCenterY() - CHECKBOX_SIZE / 2;
-            //$$ int x2 = x1 + CHECKBOX_SIZE;
-            //$$ int y2 = y1 + CHECKBOX_SIZE;
-            //$$ boolean isChecked = AvelVideoSettings.get().areShadersEnabled();
-            //$$ int color = !this.option.isAvailable() ? UNAVAILABLE_TEXT_COLOR : isChecked ? ACCENT_COLOR : AVAILABLE_TEXT_COLOR;
-            //$$ if (isChecked) {
-                //$$ graphics.fill(x1 + CHECKBOX_INSET, y1 + CHECKBOX_INSET, x2 - CHECKBOX_INSET, y2 - CHECKBOX_INSET, color);
-            //$$ }
-            //$$ graphics.renderOutline(x1, y1, CHECKBOX_SIZE, CHECKBOX_SIZE, color);
-        //$$ }
-//$$
         //$$ private boolean toggleShaders() {
-            //$$ if (!this.option.isAvailable()) {
-                //$$ return false;
-            //$$ }
+            //$$ if (!this.option.isAvailable()) return false;
             //$$ this.playClickSound();
             //$$ AvelVideoSettings.get().toggleShaders();
             //$$ return true;
@@ -503,9 +411,7 @@
         //$$ }
 //$$
         //$$ private boolean openScreen() {
-            //$$ if (!this.option.isAvailable()) {
-                //$$ return false;
-            //$$ }
+            //$$ if (!this.option.isAvailable()) return false;
             //$$ this.playClickSound();
             //$$ this.opener.accept(Minecraft.getInstance().screen);
             //$$ return true;
