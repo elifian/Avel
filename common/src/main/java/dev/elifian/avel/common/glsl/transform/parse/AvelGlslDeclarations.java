@@ -11,20 +11,16 @@ public final class AvelGlslDeclarations {
     private static final String UNSIGNED_LITERAL_SUFFIX = "[uU]$";
 
     public enum StatementKind {
-        DECLARATION,
-        FUNCTION,
-        OTHER
+        DECLARATION, FUNCTION, OTHER
     }
 
     public record Statement(int from, int to, List<Integer> significant) {
     }
 
-    public record Declarator(int nameIndex, String name, String arraySuffix, int to) {
+    public record Declarator(int nameIndex, String name, String arraySuffix, boolean hasInitializer, int to) {
     }
 
-    public record ParsedStatement(StatementKind kind, Statement statement, Set<String> qualifiers, int layoutFrom,
-            int layoutTo, String type, List<Declarator> declarators, int prefixEnd, int functionNameIndex,
-            boolean isDefinition) {
+    public record ParsedStatement(StatementKind kind, Statement statement, Set<String> qualifiers, int layoutFrom, int layoutTo, String type, List<Declarator> declarators, int prefixEnd, int functionNameIndex, boolean isDefinition) {
         public boolean hasQualifier(String qualifier) {
             return this.qualifiers.contains(qualifier);
         }
@@ -45,31 +41,29 @@ public final class AvelGlslDeclarations {
         return parsedStatements;
     }
 
+    public static List<ParsedStatement> parseCode(List<Token> tokens) {
+        List<ParsedStatement> parsedStatements = new ArrayList<>();
+        for (Statement statement : AvelGlslCodeStatements.splitCodeStatements(tokens)) {
+            parsedStatements.add(AvelGlslDeclarationParser.parse(tokens, statement));
+        }
+        return parsedStatements;
+    }
+
     public static int layoutIntegerValue(List<Token> tokens, int layoutFrom, int layoutTo, String key) {
         for (int i = layoutFrom; i <= layoutTo; i++) {
-            if (!tokens.get(i).isIdentifier(key)) {
-                continue;
-            }
+            if (!tokens.get(i).isIdentifier(key)) continue;
             int equalsSign = AvelGlslLexer.nextSignificant(tokens, i + 1);
-            if (!tokens.get(equalsSign).isPunctuation("=")) {
-                continue;
-            }
+            if (!tokens.get(equalsSign).isPunctuation("=")) continue;
             Token value = tokens.get(AvelGlslLexer.nextSignificant(tokens, equalsSign + 1));
-            if (value.kind() == AvelGlslLexer.Kind.NUMBER) {
-                return parseLayoutInteger(value.text());
-            }
+            if (value.kind() == AvelGlslLexer.Kind.NUMBER) return parseLayoutInteger(value.text());
         }
         return NO_LAYOUT_VALUE;
     }
 
     public static boolean layoutContains(List<Token> tokens, int layoutFrom, int layoutTo, String identifier) {
-        if (layoutFrom == NO_TOKEN) {
-            return false;
-        }
+        if (layoutFrom == NO_TOKEN) return false;
         for (int i = layoutFrom; i <= layoutTo; i++) {
-            if (tokens.get(i).isIdentifier(identifier)) {
-                return true;
-            }
+            if (tokens.get(i).isIdentifier(identifier)) return true;
         }
         return false;
     }

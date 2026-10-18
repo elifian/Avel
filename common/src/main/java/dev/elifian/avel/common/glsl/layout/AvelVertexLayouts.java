@@ -29,7 +29,7 @@ public final class AvelVertexLayouts {
     private static final boolean NOT_SODIUM_TERRAIN = false;
     public static final float SODIUM_06_TEX_COORD_SHRINK = (1.0f - SODIUM_06_TEXTURE_FUZZ_AMOUNT) / SODIUM_TEXTURE_MAX_COORD;
 
-    private static final List<String> VANILLA_ELEMENT_NAMES = List.of("Position", "Color", "UV0", "UV1", "UV2", "Normal");
+    private static final List<String> VANILLA_ELEMENT_NAMES = List.of("Position", "Color", "UV0", "UV1", "UV2", "Normal", "ChunkPosition");
     private static final List<String> SODIUM_08_MESHER_ATTRIBUTES = List.of("a_Position", "a_Color", "a_TexCoord", "a_LightAndData");
     private static final List<String> SODIUM_05_MESHER_ATTRIBUTES = List.of("a_PosId", "a_Color", "a_TexCoord", "a_LightCoord");
     private static final String UNBOUND_LOCATION = "";
@@ -161,24 +161,22 @@ public final class AvelVertexLayouts {
     }
 
     public static AvelVertexLayout vanilla(String formatName, List<String> elementNames) {
-        AvelVertexLayout known = byName(VANILLA_LAYOUT_PREFIX + formatName);
-        if (known != null && vanillaElementNames(known).equals(elementNames)) {
-            return known;
-        }
         AvelVertexLayout layout = vanillaLayout(formatName, elementNames);
+        AvelVertexLayout known = byName(layout.name());
+        if (layout.equals(known)) return known;
         DYNAMIC_VANILLA_LAYOUTS.put(layout.name(), layout);
         return layout;
     }
 
     private static AvelVertexLayout vanillaLayout(String formatName, List<String> elementNames) {
         List<String> attributes = new ArrayList<>(elementNames);
-        attributes.addAll(EXTENDED_NAMES);
-        Map<String, String> defines = vanillaAttributeLocationDefines(attributes);
+        Map<String, String> suppliedDefines = new LinkedHashMap<>();
         for (String extended : EXTENDED_NAMES) {
-            if (elementNames.contains(extended)) {
-                defines.put(SUPPLIED_DEFINE_PREFIX + extended, "1");
-            }
+            if (elementNames.contains(extended)) suppliedDefines.put(SUPPLIED_DEFINE_PREFIX + extended, "1");
+            else attributes.add(extended);
         }
+        Map<String, String> defines = vanillaAttributeLocationDefines(attributes);
+        defines.putAll(suppliedDefines);
         String prelude = composePrelude(defines, ATTRIBUTE_LOCATION_GLSL, VANILLA_ATTRIBUTES_GLSL, VERTEX_STATE_GLSL, VANILLA_INIT_GLSL);
         return new AvelVertexLayout(VANILLA_LAYOUT_PREFIX + formatName, List.copyOf(attributes), prelude, NOT_SODIUM_TERRAIN);
     }
@@ -198,18 +196,11 @@ public final class AvelVertexLayouts {
         return VANILLA_ELEMENT_NAMES.contains(attribute) || EXTENDED_NAMES.contains(attribute);
     }
 
-    private static List<String> vanillaElementNames(AvelVertexLayout layout) {
-        List<String> attributes = layout.attributes();
-        return attributes.subList(0, attributes.size() - EXTENDED_NAMES.size());
-    }
-
     private static String sodium05FormatPrelude(String attributesResource) {
         return composePrelude(NO_DEFINES, ATTRIBUTE_LOCATION_GLSL, attributesResource, SODIUM_05_CONSTANTS_GLSL, VERTEX_STATE_GLSL, SODIUM_SHARED_GLSL, SODIUM_05_INIT_GLSL);
     }
 
-    private static AvelVertexLayout sodiumLayout(String name, int unboundLeadingLocations,
-            List<String> mesherAttributes,
-            String prelude) {
+    private static AvelVertexLayout sodiumLayout(String name, int unboundLeadingLocations, List<String> mesherAttributes, String prelude) {
         List<String> attributes = new ArrayList<>(Collections.nCopies(unboundLeadingLocations, UNBOUND_LOCATION));
         attributes.addAll(mesherAttributes);
         attributes.addAll(SODIUM_EXTENDED_NAMES);

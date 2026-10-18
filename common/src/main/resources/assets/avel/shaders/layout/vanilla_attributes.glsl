@@ -16,6 +16,9 @@ AVEL_ATTRIBUTE_LOCATION(AVEL_LOCATION_UV2) in ivec2 UV2;
 #ifdef AVEL_LOCATION_Normal
 AVEL_ATTRIBUTE_LOCATION(AVEL_LOCATION_Normal) in vec3 Normal;
 #endif
+#ifdef AVEL_LOCATION_ChunkPosition
+AVEL_ATTRIBUTE_LOCATION(AVEL_LOCATION_ChunkPosition) in ivec3 ChunkPosition;
+#endif
 AVEL_ATTRIBUTE_LOCATION(AVEL_LOCATION_avel_Entity) in ivec2 avel_Entity;
 AVEL_ATTRIBUTE_LOCATION(AVEL_LOCATION_avel_MidTexCoord) in vec2 avel_MidTexCoord;
 AVEL_ATTRIBUTE_LOCATION(AVEL_LOCATION_avel_Tangent) in vec4 avel_Tangent;

@@ -1,6 +1,9 @@
 package dev.elifian.avel.common.api.pass;
 
 import dev.elifian.chaoslib.common.api.ChaosApi;
+//#if MC >= 26.3
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+//#endif
 import dev.elifian.avel.common.api.control.AvelElementControl;
 import dev.elifian.avel.common.api.control.AvelOverride;
 
@@ -32,8 +35,13 @@ public interface AvelPassContext {
     /** Swaps read and write texture of colortex<index>. */
     void flip(int index);
 
+//#if MC >= 26.3
+    //$$ /** depthtex<index> (0..2). */
+    //$$ ChaosGpuTexture depthTexture(int index);
+//#else
     /** depthtex<index> (0..2). */
     int depthTexture(int index);
+//#endif
 
     /** Sky override buffer (premultiplied RGBA, see AvelElementControl); 0 when unused this frame. */
     int skyOverrideTexture();

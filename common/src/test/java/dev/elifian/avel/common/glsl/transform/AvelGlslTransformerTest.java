@@ -332,27 +332,26 @@ class AvelGlslTransformerTest {
         return transform(kind, fragment, drawBuffers, layout, maxGlsl, Map.of(), Map.of(), List.of());
     }
 
-    private static AvelTransformedProgram transform(AvelProgramKind kind, String fragment, int[] drawBuffers, AvelVertexLayout layout, int maxGlsl,
-            Map<String, String> customUniforms, Map<String, String> constantOverrides, List<AvelShaderInjection> injections) {
+    private static AvelTransformedProgram transform(AvelProgramKind kind, String fragment, int[] drawBuffers, AvelVertexLayout layout, int maxGlsl, Map<String, String> customUniforms, Map<String, String> constantOverrides, List<AvelShaderInjection> injections) {
+        return transform(kind, VERTEX, fragment, drawBuffers, layout, maxGlsl, customUniforms, constantOverrides, injections);
+    }
+
+    private static AvelTransformedProgram transform(AvelProgramKind kind, String vertex, String fragment, int[] drawBuffers, AvelVertexLayout layout, int maxGlsl, Map<String, String> customUniforms, Map<String, String> constantOverrides, List<AvelShaderInjection> injections) {
         Map<AvelShaderStage, String> stages = new EnumMap<>(AvelShaderStage.class);
-        stages.put(AvelShaderStage.VERTEX, VERTEX);
+        stages.put(AvelShaderStage.VERTEX, vertex);
         stages.put(AvelShaderStage.FRAGMENT, fragment);
-        AvelProgramSource program = new AvelProgramSource(AvelDimension.OVERWORLD, AvelProgramId.of(kind), kind.fileName(), stages,
-                new AvelProgramDirectives(drawBuffers, null, null, null, null, null, null));
+        AvelProgramSource program = new AvelProgramSource(AvelDimension.OVERWORLD, AvelProgramId.of(kind), kind.fileName(), stages, new AvelProgramDirectives(drawBuffers, null, null, null, null, null, null));
         return AvelGlslTransformer.transform(program, context(kind, drawBuffers, layout, maxGlsl, customUniforms, constantOverrides, injections));
     }
 
     private static AvelTransformedProgram transformCompute(String compute, Map<String, Integer> storageBuffers) {
         Map<AvelShaderStage, String> stages = new EnumMap<>(AvelShaderStage.class);
         stages.put(AvelShaderStage.COMPUTE, compute);
-        AvelProgramSource program = new AvelProgramSource(AvelDimension.ROOT, new AvelProgramId(AvelProgramKind.COMPOSITE, 0), "measure", stages,
-                new AvelProgramDirectives(null, new int[] {1, 1, 1}, null, new int[] {1, 1, 1}, null, Map.of(), storageBuffers));
+        AvelProgramSource program = new AvelProgramSource(AvelDimension.ROOT, new AvelProgramId(AvelProgramKind.COMPOSITE, 0), "measure", stages, new AvelProgramDirectives(null, new int[] {1, 1, 1}, null, new int[] {1, 1, 1}, null, Map.of(), storageBuffers));
         return AvelGlslTransformer.transform(program, context(AvelProgramKind.COMPOSITE, null, null, MODERN_GLSL, Map.of(), Map.of(), List.of()));
     }
 
-    private static AvelTransformContext context(AvelProgramKind kind, int[] drawBuffers, AvelVertexLayout layout, int maxGlsl,
-            Map<String, String> customUniforms, Map<String, String> constantOverrides, List<AvelShaderInjection> injections) {
-        return new AvelTransformContext(kind, layout, drawBuffers, customUniforms, injections, null, maxGlsl, constantOverrides,
-                AvelGbufferLayout.defaults(), true, false);
+    private static AvelTransformContext context(AvelProgramKind kind, int[] drawBuffers, AvelVertexLayout layout, int maxGlsl, Map<String, String> customUniforms, Map<String, String> constantOverrides, List<AvelShaderInjection> injections) {
+        return new AvelTransformContext(kind, layout, drawBuffers, customUniforms, injections, null, maxGlsl, constantOverrides, AvelGbufferLayout.defaults(), true, false, false);
     }
 }

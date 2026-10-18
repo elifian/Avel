@@ -41,13 +41,12 @@ public final class AvelMainWrapper {
     private static final String DYNAMIC_LIGHT_FUNCTIONS = "light/dynamic_lights.glsl";
     private static final String LIGHTMAP_VERTEX = "light/lightmap_vertex.glsl";
     private static final float FULL_BRIGHT_LIGHTMAP = (240.0f + 8.0f) / 256.0f;
-    private static final Map<String, String> LIGHTMAP_DEFINES = Map.of(
-            "AVEL_DRAW_FLAG_UNLIT", Integer.toString(AvelDrawFlag.UNLIT.mask()),
-            "AVEL_FULL_BRIGHT_LIGHTMAP", Float.toString(FULL_BRIGHT_LIGHTMAP));
+    private static final Map<String, String> LIGHTMAP_DEFINES = Map.of("AVEL_DRAW_FLAG_UNLIT", Integer.toString(AvelDrawFlag.UNLIT.mask()), "AVEL_FULL_BRIGHT_LIGHTMAP", Float.toString(FULL_BRIGHT_LIGHTMAP));
 
     public static final String SWAY_TIME_PRELUDE = RESOURCE_FOLDER + "sway_time" + RESOURCE_EXTENSION;
     private static final String SWAY_VERTEX_DECLARATIONS = "sway_vertex_declarations";
     private static final String SWAY_FRAGMENT_DECLARATIONS = "sway_fragment_declarations";
+    private static final String SWAY_MOTION_DISTANCE = "64.0";
 
     private final AvelStageContext stage;
     private final AvelProgramState program;
@@ -61,40 +60,45 @@ public final class AvelMainWrapper {
     }
 
     public static String wrapPackMain(AvelStageContext stage) {
-        if (!stage.wrapsMain()) {
-            return "";
-        }
+        if (!stage.wrapsMain()) return "";
         AvelMainWrapper wrapper = new AvelMainWrapper(stage);
         wrapper.declareInjections();
         if (wrapper.program.writesSwayMotion()) {
+            wrapper.declareSwayGlobals();
             wrapper.appendResource(stage.isVertex() ? SWAY_VERTEX_DECLARATIONS : SWAY_FRAGMENT_DECLARATIONS);
         }
         wrapper.footer.append(GENERATED_MAIN_START);
-        if (stage.isVertex()) {
-            wrapper.appendVertexMain();
-        } else {
-            wrapper.appendFragmentMain();
-        }
+        if (stage.isVertex()) wrapper.appendVertexMain();
+        else wrapper.appendFragmentMain();
         wrapper.footer.append(GENERATED_MAIN_END);
         return wrapper.footer.toString();
     }
 
     private void declareInjections() {
-        if (appliesSceneLightmap()) {
-            appendShaderFile(DYNAMIC_LIGHT_FUNCTIONS, Map.of());
-        }
-        if (this.program.usesSurface()) {
-            declareSurface();
-        }
+        if (appliesSceneLightmap()) appendShaderFile(DYNAMIC_LIGHT_FUNCTIONS, Map.of());
+        if (this.program.usesSurface()) declareSurface();
         for (AvelShaderInjection injection : this.program.injections()) {
             declareVaryings(injection);
             String declarations = injection.declarationSource();
-            if (declarations.isBlank() || !isDeclaredInThisStage(injection)) {
-                continue;
-            }
+            if (declarations.isBlank() || !isDeclaredInThisStage(injection)) continue;
             appendEndingWithNewline(declarations);
             collectSamplers(declarations);
         }
+    }
+
+    private void declareSwayGlobals() {
+        String assignments = this.stage.swayGlobalAssignments();
+        if (!assignments.isEmpty()) {
+            this.footer.append("void ")
+                    .append(AvelSwayGlobals.FUNCTION)
+                    .append("() {\n")
+                    .append(assignments)
+                    .append("}\n");
+        }
+    }
+
+    private void updateSwayGlobals() {
+        if (!this.stage.swayGlobalAssignments().isEmpty()) appendStatement(AvelSwayGlobals.FUNCTION + "()");
     }
 
     private void declareSurface() {
@@ -144,41 +148,40 @@ public final class AvelMainWrapper {
     private void appendVertexMain() {
         AvelLegacyVaryings legacyVaryings = this.program.legacyVaryings();
         appendResource("vertex_main_initialise");
-        if (this.program.drawsTerrain()) {
-            appendResource("vertex_main_rotate_baked_shade");
-        }
-        if (appliesSceneLightmap()) {
-            appendShaderFile(LIGHTMAP_VERTEX, LIGHTMAP_DEFINES);
-        }
-        if (this.program.forwardsVertexAlpha()) {
-            appendResource("vertex_main_forward_alpha");
-        }
-        if (this.program.forwardsEntityColor()) {
-            appendResource("vertex_main_forward_entity_color");
-        }
+        if (this.program.drawsTerrain()) appendResource("vertex_main_rotate_baked_shade");
+        if (appliesSceneLightmap()) appendShaderFile(LIGHTMAP_VERTEX, LIGHTMAP_DEFINES);
+        if (this.program.forwardsVertexAlpha()) appendResource("vertex_main_forward_alpha");
+        if (this.program.forwardsEntityColor()) appendResource("vertex_main_forward_entity_color");
         runHooks(AvelShaderHook.VERTEX_BEFORE);
-        if (legacyVaryings.hasFrontColor()) {
-            appendResource("vertex_main_forward_front_color");
-        }
-        if (legacyVaryings.hasFogCoordinate()) {
-            appendResource("vertex_main_reset_fog_coordinate");
-        }
+        if (legacyVaryings.hasFrontColor()) appendResource("vertex_main_forward_front_color");
+        if (legacyVaryings.hasFogCoordinate()) appendResource("vertex_main_reset_fog_coordinate");
         for (int index : legacyVaryings.allTexCoords()) {
             appendStatement(AvelStagePrelude.texCoordName(index) + " = " + UNSET_TEX_COORD);
         }
         boolean writesSway = this.program.writesSwayMotion() && this.stage.hasMainDefinition();
         if (writesSway) {
+            appendStatement("avel_swayTime = frameTimeCounter");
+            updateSwayGlobals();
+            appendStatement("avel_swayTimeRead = false");
+        }
+        callPackMain();
+        if (writesSway) {
+            appendStatement("avel_swayPrevious = gl_Position");
+            appendStatement("avel_swayTimeRead = avel_swayTimeRead && gl_Position.w < " + SWAY_MOTION_DISTANCE);
+            appendResource("vertex_main_sway_previous_needed");
+            this.footer.append(STATEMENT_INDENT).append("if (avel_swayTimeRead) {\n");
             appendStatement("avel_swayTime = avel_previousFrameTimeCounter");
+            updateSwayGlobals();
             appendResource("vertex_main_sway_previous_position");
             callPackMain();
             appendStatement("avel_swayPrevious = gl_Position");
             appendResource("vertex_main_sway_current_position");
             appendStatement("avel_swayTime = frameTimeCounter");
+            updateSwayGlobals();
+            callPackMain();
+            this.footer.append(STATEMENT_INDENT).append("}\n");
         }
-        callPackMain();
-        if (this.program.usesSurface()) {
-            appendResource(SURFACE_VERTEX_OUTPUTS);
-        }
+        if (this.program.usesSurface()) appendResource(SURFACE_VERTEX_OUTPUTS);
         runHooks(AvelShaderHook.VERTEX_AFTER);
         if (writesSway) {
             appendStatement("avel_swayCurrent = gl_Position");
@@ -199,28 +202,20 @@ public final class AvelMainWrapper {
         if (this.program.drawsForeignTranslucentGeometry()) {
             appendStatement("if (texelFetch(avel_mainDepth0, ivec2(gl_FragCoord.xy), 0).r < 1.0) discard");
         }
-        if (this.program.replacesAlbedo()) {
-            appendResource("fragment_main_reset_albedo");
-        }
+        if (this.program.replacesAlbedo()) appendResource("fragment_main_reset_albedo");
         runHooks(AvelShaderHook.FRAGMENT_BEFORE);
         callPackMain();
         String gcolorOutput = this.outputs.gcolorOutput();
         if (isSceneProgram && gcolorOutput != null) {
             appendResource("fragment_main_tint_sun_and_moon", sunAndMoonDefines(gcolorOutput));
         }
-        if (this.stage.appliesFixedFunctionAlphaTest()) {
-            appendResource("fragment_main_alpha_test", alphaTestDefines());
-        }
+        if (this.stage.appliesFixedFunctionAlphaTest()) appendResource("fragment_main_alpha_test", alphaTestDefines());
         this.outputs.declaredOutputAliases().forEach(this::appendDefine);
-        if (gcolorOutput != null && !this.program.injections().isEmpty()) {
-            defineGcolorAlias(gcolorOutput);
-        }
-        if (this.program.usesSurface()) {
-            appendSurfaceHooks();
-        }
+        if (gcolorOutput != null && !this.program.injections().isEmpty()) defineGcolorAlias(gcolorOutput);
+        if (this.program.usesSurface()) appendSurfaceHooks();
         runHooks(AvelShaderHook.FRAGMENT_AFTER);
         if (this.program.writesSwayMotion()) {
-            appendStatement("avel_swayMotion = (avel_swayCurrent.xy / avel_swayCurrent.w" + " - avel_swayPrevious.xy / avel_swayPrevious.w) * 0.5");
+            appendStatement("avel_swayMotion = (avel_swayCurrent.xy / avel_swayCurrent.w - avel_swayPrevious.xy / avel_swayPrevious.w) * 0.5");
         }
     }
 

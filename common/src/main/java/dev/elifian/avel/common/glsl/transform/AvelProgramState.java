@@ -218,27 +218,26 @@ public final class AvelProgramState {
         return drawsSodiumTerrain() && !this.hasIntermediateStage;
     }
 
+    public boolean layoutDeclaresAttribute(String name) {
+        AvelVertexLayout layout = this.context.vertexLayout();
+        return layout != null && layout.attributes().contains(name);
+    }
+
     private boolean drawsSodiumTerrain() {
         AvelVertexLayout layout = this.context.vertexLayout();
         return layout != null && layout.isSodiumTerrain();
     }
 
     private List<AvelShaderInjection> applicableInjections(List<AvelShaderInjection> requested) {
-        if (requested == null || requested.isEmpty()) {
-            return List.of();
-        }
+        if (requested == null || requested.isEmpty()) return List.of();
         List<AvelShaderInjection> applicable = new ArrayList<>(requested.size());
         for (AvelShaderInjection injection : requested) {
-            if (injection.isEmpty()) {
-                continue;
-            }
+            if (injection.isEmpty()) continue;
             if (this.hasIntermediateStage && !injection.varyings().isEmpty()) {
                 this.warnings.add("injection with varyings " + injection.varyings().keySet() + " skipped: the program has a geometry or tessellation stage");
                 continue;
             }
-            if (injection.hasHook(AvelShaderHook.SURFACE) && !canDecodeSurface()) {
-                continue;
-            }
+            if (injection.hasHook(AvelShaderHook.SURFACE) && !canDecodeSurface()) continue;
             applicable.add(injection);
         }
         return applicable;

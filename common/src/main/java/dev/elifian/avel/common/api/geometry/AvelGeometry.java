@@ -1,6 +1,9 @@
 package dev.elifian.avel.common.api.geometry;
 
 import dev.elifian.chaoslib.common.api.ChaosApi;
+//#if MC >= 26.3
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+//#endif
 import org.joml.Matrix4f;
 
 /** Lets mods with their own meshes (LOD renderers, custom terrain) draw them with the active shader pack. */
@@ -14,8 +17,13 @@ public interface AvelGeometry {
      */
     AvelGeometryDraw begin(String sourceId, AvelGeometryLayer layer);
 
+//#if MC >= 26.3
+    //$$ /** Source depth buffer, cleared every frame; null while no pack is active. */
+    //$$ ChaosGpuTexture depthTexture(String sourceId, boolean opaqueOnly);
+//#else
     /** GL texture of the source depth buffer, cleared every frame; 0 while no pack is active. */
     int depthTexture(String sourceId, boolean opaqueOnly);
+//#endif
 
     /** Writes the current camera projection with replaced clip planes; false outside a pack frame. */
     boolean projection(float nearPlane, float farPlane, Matrix4f destination);

@@ -56,7 +56,7 @@ public final class AvelDeclarationRewriter {
         }
         locateOutputs();
         this.stage.declaredNames().addAll(this.topLevelNames);
-        renameSymbolsCollidingWithUniformBlocks();
+        renameCollidingSymbols();
     }
 
     private void rewriteFunction(ParsedStatement parsed) {
@@ -316,15 +316,21 @@ public final class AvelDeclarationRewriter {
         }
     }
 
-    private void renameSymbolsCollidingWithUniformBlocks() {
+    private void renameCollidingSymbols() {
         for (String name : this.topLevelNames) {
-            if (!AvelFrameLayout.contains(name) && !this.program.customUniforms().containsKey(name)) {
-                continue;
-            }
+            String collidesWith = collisionOf(name);
+            if (collidesWith == null) continue;
             String renamed = AvelGlslTransformer.RENAMED_PREFIX + name;
             this.stage.renames().put(name, renamed);
-            this.stage.warn("pack symbol " + name + " collides with a uniform block member; renamed to " + renamed);
+            this.stage.warn("pack symbol " + name + " collides with " + collidesWith + "; renamed to " + renamed);
         }
+    }
+
+    private String collisionOf(String name) {
+        if (AvelFrameLayout.contains(name) || this.program.customUniforms().containsKey(name)) {
+            return "a uniform block member";
+        }
+        return this.program.layoutDeclaresAttribute(name) ? "a vertex layout attribute" : null;
     }
 
     private record BlockMember(String blockName, String type) {

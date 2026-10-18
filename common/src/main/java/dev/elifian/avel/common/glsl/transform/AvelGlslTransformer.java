@@ -5,8 +5,17 @@ import dev.elifian.avel.common.glsl.transform.AvelStageAssembler.AssembledStage;
 import dev.elifian.avel.common.glsl.transform.parse.AvelDirectiveScanner;
 import dev.elifian.avel.common.glsl.transform.parse.AvelGlslLexer.Token;
 import dev.elifian.avel.common.glsl.transform.parse.AvelGlslLexer;
+import dev.elifian.avel.common.glsl.transform.parse.AvelSixteenBitTypes;
 import dev.elifian.avel.common.glsl.transform.rewrite.AvelDeclarationRewriter;
 import dev.elifian.avel.common.glsl.transform.rewrite.AvelLegacyBuiltinRewriter;
+import dev.elifian.avel.common.glsl.transform.rewrite.AvelSwayGlobals;
+import dev.elifian.avel.common.glsl.transform.rewrite.AvelZeroInitialiser;
+import dev.elifian.avel.common.glsl.transform.sanitize.AvelBuiltinBlocks;
+import dev.elifian.avel.common.glsl.transform.sanitize.AvelConstInitialisers;
+import dev.elifian.avel.common.glsl.transform.sanitize.AvelInterfaceBlocks;
+import dev.elifian.avel.common.glsl.transform.sanitize.AvelPrecisionQualifiers;
+import dev.elifian.avel.common.glsl.transform.sanitize.AvelReservedNames;
+import dev.elifian.avel.common.glsl.transform.sanitize.AvelTrigonometry;
 import dev.elifian.avel.common.pack.program.AvelProgramSource;
 import dev.elifian.avel.common.pack.program.AvelShaderStage;
 import java.util.ArrayList;
@@ -34,7 +43,7 @@ public final class AvelGlslTransformer {
     }
 
     public static AvelTransformedProgram transform(AvelProgramSource source, AvelTransformContext context) {
-        Map<AvelShaderStage, List<Token>> tokensByStage = tokenizeStages(source);
+        Map<AvelShaderStage, List<Token>> tokensByStage = tokenizeStages(source, context.reducesTrigonometry());
         AvelProgramState program = new AvelProgramState(source, context, tokensByStage);
         Map<AvelShaderStage, String> stageSources = new EnumMap<>(AvelShaderStage.class);
         boolean usesFrameBlock = false;
@@ -48,16 +57,26 @@ public final class AvelGlslTransformer {
             usesCustomBlock |= assembled.usesCustomBlock();
             hooks.addAll(hooksRunBy(stage));
         }
-        return new AvelTransformedProgram(Collections.unmodifiableMap(stageSources),
-                Collections.unmodifiableMap(program.samplerTypes()), program.bindings(),
-                Collections.unmodifiableMap(program.outputs()), usesFrameBlock, usesCustomBlock, List.copyOf(hooks),
-                List.copyOf(program.warnings()), List.copyOf(program.errors()),
-                List.copyOf(program.unknownUniforms()), program.writesSwayMotion());
+        return new AvelTransformedProgram(Collections.unmodifiableMap(stageSources), Collections.unmodifiableMap(program.samplerTypes()), program.bindings(), Collections.unmodifiableMap(program.outputs()), usesFrameBlock, usesCustomBlock, List.copyOf(hooks), List.copyOf(program.warnings()), List.copyOf(program.errors()), List.copyOf(program.unknownUniforms()), program.writesSwayMotion());
     }
 
-    private static Map<AvelShaderStage, List<Token>> tokenizeStages(AvelProgramSource source) {
+    private static Map<AvelShaderStage, List<Token>> tokenizeStages(AvelProgramSource source, boolean reducesTrigonometry) {
         Map<AvelShaderStage, List<Token>> tokensByStage = new EnumMap<>(AvelShaderStage.class);
-        source.stages().forEach((stage, code) -> tokensByStage.put(stage, AvelGlslLexer.tokenize(code)));
+        AvelShaderStage upstream = null;
+        for (AvelShaderStage stage : AvelShaderStage.values()) {
+            String code = source.stages().get(stage);
+            if (code == null) continue;
+            List<Token> tokens = AvelGlslLexer.tokenize(code);
+            AvelSixteenBitTypes.widen(tokens);
+            AvelBuiltinBlocks.dropOutputRedeclarations(tokens);
+            AvelReservedNames.rename(tokens);
+            AvelInterfaceBlocks.flatten(tokens, (upstream == null ? stage : upstream).extension(), stage.extension());
+            if (reducesTrigonometry) AvelTrigonometry.reduce(tokens);
+            AvelPrecisionQualifiers.strip(tokens);
+            AvelConstInitialisers.demote(tokens);
+            tokensByStage.put(stage, tokens);
+            upstream = stage;
+        }
         return tokensByStage;
     }
 
@@ -65,14 +84,14 @@ public final class AvelGlslTransformer {
         AvelDirectiveScanner.moveDirectivesToHeader(stage);
         AvelDeclarationRewriter.rewrite(stage);
         AvelLegacyBuiltinRewriter.rewrite(stage);
+        AvelSwayGlobals.rewrite(stage);
+        AvelZeroInitialiser.rewrite(stage);
         warnAboutUnmetExpectations(stage);
         return AvelStageAssembler.assemble(stage);
     }
 
     private static void warnAboutUnmetExpectations(AvelStageContext stage) {
-        if (stage.wrapsMain() && !stage.hasMainDefinition()) {
-            stage.warn("no main() definition found");
-        }
+        if (stage.wrapsMain() && !stage.hasMainDefinition()) stage.warn("no main() definition found");
         boolean expectsAlbedoLookup = stage.program().replacesAlbedo() && stage.isFragment();
         if (expectsAlbedoLookup && !stage.hasReplacedAlbedo()) {
             stage.warn("replaceAlbedo requested but no texture(gtexture/tex, ...) lookup was found");

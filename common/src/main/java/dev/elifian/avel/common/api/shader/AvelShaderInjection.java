@@ -1,6 +1,9 @@
 package dev.elifian.avel.common.api.shader;
 
 import dev.elifian.chaoslib.common.api.ChaosApi;
+//#if MC >= 26.3
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+//#endif
 import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -272,6 +275,23 @@ public final class AvelShaderInjection {
             return uniform(new AvelInjectionUniforms.Mat4Uniform(name, value));
         }
 
+//#if MC >= 26.3
+        //$$ /**
+         //$$ * Declares uniform sampler2D <modId>_<name>, bound every frame to the texture from texture; null binds
+         //$$ * nothing.
+         //$$ */
+        //$$ public Builder sampler(String name, Supplier<ChaosGpuTexture> texture) {
+            //$$ return uniform(new AvelInjectionUniforms.Sampler2DUniform(name, texture));
+        //$$ }
+//$$
+        //$$ /**
+         //$$ * Declares uniform samplerBuffer <modId>_<name>, bound every frame to the texture-buffer from texture;
+         //$$ * null binds nothing.
+         //$$ */
+        //$$ public Builder samplerBuffer(String name, Supplier<ChaosGpuTexture> texture) {
+            //$$ return uniform(new AvelInjectionUniforms.SamplerBufferUniform(name, texture));
+        //$$ }
+//#else
         /**
          * Declares uniform sampler2D <modId>_<name>, bound every frame to the GL texture id from
          * textureId; 0 binds nothing.
@@ -287,6 +307,7 @@ public final class AvelShaderInjection {
         public Builder samplerBuffer(String name, IntSupplier textureId) {
             return uniform(new AvelInjectionUniforms.SamplerBufferUniform(name, textureId));
         }
+//#endif
 
         /**
          * Reads the shader files and creates the injection.

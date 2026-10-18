@@ -1,5 +1,7 @@
 void avel_vertex_init() {
-#ifdef AVEL_LOCATION_Position
+#if defined AVEL_LOCATION_Position && defined AVEL_LOCATION_ChunkPosition
+    avel_position = Position + vec3(ChunkPosition - cameraPositionInt) - cameraPositionFract;
+#elif defined AVEL_LOCATION_Position
     avel_position = Position + chunkOffset;
 #else
     avel_position = vec3(0.0) + chunkOffset;
@@ -66,3 +68,4 @@ void avel_vertex_init() {
 #undef AVEL_SUPPLIED_avel_MidTexCoord
 #undef AVEL_SUPPLIED_avel_Tangent
 #undef AVEL_SUPPLIED_avel_MidBlock
+#undef AVEL_LOCATION_ChunkPosition

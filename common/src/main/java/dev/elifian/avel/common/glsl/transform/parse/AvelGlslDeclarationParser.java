@@ -103,26 +103,19 @@ final class AvelGlslDeclarationParser {
     private ParsedStatement parseVariableDeclaration(String type, int prefixEnd) {
         List<Declarator> declarators = new ArrayList<>();
         while (!isAtEnd()) {
-            if (!isAtIdentifier()) {
-                return otherStatement();
-            }
+            if (!isAtIdentifier()) return otherStatement();
             int nameIndex = currentIndex();
             this.position++;
             String arraySuffix = readArraySuffixes();
+            boolean hasInitializer = isAtPunctuation("=");
             skipInitializer();
-            if (isAtEnd()) {
-                return otherStatement();
-            }
+            if (isAtEnd()) return otherStatement();
             int lastIndex = this.significantIndices.get(this.position - 1);
-            declarators.add(new Declarator(nameIndex, this.tokens.get(nameIndex).text(), arraySuffix, lastIndex));
+            declarators.add(new Declarator(nameIndex, this.tokens.get(nameIndex).text(), arraySuffix, hasInitializer, lastIndex));
             Token separator = currentToken();
             this.position++;
-            if (separator.isPunctuation(";")) {
-                break;
-            }
-            if (!separator.isPunctuation(",")) {
-                return otherStatement();
-            }
+            if (separator.isPunctuation(";")) break;
+            if (!separator.isPunctuation(",")) return otherStatement();
         }
         return new ParsedStatement(StatementKind.DECLARATION, this.statement, this.qualifiers, this.layoutFrom, this.layoutTo, type, List.copyOf(declarators), prefixEnd, NO_TOKEN, false);
     }

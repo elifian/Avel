@@ -13,7 +13,7 @@ public final class AvelDirectiveScanner {
     private static final int NO_VERSION = 0;
     private static final Set<String> CORE_PROFILES = Set.of("core", "es");
     private static final String COMPATIBILITY_PROFILE = "compatibility";
-    private static final Set<String> EXTENSIONS_BUILT_INTO_CORE = Set.of("GL_ARB_shader_texture_lod", "GL_EXT_gpu_shader4");
+    private static final Set<String> UNNEEDED_EXTENSIONS = Set.of("GL_ARB_shader_texture_lod", "GL_EXT_gpu_shader4", "GL_AMD_gpu_shader_half_float", "GL_AMD_gpu_shader_int16", "GL_EXT_shader_explicit_arithmetic_types_float16", "GL_EXT_shader_explicit_arithmetic_types_int16");
 
     private AvelDirectiveScanner() {
     }
@@ -47,20 +47,16 @@ public final class AvelDirectiveScanner {
     private static void keepExtension(AvelStageContext stage, String arguments) {
         int colon = arguments.indexOf(':');
         String name = (colon < 0 ? arguments : arguments.substring(0, colon)).trim();
-        if (EXTENSIONS_BUILT_INTO_CORE.contains(name)) {
+        if (UNNEEDED_EXTENSIONS.contains(name)) {
             return;
         }
         String line = "#extension " + arguments;
-        if (!stage.extensions().contains(line)) {
-            stage.extensions().add(line);
-        }
+        if (!stage.extensions().contains(line)) stage.extensions().add(line);
     }
 
     public static int leadingNumber(String text) {
         int end = 0;
-        while (end < text.length() && Character.isDigit(text.charAt(end))) {
-            end++;
-        }
+        while (end < text.length() && Character.isDigit(text.charAt(end))) end++;
         return end == 0 ? NO_VERSION : Integer.parseInt(text.substring(0, end));
     }
 }

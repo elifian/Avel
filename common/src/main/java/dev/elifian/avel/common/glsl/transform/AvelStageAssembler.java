@@ -7,11 +7,14 @@ import dev.elifian.avel.common.glsl.transform.parse.AvelGlslLexer.Token;
 import dev.elifian.avel.common.glsl.transform.parse.AvelGlslLexer;
 import dev.elifian.avel.common.glsl.transform.rewrite.AvelMainWrapper;
 import dev.elifian.avel.common.glsl.transform.rewrite.AvelSamplerBindings;
+import dev.elifian.avel.common.glsl.transform.sanitize.AvelTrigonometry;
 import dev.elifian.avel.common.runtime.uniform.AvelFrameLayout;
 import java.util.List;
 import java.util.Map;
 
 final class AvelStageAssembler {
+    private static final String REDUCED_TRIGONOMETRY = "transform/reduced_trigonometry.glsl";
+    private static final String LATTICE_HASH = "transform/lattice_hash.glsl";
     private static final String COMPUTE_VERSION = "430 core";
     private static final String CORE_PROFILE_SUFFIX = " core";
     private static final int TESSELLATION_GLSL_VERSION = 400;
@@ -33,7 +36,7 @@ final class AvelStageAssembler {
     private AssembledStage assembleStage() {
         String packCode = this.stage.edits().render();
         String version = selectVersion();
-        String code = generatedPrelude() + swayTimePrelude() + RESTART_LINE_NUMBERS + endingWithNewline(packCode) + AvelMainWrapper.wrapPackMain(this.stage);
+        String code = generatedPrelude() + swayTimePrelude() + trigonometryPrelude(packCode) + RESTART_LINE_NUMBERS + endingWithNewline(packCode) + AvelMainWrapper.wrapPackMain(this.stage);
         boolean usesFrameBlock = false;
         boolean usesCustomBlock = false;
         List<Token> tokens = AvelGlslLexer.tokenize(code);
@@ -52,6 +55,17 @@ final class AvelStageAssembler {
 
     private String swayTimePrelude() {
         return this.stage.isVertex() && this.program.writesSwayMotion() ? AvelShaderResources.load(AvelMainWrapper.SWAY_TIME_PRELUDE) : "";
+    }
+
+    private static String trigonometryPrelude(String packCode) {
+        String prelude = "";
+        if (packCode.contains(AvelTrigonometry.REDUCED_SINE + "(") || packCode.contains(AvelTrigonometry.REDUCED_COSINE + "(")) {
+            prelude += AvelShaderResources.load(REDUCED_TRIGONOMETRY);
+        }
+        if (packCode.contains(AvelTrigonometry.LATTICE_HASH + "(")) {
+            prelude += AvelShaderResources.load(LATTICE_HASH);
+        }
+        return prelude;
     }
 
     private String generatedPrelude() {

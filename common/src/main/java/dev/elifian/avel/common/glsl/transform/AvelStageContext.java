@@ -37,6 +37,7 @@ public final class AvelStageContext {
     private boolean writesBackColor;
     private boolean writesSecondaryColor;
     private int albedoReplacementCount;
+    private String swayGlobalAssignments = "";
 
     AvelStageContext(AvelProgramState program, AvelShaderStage stage, List<Token> tokens) {
         this.program = program;
@@ -178,6 +179,14 @@ public final class AvelStageContext {
 
     public void recordMainDefinition() {
         this.hasMainDefinition = true;
+    }
+
+    public String swayGlobalAssignments() {
+        return this.swayGlobalAssignments;
+    }
+
+    public void recordSwayGlobalAssignments(String assignments) {
+        this.swayGlobalAssignments = assignments;
     }
 
     boolean writesBackColor() {

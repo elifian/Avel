@@ -1,6 +1,9 @@
 package dev.elifian.avel.common.api.shader;
 
 import dev.elifian.avel.common.api.shader.AvelShaderInjection.FloatSupplier;
+//#if MC >= 26.3
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+//#endif
 import java.util.List;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
@@ -135,7 +138,11 @@ final class AvelInjectionUniforms implements AvelUniformProvider {
         }
     }
 
+//#if MC >= 26.3
+    //$$ record Sampler2DUniform(String name, Supplier<ChaosGpuTexture> texture) implements Sampler {
+//#else
     record Sampler2DUniform(String name, IntSupplier textureId) implements Sampler {
+//#endif
         @Override
         public String glslType() {
             return "sampler2D";
@@ -148,11 +155,19 @@ final class AvelInjectionUniforms implements AvelUniformProvider {
 
         @Override
         public void write(Writer writer) {
+//#if MC >= 26.3
+            //$$ writer.sampler(this.name, this.texture.get());
+//#else
             writer.sampler(this.name, this.textureId.getAsInt());
+//#endif
         }
     }
 
+//#if MC >= 26.3
+    //$$ record SamplerBufferUniform(String name, Supplier<ChaosGpuTexture> texture) implements Sampler {
+//#else
     record SamplerBufferUniform(String name, IntSupplier textureId) implements Sampler {
+//#endif
         @Override
         public String glslType() {
             return "samplerBuffer";
@@ -165,7 +180,11 @@ final class AvelInjectionUniforms implements AvelUniformProvider {
 
         @Override
         public void write(Writer writer) {
+//#if MC >= 26.3
+            //$$ writer.sampler(this.name, this.texture.get());
+//#else
             writer.sampler(this.name, this.textureId.getAsInt());
+//#endif
         }
     }
 }

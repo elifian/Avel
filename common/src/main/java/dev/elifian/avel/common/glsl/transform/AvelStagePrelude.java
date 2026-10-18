@@ -18,6 +18,7 @@ public final class AvelStagePrelude {
     private static final String ALBEDO_MIPMAP_LOOKUPS_GLSL = "transform/fragment_albedo_mipmap_lookups.glsl";
     private static final String EXTENSION_DIRECTIVE = "#extension ";
     private static final String ALPHA_TESTED_CONSTANT = "avel_isAlphaTested";
+    private static final String INVARIANT_POSITION = "invariant gl_Position;\n";
 
     private final AvelStageContext stage;
     private final AvelProgramState program;
@@ -32,16 +33,14 @@ public final class AvelStagePrelude {
 
     static String declareStageVariables(AvelStageContext stage) {
         AvelStagePrelude prelude = new AvelStagePrelude(stage);
-        if (stage.isVertex()) {
-            prelude.declareVertexVariables();
-        } else if (stage.isFragment()) {
-            prelude.declareFragmentVariables();
-        }
+        if (stage.isVertex()) prelude.declareVertexVariables();
+        else if (stage.isFragment()) prelude.declareFragmentVariables();
         return prelude.prelude.toString();
     }
 
     private void declareVertexVariables() {
         appendLayoutPrelude(vertexLayout().prelude());
+        this.prelude.append(INVARIANT_POSITION);
         boolean isColorRead = this.legacyVaryings.fragmentUsesColor();
         boolean isFogRead = this.legacyVaryings.fragmentUsesFog();
         if (this.legacyVaryings.hasFrontColor()) {
