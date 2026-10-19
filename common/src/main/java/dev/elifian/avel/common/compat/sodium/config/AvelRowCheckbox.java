@@ -34,26 +34,17 @@ public final class AvelRowCheckbox {
 
     public static boolean hasPendingChanges() {
         for (Toggle toggle : SLIDER_TOGGLES.values()) {
-            if (toggle.pending != null) {
-                return true;
-            }
+            if (toggle.hasPending()) return true;
         }
         return false;
     }
 
     public static void applyPendingChanges() {
-        for (Toggle toggle : SLIDER_TOGGLES.values()) {
-            if (toggle.pending != null) {
-                toggle.set.accept(toggle.pending);
-                toggle.pending = null;
-            }
-        }
+        for (Toggle toggle : SLIDER_TOGGLES.values()) toggle.applyPending();
     }
 
     public static void discardPendingChanges() {
-        for (Toggle toggle : SLIDER_TOGGLES.values()) {
-            toggle.pending = null;
-        }
+        for (Toggle toggle : SLIDER_TOGGLES.values()) toggle.discardPending();
     }
 
     public static Toggle sliderToggle(Option option) {
@@ -83,7 +74,7 @@ public final class AvelRowCheckbox {
         private final Consumer<Boolean> set;
         private Boolean pending;
 
-        private Toggle(BooleanSupplier isOn, Consumer<Boolean> set) {
+        Toggle(BooleanSupplier isOn, Consumer<Boolean> set) {
             this.isOn = isOn;
             this.set = set;
         }
@@ -96,6 +87,20 @@ public final class AvelRowCheckbox {
             boolean checked = !this.isChecked();
             this.pending = checked == this.isOn.getAsBoolean() ? null : checked;
         }
+
+        boolean hasPending() {
+            return this.pending != null;
+        }
+
+        void applyPending() {
+            if (this.pending != null) {
+                this.set.accept(this.pending);
+                this.pending = null;
+            }
+        }
+
+        void discardPending() {
+            this.pending = null;
+        }
     }
 }
-//#endif
