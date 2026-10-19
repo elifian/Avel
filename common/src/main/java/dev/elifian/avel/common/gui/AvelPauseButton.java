@@ -1,27 +1,38 @@
 package dev.elifian.avel.common.gui;
 
 import dev.elifian.avel.common.Avel;
-import dev.elifian.avel.common.gui.screen.AvelPackScreen;
+import dev.elifian.avel.common.compat.sodium.AvelSodiumCompat;
+import dev.elifian.avel.common.gui.screen.AvelSettingsScreen;
+//#if MC >= 26.3
+//$$ import java.util.ArrayList;
+//$$ import java.util.Comparator;
+//#endif
 import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+//#if MC >= 1.21.1
+import net.minecraft.client.gui.components.Tooltip;
+//#endif
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
-//#if MC >= 1.21.1
-import dev.elifian.avel.common.compat.sodium.AvelSodiumCompat;
-import dev.elifian.avel.common.compat.sodium.config.AvelSodiumConfigEntryPoint;
+//#if MC >= 26.3
+//$$ import net.minecraft.client.renderer.RenderPipelines;
+//#else
+import net.minecraft.client.gui.Font;
 //#endif
 
 public final class AvelPauseButton extends Button {
     private static final ResourceLocation ICON = Avel.id("textures/gui/pause_button.png");
-    private static final Component LABEL = Component.translatable("avel.button.shader_settings");
-    private static final List<String> ANCHOR_KEYS = List.of("gui.advancements", "menu.options");
+    private static final Component LABEL = Component.translatable("avel.button.settings");
+//#if MC >= 26.3
+    //$$ private static final String MODS_KEY = "fml.menu.mods";
+//#endif
+    private static final List<String> ANCHOR_KEYS = List.of("menu.options", "gui.advancements");
     private static final int SIZE = 20;
     private static final int ICON_SIZE = 16;
     private static final int GAP = 4;
@@ -29,19 +40,45 @@ public final class AvelPauseButton extends Button {
 
     private AvelPauseButton(Screen screen, int x, int y) {
         super(x, y, SIZE, SIZE, LABEL, button -> openSettings(screen), DEFAULT_NARRATION);
+//#if MC >= 1.21.1
+        this.setTooltip(Tooltip.create(LABEL));
+//#endif
     }
 
-    public static AvelPauseButton findFreeSpot(Screen screen, List<? extends GuiEventListener> children) {
+    public static AvelPauseButton place(Screen screen, List<? extends GuiEventListener> children) {
+        if (AvelSodiumCompat.isSodiumPresent()) return null;
         List<AbstractWidget> widgets = children.stream()
                 .filter(child -> child instanceof AbstractWidget widget && widget.visible)
                 .map(AbstractWidget.class::cast)
                 .toList();
+//#if MC >= 26.3
+        //$$ AbstractWidget mods = findByKey(widgets, MODS_KEY);
+        //$$ return mods == null ? findFreeSpot(screen, widgets) : insertBefore(screen, widgets, mods);
+//#else
+        return findFreeSpot(screen, widgets);
+//#endif
+    }
+
+//#if MC >= 26.3
+    //$$ private static AvelPauseButton insertBefore(Screen screen, List<AbstractWidget> widgets, AbstractWidget anchor) {
+        //$$ List<AbstractWidget> row = new ArrayList<>(widgets.stream().filter(widget -> widget.getY() == anchor.getY() && widget.getHeight() == anchor.getHeight()).sorted(Comparator.comparingInt(AbstractWidget::getX)).toList());
+        //$$ AvelPauseButton button = new AvelPauseButton(screen, 0, anchor.getY());
+        //$$ row.add(row.indexOf(anchor), button);
+        //$$ int rowWidth = row.stream().mapToInt(AbstractWidget::getWidth).sum() + (row.size() - 1) * GAP;
+        //$$ int x = (screen.width - rowWidth) / 2;
+        //$$ for (AbstractWidget widget : row) {
+            //$$ widget.setX(x);
+            //$$ x += widget.getWidth() + GAP;
+        //$$ }
+        //$$ return button;
+    //$$ }
+//#endif
+
+    private static AvelPauseButton findFreeSpot(Screen screen, List<AbstractWidget> widgets) {
         for (int step = 0; step < MAX_STEPS; step++) {
             for (String key : ANCHOR_KEYS) {
                 AbstractWidget anchor = findByKey(widgets, key);
-                if (anchor == null) {
-                    continue;
-                }
+                if (anchor == null) continue;
                 int rowLeft = anchor.getX();
                 int rowRight = right(anchor);
                 for (AbstractWidget widget : widgets) {
@@ -51,13 +88,13 @@ public final class AvelPauseButton extends Button {
                     }
                 }
                 int offset = step * (SIZE + GAP);
-                int left = rowLeft - GAP - SIZE - offset;
-                if (isFree(screen, widgets, left, anchor.getY())) {
-                    return new AvelPauseButton(screen, left, anchor.getY());
-                }
                 int right = rowRight + GAP + offset;
                 if (isFree(screen, widgets, right, anchor.getY())) {
                     return new AvelPauseButton(screen, right, anchor.getY());
+                }
+                int left = rowLeft - GAP - SIZE - offset;
+                if (isFree(screen, widgets, left, anchor.getY())) {
+                    return new AvelPauseButton(screen, left, anchor.getY());
                 }
             }
         }
@@ -65,10 +102,18 @@ public final class AvelPauseButton extends Button {
     }
 
     @Override
+//#if MC >= 26.3
+    //$$ protected void extractContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        //$$ this.extractDefaultSprite(graphics);
+        //$$ int inset = (SIZE - ICON_SIZE) / 2;
+        //$$ graphics.blit(RenderPipelines.GUI_TEXTURED, ICON, this.getX() + inset, this.getY() + inset, 0, 0, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE);
+    //$$ }
+//#else
     public void renderString(GuiGraphics graphics, Font font, int color) {
         int inset = (SIZE - ICON_SIZE) / 2;
         graphics.blit(ICON, this.getX() + inset, this.getY() + inset, 0, 0, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE);
     }
+//#endif
 
     private static AbstractWidget findByKey(List<AbstractWidget> widgets, String key) {
         for (AbstractWidget widget : widgets) {
@@ -96,13 +141,6 @@ public final class AvelPauseButton extends Button {
     }
 
     private static void openSettings(Screen screen) {
-        Minecraft minecraft = Minecraft.getInstance();
-//#if MC >= 1.21.1
-        if (AvelSodiumCompat.isSodiumPresent()) {
-            minecraft.setScreen(AvelSodiumConfigEntryPoint.createShadersScreen(screen));
-            return;
-        }
-//#endif
-        minecraft.setScreen(new AvelPackScreen(screen));
+        Minecraft.getInstance().setScreen(new AvelSettingsScreen(screen));
     }
 }

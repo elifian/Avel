@@ -31,7 +31,7 @@ final class AvelOptionRows {
     private static final String DEFAULT_VALUE_KEY = "avel.options.default";
     private static final String PROFILE_LABEL_KEY = "avel.options.profile";
     private static final String PROFILE_TOOLTIP_KEY = "avel.options.profile.tooltip";
-    private static final Component LINK_ARROW = Component.literal(">");
+    private static final Component LINK_LABEL = Component.translatable("avel.settings.open");
     private static final int HEADER_INSET = 0;
     private static final int NO_CONTROL_WIDTH = 0;
     private static final int NEXT = 1;
@@ -431,7 +431,7 @@ final class AvelOptionRows {
 
         @Override
         int renderControl(GuiGraphics graphics, int right, int y, int maxValueWidth, boolean isHovered) {
-            return this.screen.renderValue(graphics, right, y, LINK_ARROW, maxValueWidth, color(TEXT));
+            return this.screen.renderLink(graphics, right, y, LINK_LABEL, maxValueWidth, true);
         }
 
         @Override

@@ -5,10 +5,18 @@ import dev.elifian.avel.common.api.particle.AvelParticleFlags;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+//#if MC >= 26.3
+//$$ import net.minecraft.client.particle.SingleQuadParticle;
+//#else
 import net.minecraft.client.particle.ParticleRenderType;
+//#endif
 
 public final class AvelParticleControlImpl implements AvelParticleControl {
+    //#if MC >= 26.3
+    //$$ private final Map<SingleQuadParticle.Layer, AvelParticleFlags> flagsByRenderType = new ConcurrentHashMap<>();
+    //#else
     private final Map<ParticleRenderType, AvelParticleFlags> flagsByRenderType = new ConcurrentHashMap<>();
+    //#endif
     private final Runnable onFirstShadowCaster;
     private volatile boolean hasShadowCasters;
 
@@ -16,8 +24,13 @@ public final class AvelParticleControlImpl implements AvelParticleControl {
         this.onFirstShadowCaster = onFirstShadowCaster;
     }
 
+    //#if MC >= 26.3
+    //$$ @Override
+    //$$ public void setFlags(SingleQuadParticle.Layer renderType, AvelParticleFlags flags) {
+    //#else
     @Override
     public void setFlags(ParticleRenderType renderType, AvelParticleFlags flags) {
+    //#endif
         Objects.requireNonNull(renderType, "renderType");
         if (Objects.requireNonNull(flags, "flags").isDefault()) {
             this.flagsByRenderType.remove(renderType);
@@ -30,8 +43,13 @@ public final class AvelParticleControlImpl implements AvelParticleControl {
         }
     }
 
+    //#if MC >= 26.3
+    //$$ @Override
+    //$$ public AvelParticleFlags flags(SingleQuadParticle.Layer renderType) {
+    //#else
     @Override
     public AvelParticleFlags flags(ParticleRenderType renderType) {
+    //#endif
         return renderType == null ? AvelParticleFlags.NONE : this.flagsByRenderType.getOrDefault(renderType, AvelParticleFlags.NONE);
     }
 }

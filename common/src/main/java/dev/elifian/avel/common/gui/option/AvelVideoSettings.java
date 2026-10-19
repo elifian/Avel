@@ -13,8 +13,12 @@ import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+//#if MC >= 26.3
+//$$ import net.minecraft.client.gui.components.toasts.SystemToast;
+//#endif
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 
 public final class AvelVideoSettings {
     public static final int RENDER_SCALE_STEPS = 51;
@@ -94,18 +98,26 @@ public final class AvelVideoSettings {
     }
 
     public boolean areShadersEnabled() {
-        return AvelRuntimeManager.get().setting(AvelConfig.SHADERS_ENABLED);
+        AvelRuntimeManager manager = AvelRuntimeManager.get();
+        return manager.canRunPacks() && manager.setting(AvelConfig.SHADERS_ENABLED);
     }
 
     public void toggleShaders() {
-        AvelRuntimeManager.get().applyShadersEnabled(!areShadersEnabled());
+        AvelRuntimeManager manager = AvelRuntimeManager.get();
+        if (manager.canRunPacks()) {
+            manager.applyShadersEnabled(!areShadersEnabled());
+            return;
+        }
+//#if MC >= 26.3
+        //$$ SystemToast.addOrUpdate(Minecraft.getInstance().gui.toastManager(), SystemToast.SystemToastId.PACK_LOAD_FAILURE, Component.translatable("avel.packs.unsupported_backend.title"), Component.translatable("avel.packs.unsupported_backend.short"));
+//#endif
     }
 
     public int loadRenderScaleStep() {
         float configured = AvelRuntimeManager.get().setting(AvelConfig.RENDER_SCALE);
         this.isRenderScaleAuto = configured <= TIER_DEFAULT_RENDER_SCALE;
         float scale = this.isRenderScaleAuto ? AvelRuntimeManager.get().gpuTier().defaultRenderScale() : configured;
-        this.renderScaleStep = Math.max(FIRST_RENDER_SCALE_STEP, Math.min(RENDER_SCALE_STEPS, renderScaleToStep(scale)));
+        this.renderScaleStep = Mth.clamp(renderScaleToStep(scale), FIRST_RENDER_SCALE_STEP, RENDER_SCALE_STEPS);
         this.loadedRenderScaleStep = this.renderScaleStep;
         return this.renderScaleStep;
     }
@@ -375,29 +387,33 @@ public final class AvelVideoSettings {
     }
 
     public Component profileLabel(int index) {
-        if (this.profilePackOptions == null) {
-            return Component.translatable("avel.video.profile.no_pack");
-        }
+        if (this.profilePackOptions == null) return Component.translatable("avel.video.profile.no_pack");
         return this.profilePackOptions.profileName(this.profileAt(index));
+    }
+
+    private boolean isRenderScaleChanged() {
+        return this.renderScaleStep != this.loadedRenderScaleStep;
+    }
+
+    private boolean isProfileChanged() {
+        return this.profileIndex != this.loadedProfileIndex;
     }
 
     public void commit() {
         AvelRuntimeManager manager = AvelRuntimeManager.get();
-        if (this.isStagedProfileApplicable(manager)) {
-            this.applyStagedProfile();
-        }
-        boolean keepsAuto = this.isRenderScaleAuto && this.renderScaleStep == this.loadedRenderScaleStep;
+        if (this.isStagedProfileApplicable(manager)) this.applyStagedProfile();
+        boolean keepsAuto = this.isRenderScaleAuto && !this.isRenderScaleChanged();
         float renderScale = keepsAuto ? TIER_DEFAULT_RENDER_SCALE : renderScaleOfStep(this.renderScaleStep);
         manager.applyRendererSettings(manager.configuredPackName(), renderScale, this.shadowCadence, shadowDistanceChunks(this.shadowDistanceStep));
+        this.isRenderScaleAuto = keepsAuto;
+        this.loadedRenderScaleStep = this.renderScaleStep;
     }
 
     private void readProfilesOf(AvelPack pack) {
         this.profilePack = pack;
         this.profilePackOptions = pack == null ? null : new AvelOptionsState(pack);
         this.loadedPackProfiles.clear();
-        if (pack != null) {
-            this.loadedPackProfiles.addAll(pack.properties().profiles().keySet());
-        }
+        if (pack != null) this.loadedPackProfiles.addAll(pack.properties().profiles().keySet());
     }
 
     private String profileAt(int index) {
@@ -406,24 +422,21 @@ public final class AvelVideoSettings {
     }
 
     private boolean isStagedProfileApplicable(AvelRuntimeManager manager) {
-        boolean wasProfileChanged = this.profileIndex != this.loadedProfileIndex;
+        boolean wasProfileChanged = this.isProfileChanged();
         boolean isSamePackStillLoaded = this.profilePackOptions != null && this.profilePack == manager.loadedPack();
         return wasProfileChanged && isSamePackStillLoaded;
     }
 
     private void applyStagedProfile() {
         String profile = this.profileAt(this.profileIndex);
-        if (profile == null) {
-            this.profilePackOptions.clearProfile();
-        } else {
-            this.profilePackOptions.selectProfile(profile);
-        }
+        if (profile == null) this.profilePackOptions.clearProfile();
+        else this.profilePackOptions.selectProfile(profile);
         this.profilePackOptions.apply();
         this.loadedProfileIndex = this.profileIndex;
     }
 
     public static float renderScaleOfStep(int step) {
-        return stepToRenderScalePercent(Math.max(FIRST_RENDER_SCALE_STEP, Math.min(RENDER_SCALE_STEPS, step))) / PERCENT;
+        return stepToRenderScalePercent(Mth.clamp(step, FIRST_RENDER_SCALE_STEP, RENDER_SCALE_STEPS)) / PERCENT;
     }
 
     private static int renderScaleToStep(float renderScale) {

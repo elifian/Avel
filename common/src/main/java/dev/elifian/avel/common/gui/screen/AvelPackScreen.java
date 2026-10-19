@@ -57,12 +57,12 @@ public class AvelPackScreen extends AvelStyledScreen {
     public AvelPackScreen(Screen parent, Runnable onReturnToParent) {
         super(Component.translatable("avel.packs.title"), parent);
         this.onReturnToParent = onReturnToParent;
-        this.heading = titleHeaderText(this.title);
     }
 
     public static Component currentPackLabel() {
-        String selected = AvelRuntimeManager.get().selectedPackName();
-        return PackRow.labelOf(selected);
+        AvelRuntimeManager manager = AvelRuntimeManager.get();
+        if (!manager.canRunPacks()) return Component.translatable("avel.packs.needs_vulkan");
+        return PackRow.labelOf(manager.selectedPackName());
     }
 
     @Override
@@ -82,18 +82,16 @@ public class AvelPackScreen extends AvelStyledScreen {
     private void listPackRows(AvelRuntimeManager manager) {
         this.rows.clear();
         this.rows.add(PackRow.OFF);
+        if (!manager.canRunPacks()) return;
         manager.availablePacks().forEach(pack -> this.rows.add(new PackRow(pack)));
         String configured = manager.configuredPackName();
         boolean isConfiguredPackMissing = configured != null && !this.rows.contains(new PackRow(configured));
-        if (isConfiguredPackMissing) {
-            this.rows.add(new PackRow(configured));
-        }
+        if (isConfiguredPackMissing) this.rows.add(new PackRow(configured));
     }
 
     private void addBottomButtonsFromRight() {
         AvelFlatButton done = this.addButton(this.width - MARGIN, CommonComponents.GUI_DONE, this::onClose);
-        AvelFlatButton options = this.addButton(done.getX() - MARGIN,
-                Component.translatable("avel.packs.options"),
+        AvelFlatButton options = this.addButton(done.getX() - MARGIN, Component.translatable("avel.packs.options"),
                 () -> this.minecraft.setScreen(new AvelOptionsScreen(this)));
         options.active = this.seenPack != null;
         AvelFlatButton openFolder = this.addButton(options.getX() - MARGIN, Component.translatable("avel.packs.open_folder"), this::openPackFolder);
@@ -122,13 +120,23 @@ public class AvelPackScreen extends AvelStyledScreen {
 
     @Override
     void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        this.renderTitleHeader(graphics, MARGIN, MARGIN, this.listWidth, this.heading, Component.translatable("avel.packs.subtitle"));
+        this.renderTitleHeader(graphics, MARGIN, MARGIN, this.listWidth, this.title, Component.translatable("avel.packs.subtitle"));
         this.renderPackRows(graphics, mouseX, mouseY);
         renderScrollbar(graphics, MARGIN + this.listWidth + MARGIN, LIST_TOP, this.packListBottom, this.scroll, this.contentHeight());
-        if (this.rows.size() == OFF_ROW_ONLY) {
-            graphics.drawCenteredString(this.font, Component.translatable("avel.packs.none"), MARGIN + this.listWidth / 2, LIST_TOP + ROW_HEIGHT + NO_PACKS_NOTE_GAP, color(MUTED));
+        if (!AvelRuntimeManager.get().canRunPacks()) {
+            this.renderListNote(graphics, Component.translatable("avel.packs.unsupported_backend"), color(ERROR));
+        } else if (this.rows.size() == OFF_ROW_ONLY) {
+            this.renderListNote(graphics, Component.translatable("avel.packs.none"), color(MUTED));
         }
         this.renderProblems(graphics);
+    }
+
+    private void renderListNote(GuiGraphics graphics, Component note, int color) {
+        int y = LIST_TOP + ROW_HEIGHT + NO_PACKS_NOTE_GAP;
+        for (FormattedCharSequence line : this.font.split(note, this.listWidth)) {
+            graphics.drawCenteredString(this.font, line, MARGIN + this.listWidth / 2, y, color);
+            y += PROBLEM_LINE_HEIGHT;
+        }
     }
 
     private void renderPackRows(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -137,9 +145,7 @@ public class AvelPackScreen extends AvelStyledScreen {
         for (int i = 0; i < this.rows.size(); i++) {
             int y = LIST_TOP + i * ROW_HEIGHT - (int) this.scroll;
             boolean isVisible = y + ROW_HEIGHT > LIST_TOP && y < this.packListBottom;
-            if (isVisible) {
-                this.renderPackRow(graphics, this.rows.get(i), y, selected, mouseX, mouseY);
-            }
+            if (isVisible) this.renderPackRow(graphics, this.rows.get(i), y, selected, mouseX, mouseY);
         }
         graphics.disableScissor();
     }

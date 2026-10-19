@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.gui;
 
 import dev.elifian.avel.common.config.AvelConfig;
-import dev.elifian.avel.common.gui.screen.AvelPackScreen;
+import dev.elifian.avel.common.gui.screen.AvelSettingsScreen;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import java.util.List;
 import net.minecraft.client.KeyMapping;
@@ -13,28 +13,23 @@ public final class AvelKeyActions {
     }
 
     public static void handlePresses(Minecraft minecraft) {
-        if (consumePresses(AvelKeys.OPEN_PACKS)) {
-            minecraft.setScreen(new AvelPackScreen(minecraft.screen));
-        }
+        if (consumePresses(AvelKeys.OPEN_PACKS)) minecraft.setScreen(new AvelSettingsScreen(minecraft.screen));
         if (consumePresses(AvelKeys.TOGGLE_PROFILER)) {
             AvelRuntimeManager manager = AvelRuntimeManager.get();
             manager.setSetting(AvelConfig.PROFILER_OVERLAY, !manager.setting(AvelConfig.PROFILER_OVERLAY));
         }
-        if (consumePresses(AvelKeys.RECORD_PROFILE)) {
-            AvelRuntimeManager.get().profiler().toggleRecordingToFile();
+        if (consumePresses(AvelKeys.RECORD_PROFILE)) AvelRuntimeManager.get().profiler().toggleRecordingToFile();
+        if (!AvelRuntimeManager.get().canRunPacks()) {
+            if (consumePresses(AvelKeys.TOGGLE_SHADERS) | consumePresses(AvelKeys.RELOAD_PACK)
+                    | consumePresses(AvelKeys.NEXT_PACK) | consumePresses(AvelKeys.PREVIOUS_PACK)) {
+                announce(Component.translatable("avel.packs.unsupported_backend"));
+            }
+            return;
         }
-        if (consumePresses(AvelKeys.TOGGLE_SHADERS)) {
-            toggleShaders();
-        }
-        if (consumePresses(AvelKeys.RELOAD_PACK)) {
-            reloadPack();
-        }
-        if (consumePresses(AvelKeys.NEXT_PACK)) {
-            switchPack(1);
-        }
-        if (consumePresses(AvelKeys.PREVIOUS_PACK)) {
-            switchPack(-1);
-        }
+        if (consumePresses(AvelKeys.TOGGLE_SHADERS)) toggleShaders();
+        if (consumePresses(AvelKeys.RELOAD_PACK)) reloadPack();
+        if (consumePresses(AvelKeys.NEXT_PACK)) switchPack(1);
+        if (consumePresses(AvelKeys.PREVIOUS_PACK)) switchPack(-1);
     }
 
     private static void toggleShaders() {
