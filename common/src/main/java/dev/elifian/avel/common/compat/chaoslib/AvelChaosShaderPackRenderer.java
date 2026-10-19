@@ -1,13 +1,14 @@
+//#file-if MC < 26.3
 package dev.elifian.avel.common.compat.chaoslib;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import dev.elifian.avel.common.api.surface.AvelGbuffer;
+import dev.elifian.avel.common.world.AvelRuntime;
+import dev.elifian.avel.common.world.AvelWorld;
 import dev.elifian.chaoslib.common.api.render.ChaosShaderPackRenderer;
 import dev.elifian.chaoslib.common.api.shader.ChaosShaderEffect;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
-import dev.elifian.avel.common.api.surface.AvelGbuffer;
-import dev.elifian.avel.common.world.AvelRuntime;
-import dev.elifian.avel.common.world.AvelWorld;
 import net.minecraft.client.renderer.ShaderInstance;
 import org.jetbrains.annotations.Nullable;
 

@@ -1,12 +1,13 @@
+//#file-if MC < 26.3
 package dev.elifian.avel.common.runtime.post;
 
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
-import dev.elifian.chaoslib.common.engine.gpu.gl.ChaosGlInterop;
 import dev.elifian.avel.common.api.pass.AvelModPass;
 import dev.elifian.avel.common.api.pass.AvelPassContext;
 import dev.elifian.avel.common.api.pass.AvelStage;
 import dev.elifian.avel.common.runtime.effect.AvelSkyOverride;
 import dev.elifian.avel.common.runtime.texture.target.AvelTargets;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+import dev.elifian.chaoslib.common.engine.gpu.gl.ChaosGlInterop;
 
 public final class AvelModPassContext implements AvelPassContext {
     private static final int DEPTH_TEXTURE_COUNT = 3;

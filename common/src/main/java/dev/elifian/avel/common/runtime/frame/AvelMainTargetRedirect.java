@@ -1,10 +1,11 @@
+//#file-if MC < 26.3
 package dev.elifian.avel.common.runtime.frame;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import dev.elifian.avel.common.runtime.texture.target.AvelTargets;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.chaoslib.common.engine.gpu.gl.ChaosGlInterop;
-import dev.elifian.avel.common.runtime.texture.target.AvelTargets;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;

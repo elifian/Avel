@@ -1,3 +1,4 @@
+//#file-if MC < 26.3
 package dev.elifian.avel.common.mixin.compat.sable;
 
 //#if MC >= 1.21.1
@@ -26,9 +27,9 @@ abstract class VanillaSingleSubLevelRenderDataMixin {
 
     @Inject(method = "renderSingleBlock", at = @At("HEAD"), cancellable = true, remap = false)
     private void avel$drawWithMotion(RenderType layer, VertexConsumer consumer, Matrix4f modelView, double camX, double camY, double camZ, CallbackInfo info) {
-        if (AvelSableSingleBlocks.drawSeparately(this, this.singleBlockPos, layer, target -> renderSingleBlock(layer, target, modelView, camX, camY, camZ))) {
-            info.cancel();
-        }
+        boolean isDrawn = AvelSableSingleBlocks.drawSeparately(this, this.singleBlockPos, layer,
+                target -> renderSingleBlock(layer, target, modelView, camX, camY, camZ));
+        if (isDrawn) info.cancel();
     }
 //#endif
 }

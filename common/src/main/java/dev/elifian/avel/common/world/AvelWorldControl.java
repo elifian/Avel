@@ -1,5 +1,8 @@
 package dev.elifian.avel.common.world;
 
+//#if MC >= 26.3
+//$$ import com.mojang.renderpearl.api.commands.RenderPass;
+//#endif
 import dev.elifian.avel.common.api.control.AvelElementMode;
 import dev.elifian.avel.common.api.control.AvelSceneValue;
 import dev.elifian.avel.common.api.control.AvelSkyElement;
@@ -25,8 +28,16 @@ public interface AvelWorldControl {
         return AvelElementMode.PACK;
     }
 
+//#if MC >= 26.3
+    //$$ default void prepareModElements(AvelFrameInput frameInput) {
+    //$$ }
+//$$
+    //$$ default void renderModElement(AvelSkyElement element, AvelFrameInput frameInput, RenderPass renderPass) {
+    //$$ }
+//#else
     default void renderModElement(AvelSkyElement element, AvelFrameInput frameInput) {
     }
+//#endif
 
     default float[] spriteTint(AvelSkyElement element) {
         return null;

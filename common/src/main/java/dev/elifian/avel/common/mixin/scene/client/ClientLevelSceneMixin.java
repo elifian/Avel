@@ -1,7 +1,8 @@
+//#file-if MC < 26.3
 package dev.elifian.avel.common.mixin.scene.client;
 
-import dev.elifian.chaoslib.common.api.tick.ChaosTicks;
 import dev.elifian.avel.common.world.hook.AvelSceneHooks;
+import dev.elifian.chaoslib.common.api.tick.ChaosTicks;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.level.LevelTimeAccess;
 import net.minecraft.world.phys.Vec3;

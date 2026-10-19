@@ -1,3 +1,4 @@
+//#file-if MC < 26.3
 package dev.elifian.avel.common.mixin.render.client.gl;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -17,24 +18,18 @@ import com.mojang.blaze3d.vertex.MeshData;
 @Mixin(RenderType.class)
 abstract class RenderTypeMixin {
 //#if MC >= 1.21.1
-    @WrapOperation(method = "draw", at = @At(value = "INVOKE",
-            target = "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(Lcom/mojang/blaze3d/vertex/MeshData;)V"))
+    @WrapOperation(method = "draw", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(Lcom/mojang/blaze3d/vertex/MeshData;)V"))
     private void avel$holdTranslucentEntityDraw(MeshData mesh, Operation<Void> original) {
         RenderType type = (RenderType) (Object) this;
-        if (!type.sortOnUpload() || !AvelTranslucentEntityDraws.hold(type, mesh)) {
-            original.call(mesh);
-        }
+        if (!type.sortOnUpload() || !AvelTranslucentEntityDraws.hold(type, mesh)) original.call(mesh);
     }
 //#else
     //$$ @Shadow
     //$$ @Final
     //$$ private boolean sortOnUpload;
 //$$
-    //$$ @WrapOperation(method = "end", at = @At(value = "INVOKE",
-            //$$ target = "Lcom/mojang/blaze3d/vertex/BufferUploader;"
-            //$$ + "drawWithShader(Lcom/mojang/blaze3d/vertex/BufferBuilder$RenderedBuffer;)V"))
-    //$$ private void avel$holdTranslucentEntityDraw(BufferBuilder.RenderedBuffer mesh,
-            //$$ Operation<Void> original) {
+    //$$ @WrapOperation(method = "end", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/BufferUploader;" + "drawWithShader(Lcom/mojang/blaze3d/vertex/BufferBuilder$RenderedBuffer;)V"))
+    //$$ private void avel$holdTranslucentEntityDraw(BufferBuilder.RenderedBuffer mesh, Operation<Void> original) {
         //$$ if (!this.sortOnUpload || !AvelTranslucentEntityDraws.hold((RenderType) (Object) this, mesh)) {
             //$$ original.call(mesh);
         //$$ }

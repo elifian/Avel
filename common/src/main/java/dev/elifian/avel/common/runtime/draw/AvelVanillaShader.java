@@ -17,7 +17,7 @@ public final class AvelVanillaShader {
     static final AvelRenderStage PHASE_RENDER_STAGE = null;
     private static final int DRAW_PASS_COUNT = DrawPass.values().length;
 
-    private final AvelVanillaShaderBinding owner;
+    private final Object owner;
     private final AvelDimension dimension;
     private final AvelProgramFamily providedFamily;
     private final AvelModProgram modProgram;
@@ -27,9 +27,7 @@ public final class AvelVanillaShader {
     private final Draw[] drawsByPhaseAndPass = new Draw[AvelWorldPhase.values().length * DRAW_PASS_COUNT];
     private int injectionSelectionVersion;
 
-    AvelVanillaShader(AvelVanillaShaderBinding owner, AvelDimension dimension, AvelProgramFamily providedFamily,
-            AvelModProgram modProgram, List<AvelShaderInjection> shaderInjections,
-            AvelRenderStage fixedRenderStage, AvelVertexLayout layout) {
+    AvelVanillaShader(Object owner, AvelDimension dimension, AvelProgramFamily providedFamily, AvelModProgram modProgram, List<AvelShaderInjection> shaderInjections, AvelRenderStage fixedRenderStage, AvelVertexLayout layout) {
         this.owner = owner;
         this.dimension = dimension;
         this.providedFamily = providedFamily;
@@ -39,7 +37,7 @@ public final class AvelVanillaShader {
         this.layout = layout;
     }
 
-    boolean isCurrentFor(AvelVanillaShaderBinding binding, AvelDimension activeDimension) {
+    boolean isCurrentFor(Object binding, AvelDimension activeDimension) {
         return this.owner == binding && this.dimension == activeDimension;
     }
 
@@ -79,16 +77,16 @@ public final class AvelVanillaShader {
         return phase.ordinal() * DRAW_PASS_COUNT + pass.ordinal();
     }
 
+    //#if MC < 26.3
     public interface Holder {
         AvelVanillaShader avel$vanillaShader();
 
         void avel$setVanillaShader(AvelVanillaShader shader);
     }
+    //#endif
 
     enum DrawPass {
-        GBUFFERS,
-        GBUFFERS_AFTER_DEFERRED,
-        SHADOW
+        GBUFFERS, GBUFFERS_AFTER_DEFERRED, SHADOW
     }
 
     record Draw(AvelProgramKind kind, AvelProgram program, AvelAlphaTest alphaTest, boolean writesShadowDepth) {

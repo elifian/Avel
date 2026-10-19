@@ -1,14 +1,14 @@
+//#file-if MC < 26.3
 package dev.elifian.avel.common.debug;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.world.AvelWorldPhase;
 import dev.elifian.avel.common.world.hook.AvelFrameHooks;
 import dev.elifian.avel.common.world.hook.AvelShaderHooks;
-import com.mojang.blaze3d.systems.RenderSystem;
-import net.minecraft.client.renderer.ShaderInstance;
-
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.client.renderer.ShaderInstance;
 
 public final class AvelGlDebug {
     private static final long SUMMARY_INTERVAL_NANOS = 30_000_000_000L;

@@ -16,7 +16,9 @@ import dev.elifian.avel.common.api.example.terrain.AvelExampleWindSway;
 import dev.elifian.avel.common.api.example.weather.AvelExampleToxicFog;
 import dev.elifian.avel.common.compat.chaoslib.AvelChaosColoredLight;
 import dev.elifian.avel.common.compat.chaoslib.AvelChaosLib;
+//#if MC < 26.3
 import dev.elifian.avel.common.compat.chaoslib.AvelChaosShaderPackRenderer;
+//#endif
 import dev.elifian.avel.common.compat.distanthorizons.AvelDistantHorizons;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.runtime.pack.AvelExampleSwitch;
@@ -28,16 +30,16 @@ public final class AvelBootstrap {
     }
 
     public static void initClient() {
-        if (isClientInitialised) {
-            return;
-        }
+        if (isClientInitialised) return;
         isClientInitialised = true;
         Avel.LOGGER.info("Avel client bootstrap");
         AvelDistantHorizons.register(AvelRuntimeManager.get());
         AvelRuntimeManager.get().initialise();
         if (AvelChaosLib.isPresent()) {
             AvelChaosColoredLight.register(AvelRuntimeManager.get());
+//#if MC < 26.3
             AvelChaosShaderPackRenderer.register(AvelRuntimeManager.get().gbuffer());
+//#endif
         }
         registerExamples(AvelRuntimeManager.get().examples());
     }

@@ -1,9 +1,10 @@
+//#file-if MC < 26.3
 package dev.elifian.avel.common.mixin.scene.client;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexBuffer;
 //#if MC >= 1.21.1
 import com.mojang.blaze3d.vertex.MeshData;
 //#else
@@ -28,29 +29,21 @@ public abstract class LevelRendererSkyMixin {
     private static final int MOON_DRAW = 2;
     private static final int CELESTIAL_YAW_ROTATION = 3;
 
-    private static final String VERTEX_BUFFER_DRAW =
-            "Lcom/mojang/blaze3d/vertex/VertexBuffer;drawWithShader(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;"
-            + "Lnet/minecraft/client/renderer/ShaderInstance;)V";
+    private static final String VERTEX_BUFFER_DRAW = "Lcom/mojang/blaze3d/vertex/VertexBuffer;drawWithShader(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;" + "Lnet/minecraft/client/renderer/ShaderInstance;)V";
 //#if MC >= 1.21.1
     private static final String UPLOADER_DRAW = "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(Lcom/mojang/blaze3d/vertex/MeshData;)V";
 //#else
-    //$$ private static final String UPLOADER_DRAW =
-            //$$ "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(Lcom/mojang/blaze3d/vertex/"
-            //$$ + "BufferBuilder$RenderedBuffer;)V";
+    //$$ private static final String UPLOADER_DRAW = "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(Lcom/mojang/blaze3d/vertex/" + "BufferBuilder$RenderedBuffer;)V";
 //#endif
 
-    @WrapOperation(method = "renderSky", at = @At(value = "INVOKE",
-            target = "Lcom/mojang/blaze3d/vertex/PoseStack;mulPose(Lorg/joml/Quaternionf;)V",
-            ordinal = CELESTIAL_YAW_ROTATION))
+    @WrapOperation(method = "renderSky", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;mulPose(Lorg/joml/Quaternionf;)V", ordinal = CELESTIAL_YAW_ROTATION))
     private void avel$tiltSunPath(PoseStack poseStack, Quaternionf rotation, Operation<Void> original) {
         original.call(poseStack, rotation);
         AvelSkyHooks.tiltSunPath(poseStack);
     }
 
-    @WrapOperation(method = "renderSky", at = @At(value = "INVOKE", target = VERTEX_BUFFER_DRAW,
-            ordinal = SKY_DISC_DRAW))
-    private void avel$drawSkyDisc(VertexBuffer buffer, Matrix4f modelView, Matrix4f projection,
-            ShaderInstance shader, Operation<Void> original) {
+    @WrapOperation(method = "renderSky", at = @At(value = "INVOKE", target = VERTEX_BUFFER_DRAW, ordinal = SKY_DISC_DRAW))
+    private void avel$drawSkyDisc(VertexBuffer buffer, Matrix4f modelView, Matrix4f projection, ShaderInstance shader, Operation<Void> original) {
         avel$drawSkyObject(SkyObject.SKY_DISC, buffer, modelView, projection, shader, original);
     }
 

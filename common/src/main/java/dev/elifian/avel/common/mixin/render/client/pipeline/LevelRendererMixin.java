@@ -1,13 +1,12 @@
+//#file-if MC < 26.3
 package dev.elifian.avel.common.mixin.render.client.pipeline;
 
-import dev.elifian.avel.common.profiler.AvelForeignRenderScopes;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.MultiBufferSource;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.elifian.avel.common.profiler.AvelForeignRenderScopes;
 import dev.elifian.avel.common.world.AvelFrustumCulling;
 import dev.elifian.avel.common.world.AvelWorld;
 import dev.elifian.avel.common.world.AvelWorldPhase;
@@ -17,6 +16,8 @@ import dev.elifian.avel.common.world.hook.AvelSkyHooks;
 import dev.elifian.avel.common.world.render.AvelEntityBatching;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.entity.Entity;
 //#if MC >= 1.21.1
 import net.minecraft.client.DeltaTracker;
@@ -44,19 +45,13 @@ public abstract class LevelRendererMixin {
 //#if MC >= 1.21.1
             DeltaTracker deltaTracker,
 //#else
-            //$$ PoseStack poseStack,
-            //$$ float partialTick,
-            //$$ long finishNanoTime,
+            //$$ PoseStack poseStack, float partialTick, long finishNanoTime,
 //#endif
-            boolean renderBlockOutline,
-            Camera camera,
-            GameRenderer gameRenderer,
-            LightTexture lightTexture,
+            boolean renderBlockOutline, Camera camera, GameRenderer gameRenderer, LightTexture lightTexture,
 //#if MC >= 1.21.1
             Matrix4f frustumMatrix,
 //#endif
-            Matrix4f projectionMatrix,
-            CallbackInfo ci) {
+            Matrix4f projectionMatrix, CallbackInfo ci) {
 //#if MC >= 1.21.1
         AvelFrameHooks.beginFrame(frustumMatrix, projectionMatrix, camera, deltaTracker.getGameTimeDeltaPartialTick(false), deltaTracker.getGameTimeDeltaPartialTick(true));
 //#else
@@ -80,51 +75,40 @@ public abstract class LevelRendererMixin {
         AvelPhaseHooks.enterPhase(AvelWorldPhase.TERRAIN_OPAQUE);
     }
 
-    @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = PROFILER_POP_PUSH,
-            args = "ldc=entities"))
+    @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = PROFILER_POP_PUSH, args = "ldc=entities"))
     private void avel$enterEntitiesPhase(CallbackInfo ci) {
         AvelPhaseHooks.onEntitiesSection();
     }
 
-    @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = PROFILER_POP_PUSH,
-            args = "ldc=blockentities"))
+    @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = PROFILER_POP_PUSH, args = "ldc=blockentities"))
     private void avel$enterBlockEntitiesPhase(CallbackInfo ci) {
         AvelEntityBatching.flush();
         AvelPhaseHooks.enterPhase(AvelWorldPhase.BLOCK_ENTITIES);
     }
 
-    @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = PROFILER_POP_PUSH,
-            args = "ldc=destroyProgress"))
+    @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = PROFILER_POP_PUSH, args = "ldc=destroyProgress"))
     private void avel$enterDestroyOverlayPhase(CallbackInfo ci) {
         AvelEntityBatching.end();
         AvelPhaseHooks.enterPhase(AvelWorldPhase.DESTROY_OVERLAY);
     }
 
-    @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = PROFILER_POP_PUSH,
-            args = "ldc=solid_particles"), require = 0)
+    @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = PROFILER_POP_PUSH, args = "ldc=solid_particles"), require = 0)
     private void avel$onLoaderSolidParticlesSection(CallbackInfo ci) {
         AvelPhaseHooks.onLoaderSolidParticlesSection();
     }
 
-    @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = PROFILER_POP_PUSH,
-            args = "ldc=translucent"))
+    @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = PROFILER_POP_PUSH, args = "ldc=translucent"))
     private void avel$onTranslucentSection(
 //#if MC >= 1.21.1
             DeltaTracker deltaTracker,
 //#else
-            //$$ PoseStack poseStack,
-            //$$ float partialTick,
-            //$$ long finishNanoTime,
+            //$$ PoseStack poseStack, float partialTick, long finishNanoTime,
 //#endif
-            boolean renderBlockOutline,
-            Camera camera,
-            GameRenderer gameRenderer,
-            LightTexture lightTexture,
+            boolean renderBlockOutline, Camera camera, GameRenderer gameRenderer, LightTexture lightTexture,
 //#if MC >= 1.21.1
             Matrix4f frustumMatrix,
 //#endif
-            Matrix4f projectionMatrix,
-            CallbackInfo ci) {
+            Matrix4f projectionMatrix, CallbackInfo ci) {
 //#if MC >= 1.21.1
         AvelPhaseHooks.onTranslucentSection(lightTexture, camera, deltaTracker.getGameTimeDeltaPartialTick(false));
 //#else
@@ -166,32 +150,20 @@ public abstract class LevelRendererMixin {
     }
 
 //#if MC >= 1.21.1
-    @WrapWithCondition(method = "renderLevel", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/renderer/LevelRenderer;renderClouds(Lcom/mojang/blaze3d/vertex/PoseStack;"
-            + "Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FDDD)V"))
-    private boolean avel$shouldDrawClouds(LevelRenderer renderer, PoseStack poseStack, Matrix4f frustumMatrix,
-            Matrix4f projectionMatrix, float partialTick, double cameraX, double cameraY, double cameraZ) {
+    @WrapWithCondition(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;renderClouds(Lcom/mojang/blaze3d/vertex/PoseStack;" + "Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FDDD)V"))
+    private boolean avel$shouldDrawClouds(LevelRenderer renderer, PoseStack poseStack, Matrix4f frustumMatrix, Matrix4f projectionMatrix, float partialTick, double cameraX, double cameraY, double cameraZ) {
         return AvelSkyHooks.shouldDrawClouds();
     }
 //#else
-    //$$ @WrapWithCondition(method = "renderLevel", at = @At(value = "INVOKE",
-            //$$ target = "Lnet/minecraft/client/renderer/LevelRenderer;"
-            //$$ + "renderClouds(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FDDD)V"))
-    //$$ private boolean avel$shouldDrawClouds(LevelRenderer renderer, PoseStack poseStack,
-            //$$ Matrix4f projectionMatrix,
-            //$$ float partialTick, double cameraX, double cameraY, double cameraZ) {
+    //$$ @WrapWithCondition(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;" + "renderClouds(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FDDD)V"))
+    //$$ private boolean avel$shouldDrawClouds(LevelRenderer renderer, PoseStack poseStack, Matrix4f projectionMatrix, float partialTick, double cameraX, double cameraY, double cameraZ) {
         //$$ return AvelSkyHooks.shouldDrawClouds();
     //$$ }
 //#endif
 
-    @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/renderer/LevelRenderer;"
-            + "renderSnowAndRain(Lnet/minecraft/client/renderer/LightTexture;FDDD)V"))
-    private void avel$drawWeather(LevelRenderer renderer, LightTexture lightTexture, float partialTick,
-            double cameraX, double cameraY, double cameraZ, Operation<Void> original) {
-        if (!AvelSkyHooks.shouldDrawWeather()) {
-            return;
-        }
+    @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;" + "renderSnowAndRain(Lnet/minecraft/client/renderer/LightTexture;FDDD)V"))
+    private void avel$drawWeather(LevelRenderer renderer, LightTexture lightTexture, float partialTick, double cameraX, double cameraY, double cameraZ, Operation<Void> original) {
+        if (!AvelSkyHooks.shouldDrawWeather()) return;
         original.call(renderer, lightTexture, partialTick, cameraX, cameraY, cameraZ);
         if (AvelSkyHooks.beginWeatherMaskOverSkyOverride()) {
             try {

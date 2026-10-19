@@ -1,7 +1,11 @@
 package dev.elifian.avel.common.world;
 
 import dev.elifian.avel.common.world.terrain.AvelTerrainProgram;
+//#if MC >= 26.3
+//$$ import dev.elifian.avel.common.runtime.draw.host.AvelHostDraw;
+//#else
 import net.minecraft.client.renderer.ShaderInstance;
+//#endif
 
 public final class AvelWorld {
     private static final AvelRuntime INACTIVE = new InactiveRuntime();
@@ -70,6 +74,17 @@ public final class AvelWorld {
         public void enterPhase(AvelWorldPhase phase, AvelFrameInput frameInput) {
         }
 
+//#if MC >= 26.3
+        //$$ @Override
+        //$$ public boolean takeOverDraw(AvelHostDraw draw) {
+            //$$ return false;
+        //$$ }
+//$$
+        //$$ @Override
+        //$$ public boolean takesOverTerrainDraws() {
+            //$$ return false;
+        //$$ }
+//#else
         @Override
         public boolean applyVanillaShader(ShaderInstance shader) {
             return false;
@@ -78,6 +93,7 @@ public final class AvelWorld {
         @Override
         public void releaseVanillaShader() {
         }
+//#endif
 
         @Override
         public boolean isRenderingShadow() {

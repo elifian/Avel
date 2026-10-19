@@ -1,30 +1,30 @@
 package dev.elifian.avel.common.mixin.render.client.pipeline;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ViewArea;
-import net.minecraft.world.entity.Entity;
-import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
+//#if MC < 26.3
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.world.entity.Entity;
+import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.gen.Invoker;
+//#endif
 //#if MC >= 1.21.1
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 //#endif
 
 @Mixin(LevelRenderer.class)
 public interface LevelRendererInvoker {
-//#if MC >= 1.21.1
+//#if MC >= 1.21.1 && MC < 26.3
     @Invoker("renderSectionLayer")
     void avel$renderSectionLayer(RenderType renderType, double camX, double camY, double camZ, Matrix4f modelView, Matrix4f projection);
-//#else
+//#elseif MC < 1.21.1
     //$$ @Invoker("renderChunkLayer")
-    //$$ void avel$renderChunkLayer(RenderType renderType, PoseStack poseStack, double camX, double camY,
-            //$$ double camZ,
-            //$$ Matrix4f projection);
+    //$$ void avel$renderChunkLayer(RenderType renderType, PoseStack poseStack, double camX, double camY, double camZ, Matrix4f projection);
 //#endif
 
     @Accessor("viewArea")
@@ -38,6 +38,7 @@ public interface LevelRendererInvoker {
     //$$ ObjectArrayList<Object> avel$renderChunksInFrustum();
 //#endif
 
+//#if MC < 26.3
     @Accessor("xTransparentOld")
     double avel$xTransparentOld();
 
@@ -58,4 +59,5 @@ public interface LevelRendererInvoker {
 
     @Invoker("renderEntity")
     void avel$renderEntity(Entity entity, double camX, double camY, double camZ, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource);
+//#endif
 }

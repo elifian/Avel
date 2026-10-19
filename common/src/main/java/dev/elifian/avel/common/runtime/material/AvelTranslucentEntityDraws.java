@@ -1,7 +1,14 @@
+//#file-if MC < 26.3
 package dev.elifian.avel.common.runtime.material;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+//#if MC < 1.21.1
+//$$ import com.mojang.blaze3d.vertex.BufferBuilder;
+//#endif
 import com.mojang.blaze3d.vertex.BufferUploader;
+//#if MC >= 1.21.1
+import com.mojang.blaze3d.vertex.MeshData;
+//#endif
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import dev.elifian.avel.common.runtime.material.id.AvelDrawIds;
 import dev.elifian.avel.common.runtime.material.id.AvelMaterialIds;

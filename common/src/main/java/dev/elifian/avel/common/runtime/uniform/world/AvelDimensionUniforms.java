@@ -5,6 +5,9 @@ import dev.elifian.avel.common.runtime.control.scene.AvelSceneControlImpl;
 import dev.elifian.avel.common.runtime.uniform.AvelFrameWriter;
 import dev.elifian.avel.common.world.AvelWorld;
 import net.minecraft.client.multiplayer.ClientLevel;
+//#if MC >= 26.3
+//$$ import net.minecraft.world.level.CardinalLighting;
+//#endif
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.DimensionType;
 
@@ -35,7 +38,11 @@ public final class AvelDimensionUniforms {
         frame.flag("hasSkylight", type.hasSkyLight());
         frame.flag("hasCeiling", type.hasCeiling());
         frame.integer("dimension", dimensionId(level));
+        //#if MC >= 26.3
+        //$$ frame.integer("avelBakedShade", !AvelWorld.hasDirectionalShading() ? NO_BAKED_SHADE : type.cardinalLightType() == CardinalLighting.Type.NETHER ? CONSTANT_BAKED_SHADE : DIRECTIONAL_BAKED_SHADE);
+        //#else
         frame.integer("avelBakedShade", !AvelWorld.hasDirectionalShading() ? NO_BAKED_SHADE : level.effects().constantAmbientLight() ? CONSTANT_BAKED_SHADE : DIRECTIONAL_BAKED_SHADE);
+        //#endif
         writeAmbientLight(frame, type.ambientLight());
     }
 

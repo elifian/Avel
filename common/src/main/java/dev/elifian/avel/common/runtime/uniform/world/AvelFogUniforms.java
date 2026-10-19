@@ -1,26 +1,38 @@
 package dev.elifian.avel.common.runtime.uniform.world;
 
+//#if MC < 26.3
 import com.mojang.blaze3d.shaders.FogShape;
 import com.mojang.blaze3d.systems.RenderSystem;
+//#endif
 import dev.elifian.avel.common.api.control.AvelSceneValue;
 import dev.elifian.avel.common.runtime.control.scene.AvelSceneControlImpl;
 import dev.elifian.avel.common.runtime.uniform.AvelFrameWriter;
+//#if MC < 26.3
 import net.minecraft.client.Camera;
+//#endif
 import net.minecraft.client.Minecraft;
+//#if MC >= 26.3
+//$$ import net.minecraft.client.renderer.fog.FogData;
+//#else
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.material.FogType;
+//#endif
 
 public final class AvelFogUniforms {
     private static final int GL_LINEAR = 0x2601;
+    //#if MC < 26.3
     private static final int GL_EXP2 = 0x0801;
+    //#endif
     private static final int SPHERE_FOG_SHAPE = 0;
     private static final int CYLINDER_FOG_SHAPE = 1;
     private static final float MIN_DENSITY_MULTIPLIER = 1.0e-4f;
+    //#if MC < 26.3
     private static final float BASE_WATER_FOG_DENSITY = 0.05f;
     private static final float WATER_VISION_DENSITY_REDUCTION = 0.03f;
     private static final float CLOSER_WATER_FOG_DENSITY_BONUS = 0.005f;
+    //#endif
 
     private final AvelSceneControlImpl scene;
 
@@ -29,6 +41,19 @@ public final class AvelFogUniforms {
     }
 
     public void write(AvelFrameWriter frame) {
+        //#if MC >= 26.3
+        //$$ FogData fog = Minecraft.getInstance().gameRenderer.gameRenderState().levelRenderState.cameraRenderState.fogData;
+        //$$ frame.vec3("fogColor", fog.color.x(), fog.color.y(), fog.color.z());
+        //$$ float densityMultiplier = Math.max(MIN_DENSITY_MULTIPLIER, this.scene.applyFloat(AvelSceneValue.FOG_DENSITY, 1.0f));
+        //$$ boolean isEnvironmentalFogClosest = fog.environmentalEnd < fog.renderDistanceEnd;
+        //$$ frame.integer("fogMode", GL_LINEAR);
+        //$$ frame.scalar("fogDensity", 0.0f);
+        //$$ float environmentalOrRenderStart = isEnvironmentalFogClosest ? fog.environmentalStart : fog.renderDistanceStart;
+        //$$ float environmentalOrRenderEnd = isEnvironmentalFogClosest ? fog.environmentalEnd : fog.renderDistanceEnd;
+        //$$ frame.scalar("fogStart", scaledFogDistance(environmentalOrRenderStart, densityMultiplier));
+        //$$ frame.scalar("fogEnd", scaledFogDistance(environmentalOrRenderEnd, densityMultiplier));
+        //$$ frame.integer("fogShape", isEnvironmentalFogClosest ? SPHERE_FOG_SHAPE : CYLINDER_FOG_SHAPE);
+        //#else
         float[] color = RenderSystem.getShaderFogColor();
         frame.vec3("fogColor", color[0], color[1], color[2]);
         float densityMultiplier = Math.max(MIN_DENSITY_MULTIPLIER, this.scene.applyFloat(AvelSceneValue.FOG_DENSITY, 1.0f));
@@ -36,8 +61,10 @@ public final class AvelFogUniforms {
         frame.scalar("fogStart", scaledFogDistance(RenderSystem.getShaderFogStart(), densityMultiplier));
         frame.scalar("fogEnd", scaledFogDistance(RenderSystem.getShaderFogEnd(), densityMultiplier));
         frame.integer("fogShape", RenderSystem.getShaderFogShape() == FogShape.CYLINDER ? CYLINDER_FOG_SHAPE : SPHERE_FOG_SHAPE);
+        //#endif
     }
 
+    //#if MC < 26.3
     private static void writeFogMode(AvelFrameWriter frame, Minecraft minecraft, float densityMultiplier) {
         Camera camera = minecraft.gameRenderer.getMainCamera();
         if (camera.getFluidInCamera() != FogType.WATER) {
@@ -63,6 +90,7 @@ public final class AvelFogUniforms {
         return density;
     }
 
+    //#endif
     private static float scaledFogDistance(float distance, float densityMultiplier) {
         return distance >= Float.MAX_VALUE ? distance : distance / densityMultiplier;
     }
