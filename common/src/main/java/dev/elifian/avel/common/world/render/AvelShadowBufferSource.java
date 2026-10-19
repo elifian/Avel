@@ -1,3 +1,4 @@
+//#file-if MC < 26.3
 package dev.elifian.avel.common.world.render;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;

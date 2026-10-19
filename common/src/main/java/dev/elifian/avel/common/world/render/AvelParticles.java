@@ -4,6 +4,13 @@ import dev.elifian.avel.common.api.particle.AvelParticleFlags;
 import dev.elifian.avel.common.pack.properties.directive.AvelParticleOrdering;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.world.AvelWorld;
+//#if MC >= 26.3
+//$$ import com.mojang.blaze3d.vertex.VertexSorting;
+//$$ import dev.elifian.avel.common.world.AvelWorldPhase;
+//$$ import dev.elifian.avel.common.world.hook.AvelFrameHooks;
+//$$ import dev.elifian.avel.common.world.hook.AvelPhaseHooks;
+//$$ import net.minecraft.client.particle.SingleQuadParticle;
+//#else
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -13,8 +20,75 @@ import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+//#endif
 
 public final class AvelParticles {
+//#if MC >= 26.3
+    //$$ private static SingleQuadParticle.Layer drawingLayer;
+    //$$ private static AvelWorldPhase phaseBeforeParticles;
+    //$$ private static boolean isPhaseLocked;
+//$$
+    //$$ private AvelParticles() {
+    //$$ }
+//$$
+    //$$ public static void beginFrame() {
+        //$$ drawingLayer = null;
+        //$$ phaseBeforeParticles = null;
+    //$$ }
+//$$
+    //$$ public static boolean drawsAfterTerrain(SingleQuadParticle.Layer layer) {
+        //$$ AvelParticleOrdering ordering = AvelWorld.runtime().particleOrdering();
+        //$$ if (ordering == null) return layer.translucent();
+        //$$ return switch (ordering) {
+            //$$ case BEFORE -> false;
+            //$$ case MIXED -> layer.translucent() || flagsOf(layer).isTranslucentSorted();
+            //$$ case AFTER -> true;
+        //$$ };
+    //$$ }
+//$$
+    //$$ public static VertexSorting sortingFor(SingleQuadParticle.Layer layer) {
+        //$$ return flagsOf(layer).isTranslucentSorted() ? VertexSorting.DISTANCE_TO_ORIGIN : null;
+    //$$ }
+//$$
+    //$$ public static void lockPhase(boolean locked) {
+        //$$ isPhaseLocked = locked;
+    //$$ }
+//$$
+    //$$ public static void beginGroup() {
+        //$$ AvelWorldPhase phase = AvelFrameHooks.phase();
+        //$$ if (!isPhaseLocked && phase != AvelWorldPhase.PARTICLES) {
+            //$$ phaseBeforeParticles = phase;
+            //$$ AvelPhaseHooks.enterPhase(AvelWorldPhase.PARTICLES);
+        //$$ }
+    //$$ }
+//$$
+    //$$ public static void endGroup() {
+        //$$ if (phaseBeforeParticles != null) {
+            //$$ AvelPhaseHooks.enterPhase(phaseBeforeParticles);
+            //$$ phaseBeforeParticles = null;
+        //$$ }
+    //$$ }
+//$$
+    //$$ public static void beginLayer(SingleQuadParticle.Layer layer) {
+        //$$ drawingLayer = layer;
+    //$$ }
+//$$
+    //$$ public static void endLayer() {
+        //$$ drawingLayer = null;
+    //$$ }
+//$$
+    //$$ public static SingleQuadParticle.Layer drawingLayer() {
+        //$$ return drawingLayer;
+    //$$ }
+//$$
+    //$$ public static AvelParticleFlags drawingFlags() {
+        //$$ return drawingLayer == null ? AvelParticleFlags.NONE : flagsOf(drawingLayer);
+    //$$ }
+//$$
+    //$$ private static AvelParticleFlags flagsOf(SingleQuadParticle.Layer layer) {
+        //$$ return AvelRuntimeManager.get().particles().flags(layer);
+    //$$ }
+//#else
     private static final List<Particle> SORTED_PARTICLES = new ArrayList<>();
     private static final ArrayDeque<Particle> SORTED_QUEUE = new ArrayDeque<>();
     private static final Comparator<Particle> FARTHEST_FIRST = Comparator.comparingDouble(AvelParticles::cameraDistanceSquared).reversed();
@@ -152,4 +226,5 @@ public final class AvelParticles {
         TRANSLUCENT,
         NONE
     }
+//#endif
 }

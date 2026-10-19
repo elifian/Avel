@@ -1,5 +1,130 @@
 package dev.elifian.avel.common.world.render;
 
+//#if MC >= 26.3
+//$$ import com.mojang.blaze3d.vertex.VertexConsumer;
+//$$ import dev.elifian.avel.common.api.particle.AvelParticleControl;
+//$$ import dev.elifian.avel.common.api.pass.AvelPhaseRenderer;
+//$$ import dev.elifian.avel.common.mixin.render.client.feature.ParticleEngineAccessor;
+//$$ import dev.elifian.avel.common.mixin.render.client.feature.ParticleGroupAccessor;
+//$$ import dev.elifian.avel.common.mixin.render.client.feature.SingleQuadParticleInvoker;
+//$$ import net.minecraft.client.Camera;
+//$$ import net.minecraft.client.Minecraft;
+//$$ import net.minecraft.client.particle.Particle;
+//$$ import net.minecraft.client.particle.ParticleGroup;
+//$$ import net.minecraft.client.particle.QuadParticleGroup;
+//$$ import net.minecraft.client.particle.SingleQuadParticle;
+//$$ import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
+//$$ import org.joml.Matrix4f;
+//$$ import org.joml.Vector3f;
+//$$
+//$$ public final class AvelParticleShadowCasters implements AvelPhaseRenderer {
+    //$$ private static final QuadParticleRenderState SHADOW_PARTICLES = new QuadParticleRenderState();
+    //$$ private static final ShadowVertices SHADOW_VERTICES = new ShadowVertices();
+//$$
+    //$$ private final AvelParticleControl particles;
+//$$
+    //$$ public AvelParticleShadowCasters(AvelParticleControl particles) {
+        //$$ this.particles = particles;
+    //$$ }
+//$$
+    //$$ public static VertexConsumer vertexConsumerFor(QuadParticleRenderState particles, VertexConsumer builder) {
+        //$$ return particles == SHADOW_PARTICLES ? SHADOW_VERTICES.wrap(builder) : builder;
+    //$$ }
+//$$
+    //$$ @Override
+    //$$ public void draw(Context context) {
+        //$$ Minecraft minecraft = Minecraft.getInstance();
+        //$$ if (!context.isShadowPass() || minecraft.particleEngine == null) return;
+        //$$ SHADOW_PARTICLES.clear();
+        //$$ Camera camera = context.camera();
+        //$$ float partialTick = context.partialTick();
+        //$$ for (ParticleGroup<?> group : ((ParticleEngineAccessor) minecraft.particleEngine).avel$getParticles().values()) {
+            //$$ if (group instanceof QuadParticleGroup) {
+                //$$ extractCasters((ParticleGroupAccessor<?>) group, camera, partialTick);
+            //$$ }
+        //$$ }
+        //$$ if (!SHADOW_PARTICLES.isEmpty()) {
+            //$$ SHADOW_VERTICES.pose.set(context.poseStack().last().pose());
+            //$$ SHADOW_PARTICLES.submit(context.bufferSource(), minecraft.gameRenderer.gameRenderState().levelRenderState.cameraRenderState);
+        //$$ }
+    //$$ }
+//$$
+    //$$ private void extractCasters(ParticleGroupAccessor<?> group, Camera camera, float partialTick) {
+        //$$ for (Particle particle : group.avel$getParticles()) {
+            //$$ SingleQuadParticle quad = (SingleQuadParticle) particle;
+            //$$ if (this.particles.flags(((SingleQuadParticleInvoker) quad).avel$getLayer()).castsShadow()) {
+                //$$ quad.extract(SHADOW_PARTICLES, camera, partialTick);
+            //$$ }
+        //$$ }
+    //$$ }
+//$$
+    //$$ private static final class ShadowVertices implements VertexConsumer {
+        //$$ private final Matrix4f pose = new Matrix4f();
+        //$$ private final Vector3f position = new Vector3f();
+        //$$ private VertexConsumer target;
+//$$
+        //$$ VertexConsumer wrap(VertexConsumer target) {
+            //$$ this.target = target;
+            //$$ return this;
+        //$$ }
+//$$
+        //$$ @Override
+        //$$ public VertexConsumer addVertex(float x, float y, float z) {
+            //$$ this.pose.transformPosition(x, y, z, this.position);
+            //$$ this.target.addVertex(this.position.x, this.position.y, this.position.z);
+            //$$ return this;
+        //$$ }
+//$$
+        //$$ @Override
+        //$$ public VertexConsumer setColor(int red, int green, int blue, int alpha) {
+            //$$ this.target.setColor(red, green, blue, alpha);
+            //$$ return this;
+        //$$ }
+//$$
+        //$$ @Override
+        //$$ public VertexConsumer setColor(int color) {
+            //$$ this.target.setColor(color);
+            //$$ return this;
+        //$$ }
+//$$
+        //$$ @Override
+        //$$ public VertexConsumer setUv(float u, float v) {
+            //$$ this.target.setUv(u, v);
+            //$$ return this;
+        //$$ }
+//$$
+        //$$ @Override
+        //$$ public VertexConsumer setUv1(int u, int v) {
+            //$$ this.target.setUv1(u, v);
+            //$$ return this;
+        //$$ }
+//$$
+        //$$ @Override
+        //$$ public VertexConsumer setUv2(int u, int v) {
+            //$$ this.target.setUv2(u, v);
+            //$$ return this;
+        //$$ }
+//$$
+        //$$ @Override
+        //$$ public VertexConsumer setUv3(float u, float v) {
+            //$$ this.target.setUv3(u, v);
+            //$$ return this;
+        //$$ }
+//$$
+        //$$ @Override
+        //$$ public VertexConsumer setNormal(float x, float y, float z) {
+            //$$ this.target.setNormal(x, y, z);
+            //$$ return this;
+        //$$ }
+//$$
+        //$$ @Override
+        //$$ public VertexConsumer setLineWidth(float width) {
+            //$$ this.target.setLineWidth(width);
+            //$$ return this;
+        //$$ }
+    //$$ }
+//$$ }
+//#else
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.Tesselator;
@@ -82,9 +207,7 @@ public final class AvelParticleShadowCasters implements AvelPhaseRenderer {
         //$$ Tesselator tesselator = Tesselator.getInstance();
         //$$ BufferBuilder builder = tesselator.getBuilder();
         //$$ renderType.begin(builder, textureManager);
-        //$$ for (Particle particle : queue) {
-            //$$ particle.render(builder, camera, partialTick);
-        //$$ }
+        //$$ for (Particle particle : queue) particle.render(builder, camera, partialTick);
         //$$ renderType.end(tesselator);
     //$$ }
 //$$
@@ -101,3 +224,4 @@ public final class AvelParticleShadowCasters implements AvelPhaseRenderer {
     //$$ }
 //#endif
 }
+//#endif
