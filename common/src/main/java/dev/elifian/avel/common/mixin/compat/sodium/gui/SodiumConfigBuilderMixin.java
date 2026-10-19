@@ -1,6 +1,7 @@
 //#if MC >= 1.21.1
 package dev.elifian.avel.common.mixin.compat.sodium.gui;
 
+import com.llamalad7.mixinextras.sugar.Local;
 import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.compat.sodium.config.AvelSodiumConfigEntryPoint;
 import net.caffeinemc.mods.sodium.api.config.structure.ConfigBuilder;
@@ -14,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(targets = "net.caffeinemc.mods.sodium.client.gui.SodiumConfigBuilder", remap = false)
 abstract class SodiumConfigBuilderMixin {
     @Inject(method = "buildPerformancePage", at = @At("RETURN"), require = 0)
-    private void avel$addVideoMemory(ConfigBuilder builder, CallbackInfoReturnable<OptionPageBuilder> cir) {
+    private void avel$addVideoMemory(CallbackInfoReturnable<OptionPageBuilder> cir, @Local(argsOnly = true) ConfigBuilder builder) {
         cir.getReturnValue().addOptionGroup(builder.createOptionGroup()
                 .addOption(builder.createExternalButtonOption(Avel.id("video_memory"))
                         .setName(Component.translatable("avel.video.video_memory"))

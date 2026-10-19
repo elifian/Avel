@@ -14,10 +14,6 @@ import java.util.function.IntSupplier;
 import net.caffeinemc.mods.sodium.api.config.ConfigEntryPoint;
 import net.caffeinemc.mods.sodium.api.config.ConfigEntryPointForge;
 import net.caffeinemc.mods.sodium.api.config.ConfigState;
-import net.caffeinemc.mods.sodium.client.config.ConfigManager;
-import net.caffeinemc.mods.sodium.client.config.structure.ModOptions;
-import net.caffeinemc.mods.sodium.client.config.structure.OptionPage;
-import net.caffeinemc.mods.sodium.client.gui.VideoSettingsScreen;
 import net.caffeinemc.mods.sodium.api.config.StorageEventHandler;
 import net.caffeinemc.mods.sodium.api.config.option.OptionImpact;
 import net.caffeinemc.mods.sodium.api.config.option.SteppedValidator;
@@ -61,15 +57,6 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
     public static final Component INTEGRATIONS_TITLE = pageTitle("integrations");
     private static final String OPEN_BUTTON_KEY = "sodium.options.open_external_page_button";
     private static final Component CALIBRATION_BUTTON_TEXT = text("color_calibration.button");
-
-    public static Screen createShadersScreen(Screen parent) {
-        for (ModOptions options : ConfigManager.CONFIG.getModOptions()) {
-            if (options.configId().equals(Avel.MOD_ID) && options.pages().get(0) instanceof OptionPage page) {
-                return VideoSettingsScreen.createScreen(parent, page);
-            }
-        }
-        return VideoSettingsScreen.createScreen(parent);
-    }
 
     @Override
     public void registerConfigLate(ConfigBuilder builder) {

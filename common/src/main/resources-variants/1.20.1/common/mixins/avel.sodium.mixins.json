@@ -19,6 +19,7 @@
     "compat.sodium.render.DefaultChunkRendererMixin",
     "compat.sodium.render.ImmediateDrawCommandListMixin",
     "compat.sodium.render.DefaultChunkRenderer05Mixin",
+    "compat.sodium.gui.SliderControlButtonMixin",
     "compat.sodium.chunk.FluidRenderer05Mixin",
     "compat.sodium.render.RenderRegionDeviceResources05Mixin",
     "compat.sodium.render.RenderRegionMixin",

@@ -5,10 +5,8 @@ import dev.elifian.avel.common.gui.option.AvelVideoSettings;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.runtime.pack.AvelSettingsPreview;
 import net.caffeinemc.mods.sodium.client.gui.options.control.ControlElement;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
-import org.lwjgl.glfw.GLFW;
 
 public final class AvelSodiumSliderPreview {
     private static final int PREVIEW_BACKGROUND = 0x80000000;
@@ -42,15 +40,12 @@ public final class AvelSodiumSliderPreview {
     }
 
     public static boolean renderHeldSliderOnly(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        if (heldSlider == null) {
-            return false;
-        }
-        long window = Minecraft.getInstance().getWindow().getWindow();
-        if (GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) != GLFW.GLFW_PRESS) {
-            release();
-            return false;
-        }
+        if (heldSlider == null) return false;
+//#if MC >= 26.3
+        //$$ heldSlider.extractRenderState(graphics, mouseX, mouseY, partialTick);
+//#else
         heldSlider.render(graphics, mouseX, mouseY, partialTick);
+//#endif
         return true;
     }
 }
