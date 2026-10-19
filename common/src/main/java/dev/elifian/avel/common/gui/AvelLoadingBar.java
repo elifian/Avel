@@ -1,27 +1,30 @@
 package dev.elifian.avel.common.gui;
 
+//#if MC < 26.3
 import com.mojang.blaze3d.vertex.PoseStack;
+//#endif
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.runtime.pack.AvelLoadingStatus;
+import dev.elifian.avel.common.runtime.pack.AvelWorldLoading;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.locale.Language;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.Screen;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ThreadLocalRandom;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 
 public final class AvelLoadingBar {
     private static final int SCREEN_MARGIN = 6;
@@ -36,7 +39,9 @@ public final class AvelLoadingBar {
     private static final int LABEL_COLOR = 0xFFFFFFFF;
     private static final String COUNTER_SEPARATOR = "  ";
     private static final String STAGE_TRANSLATION_PREFIX = "avel.loading.stage.";
+//#if MC < 26.3
     private static final float ABOVE_SCREENS_Z = 1000.0f;
+//#endif
     private static final float FULL_OPACITY = 1.0f;
     private static final long FADE_OUT_MILLIS = 600L;
     private static final long MINIMUM_LABEL_MILLIS = 400L;
@@ -64,6 +69,10 @@ public final class AvelLoadingBar {
     }
 
     public static void draw(GuiGraphics graphics) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null || minecraft.getOverlay() != null || AvelWorldLoading.isLoadingScreenShown()) {
+            return;
+        }
         AvelLoadingStatus status = AvelRuntimeManager.get().loadingStatus();
         long now = Util.getMillis();
         if (status != null) {
@@ -146,12 +155,18 @@ public final class AvelLoadingBar {
     private static void drawStatus(GuiGraphics graphics, AvelLoadingStatus status, Span filled, float opacity) {
         int right = graphics.guiWidth() - SCREEN_MARGIN;
         int barTop = barTopClearOfWidgets(graphics, right);
+//#if MC >= 26.3
+        //$$ graphics.nextStratum();
+        //$$ drawBar(graphics, right - BAR_WIDTH, barTop, filled, opacity);
+        //$$ drawLabel(graphics, status, right, barTop, opacity);
+//#else
         PoseStack pose = graphics.pose();
         pose.pushPose();
         pose.translate(0.0f, 0.0f, ABOVE_SCREENS_Z);
         drawBar(graphics, right - BAR_WIDTH, barTop, filled, opacity);
         drawLabel(graphics, status, right, barTop, opacity);
         pose.popPose();
+//#endif
     }
 
     private static int barTopClearOfWidgets(GuiGraphics graphics, int right) {

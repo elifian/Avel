@@ -1,6 +1,9 @@
 package dev.elifian.avel.common.runtime.frame;
 
 import dev.elifian.avel.common.world.AvelWorldPhase;
+//#if MC >= 26.3
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+//#endif
 
 public final class AvelFrameState {
     private boolean isFrameActive;
@@ -11,6 +14,9 @@ public final class AvelFrameState {
     private boolean haveDeferredPassesRun;
     private boolean isBindingVanillaShader;
     private boolean isVanillaShaderTextured;
+    //#if MC >= 26.3
+    //$$ private ChaosGpuTexture hostAlbedo;
+    //#endif
     private boolean isBindingForeignGeometry;
     private boolean isForeignSurfaceDetail;
 
@@ -82,6 +88,16 @@ public final class AvelFrameState {
         this.isBindingVanillaShader = isBindingVanillaShader;
     }
 
+    //#if MC >= 26.3
+    //$$ public ChaosGpuTexture hostAlbedo() {
+        //$$ return this.hostAlbedo;
+    //$$ }
+//$$
+    //$$ public void setHostAlbedo(ChaosGpuTexture hostAlbedo) {
+        //$$ this.hostAlbedo = hostAlbedo;
+    //$$ }
+//$$
+    //#endif
     public boolean isVanillaShaderTextured() {
         return this.isVanillaShaderTextured;
     }
