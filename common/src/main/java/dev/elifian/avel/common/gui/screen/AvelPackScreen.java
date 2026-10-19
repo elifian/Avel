@@ -5,6 +5,9 @@ import static dev.elifian.avel.common.api.menu.AvelMenuColor.ERROR;
 import static dev.elifian.avel.common.api.menu.AvelMenuColor.MUTED;
 import static dev.elifian.avel.common.api.menu.AvelMenuColor.TEXT;
 
+//#if MC >= 26.3
+//$$ import com.mojang.blaze3d.Blaze3D;
+//#endif
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.api.menu.AvelMenuScreen;
@@ -17,11 +20,17 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+//#if MC < 26.3
 import net.minecraft.Util;
+//#endif
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+//#if MC >= 26.3
+//$$ import net.minecraft.client.input.MouseButtonEvent;
+//#endif
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 
 public class AvelPackScreen extends AvelStyledScreen {
@@ -33,7 +42,6 @@ public class AvelPackScreen extends AvelStyledScreen {
     private static final int OFF_ROW_ONLY = 1;
 
     private final Runnable onReturnToParent;
-    private final Component heading;
     private final List<PackRow> rows = new ArrayList<>();
     private AvelPack seenPack;
     private List<String> seenProblems = List.of();
@@ -140,34 +148,27 @@ public class AvelPackScreen extends AvelStyledScreen {
         int rowX = MARGIN + ROW_INSET;
         int rowWidth = this.listWidth - ROW_INSET;
         boolean isSelected = Objects.equals(row.packName(), selected);
-        boolean isHovered = mouseX >= rowX && mouseX < rowX + rowWidth && mouseY >= Math.max(y, LIST_TOP) && mouseY < Math.min(y + ROW_HEIGHT, this.packListBottom);
+        boolean isWithinRowY = mouseY >= Math.max(y, LIST_TOP) && mouseY < Math.min(y + ROW_HEIGHT, this.packListBottom);
+        boolean isHovered = mouseX >= rowX && mouseX < rowX + rowWidth && isWithinRowY;
         renderRowBackground(graphics, rowX, y, rowWidth, ROW_HEIGHT, isHovered);
-        if (isSelected) {
-            renderRowMarker(graphics, rowX, y, ROW_HEIGHT);
-        }
+        if (isSelected) renderRowMarker(graphics, rowX, y, ROW_HEIGHT);
         Component status = isSelected ? this.loadStatus(row) : null;
         int statusWidth = status == null ? 0 : this.renderValue(graphics, rowX + rowWidth, y, status, rowWidth / 2, color(MUTED));
         this.renderLabel(graphics, rowX, y, rowWidth, row.label(), isSelected ? color(ACCENT) : color(TEXT), statusWidth);
     }
 
     private Component loadStatus(PackRow row) {
-        if (row.isOff()) {
-            return null;
-        }
+        if (row.isOff()) return null;
         if (this.seenPack != null && row.packName().equals(this.seenPack.name())) {
             return Component.translatable("avel.packs.active");
         }
-        if (this.seenProblems.isEmpty()) {
-            return Component.translatable("avel.packs.loading");
-        }
+        if (this.seenProblems.isEmpty()) return Component.translatable("avel.packs.loading");
         return Component.translatable("avel.packs.failed").withStyle(style -> style.withColor(color(ERROR)));
     }
 
     private void renderProblems(GuiGraphics graphics) {
         int lineCount = this.visibleProblemLineCount();
-        if (lineCount == 0) {
-            return;
-        }
+        if (lineCount == 0) return;
         int top = this.packListBottom + MARGIN;
         graphics.drawString(this.font, Component.translatable("avel.packs.problems"), MARGIN, top, color(ERROR));
         for (int i = 0; i < lineCount; i++) {
@@ -178,17 +179,25 @@ public class AvelPackScreen extends AvelStyledScreen {
     }
 
     @Override
+//#if MC >= 26.3
+    //$$ public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        //$$ double mouseX = event.x();
+        //$$ double mouseY = event.y();
+        //$$ int button = event.button();
+        //$$ if (super.mouseClicked(mouseX, mouseY, button)) {
+//#else
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (super.mouseClicked(mouseX, mouseY, button)) {
+//#endif
             return true;
         }
-        if (button != InputConstants.MOUSE_BUTTON_LEFT || !this.isOverPackList(mouseX, mouseY)) {
-            return false;
+        boolean isLeftClick = button == InputConstants.MOUSE_BUTTON_LEFT;
+        if (isLeftClick && isOverScrollbar(mouseX, mouseY, MARGIN + this.listWidth + MARGIN, LIST_TOP, this.packListBottom)) {
+            return this.startScrollbarDrag(mouseY, y -> this.scroll = scrollAt(y, LIST_TOP, this.packListBottom, this.contentHeight()));
         }
+        if (button != InputConstants.MOUSE_BUTTON_LEFT || !this.isOverPackList(mouseX, mouseY)) return false;
         int index = (int) ((mouseY - LIST_TOP + this.scroll) / ROW_HEIGHT);
-        if (index < 0 || index >= this.rows.size()) {
-            return false;
-        }
+        if (index < 0 || index >= this.rows.size()) return false;
         this.playClickSound();
         this.select(this.rows.get(index));
         return true;
@@ -245,7 +254,11 @@ public class AvelPackScreen extends AvelStyledScreen {
             Avel.LOGGER.warn("Could not create shader pack folder {}", directory, exception);
             return;
         }
+//#if MC >= 26.3
+        //$$ Blaze3D.openPath(directory);
+//#else
         Util.getPlatform().openFile(directory.toFile());
+//#endif
     }
 
     private record PackRow(String packName) {

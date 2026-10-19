@@ -268,11 +268,23 @@ public final class AvelPipelineRuntime implements AvelRuntime {
         return info;
     }
 
+    public ChaosGpuTexture targetTexture(String name) {
+        if (name.startsWith(COLOR_TEXTURE_PREFIX)) {
+            AvelColorBuffer buffer = this.targets.allocatedColorBuffer(Integer.parseInt(name.substring(COLOR_TEXTURE_PREFIX.length())));
+            return buffer == null ? null : buffer.readTexture();
+        }
+        if (name.startsWith(DEPTH_TEXTURE_PREFIX)) {
+            return this.targets.depthTexture(Integer.parseInt(name.substring(DEPTH_TEXTURE_PREFIX.length())));
+        }
+        if (name.startsWith(SHADOW_DEPTH_TEXTURE_PREFIX)) {
+            return this.targets.shadowDepthTexture(Integer.parseInt(name.substring(SHADOW_DEPTH_TEXTURE_PREFIX.length())));
+        }
+        return this.targets.modTarget(name);
+    }
+
     public String activeProgram(AvelProgramFamily family) {
         AvelWorldPhase phase = this.frameState.geometryPhase();
-        if (!this.frameState.isFrameActive() || phase == null) {
-            return null;
-        }
+        if (!this.frameState.isFrameActive() || phase == null) return null;
         AvelProgramKind kind = activeProgramKind(family, phase);
         AvelProgram program = kind == null ? null : this.library.resolve(kind);
         return program == null ? null : program.stem();

@@ -1,3 +1,4 @@
+//#file-if MC < 26.3
 package dev.elifian.avel.common.mixin.render.client.texture;
 
 import net.minecraft.client.renderer.LightTexture;

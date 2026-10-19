@@ -1,3 +1,4 @@
+//#file-if MC < 26.3
 package dev.elifian.avel.common.mixin.scene.client;
 
 import dev.elifian.avel.common.world.hook.AvelSceneHooks;

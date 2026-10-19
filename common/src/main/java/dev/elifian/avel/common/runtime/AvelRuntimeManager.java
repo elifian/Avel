@@ -1,7 +1,5 @@
 package dev.elifian.avel.common.runtime;
 
-import dev.elifian.chaoslib.common.api.tick.ChaosTickSpreading;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
 import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.api.AvelApi;
 import dev.elifian.avel.common.api.control.AvelElementControl;
@@ -65,6 +63,9 @@ import dev.elifian.avel.common.runtime.pass.AvelPipelineRuntime;
 import dev.elifian.avel.common.runtime.view.AvelViewsImpl;
 import dev.elifian.avel.common.world.AvelWorld;
 import dev.elifian.avel.common.world.render.AvelParticleShadowCasters;
+import dev.elifian.chaoslib.common.api.tick.ChaosTickSpreading;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -162,14 +163,16 @@ public final class AvelRuntimeManager implements AvelApi {
     }
 
     public Path packSettingsFile(String name) {
-        if (this.builtinPack.isBuiltin(name)) {
-            return this.builtinPack.settingsFile(shaderpacksDirectory());
-        }
+        if (this.builtinPack.isBuiltin(name)) return this.builtinPack.settingsFile(shaderpacksDirectory());
         return AvelOptionStore.settingsFile(shaderpacksDirectory(), name);
     }
 
     public String selectedPackName() {
-        return setting(AvelConfig.SHADERS_ENABLED) ? configuredPackName() : null;
+        return setting(AvelConfig.SHADERS_ENABLED) && canRunPacks() ? configuredPackName() : null;
+    }
+
+    public boolean canRunPacks() {
+        return ChaosGpu.executor().isAvailable();
     }
 
     public String configuredPackName() {
@@ -535,6 +538,11 @@ public final class AvelRuntimeManager implements AvelApi {
     public List<AvelTargetInfo> targets() {
         AvelPipelineRuntime current = this.lifecycle.runtime();
         return current == null ? List.of() : current.targetInfo();
+    }
+
+    public ChaosGpuTexture targetTexture(String name) {
+        AvelPipelineRuntime current = this.lifecycle.runtime();
+        return current == null ? null : current.targetTexture(name);
     }
 
     @Override

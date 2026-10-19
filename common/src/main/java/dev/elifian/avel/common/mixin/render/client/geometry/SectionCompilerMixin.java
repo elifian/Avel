@@ -1,4 +1,4 @@
-//#file-if MC >= 1.21.1
+//#file-if MC >= 1.21.1 && MC < 26.3
 package dev.elifian.avel.common.mixin.render.client.geometry;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
