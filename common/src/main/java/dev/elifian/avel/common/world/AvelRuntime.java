@@ -1,23 +1,38 @@
 package dev.elifian.avel.common.world;
 
+//#if MC >= 26.3
+//$$ import com.mojang.renderpearl.api.textures.GpuTextureView;
+//$$ import dev.elifian.avel.common.runtime.draw.host.AvelHostDraw;
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+//#else
+import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.blaze3d.shaders.Uniform;
+import dev.elifian.avel.common.api.shader.AvelShaderInjection;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
+//#endif
 import dev.elifian.avel.common.api.shader.AvelProgramFamily;
-import dev.elifian.avel.common.api.shader.AvelShaderInjection;
 import dev.elifian.avel.common.pack.properties.directive.AvelParticleOrdering;
+//#if MC < 26.3
 import dev.elifian.avel.common.world.hook.AvelShaderHooks;
+//#endif
 import dev.elifian.avel.common.world.terrain.AvelTerrainProgram;
+//#if MC < 26.3
 import java.util.List;
 import net.minecraft.client.renderer.ShaderInstance;
+//#endif
 
 public interface AvelRuntime {
     boolean isActive();
 
     void enterPhase(AvelWorldPhase phase, AvelFrameInput frameInput);
 
+//#if MC >= 26.3
+    //$$ boolean takeOverDraw(AvelHostDraw draw);
+//$$
+    //$$ boolean takesOverTerrainDraws();
+//#else
     boolean applyVanillaShader(ShaderInstance shader);
 
     default void jitterKeptVanillaShader(ShaderInstance shader) {
@@ -39,6 +54,7 @@ public interface AvelRuntime {
 
     default void releaseChaosGeometry() {
     }
+//#endif
 
     boolean isRenderingShadow();
 
@@ -57,23 +73,27 @@ public interface AvelRuntime {
 
     AvelTerrainProgram terrainProgram(TerrainLayer layer);
 
+//#if MC < 26.3
     default boolean interceptVanillaUniform(Uniform uniform) {
         return false;
     }
 
     default void uploadInterceptedUniforms(VertexBuffer drawnStaticBuffer) {
     }
+//#endif
 
     default boolean redirectMainTarget() {
         return false;
     }
 
+//#if MC < 26.3
     default int sceneDepthTexture() {
         return AvelShaderHooks.NO_SCENE_DEPTH;
     }
 
     default void fitScreenSizeToTargets(ShaderInstance shader) {
     }
+//#endif
 
     default boolean shouldDrawWeather() {
         return true;
