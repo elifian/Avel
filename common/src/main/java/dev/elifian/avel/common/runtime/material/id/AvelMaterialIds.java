@@ -78,9 +78,17 @@ public final class AvelMaterialIds {
     private static final AvelEntityMotion ENTITY_MOTION = new AvelEntityMotion();
     private static final Reference2IntOpenHashMap<TrimMaterial> TRIM_ITEM_IDS = new Reference2IntOpenHashMap<>();
 
+    //#if MC >= 26.3
+    //$$ private static final Reference2ObjectOpenHashMap<SubmitNode, AvelDrawIds> SUBMIT_IDS = new Reference2ObjectOpenHashMap<>();
+    //$$ private static final List<AvelDrawIds> SUBMIT_ID_POOL = new ArrayList<>();
+    //$$ private static int usedSubmitIds;
+    //$$ private static AvelDrawIds lastSubmitIds = NO_DRAW_IDS;
+    //$$ private static AvelDrawIds preparingIds = NO_DRAW_IDS;
+    //#else
     private static MultiBufferSource.BufferSource queuedSource;
-    private static int queuedDrawDepth;
     private static boolean isFlushingQueuedGeometry;
+    //#endif
+    private static int queuedDrawDepth;
     private static int entityIdBeforeSpecialPart;
     private static AvelPackOnlyMaterialIds packOnlyIds = AvelPackOnlyMaterialIds.UNRESOLVED;
     private static int lastLevelIdentityHash;
@@ -97,40 +105,66 @@ public final class AvelMaterialIds {
         renderTypeEmission = AvelEmission.NONE;
         TRIM_ITEM_IDS.clear();
         resetDrawIdTracking();
+        //#if MC < 26.3
         AvelTranslucentEntityDraws.beginFrame();
+        //#endif
         AvelFrameMaterialUniforms.writeClearedDrawIds(frame);
         AvelFrameMaterialUniforms.writeEmissionPalette(frame, materials.blockEmissionPalette());
         AvelFrameMaterialUniforms.writeHeldItems(frame, materials, mainHandCarriesBrighterLight);
         AvelFrameMaterialUniforms.writeSelectedBlock(frame, materials);
     }
 
+    //#if MC < 26.3
     public static void emit(MultiBufferSource.BufferSource source) {
-        if (isFlushingQueuedGeometry) {
-            return;
-        }
+        if (isFlushingQueuedGeometry) return;
         if (EMITTING_IDS.matches(QUEUED_IDS)) {
             queuedSource = source;
             return;
         }
-        if (!RenderSystem.isOnRenderThread()) {
-            return;
-        }
+        if (!RenderSystem.isOnRenderThread()) return;
         AvelPipelineRuntime pipeline = activePipeline();
-        if (pipeline != null) {
-            drawGeometryQueuedUnderPreviousIds(source);
-        }
+        if (pipeline != null) drawGeometryQueuedUnderPreviousIds(source);
         QUEUED_IDS.copyFrom(EMITTING_IDS);
         queuedSource = source;
     }
 
+    //#else
+    //$$ public static void recordSubmit(SubmitNode submit) {
+        //$$ if (EMITTING_IDS.matches(NO_DRAW_IDS)) return;
+        //$$ if (!lastSubmitIds.matches(EMITTING_IDS)) lastSubmitIds = nextSubmitIds();
+        //$$ SUBMIT_IDS.put(submit, lastSubmitIds);
+    //$$ }
+//$$
+    //$$ public static void prepareSubmit(SubmitNode submit) {
+        //$$ preparingIds = SUBMIT_IDS.isEmpty() ? NO_DRAW_IDS : SUBMIT_IDS.getOrDefault(submit, NO_DRAW_IDS);
+    //$$ }
+//$$
+    //$$ public static void endPrepare() {
+        //$$ preparingIds = NO_DRAW_IDS;
+    //$$ }
+//$$
+    //$$ public static AvelDrawIds preparingIds() {
+        //$$ return preparingIds;
+    //$$ }
+//$$
+    //$$ public static void beginQueuedDraw(AvelDrawIds ids, RenderType renderType) {
+        //$$ QUEUED_IDS.copyFrom(ids);
+        //$$ queuedDrawDepth++;
+        //$$ beginRenderType(renderType);
+    //$$ }
+//$$
+    //$$ public static void endQueuedDraw() {
+        //$$ queuedDrawDepth--;
+        //$$ endRenderType();
+    //$$ }
+//$$
+    //#endif
     public static void beginBatch() {
         queuedDrawDepth++;
     }
 
     public static void endBatch() {
-        if (queuedDrawDepth > 0) {
-            queuedDrawDepth--;
-        }
+        if (queuedDrawDepth > 0) queuedDrawDepth--;
     }
 
     public static AvelDrawIds batchIds() {
@@ -175,17 +209,35 @@ public final class AvelMaterialIds {
         entityIdBeforeSpecialPart = NO_ID;
         queuedDrawDepth = 0;
         AvelPipelineRuntime pipeline = activePipeline();
-        if (pipeline != null) {
-            uploadIfChanged(pipeline, NO_DRAW_IDS);
-        }
+        if (pipeline != null) uploadIfChanged(pipeline, NO_DRAW_IDS);
     }
 
+    //#if MC >= 26.3
+    //$$ public static void extractEntity(Entity rendered, float partialTick, AvelDrawIds extracted) {
+        //$$ extracted.clear();
+        //$$ writeEntity(rendered, partialTick, extracted);
+    //$$ }
+//$$
+    //$$ public static void beginEntity(AvelDrawIds extracted) {
+        //$$ EMITTING_IDS.entityId = extracted.entityId;
+        //$$ EMITTING_IDS.emission = extracted.emission;
+        //$$ EMITTING_IDS.objectEffects = extracted.objectEffects;
+        //$$ EMITTING_IDS.motionX = extracted.motionX;
+        //$$ EMITTING_IDS.motionY = extracted.motionY;
+        //$$ EMITTING_IDS.motionZ = extracted.motionZ;
+    //$$ }
+    //#else
     public static void beginEntity(Entity rendered, float partialTick) {
+        writeEntity(rendered, partialTick, EMITTING_IDS);
+    }
+    //#endif
+
+    private static void writeEntity(Entity rendered, float partialTick, AvelDrawIds ids) {
         if (AvelWorld.isActive()) {
-            ENTITY_MOTION.writeMotion(rendered, partialTick, EMITTING_IDS);
-            EMITTING_IDS.entityId = entityId(rendered);
-            EMITTING_IDS.emission = materials().emission(rendered.getType());
-            EMITTING_IDS.objectEffects = objects().entityEffects(rendered.getUUID());
+            ENTITY_MOTION.writeMotion(rendered, partialTick, ids);
+            ids.entityId = entityId(rendered);
+            ids.emission = materials().emission(rendered.getType());
+            ids.objectEffects = objects().entityEffects(rendered.getUUID());
         }
     }
 
@@ -217,11 +269,28 @@ public final class AvelMaterialIds {
         entityIdBeforeSpecialPart = NO_ID;
     }
 
+    //#if MC >= 26.3
+    //$$ public static void extractBlockEntity(BlockEntity rendered, AvelDrawIds extracted) {
+        //$$ extracted.clear();
+        //$$ writeBlockEntity(rendered, extracted);
+    //$$ }
+//$$
+    //$$ public static void beginBlockEntity(AvelDrawIds extracted) {
+        //$$ EMITTING_IDS.blockEntityId = extracted.blockEntityId;
+        //$$ EMITTING_IDS.emission = extracted.emission;
+        //$$ EMITTING_IDS.objectEffects = extracted.objectEffects;
+    //$$ }
+    //#else
     public static void beginBlockEntity(BlockEntity rendered) {
+        writeBlockEntity(rendered, EMITTING_IDS);
+    }
+    //#endif
+
+    private static void writeBlockEntity(BlockEntity rendered, AvelDrawIds ids) {
         if (AvelWorld.isActive()) {
-            EMITTING_IDS.blockEntityId = materials().blockStateId(rendered.getBlockState());
-            EMITTING_IDS.emission = materials().emission(rendered.getBlockState().getBlock());
-            EMITTING_IDS.objectEffects = rendered.getLevel() == null ? AvelObjectDrawEffects.NONE : objects().blockEntityEffects(rendered.getLevel().dimension(), rendered.getBlockPos());
+            ids.blockEntityId = materials().blockStateId(rendered.getBlockState());
+            ids.emission = materials().emission(rendered.getBlockState().getBlock());
+            ids.objectEffects = rendered.getLevel() == null ? AvelObjectDrawEffects.NONE : objects().blockEntityEffects(rendered.getLevel().dimension(), rendered.getBlockPos());
         }
     }
 
@@ -232,11 +301,12 @@ public final class AvelMaterialIds {
     }
 
     public static void beginItem(ItemStack stack) {
+        beginItem(stack.isEmpty() ? null : stack.getItem());
+    }
+
+    public static void beginItem(Item rendered) {
         SAVED_ITEM_IDS.push(EMITTING_IDS);
-        if (!AvelWorld.isActive() || stack.isEmpty()) {
-            return;
-        }
-        Item rendered = stack.getItem();
+        if (!AvelWorld.isActive() || rendered == null) return;
         EMITTING_IDS.emission = materials().emission(rendered);
         boolean isPlacedBlock = rendered instanceof BlockItem && !(rendered instanceof SolidBucketItem);
         if (isPlacedBlock) {
@@ -247,46 +317,44 @@ public final class AvelMaterialIds {
         }
     }
 
+    //#if MC < 26.3
     public static void beginArmor(LivingEntity wearer, EquipmentSlot slot) {
         SAVED_ITEM_IDS.push(EMITTING_IDS);
-        if (!AvelWorld.isActive()) {
-            return;
-        }
+        if (!AvelWorld.isActive()) return;
         if (wearer.getItemBySlot(slot).getItem() instanceof ArmorItem armor && armor.getEquipmentSlot() == slot) {
             EMITTING_IDS.itemId = materials().itemId(armor);
             EMITTING_IDS.emission = materials().emission(armor);
         }
     }
 
-    public static void beginHorseArmor(ItemStack armor) {
+    public static void beginElytra(LivingEntity wearer) {
+        beginElytra(wearer instanceof AbstractClientPlayer player && showsCape(player));
+    }
+
+    //#endif
+    public static void beginEquipment(ItemStack equipment) {
         SAVED_ITEM_IDS.push(EMITTING_IDS);
-        if (AvelWorld.isActive() && !armor.isEmpty()) {
-            EMITTING_IDS.itemId = materials().itemId(armor.getItem());
-            EMITTING_IDS.emission = materials().emission(armor.getItem());
+        if (AvelWorld.isActive() && !equipment.isEmpty()) {
+            EMITTING_IDS.itemId = materials().itemId(equipment.getItem());
+            EMITTING_IDS.emission = materials().emission(equipment.getItem());
         }
     }
 
-    public static void beginElytra(LivingEntity wearer) {
+    public static void beginElytra(boolean isWornWithCape) {
         SAVED_ITEM_IDS.push(EMITTING_IDS);
-        if (!AvelWorld.isActive()) {
-            return;
+        if (AvelWorld.isActive()) {
+            EMITTING_IDS.itemId = isWornWithCape ? packOnlyIds.elytraWithCape() : materials().itemId(Items.ELYTRA);
         }
-        boolean isWornWithCape = wearer instanceof AbstractClientPlayer player && showsCape(player);
-        EMITTING_IDS.itemId = isWornWithCape ? packOnlyIds.elytraWithCape() : materials().itemId(Items.ELYTRA);
     }
 
     public static void beginCape() {
         SAVED_ITEM_IDS.push(EMITTING_IDS);
-        if (AvelWorld.isActive()) {
-            EMITTING_IDS.itemId = packOnlyIds.playerCape();
-        }
+        if (AvelWorld.isActive()) EMITTING_IDS.itemId = packOnlyIds.playerCape();
     }
 
     public static void beginTrim(ArmorTrim trim) {
         SAVED_ITEM_IDS.push(EMITTING_IDS);
-        if (AvelWorld.isActive()) {
-            EMITTING_IDS.itemId = trimItemId(trim.material().value());
-        }
+        if (AvelWorld.isActive()) EMITTING_IDS.itemId = trimItemId(trim.material().value());
     }
 
     public static void endItem() {

@@ -1,3 +1,4 @@
+//#file-if MC < 26.3
 package dev.elifian.avel.common.mixin.entity.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -12,18 +13,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(HorseArmorLayer.class)
 public abstract class HorseArmorLayerMixin {
-    private static final String RENDER = "render(Lcom/mojang/blaze3d/vertex/PoseStack;"
-            + "Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/animal/horse/Horse;"
-            + "FFFFFF)V";
+    private static final String RENDER = "render(Lcom/mojang/blaze3d/vertex/PoseStack;" + "Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/animal/horse/Horse;" + "FFFFFF)V";
 
     @Inject(method = RENDER, at = @At("HEAD"))
-    private void avel$beginArmor(PoseStack poseStack, MultiBufferSource buffers, int light, Horse horse,
-            float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks, float headYaw, float headPitch,
-            CallbackInfo ci) {
+    private void avel$beginArmor(PoseStack poseStack, MultiBufferSource buffers, int light, Horse horse, float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks, float headYaw, float headPitch, CallbackInfo ci) {
 //#if MC >= 1.21.1
-        AvelMaterialIds.beginHorseArmor(horse.getBodyArmorItem());
+        AvelMaterialIds.beginEquipment(horse.getBodyArmorItem());
 //#else
-        //$$ AvelMaterialIds.beginHorseArmor(horse.getArmor());
+        //$$ AvelMaterialIds.beginEquipment(horse.getArmor());
 //#endif
     }
 
