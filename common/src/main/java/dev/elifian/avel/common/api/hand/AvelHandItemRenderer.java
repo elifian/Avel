@@ -16,9 +16,8 @@ import net.minecraft.world.item.ItemStack;
 @ChaosApi.Since("0.1.0")
 public interface AvelHandItemRenderer {
     /**
-     * Draws the item of context; returns false to let vanilla draw this hand instead. Called once per
-     * hand pass: with a pack the opaque and translucent parts are drawn in separate passes
-     * (Context.drawsOpaque(), Context.drawsTranslucent()), without one both flags are true.
+     * Draws the item of context; returns false to let vanilla draw this hand instead. Called once per hand pass:
+     * when opaque and translucent parts are drawn in separate passes the flags select the part, otherwise both are true.
      */
     boolean render(Context context);
 

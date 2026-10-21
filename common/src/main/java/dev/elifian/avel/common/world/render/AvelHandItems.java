@@ -14,20 +14,17 @@ public final class AvelHandItems {
     private AvelHandItems() {
     }
 
-    public static boolean replacesVanillaArm(AbstractClientPlayer player, InteractionHand hand, ItemStack heldItem,
-            PoseStack poseStack, MultiBufferSource buffers, int packedLight, float partialTick, float swingProgress,
-            float equipProgress) {
+    public static boolean replacesVanillaArm(AbstractClientPlayer player, InteractionHand hand, ItemStack heldItem, PoseStack poseStack, MultiBufferSource buffers, int packedLight, float partialTick, float swingProgress, float equipProgress) {
         AvelHandControlImpl hands = AvelRuntimeManager.get().hands();
-        if (hands.isHidden(hand)) {
-            return true;
-        }
+        if (hands.isHidden(hand)) return true;
         AvelHandItemRenderer renderer = heldItem.isEmpty() || !hands.hasItemRenderers() ? null : hands.itemRenderer(heldItem.getItem());
-        if (renderer == null) {
-            return false;
-        }
+        if (renderer == null) return false;
         HandItemContext context = new HandItemContext(player, hand, heldItem, poseStack, buffers, packedLight,
-                partialTick, swingProgress, equipProgress, AvelHandRenderer.drawsOpaqueGeometry(),
-                AvelHandRenderer.drawsTranslucentGeometry());
+//#if MC >= 26.3
+                //$$ partialTick, swingProgress, equipProgress, true, true);
+//#else
+                partialTick, swingProgress, equipProgress, AvelHandRenderer.drawsOpaqueGeometry(), AvelHandRenderer.drawsTranslucentGeometry());
+//#endif
         return renderSafely(renderer, context);
     }
 

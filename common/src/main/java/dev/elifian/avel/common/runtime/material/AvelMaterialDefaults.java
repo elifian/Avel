@@ -107,15 +107,15 @@ record AvelMaterialDefaults(Map<Block, Block> blockLike, Map<Block, Integer> blo
 
         private static <T> Optional<T> lookup(Registry<T> registry, String name) {
             ResourceLocation location = ResourceLocation.tryParse(name);
+            //#if MC >= 26.3
+            //$$ return location == null || !registry.containsKey(location) ? Optional.empty() : Optional.ofNullable(registry.getValue(location));
+            //#else
             return location == null || !registry.containsKey(location) ? Optional.empty() : Optional.ofNullable(registry.get(location));
+            //#endif
         }
 
         public AvelMaterialDefaults build() {
-            return new AvelMaterialDefaults(Map.copyOf(this.blockLike), Map.copyOf(this.blockIds),
-                    Map.copyOf(this.itemLike), Map.copyOf(this.itemIds), Map.copyOf(this.entityLike),
-                    Map.copyOf(this.entityIds), Map.copyOf(this.fluidLike), Map.copyOf(this.fluidIds),
-                    Map.copyOf(this.blockEmissions), Map.copyOf(this.itemEmissions),
-                    Map.copyOf(this.entityEmissions));
+            return new AvelMaterialDefaults(Map.copyOf(this.blockLike), Map.copyOf(this.blockIds), Map.copyOf(this.itemLike), Map.copyOf(this.itemIds), Map.copyOf(this.entityLike), Map.copyOf(this.entityIds), Map.copyOf(this.fluidLike), Map.copyOf(this.fluidIds), Map.copyOf(this.blockEmissions), Map.copyOf(this.itemEmissions), Map.copyOf(this.entityEmissions));
         }
     }
 }

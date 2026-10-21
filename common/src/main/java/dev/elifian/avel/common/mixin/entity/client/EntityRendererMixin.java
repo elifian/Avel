@@ -9,12 +9,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(EntityRenderer.class)
 public abstract class EntityRendererMixin {
-    @Inject(method = "renderNameTag", at = @At("HEAD"))
+//#if MC >= 26.3
+    //$$ private static final String NAME_TAG = "submitNameDisplay(" + "Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;" + "Lnet/minecraft/client/renderer/MultiBufferSource;" + "Lnet/minecraft/client/renderer/state/level/CameraRenderState;I)V";
+//#else
+    private static final String NAME_TAG = "renderNameTag";
+//#endif
+
+    @Inject(method = NAME_TAG, at = @At("HEAD"))
     private void avel$beginNameTag(CallbackInfo ci) {
         AvelMaterialIds.beginNameTag();
     }
 
-    @Inject(method = "renderNameTag", at = @At("RETURN"))
+    @Inject(method = NAME_TAG, at = @At("RETURN"))
     private void avel$endNameTag(CallbackInfo ci) {
         AvelMaterialIds.endSpecialEntity();
     }

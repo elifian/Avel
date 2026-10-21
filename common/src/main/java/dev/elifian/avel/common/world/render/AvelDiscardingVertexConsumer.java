@@ -38,6 +38,23 @@ public final class AvelDiscardingVertexConsumer implements VertexConsumer {
     public VertexConsumer setNormal(float x, float y, float z) {
         return this;
     }
+//#if MC >= 26.3
+//$$
+    //$$ @Override
+    //$$ public VertexConsumer setColor(int color) {
+        //$$ return this;
+    //$$ }
+//$$
+    //$$ @Override
+    //$$ public VertexConsumer setUv3(float u, float v) {
+        //$$ return this;
+    //$$ }
+//$$
+    //$$ @Override
+    //$$ public VertexConsumer setLineWidth(float width) {
+        //$$ return this;
+    //$$ }
+//#endif
 //#else
     //$$ @Override
     //$$ public VertexConsumer vertex(double x, double y, double z) {

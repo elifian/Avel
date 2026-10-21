@@ -62,24 +62,25 @@ public record AvelPackMaterialMatchers(Map<ResourceLocation, List<BlockEntry>> b
     @SuppressWarnings("deprecation")
     public int itemId(Item item) {
         Integer packId = this.items.get(BuiltInRegistries.ITEM.getKey(item));
-        if (packId != null) {
-            return packId;
-        }
+        if (packId != null) return packId;
         for (TagEntry<Item> entry : this.itemTags) {
-            if (item.builtInRegistryHolder().is(entry.tag())) {
-                return entry.packId();
-            }
+            if (item.builtInRegistryHolder().is(entry.tag())) return entry.packId();
         }
         return UNASSIGNED;
     }
 
+    //#if MC >= 26.3
+    //$$ @SuppressWarnings("deprecation")
+    //#endif
     public int entityId(EntityType<?> type) {
         Integer packId = this.entities.get(BuiltInRegistries.ENTITY_TYPE.getKey(type));
-        if (packId != null) {
-            return packId;
-        }
+        if (packId != null) return packId;
         for (TagEntry<EntityType<?>> entry : this.entityTags) {
+            //#if MC >= 26.3
+            //$$ if (type.builtInRegistryHolder().is(entry.tag())) {
+            //#else
             if (type.is(entry.tag())) {
+            //#endif
                 return entry.packId();
             }
         }
