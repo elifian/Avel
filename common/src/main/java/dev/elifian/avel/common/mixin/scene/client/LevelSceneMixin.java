@@ -11,19 +11,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class LevelSceneMixin {
     @Inject(method = "getRainLevel", at = @At("RETURN"), cancellable = true)
     private void avel$overrideClientRainStrength(float partialTick, CallbackInfoReturnable<Float> cir) {
-        if (this.avel$isClientLevel()) {
-            cir.setReturnValue(AvelSceneHooks.rainStrength(cir.getReturnValueF()));
-        }
+        if (this.avel$isClientLevel()) cir.setReturnValue(AvelSceneHooks.rainStrength(cir.getReturnValueF()));
     }
 
     @Inject(method = "getThunderLevel", at = @At("RETURN"), cancellable = true)
     private void avel$overrideClientThunderStrength(float partialTick, CallbackInfoReturnable<Float> cir) {
-        if (this.avel$isClientLevel()) {
-            cir.setReturnValue(AvelSceneHooks.thunderStrength(cir.getReturnValueF()));
-        }
+        if (this.avel$isClientLevel()) cir.setReturnValue(AvelSceneHooks.thunderStrength(cir.getReturnValueF()));
     }
 
     private boolean avel$isClientLevel() {
-        return ((Level) (Object) this).isClientSide;
+        return ((Level) (Object) this).isClientSide();
     }
 }

@@ -32,6 +32,7 @@ import dev.elifian.avel.common.runtime.effect.AvelSkyOverride;
 import dev.elifian.avel.common.runtime.effect.AvelTemporalUpscaler;
 import dev.elifian.avel.common.runtime.material.AvelMaterialRegistryImpl;
 import dev.elifian.avel.common.runtime.material.id.AvelMaterialIds;
+import dev.elifian.avel.common.runtime.pack.AvelDimensionEffects;
 import dev.elifian.avel.common.runtime.pack.AvelLoadingStatus;
 import dev.elifian.avel.common.runtime.pack.AvelShaderWarmup;
 import dev.elifian.avel.common.runtime.pack.AvelWorldLoading;
@@ -269,7 +270,7 @@ public final class AvelFrameScheduler {
     }
 
     private boolean preparePrograms(ClientLevel level) {
-        return preparePrograms(level.dimension().location(), level.dimensionType().effectsLocation());
+        return preparePrograms(level.dimension().location(), AvelDimensionEffects.of(level.dimensionType()));
     }
 
     private boolean preparePrograms(ResourceLocation dimension, ResourceLocation effects) {
