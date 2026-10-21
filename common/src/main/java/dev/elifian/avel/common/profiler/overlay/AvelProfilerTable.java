@@ -10,12 +10,19 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
+//#if MC >= 26.3
+//$$ import net.minecraft.client.gui.GuiGraphics;
+//#endif
+//#if MC < 26.3
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+//#endif
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+//#if MC < 26.3
 import org.joml.Matrix4f;
+//#endif
 
 final class AvelProfilerTable {
     static final int NO_ROW = -1;
@@ -30,7 +37,9 @@ final class AvelProfilerTable {
     private static final int COLUMN_GAP = 6;
     private static final int TOOLTIP_WIDTH = 240;
     private static final int NO_SKIP = Integer.MAX_VALUE;
+//#if MC < 26.3
     private static final int NO_BACKGROUND = 0;
+//#endif
     private static final int TITLE_COLOR = 0xFFFFE080;
     private static final int HEADER_COLOR = 0xFFA0A0A0;
     private static final int GROUP_COLOR = 0xFF80D0FF;
@@ -140,31 +149,33 @@ final class AvelProfilerTable {
 
     int rowAt(int contentY, int firstRow) {
         int firstRowY = rowY(firstRow, firstRow) - 1;
-        if (contentY < firstRowY) {
-            return NO_ROW;
-        }
+        if (contentY < firstRowY) return NO_ROW;
         int visibleRow = (contentY - firstRowY) / LINE_HEIGHT;
         return visibleRow < visibleRowCount() ? firstRow + visibleRow : NO_ROW;
     }
 
     int headerColumnAt(int contentX, int contentY) {
-        if (contentX < 0 || contentY < 0 || contentY >= LINE_HEIGHT) {
-            return NO_COLUMN;
-        }
+        if (contentX < 0 || contentY < 0 || contentY >= LINE_HEIGHT) return NO_COLUMN;
         int[] ends = columnEnds(this.columnWidths);
         for (int column = 0; column < HEADER.length; column++) {
-            if (contentX < ends[column] + COLUMN_GAP / 2) {
-                return column;
-            }
+            if (contentX < ends[column] + COLUMN_GAP / 2) return column;
         }
         return NO_COLUMN;
     }
 
+//#if MC >= 26.3
+    //$$ void drawText(GuiGraphics graphics, Font font, int left, int top, int firstRow) {
+        //$$ drawTexts(graphics, font, left, top, 0, FIRST_ROW_TEXT);
+        //$$ int lastRow = firstRow + visibleRowCount();
+        //$$ drawTexts(graphics, font, left, top - firstRow * LINE_HEIGHT, FIRST_ROW_TEXT + firstRow * HEADER.length, FIRST_ROW_TEXT + lastRow * HEADER.length);
+    //$$ }
+//#else
     void drawText(Font font, Matrix4f matrix, MultiBufferSource buffers, int left, int top, int firstRow) {
         drawTexts(font, matrix, buffers, left, top, 0, FIRST_ROW_TEXT);
         int lastRow = firstRow + visibleRowCount();
         drawTexts(font, matrix, buffers, left, top - firstRow * LINE_HEIGHT, FIRST_ROW_TEXT + firstRow * HEADER.length, FIRST_ROW_TEXT + lastRow * HEADER.length);
     }
+//#endif
 
     List<FormattedCharSequence> tooltip(int row, Font font) {
         List<FormattedCharSequence> lines = this.tooltips.get(row);
@@ -175,13 +186,19 @@ final class AvelProfilerTable {
         return lines;
     }
 
+//#if MC >= 26.3
+    //$$ private void drawTexts(GuiGraphics graphics, Font font, int left, int top, int firstText, int endText) {
+        //$$ for (int text = firstText; text < endText; text++) {
+            //$$ graphics.drawString(font, this.texts[text], left + this.textXs[text], top + this.textYs[text], this.textColors[text], false);
+        //$$ }
+    //$$ }
+//#else
     private void drawTexts(Font font, Matrix4f matrix, MultiBufferSource buffers, int left, int top, int firstText, int endText) {
         for (int text = firstText; text < endText; text++) {
-            font.drawInBatch(this.texts[text], left + this.textXs[text], top + this.textYs[text],
-                    this.textColors[text], false, matrix, buffers, Font.DisplayMode.NORMAL, NO_BACKGROUND,
-                    LightTexture.FULL_BRIGHT);
+            font.drawInBatch(this.texts[text], left + this.textXs[text], top + this.textYs[text], this.textColors[text], false, matrix, buffers, Font.DisplayMode.NORMAL, NO_BACKGROUND, LightTexture.FULL_BRIGHT);
         }
     }
+//#endif
 
     private void place(int text, String content, int x, int y, int color) {
         this.texts[text] = Component.literal(content).getVisualOrderText();
