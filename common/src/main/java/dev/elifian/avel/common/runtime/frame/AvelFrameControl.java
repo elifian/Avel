@@ -1,5 +1,8 @@
 package dev.elifian.avel.common.runtime.frame;
 
+//#if MC >= 26.3
+//$$ import com.mojang.renderpearl.api.commands.RenderPass;
+//#endif
 import dev.elifian.avel.common.api.control.AvelElementMode;
 import dev.elifian.avel.common.api.control.AvelSceneValue;
 import dev.elifian.avel.common.api.control.AvelSkyElement;
@@ -49,31 +52,24 @@ public final class AvelFrameControl implements AvelWorldControl {
 
     @Override
     public void endFrame() {
+        //#if MC >= 26.3
+        //$$ this.manager.phaseRenderers().endFrame();
+        //#endif
         AvelEvents events = this.manager.events();
-        if (!events.isEmpty()) {
-            events.frameEnd();
-        }
+        if (!events.isEmpty()) events.frameEnd();
     }
 
     @Override
     public void enterPhase(AvelWorldPhase world) {
         AvelPhase next = apiPhase(world);
         AvelPhase previous = this.phase;
-        if (next == previous) {
-            return;
-        }
+        if (next == previous) return;
         this.phase = next;
         this.manager.phaseRenderers().phaseEnding(previous, next);
         AvelEvents events = this.manager.events();
-        if (events.isEmpty()) {
-            return;
-        }
-        if (previous != null) {
-            events.phaseEnd(previous);
-        }
-        if (next != null) {
-            events.phaseBegin(next);
-        }
+        if (events.isEmpty()) return;
+        if (previous != null) events.phaseEnd(previous);
+        if (next != null) events.phaseBegin(next);
     }
 
     @Override
@@ -86,10 +82,22 @@ public final class AvelFrameControl implements AvelWorldControl {
         return this.manager.elements().currentMode(element);
     }
 
+    //#if MC >= 26.3
+    //$$ @Override
+    //$$ public void prepareModElements(AvelFrameInput frameInput) {
+        //$$ this.manager.elements().prepare(frameInput, this.manager.profiler());
+    //$$ }
+//$$
+    //$$ @Override
+    //$$ public void renderModElement(AvelSkyElement element, AvelFrameInput frameInput, RenderPass renderPass) {
+        //$$ this.manager.elements().render(element, frameInput, renderPass, this.manager.profiler());
+    //$$ }
+    //#else
     @Override
     public void renderModElement(AvelSkyElement element, AvelFrameInput frameInput) {
         this.manager.elements().render(element, frameInput, this.manager.profiler());
     }
+    //#endif
 
     @Override
     public float[] spriteTint(AvelSkyElement element) {

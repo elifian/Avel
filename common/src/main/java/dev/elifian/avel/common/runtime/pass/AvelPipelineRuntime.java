@@ -573,18 +573,21 @@ public final class AvelPipelineRuntime implements AvelRuntime {
 
     @Override
     public float[] skyObjectTint(SkyObject object) {
+        //#if MC >= 26.3
+        //$$ return object == SkyObject.HORIZON ? this.executor.hostGlobals().fogColor() : null;
+        //#else
         return object == SkyObject.HORIZON ? RenderSystem.getShaderFogColor() : null;
+        //#endif
     }
 
     @Override
     public void setCurrentSkyObject(SkyObject object) {
-        if (!this.frameState.isFrameActive()) {
-            return;
-        }
+        if (!this.frameState.isFrameActive()) return;
         routeSkyObjectDraws(object);
         this.drawUniforms.enterRenderStage(AvelRenderStage.forSkyObject(object), skyObjectUniformOf(object));
     }
 
+    //#if MC < 26.3
     @Override
     public boolean beginWeatherMaskOverSkyOverride() {
         if (!this.frameState.isFrameActive() || this.frameState.isShadowPass() || !this.skyOverride.isUsedThisFrame()) {
@@ -601,12 +604,32 @@ public final class AvelPipelineRuntime implements AvelRuntime {
         RenderSystem.defaultBlendFunc();
         this.skyOverride.unbindIfBound();
     }
+    //#else
+    //$$ @Override
+    //$$ public GpuTextureView routeVanillaSkyPass(int width, int height) {
+        //$$ boolean hasUnshadedElement = this.frameState.isFrameActive() && !this.frameState.isShadowPass() && this.elementControl.unshadedMask() != 0;
+        //$$ return hasUnshadedElement ? this.skyOverride.routeVanillaPass(width, height) : null;
+    //$$ }
+//$$
+    //$$ @Override
+    //$$ public void endVanillaSkyPass() {
+        //$$ this.skyOverride.endVanillaPass();
+    //$$ }
+//$$
+    //$$ @Override
+    //$$ public boolean masksSkyAlpha() {
+        //$$ return this.skyOverride.isMaskingAlpha();
+    //$$ }
+//$$
+    //$$ @Override
+    //$$ public GpuTextureView weatherMaskTarget() {
+        //$$ return this.frameState.isFrameActive() && !this.frameState.isShadowPass() ? this.skyOverride.weatherMaskTarget() : null;
+    //$$ }
+    //#endif
 
     @Override
     public AvelTerrainProgram terrainProgram(TerrainLayer layer) {
-        if (!this.frameState.isFrameActive() || !this.frameState.isDrawingGeometry()) {
-            return null;
-        }
+        if (!this.frameState.isFrameActive() || !this.frameState.isDrawingGeometry()) return null;
         int bindingScope = this.profiler.beginCpu(AvelCpuWork.TERRAIN_PROGRAM_BINDING);
         AvelProgram program = this.library.terrainProgram(layer, this.frameState.isShadowPass());
         AvelTerrainProgram terrainDraw = null;
@@ -760,21 +783,20 @@ public final class AvelPipelineRuntime implements AvelRuntime {
 
     private AvelProgramKind activeProgramKind(AvelProgramFamily family, AvelWorldPhase phase) {
         AvelProgramKind kind = AvelVanillaShaderMap.kind(family, phase);
-        if (kind != null && this.frameState.isShadowPass()) {
-            return AvelVanillaShaderMap.shadowKind(kind);
-        }
+        if (kind != null && this.frameState.isShadowPass()) return AvelVanillaShaderMap.shadowKind(kind);
         return kind;
     }
 
     private void routeSkyObjectDraws(SkyObject object) {
         AvelSkyElement element = skyElementOf(object);
-        if (element == null || !this.elementControl.isUnshaded(element)) {
-            this.skyOverride.unbindIfBound();
-        } else if (isAdditiveVanillaSprite(element)) {
-            this.skyOverride.bindForAdditiveSprites();
-        } else {
-            this.skyOverride.bind();
-        }
+        boolean isUnshaded = element != null && this.elementControl.isUnshaded(element);
+        //#if MC >= 26.3
+        //$$ this.skyOverride.route(isUnshaded, isUnshaded && isAdditiveVanillaSprite(element));
+        //#else
+        if (!isUnshaded) this.skyOverride.unbindIfBound();
+        else if (isAdditiveVanillaSprite(element)) this.skyOverride.bindForAdditiveSprites();
+        else this.skyOverride.bind();
+        //#endif
     }
 
     private boolean isAdditiveVanillaSprite(AvelSkyElement element) {

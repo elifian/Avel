@@ -146,19 +146,45 @@ public interface AvelRuntime {
     default void setCurrentSkyObject(SkyObject object) {
     }
 
+//#if MC >= 26.3
+    //$$ default GpuTextureView routeVanillaSkyPass(int width, int height) {
+        //$$ return null;
+    //$$ }
+//$$
+    //$$ default void endVanillaSkyPass() {
+    //$$ }
+//$$
+    //$$ default boolean masksSkyAlpha() {
+        //$$ return false;
+    //$$ }
+//$$
+    //$$ default GpuTextureView weatherMaskTarget() {
+        //$$ return null;
+    //$$ }
+//#else
     default boolean beginWeatherMaskOverSkyOverride() {
         return false;
     }
 
     default void endWeatherMaskOverSkyOverride() {
     }
+//#endif
 
     default void forceDrawFamily(AvelProgramFamily family) {
     }
 
+//#if MC >= 26.3
+    //$$ default ChaosGpuTexture translucentDepthTexture() {
+        //$$ return null;
+    //$$ }
+//$$
+    //$$ default void copyTranslucentDepth() {
+    //$$ }
+//#else
     default int copyTranslucentDepth() {
         return 0;
     }
+//#endif
 
     enum SkyObject {
         SUN,

@@ -1,6 +1,8 @@
 package dev.elifian.avel.common.world.hook;
 
+//#if MC < 26.3
 import dev.elifian.avel.common.debug.AvelGlDebug;
+//#endif
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import dev.elifian.avel.common.runtime.material.id.AvelMaterialIds;
 import dev.elifian.avel.common.world.AvelFrameInput;
@@ -8,6 +10,9 @@ import dev.elifian.avel.common.world.AvelTerrainRemesher;
 import dev.elifian.avel.common.world.AvelWorld;
 import dev.elifian.avel.common.world.AvelWorldPhase;
 import dev.elifian.avel.common.world.render.AvelParticles;
+//#if MC >= 26.3
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuHostGlobals;
+//#endif
 import net.minecraft.Util;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -18,21 +23,36 @@ public final class AvelFrameHooks {
 
     private static boolean isInFrame;
     private static boolean hasEnteredFinalPhase;
+    private static AvelWorldPhase phase = AvelWorldPhase.FRAME_END;
 
     private AvelFrameHooks() {
     }
 
+//#if MC >= 26.3
+    //$$ public static void beginFrame(Matrix4f modelView, Matrix4f projection, Camera camera, float partialTick) {
+//#else
     public static void beginFrame(Matrix4f modelView, Matrix4f projection, Camera camera, float partialTick, float handPartialTick) {
+//#endif
         AvelParticles.beginFrame();
         RenderTarget mainTarget = Minecraft.getInstance().getMainRenderTarget();
         isInFrame = true;
         hasEnteredFinalPhase = false;
+//#if MC >= 26.3
+        //$$ AvelHandHooks.beginFrame();
+//#else
         AvelHandHooks.beginFrame(handPartialTick);
+//#endif
         AvelSkyHooks.beginFrame();
         FRAME_INPUT.set(modelView, projection, camera, partialTick, Util.getNanos(), mainTarget.width, mainTarget.height);
+//#if MC >= 26.3
+        //$$ ChaosGpuHostGlobals.toOpenGlProjection(projection, FRAME_INPUT.projection);
+//#endif
         AvelTerrainRemesher.remeshIfStale();
         AvelWorld.control().beginFrame(partialTick);
         announcePhase(AvelWorldPhase.FRAME_BEGIN, FRAME_INPUT);
+//#if MC >= 26.3
+        //$$ AvelWorld.control().prepareModElements(FRAME_INPUT);
+//#endif
     }
 
     public static void enterFinalPhase() {
@@ -43,10 +63,11 @@ public final class AvelFrameHooks {
     }
 
     public static void endFrame() {
-        if (!isInFrame) {
-            return;
-        }
+        if (!isInFrame) return;
         enterFinalPhase();
+//#if MC >= 26.3
+        //$$ AvelHandHooks.finishHands();
+//#endif
         isInFrame = false;
         announcePhase(AvelWorldPhase.FRAME_END, null);
         AvelWorld.control().endFrame();
@@ -60,11 +81,18 @@ public final class AvelFrameHooks {
         return FRAME_INPUT;
     }
 
-    static void announcePhase(AvelWorldPhase phase, AvelFrameInput frameInput) {
-        AvelGlDebug.enterPhase(phase);
-        AvelWorld.control().enterPhase(phase);
+    public static AvelWorldPhase phase() {
+        return phase;
+    }
+
+    static void announcePhase(AvelWorldPhase worldPhase, AvelFrameInput frameInput) {
+//#if MC < 26.3
+        AvelGlDebug.enterPhase(worldPhase);
+//#endif
+        phase = worldPhase;
+        AvelWorld.control().enterPhase(worldPhase);
         AvelMaterialIds.resetAtPhaseBoundary();
-        AvelWorld.runtime().enterPhase(phase, frameInput);
-        AvelWorld.control().phaseEntered(phase);
+        AvelWorld.runtime().enterPhase(worldPhase, frameInput);
+        AvelWorld.control().phaseEntered(worldPhase);
     }
 }

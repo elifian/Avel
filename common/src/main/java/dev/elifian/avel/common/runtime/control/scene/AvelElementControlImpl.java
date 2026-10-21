@@ -1,5 +1,8 @@
 package dev.elifian.avel.common.runtime.control.scene;
 
+//#if MC >= 26.3
+//$$ import com.mojang.renderpearl.api.commands.RenderPass;
+//#endif
 import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.api.control.AvelElementControl;
 import dev.elifian.avel.common.api.control.AvelElementMode;
@@ -133,23 +136,39 @@ public final class AvelElementControlImpl implements AvelElementControl {
     public int hiddenMask() {
         int mask = 0;
         for (AvelSkyElement element : ELEMENTS) {
-            if (currentMode(element) == AvelElementMode.HIDDEN) {
-                mask |= maskBit(element);
-            }
+            if (currentMode(element) == AvelElementMode.HIDDEN) mask |= maskBit(element);
         }
         return mask;
     }
 
+    //#if MC >= 26.3
+    //$$ public void prepare(AvelFrameInput input, AvelProfiler profiler) {
+        //$$ for (AvelSkyElement element : ELEMENTS) run(element, input, null, profiler);
+    //$$ }
+//$$
+    //$$ public void render(AvelSkyElement element, AvelFrameInput input, RenderPass renderPass, AvelProfiler profiler) {
+        //$$ run(element, input, renderPass, profiler);
+    //$$ }
+//$$
+    //$$ private void run(AvelSkyElement element, AvelFrameInput input, RenderPass renderPass, AvelProfiler profiler) {
+    //#else
     public void render(AvelSkyElement element, AvelFrameInput input, AvelProfiler profiler) {
+    //#endif
         AvelOverrideStack.Entry<ElementOverride> winner = this.overridesByElement.get(element).winner;
-        if (winner == null || winner.value.renderer() == null) {
-            return;
-        }
+        if (winner == null || winner.value.renderer() == null) return;
         boolean isPackShadedNow = winner.value.isPackShaded() && AvelWorld.isActive();
         this.renderContext.prepare(element, winner.weight(this.clock.frameMillis()), input, isPackShadedNow);
+        //#if MC >= 26.3
+        //$$ this.renderContext.renderPass = renderPass;
+        //#endif
         int rendererScope = profiler.begin(AvelProfileKind.EXTERNAL, winner.owner());
         try {
+            //#if MC >= 26.3
+            //$$ if (renderPass == null) winner.value.renderer().prepare(this.renderContext);
+            //$$ else winner.value.renderer().render(this.renderContext);
+            //#else
             winner.value.renderer().render(this.renderContext);
+            //#endif
         } catch (RuntimeException exception) {
             reportRendererFailure(winner.owner(), element, exception);
         } finally {
@@ -296,6 +315,9 @@ public final class AvelElementControlImpl implements AvelElementControl {
         private float weight;
         private AvelFrameInput input;
         private boolean isPackShaded;
+        //#if MC >= 26.3
+        //$$ private RenderPass renderPass;
+        //#endif
 
         void prepare(AvelSkyElement element, float weight, AvelFrameInput input, boolean isPackShaded) {
             this.element = element;
@@ -343,5 +365,12 @@ public final class AvelElementControlImpl implements AvelElementControl {
         public boolean isPackShaded() {
             return this.isPackShaded;
         }
+//#if MC >= 26.3
+//$$
+        //$$ @Override
+        //$$ public RenderPass renderPass() {
+            //$$ return this.renderPass;
+        //$$ }
+//#endif
     }
 }
