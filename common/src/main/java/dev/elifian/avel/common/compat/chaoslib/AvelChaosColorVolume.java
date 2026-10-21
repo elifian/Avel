@@ -1,7 +1,9 @@
 package dev.elifian.avel.common.compat.chaoslib;
 
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+//#if MC < 26.3
 import dev.elifian.chaoslib.common.engine.gpu.gl.ChaosGlInterop;
+//#endif
 import dev.elifian.chaoslib.common.gpu.backend.ChaosGpuWorldLightVolumeStorage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
@@ -9,14 +11,20 @@ import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 final class AvelChaosColorVolume {
+//#if MC < 26.3
     private static final int NO_TEXTURE = 0;
+//#endif
     private static final int GLSL_TRUE = 1;
     private static final int GLSL_FALSE = 0;
 
     private final Vector3f cameraOffset = new Vector3f();
     private final Vector3f size = new Vector3f();
     private final Vector3f origin = new Vector3f();
+//#if MC >= 26.3
+    //$$ private ChaosGpuTexture texture;
+//#else
     private int textureId = NO_TEXTURE;
+//#endif
     private boolean hasColorVoxels;
 
     static boolean isSupported() {
@@ -25,8 +33,12 @@ final class AvelChaosColorVolume {
 
     void refresh() {
         ChaosGpuTexture texture = isReadyThisFrame() ? ChaosGpuWorldLightVolumeStorage.getColorTexture() : null;
+//#if MC >= 26.3
+        //$$ this.texture = texture;
+//#else
         this.textureId = texture == null ? NO_TEXTURE : ChaosGlInterop.id(texture);
-        if (this.textureId == NO_TEXTURE) {
+//#endif
+        if (texture == null) {
             this.size.zero();
             this.hasColorVoxels = false;
             return;
@@ -56,9 +68,15 @@ final class AvelChaosColorVolume {
         return this.origin;
     }
 
+//#if MC >= 26.3
+    //$$ ChaosGpuTexture texture() {
+        //$$ return this.texture;
+    //$$ }
+//#else
     int textureId() {
         return this.textureId;
     }
+//#endif
 
     boolean hasColorVoxels() {
         return this.hasColorVoxels;

@@ -6,6 +6,9 @@ import dev.elifian.avel.common.pack.properties.AvelPackProperties;
 import dev.elifian.avel.common.pack.properties.AvelPackProperties.AvelExpressionBinding;
 import dev.elifian.avel.common.profiler.AvelProfileKind;
 import dev.elifian.avel.common.profiler.AvelProfiler;
+//#if MC >= 26.3
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+//#endif
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
@@ -26,7 +29,9 @@ public final class AvelCustomUniforms {
     private static final int MINIMUM_BLOCK_SIZE_BYTES = 16;
     private static final int BYTES_PER_COMPONENT = 4;
     private static final int NO_SLOT = -1;
+    //#if MC < 26.3
     private static final int UNBOUND_TEXTURE = 0;
+    //#endif
 
     private final Map<String, Binding> bindings = new HashMap<>();
     private final List<Binding> evaluationOrder = new ArrayList<>();
@@ -34,7 +39,11 @@ public final class AvelCustomUniforms {
     private final List<ProviderSlots> providers = new ArrayList<>();
     private final Map<String, float[]> providerValues = new HashMap<>();
     private final Map<String, String> declarations = new LinkedHashMap<>();
+    //#if MC >= 26.3
+    //$$ private final Map<String, ChaosGpuTexture> samplers = new LinkedHashMap<>();
+    //#else
     private final Map<String, Integer> samplers = new LinkedHashMap<>();
+    //#endif
     private final Set<String> bufferSamplers = new HashSet<>();
     private final List<String> problems = new ArrayList<>();
     private final SlotWriter writer = new SlotWriter();
@@ -69,7 +78,11 @@ public final class AvelCustomUniforms {
         return Collections.unmodifiableList(this.problems);
     }
 
+    //#if MC >= 26.3
+    //$$ public Map<String, ChaosGpuTexture> samplers() {
+    //#else
     public Map<String, Integer> samplers() {
+    //#endif
         return Collections.unmodifiableMap(this.samplers);
     }
 
@@ -81,10 +94,16 @@ public final class AvelCustomUniforms {
         return this.bufferSamplers.contains(glslName);
     }
 
+    //#if MC >= 26.3
+    //$$ public ChaosGpuTexture samplerTexture(String glslName) {
+        //$$ return this.samplers.get(glslName);
+    //$$ }
+    //#else
     public int samplerTexture(String glslName) {
         Integer textureId = this.samplers.get(glslName);
         return textureId == null ? UNBOUND_TEXTURE : textureId;
     }
+    //#endif
 
     public float[] value(String name) {
         Binding binding = this.bindings.get(name);
@@ -298,10 +317,12 @@ public final class AvelCustomUniforms {
                 continue;
             }
             slots.samplerGlslNames.put(name, glslName);
+            //#if MC >= 26.3
+            //$$ this.samplers.put(glslName, null);
+            //#else
             this.samplers.put(glslName, UNBOUND_TEXTURE);
-            if (declared.bufferSamplerNames.contains(name)) {
-                this.bufferSamplers.add(glslName);
-            }
+            //#endif
+            if (declared.bufferSamplerNames.contains(name)) this.bufferSamplers.add(glslName);
         }
     }
 
@@ -507,13 +528,21 @@ public final class AvelCustomUniforms {
         }
 
         @Override
+        //#if MC >= 26.3
+        //$$ public void sampler(String name, ChaosGpuTexture texture) {
+        //#else
         public void sampler(String name, int textureId) {
+        //#endif
             String glslName = this.provider.samplerGlslNames.get(name);
             if (glslName == null) {
                 this.provider.reportOnce("write to undeclared sampler '" + name + "'");
                 return;
             }
+            //#if MC >= 26.3
+            //$$ AvelCustomUniforms.this.samplers.put(glslName, texture);
+            //#else
             AvelCustomUniforms.this.samplers.put(glslName, textureId);
+            //#endif
         }
 
         private void store(Slot slot, float... components) {

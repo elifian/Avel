@@ -13,7 +13,15 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.tags.TagKey;
+//#if MC >= 26.3
+//$$ import net.minecraft.tags.TagLoader;
+//#endif
+//#if MC >= 26.3
+//$$ import net.minecraft.world.entity.EntityTypes;
+//$$ import net.minecraft.world.item.DyeColor;
+//#else
 import net.minecraft.world.entity.EntityType;
+//#endif
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -76,7 +84,11 @@ final class AvelMaterialRegistryImplTest {
     void badTokensSkipped() {
         AvelMaterialRegistryImpl registry = registry("40 1 35:2 minecraft:no_such_block stone:no_such_property=1 dirt");
 
+//#if MC >= 26.3
+        //$$ assertEquals(-1, registry.blockId(Blocks.WOOL.pick(DyeColor.WHITE)));
+//#else
         assertEquals(-1, registry.blockId(Blocks.WHITE_WOOL));
+//#endif
         assertEquals(40, registry.blockId(Blocks.STONE));
         assertEquals(40, registry.blockId(Blocks.DIRT));
     }
@@ -127,6 +139,15 @@ final class AvelMaterialRegistryImplTest {
         AvelMaterialRegistryImpl registry = new AvelMaterialRegistryImpl();
         registry.install(new AvelMaterials(Map.of(), Map.of(), entities, Map.of()));
 
+//#if MC >= 26.3
+        //$$ assertEquals(80, registry.entityId(EntityTypes.ZOMBIE));
+        //$$ assertEquals(-1, registry.entityId(EntityTypes.SKELETON));
+        //$$ assertEquals(80, registry.specialEntityId(location("minecraft:current_player")));
+        //$$ assertEquals(-1, registry.specialEntityId(location("minecraft:entity_flame")));
+//$$
+        //$$ registry.assignEntityId(EntityTypes.SKELETON, 81);
+        //$$ assertEquals(81, registry.entityId(EntityTypes.SKELETON));
+//#else
         assertEquals(80, registry.entityId(EntityType.ZOMBIE));
         assertEquals(-1, registry.entityId(EntityType.SKELETON));
         assertEquals(80, registry.specialEntityId(location("minecraft:current_player")));
@@ -134,6 +155,7 @@ final class AvelMaterialRegistryImplTest {
 
         registry.assignEntityId(EntityType.SKELETON, 81);
         assertEquals(81, registry.entityId(EntityType.SKELETON));
+//#endif
     }
 
     @Test
@@ -178,10 +200,18 @@ final class AvelMaterialRegistryImplTest {
         TagKey<Block> leaves = TagKey.create(Registries.BLOCK, location("minecraft:leaves"));
         Map<TagKey<Block>, List<Holder<Block>>> blockTags = new LinkedHashMap<>();
         blockTags.put(leaves, List.of(Blocks.OAK_LEAVES.builtInRegistryHolder(), Blocks.BIRCH_LEAVES.builtInRegistryHolder()));
+//#if MC >= 26.3
+        //$$ BuiltInRegistries.BLOCK.prepareTagReload(new TagLoader.LoadResult<>(Registries.BLOCK, blockTags)).apply();
+//#else
         BuiltInRegistries.BLOCK.bindTags(blockTags);
+//#endif
         TagKey<Item> swords = TagKey.create(Registries.ITEM, location("minecraft:swords"));
         Map<TagKey<Item>, List<Holder<Item>>> itemTags = new LinkedHashMap<>();
         itemTags.put(swords, List.of(Items.IRON_SWORD.builtInRegistryHolder(), Items.DIAMOND_SWORD.builtInRegistryHolder()));
+//#if MC >= 26.3
+        //$$ BuiltInRegistries.ITEM.prepareTagReload(new TagLoader.LoadResult<>(Registries.ITEM, itemTags)).apply();
+//#else
         BuiltInRegistries.ITEM.bindTags(itemTags);
+//#endif
     }
 }

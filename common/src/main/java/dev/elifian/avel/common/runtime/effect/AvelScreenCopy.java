@@ -1,12 +1,19 @@
 package dev.elifian.avel.common.runtime.effect;
 
+//#if MC < 26.3
 import com.mojang.blaze3d.pipeline.RenderTarget;
+//#endif
+import dev.elifian.avel.common.runtime.texture.target.AvelTargets;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
+//#if MC >= 26.3
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderTarget;
+//#endif
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuSampler;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
-import dev.elifian.avel.common.runtime.texture.target.AvelTargets;
+//#if MC < 26.3
 import net.minecraft.client.Minecraft;
+//#endif
 
 public final class AvelScreenCopy {
     private static final String TEXTURE_LABEL = "avel_screen";
@@ -25,8 +32,13 @@ public final class AvelScreenCopy {
     }
 
     public void copyMainTarget() {
+        //#if MC >= 26.3
+        //$$ ChaosGpuRenderTarget main = this.executor.mainRenderTarget();
+        //$$ ensureTextureSize(main.width(), main.height());
+        //#else
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         ensureTextureSize(main.width, main.height);
+        //#endif
         this.executor.blitColor(this.executor.mainRenderTarget(), COLOR_ATTACHMENT, this.targets.framebuffer(this.texture, null), COLOR_ATTACHMENT, IS_LINEAR_FILTERED);
         this.isSampled = true;
     }

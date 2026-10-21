@@ -5,6 +5,9 @@ import dev.elifian.avel.common.api.decal.AvelDecalHandle;
 import dev.elifian.avel.common.api.decal.AvelDecalTexture;
 import dev.elifian.avel.common.api.decal.AvelDecals;
 import dev.elifian.avel.common.api.shader.AvelInjectionProvider;
+//#if MC >= 26.3
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+//#endif
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -17,6 +20,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+//#if MC >= 26.3
+//$$ import net.minecraft.data.AtlasIds;
+//#endif
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
@@ -83,6 +89,15 @@ public final class AvelDecalRegistry implements AvelDecals {
         return this.grid.decalCount();
     }
 
+    //#if MC >= 26.3
+    //$$ ChaosGpuTexture dataTexture() {
+        //$$ return this.gpuBuffer.gpuTexture();
+    //$$ }
+//$$
+    //$$ ChaosGpuTexture imageTexture() {
+        //$$ return this.images.gpuTexture();
+    //$$ }
+    //#else
     int dataTextureId() {
         return this.gpuBuffer.textureId();
     }
@@ -90,6 +105,7 @@ public final class AvelDecalRegistry implements AvelDecals {
     int imageTextureId() {
         return this.images.textureId();
     }
+    //#endif
 
     Vector3f gridOriginFromCamera() {
         return this.gridOriginFromCamera;
@@ -98,13 +114,15 @@ public final class AvelDecalRegistry implements AvelDecals {
     void refreshForFrame() {
         long nowMillis = this.clockMillis.getAsLong();
         boolean hasFadingDecals = removeExpired(nowMillis);
+        //#if MC >= 26.3
+        //$$ Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        //#else
         Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        //#endif
         boolean hasGridMoved = moveGridTo(camera);
         TextureAtlasSprite missingSprite = blockAtlas().getSprite(MissingTextureAtlasSprite.getLocation());
         boolean hasAtlasReloaded = missingSprite != this.builtWithMissingSprite;
-        if (hasAtlasReloaded) {
-            this.images.clear();
-        }
+        if (hasAtlasReloaded) this.images.clear();
         if (this.hasChanged || hasFadingDecals || hasGridMoved || hasAtlasReloaded) {
             rebuild(nowMillis, camera);
             this.images.uploadChanges();
@@ -215,7 +233,11 @@ public final class AvelDecalRegistry implements AvelDecals {
     }
 
     private static TextureAtlas blockAtlas() {
+        //#if MC >= 26.3
+        //$$ return Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS);
+        //#else
         return Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS);
+        //#endif
     }
 
     private final class LiveDecal implements AvelDecalHandle {

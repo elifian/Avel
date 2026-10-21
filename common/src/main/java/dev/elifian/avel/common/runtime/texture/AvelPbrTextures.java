@@ -1,15 +1,25 @@
 package dev.elifian.avel.common.runtime.texture;
 
-import dev.elifian.chaoslib.common.api.tick.ChaosTicks;
 import com.mojang.blaze3d.platform.NativeImage;
+//#if MC >= 26.3
+//$$ import com.mojang.renderpearl.api.textures.GpuTextureView;
+//#endif
+//#if MC < 26.3
+import dev.elifian.avel.common.mixin.render.client.texture.AbstractTextureAccessor;
+//#endif
+import dev.elifian.avel.common.mixin.render.client.texture.TextureAtlasAccessor;
+import dev.elifian.avel.common.mixin.render.client.texture.TextureManagerAccessor;
+import dev.elifian.chaoslib.common.api.tick.ChaosTicks;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuSampler;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
-import dev.elifian.avel.common.mixin.render.client.texture.AbstractTextureAccessor;
-import dev.elifian.avel.common.mixin.render.client.texture.TextureAtlasAccessor;
-import dev.elifian.avel.common.mixin.render.client.texture.TextureManagerAccessor;
+//#if MC < 26.3
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+//#endif
+//#if MC >= 26.3
+//$$ import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
+//#endif
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
@@ -40,7 +50,9 @@ public final class AvelPbrTextures implements AutoCloseable {
     private static final String SPRITE_TEXTURE_DIRECTORY = "textures/";
     private static final String PNG_EXTENSION = ".png";
     private static final String LABEL_PREFIX = "avel ";
+    //#if MC < 26.3
     private static final int NO_TEXTURE_ID = 0;
+    //#endif
     private static final int NO_LEVEL_TICK = 0;
     private static final long NOT_AN_ATLAS = 0L;
     private static final long STILL_POSITION = 0L;
@@ -53,7 +65,11 @@ public final class AvelPbrTextures implements AutoCloseable {
     private final ChaosGpuExecutor executor;
     private final ChaosGpuTexture defaultNormals;
     private final ChaosGpuTexture defaultSpecular;
+    //#if MC >= 26.3
+    //$$ private final Reference2ObjectOpenHashMap<ChaosGpuTexture, PbrEntry> entriesByAlbedo = new Reference2ObjectOpenHashMap<>();
+    //#else
     private final Int2ObjectOpenHashMap<PbrEntry> entriesByAlbedo = new Int2ObjectOpenHashMap<>();
+    //#endif
     private Object lastBlockAtlasContents;
 
     public AvelPbrTextures(ChaosGpuExecutor executor, ChaosGpuTexture defaultNormals, ChaosGpuTexture defaultSpecular) {
@@ -66,26 +82,36 @@ public final class AvelPbrTextures implements AutoCloseable {
         forgetEntriesAfterResourceReload(Minecraft.getInstance());
     }
 
+    //#if MC >= 26.3
+    //$$ public ChaosGpuTexture normals(ChaosGpuTexture albedo) {
+    //#else
     public ChaosGpuTexture normals(int albedo) {
+    //#endif
         PbrEntry entry = builtEntry(albedo);
         return entry.normals != null ? entry.normals : this.defaultNormals;
     }
 
+    //#if MC >= 26.3
+    //$$ public ChaosGpuTexture specular(ChaosGpuTexture albedo) {
+    //#else
     public ChaosGpuTexture specular(int albedo) {
+    //#endif
         PbrEntry entry = builtEntry(albedo);
         return entry.specular != null ? entry.specular : this.defaultSpecular;
     }
 
+    //#if MC >= 26.3
+    //$$ public long atlasSize(ChaosGpuTexture albedo) {
+    //#else
     public long atlasSize(int albedo) {
+    //#endif
         PbrEntry entry = entryFor(albedo);
         return entry.isAtlas ? packAtlasSize(entry.width, entry.height) : NOT_AN_ATLAS;
     }
 
     @Override
     public void close() {
-        for (PbrEntry entry : this.entriesByAlbedo.values()) {
-            entry.closeTextures();
-        }
+        for (PbrEntry entry : this.entriesByAlbedo.values()) entry.closeTextures();
         this.entriesByAlbedo.clear();
     }
 
@@ -93,19 +119,25 @@ public final class AvelPbrTextures implements AutoCloseable {
         return (long) width << Integer.SIZE | height;
     }
 
+    //#if MC >= 26.3
+    //$$ private PbrEntry builtEntry(ChaosGpuTexture albedo) {
+    //#else
     private PbrEntry builtEntry(int albedo) {
+    //#endif
         PbrEntry entry = entryFor(albedo);
         if (!entry.hasBuiltCompanions && entry != NO_ENTRY) {
             entry.hasBuiltCompanions = true;
             buildCompanions(entry);
         }
-        if (entry.animatedCompanions.length > 0) {
-            advanceAnimatedCompanions(entry);
-        }
+        if (entry.animatedCompanions.length > 0) advanceAnimatedCompanions(entry);
         return entry;
     }
 
+    //#if MC >= 26.3
+    //$$ private PbrEntry entryFor(ChaosGpuTexture albedo) {
+    //#else
     private PbrEntry entryFor(int albedo) {
+    //#endif
         PbrEntry entry = this.entriesByAlbedo.get(albedo);
         if (entry == null) {
             entry = findAlbedoTexture(Minecraft.getInstance(), albedo);
@@ -124,16 +156,27 @@ public final class AvelPbrTextures implements AutoCloseable {
 
     private static Object blockAtlasContents(Minecraft minecraft) {
         AbstractTexture blocks = minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS);
-        if (blocks instanceof TextureAtlas atlas) {
-            return ((TextureAtlasAccessor) atlas).avel$sprites();
-        }
+        if (blocks instanceof TextureAtlas atlas) return ((TextureAtlasAccessor) atlas).avel$sprites();
         return blocks;
     }
 
+    //#if MC >= 26.3
+    //$$ private PbrEntry findAlbedoTexture(Minecraft minecraft, ChaosGpuTexture albedo) {
+        //$$ if (albedo == null) return NO_ENTRY;
+        //$$ GpuTextureView albedoView = this.executor.hostView(albedo);
+        //$$ Map<ResourceLocation, AbstractTexture> texturesByLocation = ((TextureManagerAccessor) minecraft.getTextureManager()).avel$byPath();
+        //$$ for (Map.Entry<ResourceLocation, AbstractTexture> candidate : texturesByLocation.entrySet()) {
+            //$$ AbstractTexture texture = candidate.getValue();
+            //$$ boolean hasCompanions = texture instanceof TextureAtlas || texture instanceof SimpleTexture;
+            //$$ if (hasCompanions && texture.getTextureView() == albedoView) {
+                //$$ return entryForTexture(candidate.getKey(), texture);
+            //$$ }
+        //$$ }
+        //$$ return NO_ENTRY;
+    //$$ }
+    //#else
     private static PbrEntry findAlbedoTexture(Minecraft minecraft, int albedo) {
-        if (albedo <= NO_TEXTURE_ID) {
-            return NO_ENTRY;
-        }
+        if (albedo <= NO_TEXTURE_ID) return NO_ENTRY;
         Map<ResourceLocation, AbstractTexture> texturesByLocation = ((TextureManagerAccessor) minecraft.getTextureManager()).avel$byPath();
         for (Map.Entry<ResourceLocation, AbstractTexture> candidate : texturesByLocation.entrySet()) {
             AbstractTexture texture = candidate.getValue();
@@ -143,11 +186,10 @@ public final class AvelPbrTextures implements AutoCloseable {
         }
         return NO_ENTRY;
     }
+    //#endif
 
     private static PbrEntry entryForTexture(ResourceLocation location, AbstractTexture texture) {
-        if (texture instanceof TextureAtlas atlas) {
-            return PbrEntry.forAtlas(atlas, location);
-        }
+        if (texture instanceof TextureAtlas atlas) return PbrEntry.forAtlas(atlas, location);
         ResourceLocation standaloneLocation = texture instanceof SimpleTexture ? location : null;
         return PbrEntry.forStandalone(texture, standaloneLocation);
     }
@@ -251,18 +293,18 @@ public final class AvelPbrTextures implements AutoCloseable {
 
     private static SpriteCompanion loadSpriteCompanion(ResourceManager resources, ResourceLocation location, TextureAtlasSprite sprite) {
         Optional<Resource> resource = resources.getResource(location);
-        if (resource.isEmpty()) {
-            return null;
-        }
+        if (resource.isEmpty()) return null;
         AnimationMetadataSection metadata = readAnimationMetadata(resource.get());
         NativeImage image = readImage(resource.get());
-        if (image == null) {
-            return null;
-        }
+        if (image == null) return null;
         try {
             AvelSpriteAnimation colourAnimation = ((AvelSpriteAnimation.Sprite) sprite.contents()).avel$animation();
             FrameLayout layout = FrameLayout.of(metadata, colourAnimation, image.getWidth(), image.getHeight(), sprite.contents().width(), sprite.contents().height());
+            //#if MC >= 26.3
+            //$$ return new SpriteCompanion(image.getPixelsABGR(), image.getWidth(), layout, colourAnimation, sprite);
+            //#else
             return new SpriteCompanion(image.getPixelsRGBA(), image.getWidth(), layout, colourAnimation, sprite);
+            //#endif
         } finally {
             image.close();
         }
@@ -270,9 +312,17 @@ public final class AvelPbrTextures implements AutoCloseable {
 
     private static AnimationMetadataSection readAnimationMetadata(Resource resource) {
         try {
+            //#if MC >= 26.3
+            //$$ return resource.metadata().getSection(AnimationMetadataSection.TYPE).orElse(null);
+            //#else
             return resource.metadata().getSection(AnimationMetadataSection.SERIALIZER).orElse(AnimationMetadataSection.EMPTY);
+            //#endif
         } catch (IOException | RuntimeException exception) {
+            //#if MC >= 26.3
+            //$$ return null;
+            //#else
             return AnimationMetadataSection.EMPTY;
+            //#endif
         }
     }
 
@@ -280,26 +330,30 @@ public final class AvelPbrTextures implements AutoCloseable {
         String companionPath = withoutPngExtension(location.getPath()) + suffix + PNG_EXTENSION;
         Optional<Resource> resource = Minecraft.getInstance().getResourceManager().getResource(location.withPath(companionPath));
         NativeImage image = resource.isPresent() ? readImage(resource.get()) : null;
-        if (image == null) {
-            return null;
-        }
+        if (image == null) return null;
         try {
+            //#if MC >= 26.3
+            //$$ return createNearestTexture(LABEL_PREFIX + location + suffix, image.getPixelsABGR(), image.getWidth(), image.getHeight());
+            //#else
             return createNearestTexture(LABEL_PREFIX + location + suffix, image.getPixelsRGBA(), image.getWidth(), image.getHeight());
+            //#endif
         } finally {
             image.close();
         }
     }
 
     private static String withoutPngExtension(String path) {
-        if (path.endsWith(PNG_EXTENSION)) {
-            return path.substring(0, path.length() - PNG_EXTENSION.length());
-        }
+        if (path.endsWith(PNG_EXTENSION)) return path.substring(0, path.length() - PNG_EXTENSION.length());
         return path;
     }
 
     private static NativeImage readImage(Resource resource) {
         try (InputStream stream = resource.open()) {
+            //#if MC >= 26.3
+            //$$ return NativeImage.read(stream);
+            //#else
             return NativeImage.read(NativeImage.Format.RGBA, stream);
+            //#endif
         } catch (IOException | RuntimeException exception) {
             return null;
         }
@@ -362,19 +416,19 @@ public final class AvelPbrTextures implements AutoCloseable {
         }
 
         void closeTextures() {
-            if (this.normals != null) {
-                this.normals.close();
-            }
-            if (this.specular != null) {
-                this.specular.close();
-            }
+            if (this.normals != null) this.normals.close();
+            if (this.specular != null) this.specular.close();
         }
     }
 
     private record FrameLayout(AvelSpriteAnimation frames, int frameWidth, int frameHeight) {
         static FrameLayout of(AnimationMetadataSection metadata, AvelSpriteAnimation colourAnimation, int imageWidth, int imageHeight, int spriteWidth, int spriteHeight) {
             FrameLayout topFrame = topFrame(imageWidth, imageHeight, spriteWidth, spriteHeight);
+            //#if MC >= 26.3
+            //$$ if (metadata != null) {
+            //#else
             if (metadata != AnimationMetadataSection.EMPTY) {
+            //#endif
                 return ownFrames(metadata, imageWidth, imageHeight, topFrame);
             }
             if (canFollowColourFrames(colourAnimation, imageWidth, imageHeight, spriteWidth, spriteHeight)) {

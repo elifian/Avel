@@ -1,10 +1,9 @@
 package dev.elifian.avel.common.runtime.post;
 
+//#if MC < 26.3
 import com.mojang.blaze3d.systems.RenderSystem;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuHostState;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.avel.common.Avel;
+//#endif
 import dev.elifian.avel.common.api.pass.AvelModPass;
 import dev.elifian.avel.common.api.pass.AvelModTarget;
 import dev.elifian.avel.common.api.pass.AvelPassPoint;
@@ -16,16 +15,23 @@ import dev.elifian.avel.common.profiler.AvelProfileKind;
 import dev.elifian.avel.common.profiler.AvelProfiler;
 import dev.elifian.avel.common.runtime.AvelGpuCapabilities;
 import dev.elifian.avel.common.runtime.control.AvelEvents;
-import dev.elifian.avel.common.runtime.control.AvelProgramControlImpl.ActiveModPass;
 import dev.elifian.avel.common.runtime.control.AvelProgramControlImpl;
+import dev.elifian.avel.common.runtime.control.AvelProgramControlImpl.ActiveModPass;
 import dev.elifian.avel.common.runtime.draw.AvelDrawUniforms;
 import dev.elifian.avel.common.runtime.effect.AvelScreenCopy;
+//#if MC < 26.3
 import dev.elifian.avel.common.runtime.frame.AvelMainTargetRedirect;
+//#endif
 import dev.elifian.avel.common.runtime.pass.AvelComputeDispatch;
 import dev.elifian.avel.common.runtime.pass.AvelFullscreenPass;
 import dev.elifian.avel.common.runtime.program.AvelProgram;
 import dev.elifian.avel.common.runtime.program.AvelProgramLibrary;
 import dev.elifian.avel.common.runtime.texture.target.AvelTargets;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
+//#if MC < 26.3
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuHostState;
+//#endif
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -45,21 +51,27 @@ public final class AvelModPasses {
     private final AvelFullscreenPass fullscreenPass;
     private final AvelComputeDispatch computeDispatch;
     private final AvelDrawUniforms drawUniforms;
+    //#if MC < 26.3
     private final AvelMainTargetRedirect mainTarget;
+    //#endif
     private final AvelScreenCopy screenCopy;
+    //#if MC < 26.3
     private final AvelModPassContext callbackContext;
+    //#endif
     private final Consumer<String> problemReporter;
     private final AvelProfiler profiler;
     private final boolean hasComputeShaders;
     private final Map<AvelModPass, AvelProgram> programsByPass = new IdentityHashMap<>();
     private final Set<String> failedPassIds = new HashSet<>();
+    //#if MC < 26.3
     private final ChaosGpuHostState hostStateBeforeCallback = new ChaosGpuHostState();
+    //#endif
 
-    public AvelModPasses(ChaosGpuExecutor executor, AvelTargets targets, AvelProgramLibrary library,
-            AvelProgramControlImpl programControl, AvelEvents events, AvelFullscreenPass fullscreenPass,
-            AvelComputeDispatch computeDispatch, AvelDrawUniforms drawUniforms, AvelMainTargetRedirect mainTarget,
-            AvelScreenCopy screenCopy, AvelModPassContext callbackContext, Consumer<String> problemReporter,
-            AvelProfiler profiler) {
+    //#if MC >= 26.3
+    //$$ public AvelModPasses(ChaosGpuExecutor executor, AvelTargets targets, AvelProgramLibrary library, AvelProgramControlImpl programControl, AvelEvents events, AvelFullscreenPass fullscreenPass, AvelComputeDispatch computeDispatch, AvelDrawUniforms drawUniforms, AvelScreenCopy screenCopy, Consumer<String> problemReporter, AvelProfiler profiler) {
+    //#else
+    public AvelModPasses(ChaosGpuExecutor executor, AvelTargets targets, AvelProgramLibrary library, AvelProgramControlImpl programControl, AvelEvents events, AvelFullscreenPass fullscreenPass, AvelComputeDispatch computeDispatch, AvelDrawUniforms drawUniforms, AvelMainTargetRedirect mainTarget, AvelScreenCopy screenCopy, AvelModPassContext callbackContext, Consumer<String> problemReporter, AvelProfiler profiler) {
+    //#endif
         this.executor = executor;
         this.targets = targets;
         this.library = library;
@@ -68,9 +80,13 @@ public final class AvelModPasses {
         this.fullscreenPass = fullscreenPass;
         this.computeDispatch = computeDispatch;
         this.drawUniforms = drawUniforms;
+        //#if MC < 26.3
         this.mainTarget = mainTarget;
+        //#endif
         this.screenCopy = screenCopy;
+        //#if MC < 26.3
         this.callbackContext = callbackContext;
+        //#endif
         this.problemReporter = problemReporter;
         this.profiler = profiler;
         this.hasComputeShaders = AvelGpuCapabilities.hasComputeShaders(executor);
@@ -174,6 +190,9 @@ public final class AvelModPasses {
 
     private void runCallback(ActiveModPass active, AvelStage stage) {
         AvelModPass pass = active.pass();
+        //#if MC >= 26.3
+        //$$ disable(pass, "callback passes receive OpenGL object ids, which this renderer does not have");
+        //#else
         this.callbackContext.pointAt(pass.id(), stage, active.weight());
         this.executor.captureHostState(this.hostStateBeforeCallback, ChaosGpuHostState.ALL);
         try {
@@ -186,12 +205,11 @@ public final class AvelModPasses {
             this.executor.restoreHostState(this.hostStateBeforeCallback);
             this.mainTarget.restoreMainTarget();
         }
+        //#endif
     }
 
     private static AvelProgram.Variant compiledVariant(AvelModPass pass, AvelProgram program) {
-        if (pass.kind() == AvelModPass.Kind.COMPUTE) {
-            return program.computeVariant();
-        }
+        if (pass.kind() == AvelModPass.Kind.COMPUTE) return program.computeVariant();
         return program.drawVariant(AvelVertexLayouts.fullscreen());
     }
 

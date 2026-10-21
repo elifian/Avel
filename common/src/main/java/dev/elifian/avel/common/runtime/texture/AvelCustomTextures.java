@@ -1,18 +1,16 @@
 package dev.elifian.avel.common.runtime.texture;
 
+import dev.elifian.avel.common.pack.AvelPack;
+import dev.elifian.avel.common.runtime.texture.target.AvelTargets;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuSampler;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
-import dev.elifian.avel.common.pack.AvelPack;
-import dev.elifian.avel.common.runtime.texture.target.AvelTargets;
 import java.nio.ByteBuffer;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
-import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 import org.lwjgl.system.MemoryUtil;
 
@@ -36,7 +34,7 @@ public final class AvelCustomTextures {
     private final List<String> problems;
     private final Map<String, ChaosGpuTexture> texturesByKey = new HashMap<>();
     private final Map<SamplerSlot, ChaosGpuTexture> texturesBySlot = new HashMap<>();
-    private final Set<ChaosGpuTexture> minecraftTextures = new HashSet<>();
+    private final Map<ChaosGpuTexture, ResourceLocation> minecraftTextures = new HashMap<>();
     private ChaosGpuTexture noise;
 
     public AvelCustomTextures(ChaosGpuExecutor executor, AvelPack pack, AvelPackTextures files, List<String> problems) {
@@ -84,18 +82,19 @@ public final class AvelCustomTextures {
 
     private ChaosGpuTexture untypedTexture(String stage, String sampler) {
         ChaosGpuTexture texture = this.texturesBySlot.get(new SamplerSlot(stage, sampler, UNTYPED));
-        if (texture != null) {
-            return texture;
-        }
+        if (texture != null) return texture;
         String alias = colorBufferAlias(sampler);
         return alias == null ? null : this.texturesBySlot.get(new SamplerSlot(stage, alias, UNTYPED));
     }
 
+    public ChaosGpuTexture current(ChaosGpuTexture texture) {
+        ResourceLocation location = this.minecraftTextures.get(texture);
+        return location == null ? texture : this.executor.minecraftTexture(location);
+    }
+
     public void close() {
         for (ChaosGpuTexture texture : this.texturesByKey.values()) {
-            if (!this.minecraftTextures.contains(texture)) {
-                AvelGpuResources.closeIfOpen(texture);
-            }
+            if (!this.minecraftTextures.containsKey(texture)) AvelGpuResources.closeIfOpen(texture);
         }
     }
 
@@ -149,7 +148,7 @@ public final class AvelCustomTextures {
             return;
         }
         ChaosGpuTexture texture = this.executor.minecraftTexture(location);
-        this.minecraftTextures.add(texture);
+        this.minecraftTextures.put(texture, location);
         register(key, texture, UNTYPED);
     }
 

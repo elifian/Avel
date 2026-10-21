@@ -61,12 +61,15 @@ public final class AvelChaosColoredLight implements AvelInjectionProvider {
     private static AvelShaderInjection buildBlockLightTint(AvelChaosColorVolume colorVolume, AvelChaosHeldLight heldLight, BooleanSupplier hasDynamicLights) {
         return AvelShaderInjection.builder(CHAOSLIB_ID)
                 .beforeUniformUpdate(() -> refreshLightSources(colorVolume, heldLight))
-                .activeWhile(() -> colorVolume.hasColorVoxels() || heldLight.isLit()
-                        || hasDynamicLights.getAsBoolean())
+                .activeWhile(() -> colorVolume.hasColorVoxels() || heldLight.isLit() || hasDynamicLights.getAsBoolean())
                 .uniformVec3("ColorVolumeCamera", colorVolume::cameraOffset)
                 .uniformVec3("ColorVolumeSize", colorVolume::size)
                 .uniformVec3("ColorVolumeOrigin", colorVolume::origin)
+//#if MC >= 26.3
+                //$$ .samplerBuffer("ColorVolume", colorVolume::texture)
+//#else
                 .samplerBuffer("ColorVolume", colorVolume::textureId)
+//#endif
                 .uniformFloat("SkyBrightness", AvelChaosColoredLight::skyBrightness)
                 .uniformInt("HasColorVoxels", colorVolume::hasColorVoxelsFlag)
                 .uniformVec4("HeldLightMainHand", heldLight::mainHand)
@@ -83,7 +86,11 @@ public final class AvelChaosColoredLight implements AvelInjectionProvider {
 
     private static float skyBrightness() {
         ClientLevel level = Minecraft.getInstance().level;
+//#if MC >= 26.3
+        //$$ return level == null ? 1.0f : Minecraft.getInstance().gameRenderer.gameRenderState().lightmapRenderState.skyFactor;
+//#else
         return level == null ? 1.0f : level.getSkyDarken(1.0f);
+//#endif
     }
 
     private static void refreshLightSources(AvelChaosColorVolume colorVolume, AvelChaosHeldLight heldLight) {

@@ -1,6 +1,8 @@
 package dev.elifian.avel.common.runtime.pass;
 
+//#if MC < 26.3
 import com.mojang.blaze3d.systems.RenderSystem;
+//#endif
 import dev.elifian.avel.common.api.event.AvelPassSkipReason;
 import dev.elifian.avel.common.api.pass.AvelPassPoint;
 import dev.elifian.avel.common.api.pass.AvelStage;
@@ -9,10 +11,12 @@ import dev.elifian.avel.common.pack.program.AvelProgramKind;
 import dev.elifian.avel.common.pack.properties.directive.AvelPassDirectives;
 import dev.elifian.avel.common.profiler.AvelProfileKind;
 import dev.elifian.avel.common.profiler.AvelProfiler;
+//#if MC < 26.3
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
+//#endif
 import dev.elifian.avel.common.runtime.control.AvelEvents;
-import dev.elifian.avel.common.runtime.control.AvelProgramControlImpl.ActiveModPass;
 import dev.elifian.avel.common.runtime.control.AvelProgramControlImpl;
+import dev.elifian.avel.common.runtime.control.AvelProgramControlImpl.ActiveModPass;
 import dev.elifian.avel.common.runtime.draw.AvelDrawUniforms;
 import dev.elifian.avel.common.runtime.post.AvelFinalOverlays;
 import dev.elifian.avel.common.runtime.post.AvelModPasses;
@@ -75,18 +79,14 @@ public final class AvelPassChains {
         this.drawUniforms.writeFullscreenState();
         flipBuffersBeforeGroup(kind);
         boolean hasInsertedPasses = this.programControl.hasInsertedPasses();
-        if (hasInsertedPasses) {
-            this.modPasses.runInsertedAt(AvelPassPoint.stageStart(stage));
-        }
+        if (hasInsertedPasses) this.modPasses.runInsertedAt(AvelPassPoint.stageStart(stage));
         boolean isShadowComposite = kind == AvelProgramKind.SHADOWCOMP;
-        for (AvelPassStep step : this.library.steps(kind)) {
-            runStep(step, stage, isShadowComposite, hasInsertedPasses);
-        }
-        if (hasInsertedPasses) {
-            this.modPasses.runInsertedAt(AvelPassPoint.stageEnd(stage));
-        }
+        for (AvelPassStep step : this.library.steps(kind)) runStep(step, stage, isShadowComposite, hasInsertedPasses);
+        if (hasInsertedPasses) this.modPasses.runInsertedAt(AvelPassPoint.stageEnd(stage));
         this.fullscreenPass.endChain();
+        //#if MC < 26.3
         RenderSystem.enableCull();
+        //#endif
         this.profiler.end(groupScope);
     }
 
@@ -95,62 +95,46 @@ public final class AvelPassChains {
         this.fullscreenPass.beginChain();
         this.drawUniforms.writeFullscreenState();
         boolean hasInsertedPasses = this.programControl.hasInsertedPasses();
-        if (hasInsertedPasses) {
-            this.modPasses.runInsertedAt(AvelPassPoint.stageStart(AvelStage.FINAL));
-        }
+        if (hasInsertedPasses) this.modPasses.runInsertedAt(AvelPassPoint.stageStart(AvelStage.FINAL));
         AvelProgram packFinalProgram = dispatchFinalComputeAndFindProgram();
-        if (hasInsertedPasses) {
-            this.modPasses.runInsertedAt(AvelPassPoint.before(AvelStage.FINAL, FINAL_PASS));
-        }
+        if (hasInsertedPasses) this.modPasses.runInsertedAt(AvelPassPoint.before(AvelStage.FINAL, FINAL_PASS));
         boolean shouldRunFinalPass = shouldRunPass(FINAL_PASS, AvelStage.FINAL);
-        if (shouldRunFinalPass) {
-            drawFinalPass(packFinalProgram);
-        } else {
-            drawFinalProgramOrSceneColor(null);
-        }
+        if (shouldRunFinalPass) drawFinalPass(packFinalProgram);
+        else drawFinalProgramOrSceneColor(null);
         this.finalOverlays.drawOverMainTarget();
-        if (shouldRunFinalPass) {
-            this.events.afterPass(FINAL_PASS, AvelStage.FINAL);
-        }
+        if (shouldRunFinalPass) this.events.afterPass(FINAL_PASS, AvelStage.FINAL);
         if (hasInsertedPasses) {
             this.modPasses.runInsertedAt(AvelPassPoint.after(AvelStage.FINAL, FINAL_PASS));
             this.modPasses.runInsertedAt(AvelPassPoint.stageEnd(AvelStage.FINAL));
         }
-        if (!AvelRuntimeManager.get().views().isRenderingView()) {
-            this.postStack.applyOverMainTarget();
-        }
+        //#if MC >= 26.3
+        //$$ this.postStack.applyOverMainTarget();
+        //#else
+        if (!AvelRuntimeManager.get().views().isRenderingView()) this.postStack.applyOverMainTarget();
+        //#endif
         this.fullscreenPass.endChain();
         this.profiler.end(finalScope);
     }
 
     private void flipBuffersBeforeGroup(AvelProgramKind kind) {
         int[] flips = this.buffersFlippedBeforeGroup.get(kind);
-        if (flips == null) {
-            return;
-        }
+        if (flips == null) return;
         for (int buffer : flips) {
-            if (kind == AvelProgramKind.SHADOWCOMP) {
-                this.targets.flipShadowColorBuffer(buffer);
-            } else {
-                this.targets.flipColorBuffer(buffer);
-            }
+            if (kind == AvelProgramKind.SHADOWCOMP) this.targets.flipShadowColorBuffer(buffer);
+            else this.targets.flipColorBuffer(buffer);
         }
     }
 
     private void runStep(AvelPassStep step, AvelStage stage, boolean isShadowComposite, boolean hasInsertedPasses) {
         String name = step.name();
-        if (hasInsertedPasses) {
-            this.modPasses.runInsertedAt(AvelPassPoint.before(stage, name));
-        }
+        if (hasInsertedPasses) this.modPasses.runInsertedAt(AvelPassPoint.before(stage, name));
         if (shouldRunPass(name, stage)) {
             int stepScope = this.profiler.begin(AvelProfileKind.PASS, name);
             runPackStepOrReplacement(step, stage, isShadowComposite);
             this.profiler.end(stepScope);
             this.events.afterPass(name, stage);
         }
-        if (hasInsertedPasses) {
-            this.modPasses.runInsertedAt(AvelPassPoint.after(stage, name));
-        }
+        if (hasInsertedPasses) this.modPasses.runInsertedAt(AvelPassPoint.after(stage, name));
     }
 
     private boolean shouldRunPass(String name, AvelStage stage) {

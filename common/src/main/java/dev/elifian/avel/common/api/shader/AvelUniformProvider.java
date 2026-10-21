@@ -1,6 +1,9 @@
 package dev.elifian.avel.common.api.shader;
 
 import dev.elifian.chaoslib.common.api.ChaosApi;
+//#if MC >= 26.3
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+//#endif
 import org.joml.Matrix4fc;
 import org.joml.Vector2fc;
 import org.joml.Vector3fc;
@@ -42,7 +45,7 @@ public interface AvelUniformProvider {
 
         void mat4(String name);
 
-        /** Declares a 2D texture sampler; its texture id is set every frame through Writer.sampler. */
+        /** Declares a 2D texture sampler; its texture is set every frame through Writer.sampler. */
         void sampler2D(String name);
 
         /**
@@ -66,7 +69,12 @@ public interface AvelUniformProvider {
 
         void mat4(String name, Matrix4fc value);
 
+//#if MC >= 26.3
+        //$$ /** Binds a texture to a declared sampler; null binds nothing. */
+        //$$ void sampler(String name, ChaosGpuTexture texture);
+//#else
         /** Binds a GL texture id to a declared sampler; 0 binds nothing. */
         void sampler(String name, int textureId);
+//#endif
     }
 }

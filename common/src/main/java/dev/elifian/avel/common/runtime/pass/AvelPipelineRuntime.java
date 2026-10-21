@@ -1,23 +1,22 @@
 package dev.elifian.avel.common.runtime.pass;
 
-import com.mojang.blaze3d.vertex.VertexBuffer;
-import com.mojang.blaze3d.vertex.VertexFormat;
+//#if MC < 26.3
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuFeature;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
-import dev.elifian.chaoslib.common.engine.gpu.gl.ChaosGlInterop;
+import com.mojang.blaze3d.vertex.VertexBuffer;
+import com.mojang.blaze3d.vertex.VertexFormat;
+//#else
+//$$ import com.mojang.renderpearl.api.textures.GpuTextureView;
+//#endif
 import dev.elifian.avel.common.api.control.AvelSkyElement;
 import dev.elifian.avel.common.api.material.AvelEmission;
 import dev.elifian.avel.common.api.pass.AvelStage;
 import dev.elifian.avel.common.api.pass.AvelTargetInfo;
 import dev.elifian.avel.common.api.shader.AvelProgramFamily;
+//#if MC < 26.3
 import dev.elifian.avel.common.api.shader.AvelShaderInjection;
+//#endif
 import dev.elifian.avel.common.api.surface.AvelGbufferLayout;
 import dev.elifian.avel.common.config.AvelConfig;
 import dev.elifian.avel.common.pack.AvelPack;
@@ -35,7 +34,14 @@ import dev.elifian.avel.common.runtime.control.override.AvelFamilyInjections;
 import dev.elifian.avel.common.runtime.control.scene.AvelElementControlImpl;
 import dev.elifian.avel.common.runtime.draw.AvelDrawUniforms;
 import dev.elifian.avel.common.runtime.draw.AvelGbufferBinding;
+//#if MC >= 26.3
+//$$ import dev.elifian.avel.common.runtime.draw.AvelHostDrawBinding;
+//#else
 import dev.elifian.avel.common.runtime.draw.AvelVanillaShaderBinding;
+//#endif
+//#if MC >= 26.3
+//$$ import dev.elifian.avel.common.runtime.draw.host.AvelHostDraw;
+//#endif
 import dev.elifian.avel.common.runtime.effect.AvelCenterDepth;
 import dev.elifian.avel.common.runtime.effect.AvelFsrUpscaler;
 import dev.elifian.avel.common.runtime.effect.AvelSceneDepthMerge;
@@ -45,16 +51,22 @@ import dev.elifian.avel.common.runtime.effect.AvelShadowPass;
 import dev.elifian.avel.common.runtime.effect.AvelSkyOverride;
 import dev.elifian.avel.common.runtime.frame.AvelFrameScheduler;
 import dev.elifian.avel.common.runtime.frame.AvelFrameState;
+//#if MC < 26.3
 import dev.elifian.avel.common.runtime.frame.AvelMainTargetRedirect;
+//#endif
 import dev.elifian.avel.common.runtime.material.AvelObjectDrawEffects;
 import dev.elifian.avel.common.runtime.material.id.AvelMaterialIds;
 import dev.elifian.avel.common.runtime.material.id.AvelVanillaShaderMap;
 import dev.elifian.avel.common.runtime.pack.AvelLoadingStatus;
 import dev.elifian.avel.common.runtime.pack.AvelShaderDump;
 import dev.elifian.avel.common.runtime.post.AvelFinalOverlays;
+//#if MC < 26.3
 import dev.elifian.avel.common.runtime.post.AvelModPassContext;
+//#endif
 import dev.elifian.avel.common.runtime.post.AvelModPasses;
+//#if MC < 26.3
 import dev.elifian.avel.common.runtime.post.AvelPostChains;
+//#endif
 import dev.elifian.avel.common.runtime.post.AvelPostStack;
 import dev.elifian.avel.common.runtime.program.AvelElementVariantSelector;
 import dev.elifian.avel.common.runtime.program.AvelProgram;
@@ -74,15 +86,30 @@ import dev.elifian.avel.common.runtime.uniform.AvelStandardUniforms;
 import dev.elifian.avel.common.world.AvelFrameInput;
 import dev.elifian.avel.common.world.AvelRuntime;
 import dev.elifian.avel.common.world.AvelWorldPhase;
+//#if MC < 26.3
 import dev.elifian.avel.common.world.hook.AvelShaderHooks;
+//#endif
 import dev.elifian.avel.common.world.terrain.AvelTerrainProgram;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuFeature;
+//#if MC < 26.3
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
+//#endif
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+//#if MC < 26.3
+import dev.elifian.chaoslib.common.engine.gpu.gl.ChaosGlInterop;
+//#endif
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
+//#if MC < 26.3
 import net.minecraft.client.renderer.ShaderInstance;
+//#endif
 import org.joml.Matrix4fc;
 
 public final class AvelPipelineRuntime implements AvelRuntime {
@@ -114,12 +141,18 @@ public final class AvelPipelineRuntime implements AvelRuntime {
     private final AvelStorageBuffers storageBuffers;
     private final AvelFrameState frameState = new AvelFrameState();
     private final AvelDrawUniforms drawUniforms;
+    //#if MC < 26.3
     private final AvelMainTargetRedirect mainTarget;
+    //#endif
     private final AvelSkyOverride skyOverride;
     private final AvelScreenCopy screenCopy;
     private final AvelProgramLibrary library;
     private final AvelImageClears imageClears;
+    //#if MC >= 26.3
+    //$$ private final AvelHostDrawBinding hostDrawBinding;
+    //#else
     private final AvelVanillaShaderBinding vanillaShaderBinding;
+    //#endif
     private final AvelFrameScheduler frameScheduler;
     private final AvelProfiler profiler;
     private final AvelPostStack postStack;
@@ -156,52 +189,74 @@ public final class AvelPipelineRuntime implements AvelRuntime {
         this.storageBuffers = createStorageBuffers(executor, passDirectives, problemReporter);
 
         this.drawUniforms = new AvelDrawUniforms(this.uniformBlocks, this.pbrTextures);
+        //#if MC >= 26.3
+        //$$ this.skyOverride = new AvelSkyOverride(executor, this.targets);
+        //#else
         this.mainTarget = new AvelMainTargetRedirect(this.targets, this.frameState);
         this.skyOverride = new AvelSkyOverride(executor, this.targets, this.mainTarget);
+        //#endif
         this.screenCopy = new AvelScreenCopy(executor, this.targets);
         AvelPassStates passStates = new AvelPassStates(passDirectives, executor.supports(ChaosGpuFeature.PER_ATTACHMENT_BLEND));
-        AvelProgramResources resources = new AvelProgramResources(executor, this.targets, this.pbrTextures,
-                customUniforms, this.storageBuffers, this.uniformBlocks, this.frameState, this.skyOverride,
-                this.screenCopy);
-        this.gbufferBinding = new AvelGbufferBinding(this.targets, this.frameState, passStates, this.drawUniforms, this.mainTarget, resources);
-        AvelProgramCompiler compiler = new AvelProgramCompiler(executor, customUniforms,
-                this.targets.packConstantOverrides(), gbufferLayout, problemReporter, this.targets::markDepthSampled,
-                temporalUpscale, shaderDump(manager, pack));
+        AvelProgramResources resources = new AvelProgramResources(executor, this.targets, this.pbrTextures, customUniforms, this.storageBuffers, this.uniformBlocks, this.frameState, this.skyOverride, this.screenCopy);
+        this.gbufferBinding = createGbufferBinding(passStates, resources);
+        AvelProgramCompiler compiler = new AvelProgramCompiler(executor, customUniforms, this.targets.packConstantOverrides(), gbufferLayout, problemReporter, this.targets::markDepthSampled, temporalUpscale, shaderDump(manager, pack));
         this.variantSelector = new AvelElementVariantSelector(elementVariants, this.elementControl::currentMode);
-        this.library = new AvelProgramLibrary(pack, compiler, gbufferBinding, familyInjections, problemReporter, this.variantSelector);
+        this.library = new AvelProgramLibrary(pack, compiler, this.gbufferBinding, familyInjections, problemReporter, this.variantSelector);
         this.imageClears = new AvelImageClears(executor, imagesClearedEachFrame, problemReporter);
-        this.vanillaShaderBinding = new AvelVanillaShaderBinding(executor, this.library, this.frameState,
-                this.drawUniforms, gbufferBinding, this.skyOverride, familyInjections, manager::programProviders,
-                () -> AvelMaterialIds.bind(this), problemReporter,
-                this.properties.flag("beacon.beam.depth", false));
+        //#if MC >= 26.3
+        //$$ this.hostDrawBinding = new AvelHostDrawBinding(executor, this.library, this.frameState, this.drawUniforms, gbufferBinding, this.skyOverride, familyInjections, manager::programProviders, () -> AvelMaterialIds.bind(this), problemReporter, this.properties.flag("beacon.beam.depth", false));
+        //#else
+        this.vanillaShaderBinding = new AvelVanillaShaderBinding(executor, this.library, this.frameState, this.drawUniforms, gbufferBinding, this.skyOverride, familyInjections, manager::programProviders, () -> AvelMaterialIds.bind(this), problemReporter, this.properties.flag("beacon.beam.depth", false));
+        //#endif
 
         AvelComputeDispatch computeDispatch = new AvelComputeDispatch(executor, this.targets, resources, passDirectives, this.storageBuffers);
         this.upscaler = new AvelFsrUpscaler(executor, problemReporter, temporalUpscale);
         AvelFullscreenPass fullscreenPass = new AvelFullscreenPass(executor, this.targets, passDirectives, passStates, resources, this.upscaler);
-        AvelModPasses modPasses = new AvelModPasses(executor, this.targets, this.library, manager.programs(),
-                manager.events(), fullscreenPass, computeDispatch, this.drawUniforms, this.mainTarget, this.screenCopy,
-                new AvelModPassContext(this.targets, this.skyOverride), problemReporter, this.profiler);
+        AvelModPasses modPasses = createModPasses(manager, executor, fullscreenPass, computeDispatch, problemReporter);
         AvelFinalOverlays finalOverlays = new AvelFinalOverlays(this.library, fullscreenPass, this.skyOverride, standardUniforms, appliesSkyColor);
-        this.postStack = new AvelPostStack(executor, this.library, fullscreenPass, modPasses, this.screenCopy,
-                this.uniformBlocks, this.mainTarget, manager.postEffects(), new AvelPostChains(problemReporter),
-                this.profiler);
-        AvelPassChains passChains = new AvelPassChains(this.library, manager.programs(), manager.events(),
-                this.targets, this.drawUniforms, computeDispatch, fullscreenPass, modPasses, finalOverlays,
-                this.postStack, passDirectives, this.profiler);
+        //#if MC >= 26.3
+        //$$ this.postStack = new AvelPostStack(executor, this.library, fullscreenPass, modPasses, this.screenCopy, this.uniformBlocks, manager.postEffects(), problemReporter, this.profiler);
+        //#else
+        this.postStack = new AvelPostStack(executor, this.library, fullscreenPass, modPasses, this.screenCopy, this.uniformBlocks, this.mainTarget, manager.postEffects(), new AvelPostChains(problemReporter), this.profiler);
+        //#endif
+        AvelPassChains passChains = new AvelPassChains(this.library, manager.programs(), manager.events(), this.targets, this.drawUniforms, computeDispatch, fullscreenPass, modPasses, finalOverlays, this.postStack, passDirectives, this.profiler);
         this.sceneDepthMerge = new AvelSceneDepthMerge(executor, this.library, fullscreenPass, standardUniforms, this.uniformBlocks, this.drawUniforms, this.targets, manager.geometrySources()::sceneReach);
         this.centerDepth = AvelCenterDepth.createIfRead(executor, pack, this.targets, standardUniforms, problemReporter);
-        AvelShadowPass shadowPass = new AvelShadowPass(pack, standardUniforms, manager.events(), this.targets,
-                this.frameState, this.drawUniforms, this.uniformBlocks.frame(), this.vanillaShaderBinding, passChains,
-                shadowLimits.maxCasterDistanceBlocks(), this.profiler);
-        this.frameScheduler = new AvelFrameScheduler(positiveRenderScale(renderScale),
-                this.voxelizesLightBlocks ? MINIMUM_SHADOW_CADENCE : Math.max(MINIMUM_SHADOW_CADENCE, shadowCadence),
-                this.properties, executor, manager.events(),
-                manager.materials(), this.library, this.frameState, this.uniformBlocks, this.drawUniforms,
-                standardUniforms, this.targets, this.storageBuffers, this.imageClears, this.skyOverride,
-                this.mainTarget, this.vanillaShaderBinding, passChains,
-                this.sceneDepthMerge, this.centerDepth,
-                shadowPass, this.upscaler, problemReporter,
-                this.profiler);
+        AvelShadowPass shadowPass = createShadowPass(pack, manager, standardUniforms, passChains, shadowLimits);
+        this.frameScheduler = createFrameScheduler(manager, executor, standardUniforms, passChains, shadowPass, renderScale, shadowCadence, problemReporter);
+    }
+
+    private AvelGbufferBinding createGbufferBinding(AvelPassStates passStates, AvelProgramResources resources) {
+        //#if MC >= 26.3
+        //$$ return new AvelGbufferBinding(this.targets, this.frameState, passStates, this.drawUniforms, resources);
+        //#else
+        return new AvelGbufferBinding(this.targets, this.frameState, passStates, this.drawUniforms, this.mainTarget, resources);
+        //#endif
+    }
+
+    private AvelModPasses createModPasses(AvelRuntimeManager manager, ChaosGpuExecutor executor, AvelFullscreenPass fullscreenPass, AvelComputeDispatch computeDispatch, Consumer<String> problemReporter) {
+        //#if MC >= 26.3
+        //$$ return new AvelModPasses(executor, this.targets, this.library, manager.programs(), manager.events(), fullscreenPass, computeDispatch, this.drawUniforms, this.screenCopy, problemReporter, this.profiler);
+        //#else
+        return new AvelModPasses(executor, this.targets, this.library, manager.programs(), manager.events(), fullscreenPass, computeDispatch, this.drawUniforms, this.mainTarget, this.screenCopy, new AvelModPassContext(this.targets, this.skyOverride), problemReporter, this.profiler);
+        //#endif
+    }
+
+    private AvelShadowPass createShadowPass(AvelPack pack, AvelRuntimeManager manager, AvelStandardUniforms standardUniforms, AvelPassChains passChains, AvelShadowLimits shadowLimits) {
+        //#if MC >= 26.3
+        //$$ return new AvelShadowPass(pack, standardUniforms, manager.events(), this.targets, this.frameState, this.drawUniforms, this.uniformBlocks.frame(), passChains, shadowLimits.maxCasterDistanceBlocks(), this.profiler);
+        //#else
+        return new AvelShadowPass(pack, standardUniforms, manager.events(), this.targets, this.frameState, this.drawUniforms, this.uniformBlocks.frame(), this.vanillaShaderBinding, passChains, shadowLimits.maxCasterDistanceBlocks(), this.profiler);
+        //#endif
+    }
+
+    private AvelFrameScheduler createFrameScheduler(AvelRuntimeManager manager, ChaosGpuExecutor executor, AvelStandardUniforms standardUniforms, AvelPassChains passChains, AvelShadowPass shadowPass, float renderScale, int shadowCadence, Consumer<String> problemReporter) {
+        int effectiveShadowCadence = this.voxelizesLightBlocks ? MINIMUM_SHADOW_CADENCE : Math.max(MINIMUM_SHADOW_CADENCE, shadowCadence);
+        //#if MC >= 26.3
+        //$$ return new AvelFrameScheduler(positiveRenderScale(renderScale), effectiveShadowCadence, this.properties, executor, manager.events(), manager.materials(), this.library, this.frameState, this.uniformBlocks, this.drawUniforms, standardUniforms, this.targets, this.storageBuffers, this.imageClears, this.skyOverride, passChains, this.sceneDepthMerge, this.centerDepth, shadowPass, this.upscaler, problemReporter, this.profiler);
+        //#else
+        return new AvelFrameScheduler(positiveRenderScale(renderScale), effectiveShadowCadence, this.properties, executor, manager.events(), manager.materials(), this.library, this.frameState, this.uniformBlocks, this.drawUniforms, standardUniforms, this.targets, this.storageBuffers, this.imageClears, this.skyOverride, this.mainTarget, this.vanillaShaderBinding, passChains, this.sceneDepthMerge, this.centerDepth, shadowPass, this.upscaler, problemReporter, this.profiler);
+        //#endif
     }
 
     public boolean runsOn(ChaosGpuExecutor current) {
@@ -209,7 +264,9 @@ public final class AvelPipelineRuntime implements AvelRuntime {
     }
 
     public void close() {
+        //#if MC < 26.3
         this.vanillaShaderBinding.release();
+        //#endif
         this.frameState.setFrameActive(false);
         this.frameScheduler.finishShaderWarmup();
         this.library.close();
@@ -316,6 +373,22 @@ public final class AvelPipelineRuntime implements AvelRuntime {
         this.frameScheduler.enterPhase(phase, frameInput);
     }
 
+    //#if MC >= 26.3
+    //$$ @Override
+    //$$ public void forceDrawFamily(AvelProgramFamily family) {
+        //$$ this.hostDrawBinding.forceFamily(family);
+    //$$ }
+//$$
+    //$$ @Override
+    //$$ public ChaosGpuTexture translucentDepthTexture() {
+        //$$ return this.frameScheduler.translucentDepthTexture();
+    //$$ }
+//$$
+    //$$ @Override
+    //$$ public void copyTranslucentDepth() {
+        //$$ this.frameScheduler.copyTranslucentDepth();
+    //$$ }
+    //#else
     @Override
     public void forceDrawFamily(AvelProgramFamily family) {
         this.vanillaShaderBinding.release();
@@ -326,23 +399,35 @@ public final class AvelPipelineRuntime implements AvelRuntime {
     public int copyTranslucentDepth() {
         return this.frameScheduler.copyTranslucentDepth();
     }
+    //#endif
 
     @Override
     public void beginTerrainSetup() {
         this.profiler.continuePhaseAs(AvelCpuWork.TERRAIN_SETUP);
     }
 
+    //#if MC >= 26.3
+    //$$ @Override
+    //$$ public boolean takeOverDraw(AvelHostDraw draw) {
+        //$$ if (!this.hostDrawBinding.canTakeOverDraws()) return false;
+        //$$ int bindingScope = this.profiler.beginCpu(AvelCpuWork.VANILLA_SHADER_BINDING);
+        //$$ boolean isDrawn = this.hostDrawBinding.apply(draw);
+        //$$ this.profiler.end(bindingScope);
+        //$$ return isDrawn;
+    //$$ }
+//$$
+    //$$ @Override
+    //$$ public boolean takesOverTerrainDraws() {
+        //$$ return true;
+    //$$ }
+    //#else
     @Override
     public boolean applyVanillaShader(ShaderInstance shader) {
-        if (!this.vanillaShaderBinding.canTakeOverDraws()) {
-            return false;
-        }
+        if (!this.vanillaShaderBinding.canTakeOverDraws()) return false;
         int bindingScope = this.profiler.beginCpu(AvelCpuWork.VANILLA_SHADER_BINDING);
         boolean isApplied = this.vanillaShaderBinding.apply(shader);
         this.profiler.end(bindingScope);
-        if (isApplied) {
-            this.profiler.countDraw();
-        }
+        if (isApplied) this.profiler.countDraw();
         return isApplied;
     }
 
@@ -360,18 +445,18 @@ public final class AvelPipelineRuntime implements AvelRuntime {
 
     @Override
     public ChaosGpuPipeline bindRetainedGeometry(ChaosGpuRenderPass pass, ShaderInstance shader, List<AvelShaderInjection> injections) {
-        return countDraw(this.vanillaShaderBinding.canTakeOverDraws() ? this.vanillaShaderBinding.bindRetained(pass, shader, injections) : null);
+        if (!this.vanillaShaderBinding.canTakeOverDraws()) return null;
+        return countDraw(this.vanillaShaderBinding.bindRetained(pass, shader, injections));
     }
 
     @Override
     public ChaosGpuPipeline bindEffectGeometry(ChaosGpuRenderPass pass, ShaderInstance shader, List<AvelShaderInjection> injections) {
-        return countDraw(this.vanillaShaderBinding.canTakeOverDraws() ? this.vanillaShaderBinding.bindEffect(pass, shader, injections) : null);
+        if (!this.vanillaShaderBinding.canTakeOverDraws()) return null;
+        return countDraw(this.vanillaShaderBinding.bindEffect(pass, shader, injections));
     }
 
     private ChaosGpuPipeline countDraw(ChaosGpuPipeline pipeline) {
-        if (pipeline != null) {
-            this.profiler.countDraw();
-        }
+        if (pipeline != null) this.profiler.countDraw();
         return pipeline;
     }
 
@@ -384,6 +469,7 @@ public final class AvelPipelineRuntime implements AvelRuntime {
     public boolean vanillaShaderMatches(VertexFormat format) {
         return this.vanillaShaderBinding.matches(format);
     }
+    //#endif
 
     @Override
     public boolean isRenderingShadow() {
@@ -584,6 +670,7 @@ public final class AvelPipelineRuntime implements AvelRuntime {
         return this.targets.geometryDepth(source, opaqueOnly);
     }
 
+    //#if MC < 26.3
     @Override
     public boolean interceptVanillaUniform(Uniform uniform) {
         return this.vanillaShaderBinding.interceptUniform(uniform);
@@ -614,6 +701,7 @@ public final class AvelPipelineRuntime implements AvelRuntime {
             shader.SCREEN_SIZE.set((float) depth.width(), (float) depth.height());
         }
     }
+    //#endif
 
     private boolean drawsMainView() {
         return this.frameState.isDrawingGbuffers() && !this.frameState.isShadowPass();

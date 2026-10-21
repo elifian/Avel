@@ -1,14 +1,18 @@
 package dev.elifian.avel.common.runtime.frame;
 
-import dev.elifian.avel.common.config.AvelConfig;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuHostState;
-import dev.elifian.chaoslib.common.engine.gpu.gl.ChaosGlInterop;
 import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.api.pass.AvelStage;
 import dev.elifian.avel.common.compat.sodium.AvelSodiumCompat;
+//#if MC < 26.3
 import dev.elifian.avel.common.compat.sodium.AvelSodiumProgramTakeover;
+//#endif
+//#if MC >= 26.3
+//$$ import dev.elifian.avel.common.compat.sodium.AvelSodiumTerrain;
+//#endif
+import dev.elifian.avel.common.config.AvelConfig;
+//#if MC < 26.3
 import dev.elifian.avel.common.mixin.render.client.pipeline.GameRendererAccessor;
+//#endif
 import dev.elifian.avel.common.pack.program.AvelProgramKind;
 import dev.elifian.avel.common.pack.properties.AvelPackProperties;
 import dev.elifian.avel.common.profiler.AvelCpuWork;
@@ -17,7 +21,9 @@ import dev.elifian.avel.common.profiler.AvelProfiler;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.runtime.control.AvelEvents;
 import dev.elifian.avel.common.runtime.draw.AvelDrawUniforms;
+//#if MC < 26.3
 import dev.elifian.avel.common.runtime.draw.AvelVanillaShaderBinding;
+//#endif
 import dev.elifian.avel.common.runtime.effect.AvelCenterDepth;
 import dev.elifian.avel.common.runtime.effect.AvelFsrUpscaler;
 import dev.elifian.avel.common.runtime.effect.AvelSceneDepthMerge;
@@ -41,6 +47,14 @@ import dev.elifian.avel.common.runtime.uniform.AvelFrameWriter;
 import dev.elifian.avel.common.runtime.uniform.AvelStandardUniforms;
 import dev.elifian.avel.common.world.AvelFrameInput;
 import dev.elifian.avel.common.world.AvelWorldPhase;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuHostState;
+//#if MC >= 26.3
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+//#endif
+//#if MC < 26.3
+import dev.elifian.chaoslib.common.engine.gpu.gl.ChaosGlInterop;
+//#endif
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -71,8 +85,10 @@ public final class AvelFrameScheduler {
     private final AvelStorageBuffers storageBuffers;
     private final AvelImageClears imageClears;
     private final AvelSkyOverride skyOverride;
+    //#if MC < 26.3
     private final AvelMainTargetRedirect mainTarget;
     private final AvelVanillaShaderBinding vanillaShaderBinding;
+    //#endif
     private final AvelPassChains passChains;
     private final AvelSceneDepthMerge sceneDepthMerge;
     private final AvelCenterDepth centerDepth;
@@ -87,20 +103,17 @@ public final class AvelFrameScheduler {
     private boolean haveSetupPassesRun;
     private boolean drawsShadowMap;
     private boolean hasLoggedPhaseFailure;
+    private boolean hasCopiedOpaqueTerrainDepth;
     private ResourceLocation reportedDimension;
     private int reportedTargetWidth;
     private int reportedTargetHeight;
     private AvelShaderWarmup shaderWarmup = AvelShaderWarmup.DONE;
 
-    public AvelFrameScheduler(float renderScale, int shadowCadence, AvelPackProperties properties,
-            ChaosGpuExecutor executor, AvelEvents events, AvelMaterialRegistryImpl materials,
-            AvelProgramLibrary library, AvelFrameState frameState, AvelUniformBlocks uniformBlocks,
-            AvelDrawUniforms drawUniforms, AvelStandardUniforms standardUniforms, AvelTargets targets,
-            AvelStorageBuffers storageBuffers, AvelImageClears imageClears, AvelSkyOverride skyOverride,
+    public AvelFrameScheduler(float renderScale, int shadowCadence, AvelPackProperties properties, ChaosGpuExecutor executor, AvelEvents events, AvelMaterialRegistryImpl materials, AvelProgramLibrary library, AvelFrameState frameState, AvelUniformBlocks uniformBlocks, AvelDrawUniforms drawUniforms, AvelStandardUniforms standardUniforms, AvelTargets targets, AvelStorageBuffers storageBuffers, AvelImageClears imageClears, AvelSkyOverride skyOverride,
+            //#if MC < 26.3
             AvelMainTargetRedirect mainTarget, AvelVanillaShaderBinding vanillaShaderBinding,
-            AvelPassChains passChains, AvelSceneDepthMerge sceneDepthMerge, AvelCenterDepth centerDepth,
-            AvelShadowPass shadowPass, AvelFsrUpscaler upscaler, Consumer<String> problemReporter,
-            AvelProfiler profiler) {
+            //#endif
+            AvelPassChains passChains, AvelSceneDepthMerge sceneDepthMerge, AvelCenterDepth centerDepth, AvelShadowPass shadowPass, AvelFsrUpscaler upscaler, Consumer<String> problemReporter, AvelProfiler profiler) {
         this.upscaler = upscaler;
         this.renderScale = renderScale;
         this.shadowCadence = shadowCadence;
@@ -118,8 +131,10 @@ public final class AvelFrameScheduler {
         this.storageBuffers = storageBuffers;
         this.imageClears = imageClears;
         this.skyOverride = skyOverride;
+        //#if MC < 26.3
         this.mainTarget = mainTarget;
         this.vanillaShaderBinding = vanillaShaderBinding;
+        //#endif
         this.passChains = passChains;
         this.sceneDepthMerge = sceneDepthMerge;
         this.centerDepth = centerDepth;
@@ -158,7 +173,7 @@ public final class AvelFrameScheduler {
 
     private void runPhaseIfFrameActive(AvelWorldPhase phase, AvelFrameInput frameInput) {
         if (phase == AvelWorldPhase.FRAME_BEGIN) {
-            this.vanillaShaderBinding.release();
+            releaseVanillaShader();
             this.frameState.setFrameActive(false);
         } else if (!this.frameState.isFrameActive()) {
             return;
@@ -167,7 +182,7 @@ public final class AvelFrameScheduler {
             runPhase(phase, frameInput);
         } catch (RuntimeException exception) {
             reportPhaseFailure(phase, exception);
-            this.mainTarget.restoreMainTarget();
+            restoreMainTarget();
         }
     }
 
@@ -182,7 +197,10 @@ public final class AvelFrameScheduler {
             case SKY -> enterFoggedGbuffersPhase(phase, AvelRenderStage.SKY);
             case TERRAIN_OPAQUE -> enterFoggedGbuffersPhase(phase, AvelRenderStage.TERRAIN_SOLID);
             case ENTITIES -> {
-                copyDepthSnapshot(AvelTargets.DEPTH_OPAQUE_TERRAIN);
+                if (!this.hasCopiedOpaqueTerrainDepth) {
+                    this.hasCopiedOpaqueTerrainDepth = true;
+                    copyDepthSnapshot(AvelTargets.DEPTH_OPAQUE_TERRAIN);
+                }
                 enterGbuffersPhase(phase, AvelRenderStage.ENTITIES);
             }
             case BLOCK_ENTITIES -> {
@@ -221,6 +239,7 @@ public final class AvelFrameScheduler {
         this.library.selectElementVariantsForFrame(this.events);
         this.skyOverride.resetForFrame();
         this.frameState.setDeferredPassesRun(false);
+        this.hasCopiedOpaqueTerrainDepth = false;
         int width = scaledViewSize(frameInput.width);
         int height = scaledViewSize(frameInput.height);
         AvelTemporalUpscaler temporal = this.upscaler.activeTemporal();
@@ -280,11 +299,17 @@ public final class AvelFrameScheduler {
 
     private AvelShaderWarmup collectShaderWarmup() {
         AvelShaderWarmup.Builder warmup = new AvelShaderWarmup.Builder();
+        //#if MC >= 26.3
+        //$$ if (AvelSodiumCompat.isSodiumPresent()) {
+            //$$ this.library.collectTerrainCompilations(warmup, AvelSodiumTerrain.terrainVertexLayout());
+        //$$ }
+        //#else
         GameRendererAccessor gameRenderer = (GameRendererAccessor) Minecraft.getInstance().gameRenderer;
         this.vanillaShaderBinding.collectDrawCompilations(gameRenderer.avel$shaders().values(), warmup);
         if (AvelSodiumCompat.isSodiumPresent()) {
             this.library.collectTerrainCompilations(warmup, AvelSodiumProgramTakeover.terrainVertexLayout());
         }
+        //#endif
         this.library.collectPassCompilations(warmup);
         AvelRuntimeManager.get().geometrySources().collectCompilations(this.library, warmup);
         return warmup.build();
@@ -305,16 +330,18 @@ public final class AvelFrameScheduler {
             this.reportedTargetHeight = height;
             this.events.targetsResized(width, height);
         }
-        if (this.storageBuffers != null) {
-            this.storageBuffers.resize(width, height);
-        }
+        if (this.storageBuffers != null) this.storageBuffers.resize(width, height);
     }
 
     private void writeFrameUniforms(AvelFrameInput frameInput, ClientLevel level, int width, int height) {
         this.drawsShadowMap = this.standardUniforms.writeFrameUniforms(this.frame, frameInput, this.renderScale(), this.frameCounter, width, height, scheduleShadowMap());
         AvelMaterialIds.beginFrame(this.frame, this.materials, this.mainHandCarriesBrighterLight);
         this.uniformBlocks.writeBiomeUniforms(level, frameInput.camera.getPosition());
+        //#if MC >= 26.3
+        //$$ this.drawUniforms.resetForFrame(blockAtlasTexture(), frameInput.modelView);
+        //#else
         this.drawUniforms.resetForFrame(blockAtlasTextureId(), frameInput.modelView);
+        //#endif
         int customScope = this.profiler.beginCpu(AvelCpuWork.CUSTOM_UNIFORMS);
         this.uniformBlocks.evaluateCustomUniforms();
         this.profiler.end(customScope);
@@ -336,9 +363,15 @@ public final class AvelFrameScheduler {
         return isShadowFrame;
     }
 
+    //#if MC >= 26.3
+    //$$ private ChaosGpuTexture blockAtlasTexture() {
+        //$$ return this.executor.minecraftTexture(TextureAtlas.LOCATION_BLOCKS);
+    //$$ }
+    //#else
     private static int blockAtlasTextureId() {
         return Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getId();
     }
+    //#endif
 
     private void startFrame() {
         this.frameState.setFrameActive(true);
@@ -378,12 +411,12 @@ public final class AvelFrameScheduler {
     }
 
     private void enterGbuffersPhase(AvelWorldPhase phase, AvelRenderStage stage) {
-        this.vanillaShaderBinding.release();
+        releaseVanillaShader();
         this.frameState.setWorldPhase(phase);
         this.frameState.setGbuffersPhase(true);
-        if (!this.frameState.isShadowPass()) {
-            this.mainTarget.redirectToGbuffers();
-        }
+        //#if MC < 26.3
+        if (!this.frameState.isShadowPass()) this.mainTarget.redirectToGbuffers();
+        //#endif
         this.drawUniforms.enterRenderStage(stage, skyObjectOf(phase));
         this.drawUniforms.resetChunkOffset();
     }
@@ -397,7 +430,7 @@ public final class AvelFrameScheduler {
     }
 
     private void runDeferredPasses() {
-        this.vanillaShaderBinding.release();
+        releaseVanillaShader();
         this.events.afterPass(OPAQUE_GBUFFERS_PASS, AvelStage.GBUFFERS_OPAQUE);
         this.executor.captureHostState(this.hostStateBeforePasses, ChaosGpuHostState.ALL);
         try {
@@ -413,44 +446,49 @@ public final class AvelFrameScheduler {
     }
 
     private void copyDepthSnapshot(int depthIndex) {
-        if (!this.drawUniforms.isJittered()) {
-            return;
-        }
-        this.vanillaShaderBinding.release();
-        this.targets.copyDepthInto(depthIndex);
+        if (!this.drawUniforms.isJittered()) return;
+        copyDepthOutsideHostPass(depthIndex);
     }
 
     private void beginSolidHand() {
-        this.vanillaShaderBinding.release();
-        this.targets.copyDepthInto(AvelTargets.DEPTH_WITHOUT_HAND);
+        copyDepthOutsideHostPass(AvelTargets.DEPTH_WITHOUT_HAND);
         enterGbuffersPhase(AvelWorldPhase.HAND, AvelRenderStage.HAND_SOLID);
     }
 
+    //#if MC >= 26.3
+    //$$ public ChaosGpuTexture translucentDepthTexture() {
+        //$$ if (!this.frameState.isFrameActive() || this.frameState.isShadowPass()) return null;
+        //$$ return this.targets.translucentDepthTexture();
+    //$$ }
+//$$
+    //$$ public void copyTranslucentDepth() {
+        //$$ if (this.frameState.isFrameActive() && !this.frameState.isShadowPass()) {
+            //$$ this.targets.copyTranslucentDepth();
+        //$$ }
+    //$$ }
+    //#else
     public int copyTranslucentDepth() {
-        if (!this.frameState.isFrameActive() || this.frameState.isShadowPass()) {
-            return NO_TEXTURE;
-        }
-        this.vanillaShaderBinding.release();
+        if (!this.frameState.isFrameActive() || this.frameState.isShadowPass()) return NO_TEXTURE;
+        releaseVanillaShader();
         return ChaosGlInterop.id(this.targets.copyTranslucentDepth());
     }
+    //#endif
 
     private void endGbuffers() {
-        this.vanillaShaderBinding.release();
+        releaseVanillaShader();
         this.frameState.setWorldPhase(AvelWorldPhase.COMPOSITE);
         this.frameState.setGbuffersPhase(false);
-        this.mainTarget.restoreMainTarget();
+        restoreMainTarget();
         this.events.afterPass(TRANSLUCENT_GBUFFERS_PASS, AvelStage.GBUFFERS_TRANSLUCENT);
     }
 
     private void runCompositeAndFinalPasses() {
-        this.vanillaShaderBinding.release();
+        releaseVanillaShader();
         this.frameState.setGbuffersPhase(false);
         this.frameState.setWorldPhase(AvelWorldPhase.FINAL);
         this.executor.captureHostState(this.hostStateBeforePasses, ChaosGpuHostState.ALL);
         try {
-            if (this.centerDepth != null) {
-                this.centerDepth.sample();
-            }
+            if (this.centerDepth != null) this.centerDepth.sample();
             this.sceneDepthMerge.merge();
             this.passChains.run(AvelProgramKind.COMPOSITE, AvelStage.COMPOSITE);
             this.passChains.runFinal();
@@ -460,15 +498,37 @@ public final class AvelFrameScheduler {
     }
 
     private void endFrame() {
-        this.vanillaShaderBinding.release();
+        releaseVanillaShader();
         this.frameState.setFrameActive(false);
         this.frameState.setGbuffersPhase(false);
         this.frameState.setShadowPass(false);
         this.frameState.setWorldPhase(null);
     }
 
+    private void copyDepthOutsideHostPass(int depthIndex) {
+        releaseVanillaShader();
+        this.executor.captureHostState(this.hostStateBeforePasses, ChaosGpuHostState.ALL);
+        try {
+            this.targets.copyDepthInto(depthIndex);
+        } finally {
+            restoreStateAfterPasses();
+        }
+    }
+
     private void restoreStateAfterPasses() {
         this.executor.restoreHostState(this.hostStateBeforePasses);
+        restoreMainTarget();
+    }
+
+    private void releaseVanillaShader() {
+        //#if MC < 26.3
+        this.vanillaShaderBinding.release();
+        //#endif
+    }
+
+    private void restoreMainTarget() {
+        //#if MC < 26.3
         this.mainTarget.restoreMainTarget();
+        //#endif
     }
 }

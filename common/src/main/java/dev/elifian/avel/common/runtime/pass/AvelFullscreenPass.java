@@ -1,20 +1,26 @@
 package dev.elifian.avel.common.runtime.pass;
 
+//#if MC < 26.3
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuHostState;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderState;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderTarget;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+//#endif
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayouts;
 import dev.elifian.avel.common.pack.properties.directive.AvelPassDirectives;
 import dev.elifian.avel.common.runtime.effect.AvelFsrUpscaler;
 import dev.elifian.avel.common.runtime.program.AvelProgram;
 import dev.elifian.avel.common.runtime.program.AvelProgramResources;
 import dev.elifian.avel.common.runtime.texture.target.AvelTargets;
+//#if MC < 26.3
 import dev.elifian.avel.common.runtime.uniform.AvelBlendTracker;
+//#endif
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuHostState;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderState;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderTarget;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+//#if MC < 26.3
 import net.minecraft.client.Minecraft;
+//#endif
 
 public final class AvelFullscreenPass {
     private static final int SCENE_COLOR_BUFFER = 0;
@@ -43,16 +49,12 @@ public final class AvelFullscreenPass {
 
     public void render(AvelProgram program, boolean isShadowComposite) {
         AvelProgram.Variant variant = program.drawVariant(AvelVertexLayouts.fullscreen());
-        if (variant.isFailed()) {
-            return;
-        }
-        if (!isShadowComposite) {
-            generateRequestedMipmaps(program);
-        }
+        if (variant.isFailed()) return;
+        if (!isShadowComposite) generateRequestedMipmaps(program);
         drawIntoTargets(program, variant, isShadowComposite);
-        if (variant.hasAttachmentBlends()) {
-            AvelBlendTracker.resync();
-        }
+        //#if MC < 26.3
+        if (variant.hasAttachmentBlends()) AvelBlendTracker.resync();
+        //#endif
         flipWrittenBuffers(program, variant, isShadowComposite);
     }
 
@@ -76,8 +78,13 @@ public final class AvelFullscreenPass {
     }
 
     public void renderToMainTarget(AvelProgram program, AvelProgram.Variant variant, ChaosGpuRenderState state, String label) {
+        //#if MC >= 26.3
+        //$$ ChaosGpuRenderTarget main = this.executor.mainRenderTarget();
+        //$$ renderToTarget(program, variant, main, state.viewport(0, 0, main.width(), main.height()), 1, label);
+        //#else
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         renderToTarget(program, variant, this.executor.mainRenderTarget(), state.viewport(0, 0, main.width, main.height), 1, label);
+        //#endif
     }
 
     public void renderToTextures(AvelProgram program, AvelProgram.Variant variant, ChaosGpuTexture[] colors, String label) {
@@ -108,14 +115,24 @@ public final class AvelFullscreenPass {
     }
 
     private boolean isUpscaling() {
+        //#if MC >= 26.3
+        //$$ ChaosGpuRenderTarget main = this.executor.mainRenderTarget();
+        //$$ boolean isScaled = this.targets.width() < main.width() || this.targets.height() < main.height();
+        //#else
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         boolean isScaled = this.targets.width() < main.width || this.targets.height() < main.height;
+        //#endif
         return isScaled ? this.upscaler.isAvailable() : this.upscaler.activeTemporal() != null;
     }
 
     private void upscaleToMainTarget() {
+        //#if MC >= 26.3
+        //$$ ChaosGpuRenderTarget main = this.executor.mainRenderTarget();
+        //$$ this.upscaler.upscaleToMainTarget(this.targets, main.width(), main.height());
+        //#else
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         this.upscaler.upscaleToMainTarget(this.targets, main.width, main.height);
+        //#endif
     }
 
     private void renderToTarget(AvelProgram program, AvelProgram.Variant variant, ChaosGpuRenderTarget target, ChaosGpuRenderState state, int attachments, String label) {
@@ -133,8 +150,13 @@ public final class AvelFullscreenPass {
     }
 
     public void renderUnblendedToMainTarget(AvelProgram program, AvelProgram.Variant variant, String label) {
+        //#if MC >= 26.3
+        //$$ ChaosGpuRenderTarget main = this.executor.mainRenderTarget();
+        //$$ renderToMainTarget(program, variant, this.passStates.unblendedFullscreenState(main.width(), main.height()), label);
+        //#else
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         renderToMainTarget(program, variant, this.passStates.unblendedFullscreenState(main.width, main.height), label);
+        //#endif
     }
 
     void copySceneColorToMainTarget() {

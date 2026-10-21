@@ -15,6 +15,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+//#if MC >= 26.3
+//$$ import net.minecraft.util.ARGB;
+//#endif
 
 public final class AvelPackTextures {
     public static final AvelPackTextures NONE = new AvelPackTextures(Map.of(), List.of());
@@ -101,8 +104,15 @@ public final class AvelPackTextures {
         ByteBuffer pixels = ByteBuffer.allocateDirect(width * height * BYTES_PER_RGBA_PIXEL).order(ByteOrder.nativeOrder());
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
+                //#if MC >= 26.3
+                //$$ int abgr = ARGB.toABGR(image.getPixel(x, y));
+                //#else
                 int abgr = image.getPixelRGBA(x, y);
-                pixels.put((byte) abgr).put((byte) (abgr >> 8)).put((byte) (abgr >> 16)).put((byte) (abgr >>> 24));
+                //#endif
+                pixels.put((byte) abgr)
+                        .put((byte) (abgr >> 8))
+                        .put((byte) (abgr >> 16))
+                        .put((byte) (abgr >>> 24));
             }
         }
         return pixels.flip();
