@@ -1,8 +1,10 @@
 package dev.elifian.avel.common.runtime.draw;
 
+//#if MC < 26.3
 import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexBuffer;
+//#endif
 import dev.elifian.avel.common.api.material.AvelEmission;
 import dev.elifian.avel.common.pack.properties.directive.AvelAlphaTest;
 import dev.elifian.avel.common.runtime.chunk.AvelBufferMotion;
@@ -11,23 +13,42 @@ import dev.elifian.avel.common.runtime.material.AvelObjectDrawEffects;
 import dev.elifian.avel.common.runtime.pass.AvelRenderStage;
 import dev.elifian.avel.common.runtime.program.AvelUniformBlocks;
 import dev.elifian.avel.common.runtime.texture.AvelPbrTextures;
+//#if MC < 26.3
 import dev.elifian.avel.common.runtime.texture.target.AvelTextureSizes;
 import dev.elifian.avel.common.runtime.uniform.AvelBlendTracker;
+//#endif
 import dev.elifian.avel.common.runtime.uniform.AvelFrameLayout;
 import dev.elifian.avel.common.runtime.uniform.AvelFrameWriter;
 import dev.elifian.avel.common.runtime.uniform.view.AvelChunkTransformUniforms;
+//#if MC >= 26.3
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBlend;
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+//#endif
+//#if MC < 26.3
 import java.nio.FloatBuffer;
+//#endif
 import net.minecraft.client.Minecraft;
+//#if MC < 26.3
 import net.minecraft.client.renderer.ShaderInstance;
+//#endif
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
+//#if MC >= 26.3
+//$$ import org.joml.Vector3fc;
+//#endif
 import org.joml.Vector4fc;
+//#if MC >= 26.3
+//$$ import org.lwjgl.opengl.GL11;
+//#endif
 
 public final class AvelDrawUniforms {
     private static final Matrix4fc IDENTITY = new Matrix4f();
     private static final Matrix4fc FULLSCREEN_PROJECTION = new Matrix4f().setOrtho(0.0F, 1.0F, 0.0F, 1.0F, -1.0F, 1.0F);
     private static final int PACKED_WIDTH_SHIFT = 32;
+    //#if MC >= 26.3
+    //$$ private static final int[] GL_BLEND_FACTORS = {GL11.GL_ZERO, GL11.GL_ONE, GL11.GL_SRC_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_DST_COLOR, GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_DST_ALPHA, GL11.GL_ONE_MINUS_DST_ALPHA, GL11.GL_SRC_ALPHA_SATURATE};
+    //#endif
     private static final int MODEL_VIEW = AvelFrameLayout.offset("modelViewMatrix");
     private static final int MODEL_VIEW_INVERSE = AvelFrameLayout.offset("modelViewMatrixInverse");
     private static final int NORMAL_MATRIX = AvelFrameLayout.offset("normalMatrix");
@@ -68,8 +89,14 @@ public final class AvelDrawUniforms {
     private final AvelChunkTransformUniforms chunkTransformUniforms;
     private final AvelBufferMotion bufferMotion = new AvelBufferMotion();
     private AvelRenderStage renderStage = AvelRenderStage.NONE;
+    //#if MC < 26.3
     private ShaderInstance capturedShader;
+    //#endif
     private final Matrix4f jitteredProjection = new Matrix4f();
+    //#if MC >= 26.3
+    //$$ private final Matrix4f shadowProjection = new Matrix4f();
+    //$$ private ChaosGpuTexture blockAtlas;
+    //#endif
     private boolean isShadowPass;
     private float jitterNdcX;
     private float jitterNdcY;
@@ -81,7 +108,11 @@ public final class AvelDrawUniforms {
         this.chunkTransformUniforms = new AvelChunkTransformUniforms(this.frame);
     }
 
+    //#if MC >= 26.3
+    //$$ public void resetForFrame(ChaosGpuTexture blockAtlas, Matrix4fc cameraView) {
+    //#else
     public void resetForFrame(int blockAtlasTextureId, Matrix4fc cameraView) {
+    //#endif
         this.pbrTextures.beginFrame();
         beginChunkTransformFrame(cameraView);
         this.frame.integerAt(IS_INVISIBLE, 0);
@@ -89,7 +120,12 @@ public final class AvelDrawUniforms {
         resetChunkOffset();
         resetColorModulator();
         this.frame.ivec4At(BLEND_FUNC, 0, 0, 0, 0);
+        //#if MC >= 26.3
+        //$$ this.blockAtlas = blockAtlas;
+        //$$ writeAlbedoTexture(blockAtlas);
+        //#else
         writeAlbedoTexture(blockAtlasTextureId);
+        //#endif
         enterRenderStage(AvelRenderStage.NONE, AvelFrameLayout.SKY_OBJECT_NONE);
     }
 
@@ -120,12 +156,14 @@ public final class AvelDrawUniforms {
         return this.jitterNdcX != 0.0F || this.jitterNdcY != 0.0F;
     }
 
+    //#if MC < 26.3
     public void jitterProjection(Uniform projection) {
         Matrix4f unjittered = RenderSystem.getProjectionMatrix();
         if (!this.isShadowPass && unjittered.m23() != 0.0F && isJittered()) {
             projection.set(unjittered.translateLocal(this.jitterNdcX, this.jitterNdcY, 0.0F, this.jitteredProjection));
         }
     }
+    //#endif
 
     public void writeShadowPassFlag(boolean isShadowPass) {
         this.isShadowPass = isShadowPass;
@@ -171,13 +209,24 @@ public final class AvelDrawUniforms {
         this.frame.integerAt(ITEM_ID, itemId);
     }
 
+    //#if MC >= 26.3
+    //$$ void writeAlbedoTexture(ChaosGpuTexture albedo) {
+        //$$ this.frame.ivec2At(ALBEDO_SIZE, albedo.width(), albedo.height());
+        //$$ writeAtlasSize(this.pbrTextures.atlasSize(albedo));
+    //$$ }
+    //#else
     void writeAlbedoTexture(int albedoTextureId) {
         long albedoSize = AvelTextureSizes.size(albedoTextureId);
         this.frame.ivec2At(ALBEDO_SIZE, packedWidth(albedoSize), packedHeight(albedoSize));
-        long atlasSize = this.pbrTextures.atlasSize(albedoTextureId);
+        writeAtlasSize(this.pbrTextures.atlasSize(albedoTextureId));
+    }
+    //#endif
+
+    private void writeAtlasSize(long atlasSize) {
         this.frame.ivec2At(ATLAS_SIZE, packedWidth(atlasSize), packedHeight(atlasSize));
     }
 
+    //#if MC < 26.3
     void writeVanillaShaderUniforms(ShaderInstance shader) {
         this.capturedShader = shader;
         readModelViewOf(shader);
@@ -208,16 +257,43 @@ public final class AvelDrawUniforms {
 
     public void writeBufferMotion(VertexBuffer drawnStaticBuffer) {
         Uniform chunkOffset = this.capturedShader == null ? null : this.capturedShader.CHUNK_OFFSET;
-        Matrix4fc motion = drawnStaticBuffer == null || this.isShadowPass || AvelChunkDrawTransform.isTransformed()
-                ? null : this.bufferMotion.motionOf(drawnStaticBuffer, this.drawModelView,
-                        chunkOffset == null ? null : chunkOffset.getFloatBuffer());
-        if (motion == null) {
-            this.chunkTransformUniforms.writeCurrentTransform();
-        } else {
-            this.chunkTransformUniforms.writeMotion(motion);
-        }
+        Matrix4fc motion = drawnStaticBuffer == null || this.isShadowPass || AvelChunkDrawTransform.isTransformed() ? null : this.bufferMotion.motionOf(drawnStaticBuffer, this.drawModelView, chunkOffset == null ? null : chunkOffset.getFloatBuffer());
+        if (motion == null) this.chunkTransformUniforms.writeCurrentTransform();
+        else this.chunkTransformUniforms.writeMotion(motion);
     }
+    //#endif
 
+    //#if MC >= 26.3
+    //$$ public void setShadowProjection(Matrix4fc projection) {
+        //$$ this.shadowProjection.set(projection);
+    //$$ }
+//$$
+    //$$ void writeHostDraw(Matrix4fc modelView, Matrix4fc projection, Matrix4fc textureMatrix, Vector4fc colorModulator, Vector3fc chunkOffset, ChaosGpuTexture albedo, ChaosGpuBlend blend) {
+        //$$ this.frame.vec3At(CHUNK_OFFSET, chunkOffset.x(), chunkOffset.y(), chunkOffset.z());
+        //$$ writeVec4(COLOR_MODULATOR, colorModulator);
+        //$$ this.frame.mat4At(TEXTURE_MATRIX, textureMatrix);
+        //$$ if (albedo != null) writeAlbedoTexture(albedo);
+        //$$ writeBlendFunction(blend);
+        //$$ writeMatrices(modelView, this.isShadowPass ? this.shadowProjection : projection);
+        //$$ this.uniformBlocks.uploadFrameChanges();
+    //$$ }
+//$$
+    //$$ void writeTerrainDraw(ChaosGpuBlend blend) {
+        //$$ resetColorModulator();
+        //$$ this.frame.mat4At(TEXTURE_MATRIX, IDENTITY);
+        //$$ writeAlbedoTexture(this.blockAtlas);
+        //$$ writeBlendFunction(blend);
+    //$$ }
+//$$
+    //$$ private void writeBlendFunction(ChaosGpuBlend blend) {
+        //$$ if (blend == null || !blend.enabled()) {
+            //$$ this.frame.ivec4At(BLEND_FUNC, 0, 0, 0, 0);
+            //$$ return;
+        //$$ }
+        //$$ this.frame.ivec4At(BLEND_FUNC, GL_BLEND_FACTORS[blend.srcRgb().ordinal()], GL_BLEND_FACTORS[blend.dstRgb().ordinal()], GL_BLEND_FACTORS[blend.srcAlpha().ordinal()], GL_BLEND_FACTORS[blend.dstAlpha().ordinal()]);
+    //$$ }
+//$$
+    //#endif
     void writeDrawMatrices(Matrix4fc modelView, Matrix4fc projection) {
         writeMatrices(modelView, projection);
         this.uniformBlocks.uploadFrameChanges();
@@ -239,6 +315,7 @@ public final class AvelDrawUniforms {
         this.chunkTransformUniforms.writeCurrentTransform();
     }
 
+    //#if MC < 26.3
     private void selectSectionOf(ShaderInstance shader) {
         Uniform chunkOffset = shader.CHUNK_OFFSET;
         if (chunkOffset == null) {
@@ -249,57 +326,47 @@ public final class AvelDrawUniforms {
     }
 
     private void selectSectionAt(FloatBuffer chunkOffset) {
-        if (AvelChunkDrawTransform.selectSectionAt(chunkOffset)) {
-            writeModelView(this.drawModelView);
-        }
+        if (AvelChunkDrawTransform.selectSectionAt(chunkOffset)) writeModelView(this.drawModelView);
     }
 
     private void readModelViewOf(ShaderInstance shader) {
-        if (shader.MODEL_VIEW_MATRIX != null) {
-            this.drawModelView.set(0, shader.MODEL_VIEW_MATRIX.getFloatBuffer());
-        } else {
-            this.drawModelView.set(RenderSystem.getModelViewMatrix());
-        }
+        if (shader.MODEL_VIEW_MATRIX != null) this.drawModelView.set(0, shader.MODEL_VIEW_MATRIX.getFloatBuffer());
+        else this.drawModelView.set(RenderSystem.getModelViewMatrix());
     }
 
     private void readProjectionOf(ShaderInstance shader) {
-        if (shader.PROJECTION_MATRIX != null) {
-            this.drawProjection.set(0, shader.PROJECTION_MATRIX.getFloatBuffer());
-        } else {
-            this.drawProjection.set(RenderSystem.getProjectionMatrix());
-        }
+        if (shader.PROJECTION_MATRIX != null) this.drawProjection.set(0, shader.PROJECTION_MATRIX.getFloatBuffer());
+        else this.drawProjection.set(RenderSystem.getProjectionMatrix());
     }
 
     private void writeColorModulatorOf(ShaderInstance shader) {
         Uniform colorModulator = shader.COLOR_MODULATOR;
-        if (colorModulator != null) {
-            writeColorModulator(colorModulator.getFloatBuffer());
-        } else {
-            resetColorModulator();
-        }
+        if (colorModulator != null) writeColorModulator(colorModulator.getFloatBuffer());
+        else resetColorModulator();
     }
 
     private void writeChunkOffsetOf(ShaderInstance shader) {
         Uniform chunkOffset = shader.CHUNK_OFFSET;
-        if (chunkOffset != null) {
-            writeChunkOffset(chunkOffset.getFloatBuffer());
-        } else {
-            resetChunkOffset();
-        }
+        if (chunkOffset != null) writeChunkOffset(chunkOffset.getFloatBuffer());
+        else resetChunkOffset();
     }
 
     private void writeColorModulator(FloatBuffer rgba) {
         this.frame.vec4At(COLOR_MODULATOR, rgba.get(0), rgba.get(1), rgba.get(2), rgba.get(3));
     }
+    //#endif
 
     private void resetColorModulator() {
         this.frame.vec4At(COLOR_MODULATOR, 1.0f, 1.0f, 1.0f, 1.0f);
     }
 
+    //#if MC < 26.3
     private void writeChunkOffset(FloatBuffer xyz) {
         this.frame.vec3At(CHUNK_OFFSET, xyz.get(0), xyz.get(1), xyz.get(2));
     }
+    //#endif
 
+    //#if MC < 26.3
     private void writeBlendFunction() {
         if (AvelBlendTracker.isEnabled()) {
             this.frame.ivec4At(BLEND_FUNC, AvelBlendTracker.sourceRgb(), AvelBlendTracker.destinationRgb(), AvelBlendTracker.sourceAlpha(), AvelBlendTracker.destinationAlpha());
@@ -307,6 +374,7 @@ public final class AvelDrawUniforms {
             this.frame.ivec4At(BLEND_FUNC, 0, 0, 0, 0);
         }
     }
+    //#endif
 
     private void writeMatrices(Matrix4fc modelView, Matrix4fc projection) {
         writeModelView(modelView);

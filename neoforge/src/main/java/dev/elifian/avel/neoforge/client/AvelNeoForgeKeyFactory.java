@@ -8,7 +8,11 @@ import net.neoforged.neoforge.client.settings.KeyModifier;
 
 public final class AvelNeoForgeKeyFactory implements AvelKeyFactory {
     @Override
+//#if MC >= 26.3
+    //$$ public KeyMapping createAltCombo(String name, int key, KeyMapping.Category category) {
+//#else
     public KeyMapping createAltCombo(String name, int key, String category) {
+//#endif
         return new KeyMapping(name, KeyConflictContext.IN_GAME, KeyModifier.ALT, InputConstants.Type.KEYSYM, key, category);
     }
 }

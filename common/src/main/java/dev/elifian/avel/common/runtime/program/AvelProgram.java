@@ -1,9 +1,5 @@
 package dev.elifian.avel.common.runtime.program;
 
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBlend;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderState;
 import dev.elifian.avel.common.api.shader.AvelShaderInjection;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayout;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayouts;
@@ -13,6 +9,10 @@ import dev.elifian.avel.common.pack.properties.directive.AvelAlphaTest;
 import dev.elifian.avel.common.pack.properties.directive.AvelPassDirectives;
 import dev.elifian.avel.common.runtime.draw.AvelGbufferBinding;
 import dev.elifian.avel.common.world.terrain.AvelTerrainProgram;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBlend;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderState;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -248,11 +248,7 @@ public final class AvelProgram {
 
         @Override
         public void bind(ChaosGpuRenderPass pass, String layoutName) {
-            Variant variant = drawVariant(layoutName, this.isAlphaTested);
-            if (variant.isFailed()) {
-                throw new IllegalStateException("Program " + AvelProgram.this.stem + " failed to compile for " + layoutName);
-            }
-            AvelProgram.this.gbufferBinding.bindDraw(pass, AvelProgram.this, variant);
+            AvelProgram.this.gbufferBinding.bindDraw(pass, AvelProgram.this, compiledVariant(layoutName));
         }
 
         @Override
@@ -260,6 +256,13 @@ public final class AvelProgram {
             bind(pass, AvelVertexLayouts.vanillaBlock().name());
         }
 
+        //#if MC >= 26.3
+        //$$ @Override
+        //$$ public void bind(ChaosGpuRenderPass pass, String layoutName, ChaosGpuBlend hostBlend, ChaosGpuRenderState geometryState) {
+            //$$ AvelProgram.this.gbufferBinding.bindTerrainDraw(pass, AvelProgram.this, compiledVariant(layoutName), hostBlend, geometryState);
+        //$$ }
+//$$
+        //#endif
         @Override
         public void setMatrices(Matrix4fc modelView, Matrix4fc projection) {
             AvelProgram.this.gbufferBinding.writeDrawMatrices(modelView, projection);
@@ -268,6 +271,14 @@ public final class AvelProgram {
         @Override
         public void unbind() {
             AvelProgram.this.gbufferBinding.unbindDraw();
+        }
+
+        private Variant compiledVariant(String layoutName) {
+            Variant variant = drawVariant(layoutName, this.isAlphaTested);
+            if (variant.isFailed()) {
+                throw new IllegalStateException("Program " + AvelProgram.this.stem + " failed to compile for " + layoutName);
+            }
+            return variant;
         }
     }
 
