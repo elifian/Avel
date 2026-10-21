@@ -1,8 +1,11 @@
 package dev.elifian.avel.common.api.shadow;
 
-import java.util.function.Predicate;
 import dev.elifian.chaoslib.common.api.ChaosApi;
+import java.util.function.Predicate;
 import net.minecraft.client.renderer.RenderType;
+//#if MC >= 26.3
+//$$ import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+//#endif
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -21,11 +24,24 @@ public interface AvelShadowControl {
     /**
      * Forces geometry of an entity or block entity render type to cast or not cast shadows; false drops those
      * buffers from the shadow pass (e.g. an energy shield layer), true only lets them through objects that cast.
+//#if MC >= 26.3
+     //$$ * Terrain layers are switched through the ChunkSectionLayer overload.
+//#else
      * The terrain layers RenderType.solid(), cutout(), cutoutMipped() and
      * translucent() switch the whole terrain layer (with Sodium/Embeddium the three opaque layers are drawn
      * together and only dropped when all three are false).
+//#endif
      */
     void setCastsShadow(String owner, RenderType renderType, boolean castsShadow);
+
+//#if MC >= 26.3
+    //$$ /**
+     //$$ * Switches a whole terrain layer; SOLID, CUTOUT and TRANSLUCENT are the layers Minecraft draws. With
+     //$$ * Sodium/Embeddium the opaque layers are drawn together and only dropped when all of them are false.
+     //$$ */
+    //$$ @ChaosApi.Since("0.1.0")
+    //$$ void setCastsShadow(String owner, ChunkSectionLayer layer, boolean castsShadow);
+//#endif
 
     /**
      * Decides per entity before type decisions; EntityDecision.FOLLOW_TYPE leaves the entity to them. One filter
@@ -42,6 +58,11 @@ public interface AvelShadowControl {
     boolean castsShadow(BlockEntity blockEntity, boolean packDefault);
 
     boolean castsShadow(RenderType renderType);
+
+//#if MC >= 26.3
+    //$$ @ChaosApi.Since("0.1.0")
+    //$$ boolean castsShadow(ChunkSectionLayer layer);
+//#endif
 
     boolean hasForcedCasters();
 

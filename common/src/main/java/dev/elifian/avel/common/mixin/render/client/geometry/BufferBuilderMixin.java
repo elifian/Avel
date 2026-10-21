@@ -1,26 +1,35 @@
 package dev.elifian.avel.common.mixin.render.client.geometry;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.elifian.avel.common.world.terrain.AvelVanillaBlockVertex;
-import net.minecraft.client.renderer.block.model.BakedQuad;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-//#if MC >= 1.21.1
+//#if MC >= 26.3
+//$$ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+//$$ import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+//$$ import com.mojang.blaze3d.vertex.VertexConsumer;
+//$$ import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+//$$ import org.spongepowered.asm.mixin.Final;
+//$$ import org.spongepowered.asm.mixin.Mutable;
+//#elseif MC >= 1.21.1
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mutable;
 //#else
 //$$ import com.mojang.blaze3d.vertex.DefaultedVertexConsumer;
+//$$ import com.mojang.blaze3d.vertex.PoseStack;
 //$$ import com.mojang.blaze3d.vertex.VertexFormatElement;
 //$$ import java.nio.ByteBuffer;
+//$$ import net.minecraft.client.renderer.block.model.BakedQuad;
 //$$ import org.lwjgl.system.MemoryUtil;
 //#endif
 
@@ -30,13 +39,53 @@ abstract class BufferBuilderMixin implements VertexConsumer {
 //#else
 //$$ abstract class BufferBuilderMixin extends DefaultedVertexConsumer {
 //#endif
+//#if MC < 26.3
     @Unique
     private static final float[] AVEL_FULL_BRIGHTNESS = { 1.0f, 1.0f, 1.0f, 1.0f };
+//#endif
 
     @Unique
     private boolean avel$extended;
 
-//#if MC >= 1.21.1
+//#if MC >= 26.3
+    //$$ @Shadow
+    //$$ @Final
+    //$$ @Mutable
+    //$$ private int initialElementsToFill;
+    //$$ @Shadow
+    //$$ @Final
+    //$$ @Mutable
+    //$$ private boolean blockFormat;
+    //$$ @Shadow
+    //$$ @Final
+    //$$ private int vertexSize;
+    //$$ @Shadow
+    //$$ private int vertices;
+    //$$ @Shadow
+    //$$ private long vertexPointer;
+//$$
+    //$$ @Inject(method = "<init>", at = @At("TAIL"))
+    //$$ private void avel$keepBlockFastPathForExtendedFormat(ByteBufferBuilder buffer, PrimitiveTopology topology, VertexFormat format, CallbackInfo ci) {
+        //$$ if (topology == PrimitiveTopology.QUADS && AvelVanillaBlockVertex.isExtended(format)) {
+            //$$ this.avel$extended = true;
+            //$$ this.initialElementsToFill &= ~AvelVanillaBlockVertex.extraElementsMask();
+            //$$ this.blockFormat = true;
+        //$$ }
+    //$$ }
+//$$
+    //$$ @ModifyReturnValue(method = "beginVertex", at = @At("RETURN"))
+    //$$ private long avel$stampBlockContext(long vertexPointer) {
+        //$$ if (this.avel$extended) AvelVanillaBlockVertex.stampBlockContext(vertexPointer);
+        //$$ return vertexPointer;
+    //$$ }
+//$$
+    //$$ @Inject(method = "endLastVertex", at = @At("HEAD"))
+    //$$ private void avel$writeCompletedQuadAttributes(CallbackInfo ci) {
+        //$$ if (this.avel$extended && AvelVanillaBlockVertex.completesQuad(this.vertices)) {
+            //$$ AvelVanillaBlockVertex.writeQuadAttributesEndingAt(this.vertexPointer, this.vertexSize);
+        //$$ }
+    //$$ }
+//#elseif MC >= 1.21.1
     @Shadow
     @Final
     @Mutable
@@ -157,8 +206,10 @@ abstract class BufferBuilderMixin implements VertexConsumer {
     //$$ }
 //#endif
 
+//#if MC < 26.3
     @Unique
     private boolean avel$shouldMoveBrightnessIntoAlpha(BakedQuad quad, float[] brightness) {
         return this.avel$extended && AvelVanillaBlockVertex.shouldMoveBrightnessIntoAlpha(quad, brightness);
     }
+//#endif
 }

@@ -1,12 +1,12 @@
 package dev.elifian.avel.common.world.render;
 
 import net.minecraft.core.BlockPos;
+//#if MC < 26.3
 import net.minecraft.core.Holder;
+//#endif
 import net.minecraft.core.SectionPos;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.levelgen.LegacyRandomSource;
 
 public final class AvelWeatherColumns {
     private static final int AREA_BITS = 5;
@@ -15,10 +15,9 @@ public final class AvelWeatherColumns {
     private static final int AREA_REACH_BLOCKS = AREA_SIZE / 2;
     private static final int UNKNOWN_Y = Integer.MIN_VALUE;
     private static final Column[] COLUMNS = createColumns();
-    private static final RandomSource COLUMN_RANDOM = new LegacyRandomSource(0L);
 
     private static Level level;
-    private static int levelTicks;
+    private static long levelTicks;
     private static int generation;
     private static int areaCenterX;
     private static int areaCenterZ;
@@ -26,7 +25,7 @@ public final class AvelWeatherColumns {
     private AvelWeatherColumns() {
     }
 
-    public static void beginFrame(Level currentLevel, int currentLevelTicks, double cameraX, double cameraZ) {
+    public static void beginFrame(Level currentLevel, long currentLevelTicks, double cameraX, double cameraZ) {
         if (currentLevel != level || currentLevelTicks != levelTicks) {
             level = currentLevel;
             levelTicks = currentLevelTicks;
@@ -48,6 +47,7 @@ public final class AvelWeatherColumns {
         forgetIfInsideArea(minBlockX, minBlockZ, maxBlockX, maxBlockZ);
     }
 
+    //#if MC < 26.3
     public static Holder<Biome> cachedBiome(BlockPos position) {
         Column column = column(position.getX(), position.getZ());
         return column.biomeY == position.getY() ? column.biome : null;
@@ -59,6 +59,7 @@ public final class AvelWeatherColumns {
         column.biome = biome;
         return biome;
     }
+    //#endif
 
     public static boolean hasMotionBlockingHeight(int x, int z) {
         return column(x, z).hasMotionBlockingHeight;
@@ -75,6 +76,19 @@ public final class AvelWeatherColumns {
         return height;
     }
 
+    //#if MC >= 26.3
+    //$$ public static Biome.Precipitation cachedPrecipitation(BlockPos position) {
+        //$$ Column column = column(position.getX(), position.getZ());
+        //$$ return column.precipitationY == position.getY() ? column.precipitation : null;
+    //$$ }
+//$$
+    //$$ public static Biome.Precipitation rememberPrecipitation(BlockPos position, Biome.Precipitation precipitation) {
+        //$$ Column column = column(position.getX(), position.getZ());
+        //$$ column.precipitationY = position.getY();
+        //$$ column.precipitation = precipitation;
+        //$$ return precipitation;
+    //$$ }
+    //#else
     public static Biome.Precipitation cachedPrecipitation(Biome biome, BlockPos position) {
         Column column = column(position.getX(), position.getZ());
         boolean isSameQuery = column.precipitationY == position.getY() && column.precipitationBiome == biome;
@@ -88,6 +102,7 @@ public final class AvelWeatherColumns {
         column.precipitation = precipitation;
         return precipitation;
     }
+    //#endif
 
     public static boolean hasLightColor(BlockPos position) {
         return column(position.getX(), position.getZ()).lightY == position.getY();
@@ -104,17 +119,10 @@ public final class AvelWeatherColumns {
         return lightColor;
     }
 
-    public static RandomSource columnRandom(long seed) {
-        COLUMN_RANDOM.setSeed(seed);
-        return COLUMN_RANDOM;
-    }
-
     private static void forgetIfInsideArea(int minBlockX, int minBlockZ, int maxBlockX, int maxBlockZ) {
         boolean overlapsX = maxBlockX >= areaCenterX - AREA_REACH_BLOCKS && minBlockX <= areaCenterX + AREA_REACH_BLOCKS;
         boolean overlapsZ = maxBlockZ >= areaCenterZ - AREA_REACH_BLOCKS && minBlockZ <= areaCenterZ + AREA_REACH_BLOCKS;
-        if (overlapsX && overlapsZ) {
-            forgetAll();
-        }
+        if (overlapsX && overlapsZ) forgetAll();
     }
 
     private static void forgetAll() {
@@ -141,12 +149,16 @@ public final class AvelWeatherColumns {
         private int x;
         private int z;
         private int generation = -1;
+        //#if MC < 26.3
         private int biomeY;
         private Holder<Biome> biome;
+        //#endif
         private boolean hasMotionBlockingHeight;
         private int motionBlockingHeight;
         private int precipitationY;
+        //#if MC < 26.3
         private Biome precipitationBiome;
+        //#endif
         private Biome.Precipitation precipitation;
         private int lightY;
         private int lightColor;
@@ -155,11 +167,15 @@ public final class AvelWeatherColumns {
             this.x = columnX;
             this.z = columnZ;
             this.generation = currentGeneration;
+            //#if MC < 26.3
             this.biomeY = UNKNOWN_Y;
             this.biome = null;
+            //#endif
             this.hasMotionBlockingHeight = false;
             this.precipitationY = UNKNOWN_Y;
+            //#if MC < 26.3
             this.precipitationBiome = null;
+            //#endif
             this.precipitation = null;
             this.lightY = UNKNOWN_Y;
         }
