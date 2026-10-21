@@ -26,24 +26,13 @@ public final class AvelBiomeScope {
     private static final float[] PRECIPITATION_SNOW = {2.0f};
     private static final float[] UNKNOWN_CONSTANT = {-1.0f};
     private static final float UNKNOWN_BIOME_ID = -1.0f;
-    private static final List<CategoryTag> CATEGORY_TAGS_BY_PRIORITY = List.of(
-            new CategoryTag(BiomeTags.WITHOUT_WANDERING_TRADER_SPAWNS, BiomeCategory.NONE),
-            new CategoryTag(BiomeTags.HAS_VILLAGE_SNOWY, BiomeCategory.ICY),
-            new CategoryTag(BiomeTags.IS_HILL, BiomeCategory.EXTREME_HILLS),
-            new CategoryTag(BiomeTags.IS_TAIGA, BiomeCategory.TAIGA),
-            new CategoryTag(BiomeTags.IS_OCEAN, BiomeCategory.OCEAN),
-            new CategoryTag(BiomeTags.IS_JUNGLE, BiomeCategory.JUNGLE),
-            new CategoryTag(BiomeTags.IS_FOREST, BiomeCategory.FOREST),
-            new CategoryTag(BiomeTags.IS_BADLANDS, BiomeCategory.MESA),
-            new CategoryTag(BiomeTags.IS_NETHER, BiomeCategory.NETHER),
-            new CategoryTag(BiomeTags.IS_END, BiomeCategory.THE_END),
-            new CategoryTag(BiomeTags.IS_BEACH, BiomeCategory.BEACH),
-            new CategoryTag(BiomeTags.HAS_DESERT_PYRAMID, BiomeCategory.DESERT),
-            new CategoryTag(BiomeTags.IS_RIVER, BiomeCategory.RIVER),
-            new CategoryTag(BiomeTags.HAS_CLOSER_WATER_FOG, BiomeCategory.SWAMP),
-            new CategoryTag(BiomeTags.PLAYS_UNDERWATER_MUSIC, BiomeCategory.UNDERGROUND),
-            new CategoryTag(BiomeTags.WITHOUT_ZOMBIE_SIEGES, BiomeCategory.MUSHROOM),
-            new CategoryTag(BiomeTags.IS_MOUNTAIN, BiomeCategory.MOUNTAIN));
+    private static final List<CategoryTag> CATEGORY_TAGS_BY_PRIORITY = List.of(new CategoryTag(BiomeTags.WITHOUT_WANDERING_TRADER_SPAWNS, BiomeCategory.NONE), new CategoryTag(BiomeTags.HAS_VILLAGE_SNOWY, BiomeCategory.ICY), new CategoryTag(BiomeTags.IS_HILL, BiomeCategory.EXTREME_HILLS), new CategoryTag(BiomeTags.IS_TAIGA, BiomeCategory.TAIGA), new CategoryTag(BiomeTags.IS_OCEAN, BiomeCategory.OCEAN), new CategoryTag(BiomeTags.IS_JUNGLE, BiomeCategory.JUNGLE), new CategoryTag(BiomeTags.IS_FOREST, BiomeCategory.FOREST), new CategoryTag(BiomeTags.IS_BADLANDS, BiomeCategory.MESA), new CategoryTag(BiomeTags.IS_NETHER, BiomeCategory.NETHER), new CategoryTag(BiomeTags.IS_END, BiomeCategory.THE_END), new CategoryTag(BiomeTags.IS_BEACH, BiomeCategory.BEACH), new CategoryTag(BiomeTags.HAS_DESERT_PYRAMID, BiomeCategory.DESERT), new CategoryTag(BiomeTags.IS_RIVER, BiomeCategory.RIVER),
+            //#if MC >= 26.3
+            //$$ new CategoryTag(BiomeTags.HAS_RUINED_PORTAL_SWAMP, BiomeCategory.SWAMP),
+            //#else
+            new CategoryTag(BiomeTags.HAS_CLOSER_WATER_FOG, BiomeCategory.SWAMP), new CategoryTag(BiomeTags.PLAYS_UNDERWATER_MUSIC, BiomeCategory.UNDERGROUND),
+            //#endif
+            new CategoryTag(BiomeTags.WITHOUT_ZOMBIE_SIEGES, BiomeCategory.MUSHROOM), new CategoryTag(BiomeTags.IS_MOUNTAIN, BiomeCategory.MOUNTAIN));
     private static final BiomeCategory UNTAGGED_CATEGORY = BiomeCategory.PLAINS;
     private static final Map<String, float[]> CATEGORY_CONSTANTS = categoryConstants();
     private static final Map<ResourceKey<Biome>, Integer> VANILLA_IDS = new HashMap<>();
@@ -58,7 +47,11 @@ public final class AvelBiomeScope {
     private float rainfall;
 
     public void update(ClientLevel level, double x, double y, double z) {
+        //#if MC >= 26.3
+        //$$ Registry<Biome> registry = level.registryAccess().lookupOrThrow(Registries.BIOME);
+        //#else
         Registry<Biome> registry = level.registryAccess().registryOrThrow(Registries.BIOME);
+        //#endif
         if (registry != this.biomeRegistry) {
             this.biomeRegistry = registry;
             this.rebuildBiomeConstants(registry);
@@ -69,7 +62,11 @@ public final class AvelBiomeScope {
         this.categoryId[0] = category(biome).ordinal();
         this.temperature = biome.value().getBaseTemperature();
         this.rainfall = ((BiomeAccessor) (Object) biome.value()).avel$climateSettings().downfall();
+        //#if MC >= 26.3
+        //$$ this.precipitationId[0] = precipitationConstant(biome.value().getPrecipitationAt(position, level.getSeaLevel()))[0];
+        //#else
         this.precipitationId[0] = precipitationConstant(biome.value().getPrecipitationAt(position))[0];
+        //#endif
     }
 
     public void write(AvelFrameWriter frame) {

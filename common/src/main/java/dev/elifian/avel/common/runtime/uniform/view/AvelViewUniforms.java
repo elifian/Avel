@@ -7,6 +7,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+//#if MC >= 26.3
+//$$ import net.minecraft.data.AtlasIds;
+//#endif
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 
@@ -84,11 +87,13 @@ public final class AvelViewUniforms {
     }
 
     private void updateBlockAtlasSize(Minecraft minecraft) {
+        //#if MC >= 26.3
+        //$$ TextureAtlas blockAtlas = minecraft.getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS);
+        //#else
         TextureAtlas blockAtlas = minecraft.getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS);
+        //#endif
         TextureAtlasSprite missingSprite = blockAtlas.getSprite(MissingTextureAtlasSprite.getLocation());
-        if (missingSprite == this.measuredAtlasSprite) {
-            return;
-        }
+        if (missingSprite == this.measuredAtlasSprite) return;
         this.measuredAtlasSprite = missingSprite;
         measureAtlasFromSpriteExtent(missingSprite);
     }

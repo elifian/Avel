@@ -1,15 +1,24 @@
 package dev.elifian.avel.common.runtime.view;
 
-import com.mojang.math.Axis;
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.vertex.PoseStack;
+//#if MC < 26.3
+import com.mojang.math.Axis;
+//#endif
+//#if MC >= 26.3
+//$$ import com.mojang.renderpearl.api.GpuFormat;
+//#endif
 import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.api.view.AvelView;
 import dev.elifian.avel.common.api.view.AvelViewCamera;
 import dev.elifian.avel.common.api.view.AvelViewCameraSource;
 import dev.elifian.avel.common.api.view.AvelViews;
+//#if MC >= 26.3
+//$$ import dev.elifian.avel.common.mixin.render.client.vk.GameRendererTargetAccessor;
+//#else
 import dev.elifian.avel.common.mixin.render.client.gl.MinecraftMainTargetAccessor;
+//#endif
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -102,6 +111,36 @@ public final class AvelViewsImpl implements AvelViews {
         }
     }
 
+    //#if MC >= 26.3
+    //$$ private void render(Minecraft minecraft, AvelViewImpl view, AvelViewCamera camera, Runnable renderLevel) {
+        //$$ GameRendererTargetAccessor access = (GameRendererTargetAccessor) minecraft.gameRenderer;
+        //$$ RenderTarget mainTarget = access.avel$getMainRenderTarget();
+        //$$ RenderTarget scratch = scratchTargetSized(mainTarget.width, mainTarget.height);
+        //$$ this.renderingView = view;
+        //$$ this.renderingCamera = camera;
+        //$$ access.avel$setMainRenderTarget(scratch);
+        //$$ try {
+            //$$ renderLevel.run();
+            //$$ view.copyImageFrom(scratch);
+        //$$ } catch (RuntimeException failure) {
+            //$$ Avel.LOGGER.error("Extra view of {} failed to render; pausing it", view.owner(), failure);
+            //$$ view.setActive(false);
+        //$$ } finally {
+            //$$ access.avel$setMainRenderTarget(mainTarget);
+            //$$ this.renderingView = null;
+            //$$ this.renderingCamera = null;
+        //$$ }
+    //$$ }
+//$$
+    //$$ private RenderTarget scratchTargetSized(int width, int height) {
+        //$$ if (this.scratchTarget == null) {
+            //$$ this.scratchTarget = new TextureTarget("avel_view_scratch", width, height, GpuFormat.RGBA8_UNORM, GpuFormat.D32_FLOAT);
+        //$$ } else if (this.scratchTarget.width != width || this.scratchTarget.height != height) {
+            //$$ this.scratchTarget.resize(width, height);
+        //$$ }
+        //$$ return this.scratchTarget;
+    //$$ }
+    //#else
     private void render(Minecraft minecraft, AvelViewImpl view, AvelViewCamera camera, Runnable renderLevel) {
         RenderTarget mainTarget = minecraft.getMainRenderTarget();
         RenderTarget scratch = scratchTargetSized(mainTarget.width, mainTarget.height);
@@ -134,6 +173,7 @@ public final class AvelViewsImpl implements AvelViews {
         }
         return this.scratchTarget;
     }
+    //#endif
 
     private static AvelViewCamera cameraOf(AvelViewImpl view, float partialTick) {
         try {
@@ -147,10 +187,12 @@ public final class AvelViewsImpl implements AvelViews {
 
     public boolean applyViewRoll(PoseStack poseStack) {
         AvelViewCamera camera = renderingCamera();
-        if (camera == null) {
-            return false;
-        }
+        if (camera == null) return false;
+        //#if MC >= 26.3
+        //$$ poseStack.mulPose(new Matrix4f().rotationZ((float) Math.toRadians(camera.roll())));
+        //#else
         poseStack.mulPose(Axis.ZP.rotationDegrees(camera.roll()));
+        //#endif
         return true;
     }
 

@@ -90,20 +90,28 @@ public final class AvelStandardUniforms {
         this.view.write(frame, minecraft, renderScale, viewWidth, viewHeight);
         AvelViewHistory history = historyOfRenderedView();
         AvelViewMatrices viewMatrices = history.viewMatrices;
-        AvelCameraUniforms camera = history.camera;
+        AvelCameraUniforms cameraUniforms = history.camera;
         viewMatrices.write(frame, input, history.hasHistory);
         this.viewMatrices = viewMatrices;
         writeSceneDepthUniforms(frame, null, 0);
-        camera.write(frame, activeCamera.getPosition(), history.hasHistory);
+        //#if MC >= 26.3
+        //$$ cameraUniforms.write(frame, activeCamera.getPosition(), history.hasHistory);
+        //#else
+        cameraUniforms.write(frame, activeCamera.getPosition(), history.hasHistory);
+        //#endif
         this.celestial.write(frame, this.level, partialTick, viewMatrices);
-        boolean drawsShadowMap = this.shadow.write(frame, this.celestial, viewMatrices, camera.position(), isShadowFrame);
+        boolean drawsShadowMap = this.shadow.write(frame, this.celestial, viewMatrices, cameraUniforms.position(), isShadowFrame);
         this.dimension.write(frame, this.level);
-        this.weather.write(frame, minecraft, this.level, partialTick, frameSeconds, camera.position());
+        this.weather.write(frame, minecraft, this.level, partialTick, frameSeconds, cameraUniforms.position());
         AvelPlayerUniforms.write(frame, minecraft, activeCamera);
         this.statusEffects.write(frame, minecraft, partialTick);
-        this.eye.write(frame, minecraft.getCameraEntity(), this.level, partialTick, frameSeconds, camera.position());
+        this.eye.write(frame, minecraft.getCameraEntity(), this.level, partialTick, frameSeconds, cameraUniforms.position());
         this.scene.write(frame);
+        //#if MC >= 26.3
+        //$$ this.dynamicLights.write(frame, activeCamera.getPosition(), partialTick);
+        //#else
         this.dynamicLights.write(frame, activeCamera.getPosition(), partialTick);
+        //#endif
         this.view.writeCenterDepth(frame, frameSeconds);
         history.hasHistory = true;
         return drawsShadowMap;
@@ -137,11 +145,13 @@ public final class AvelStandardUniforms {
     }
 
     private AvelViewHistory historyOfRenderedView() {
+        //#if MC >= 26.3
+        //$$ return this.mainViewHistory;
+        //#else
         Object extraView = AvelRuntimeManager.get().views().renderingViewKey();
-        if (extraView == null) {
-            return this.mainViewHistory;
-        }
+        if (extraView == null) return this.mainViewHistory;
         return this.extraViewHistories.computeIfAbsent(extraView, key -> new AvelViewHistory());
+        //#endif
     }
 
     private void writeOneTimeDefaults(AvelFrameWriter frame) {

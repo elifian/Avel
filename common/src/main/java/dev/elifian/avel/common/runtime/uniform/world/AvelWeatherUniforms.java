@@ -1,21 +1,27 @@
 package dev.elifian.avel.common.runtime.uniform.world;
 
-import dev.elifian.chaoslib.common.api.tick.ChaosTicks;
 import dev.elifian.avel.common.api.control.AvelSceneValue;
 import dev.elifian.avel.common.pack.properties.AvelPackConstants;
 import dev.elifian.avel.common.runtime.control.scene.AvelSceneControlImpl;
 import dev.elifian.avel.common.runtime.uniform.AvelFrameWriter;
 import dev.elifian.avel.common.runtime.uniform.AvelSmoothedFloat;
+import dev.elifian.chaoslib.common.api.tick.ChaosTicks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+//#if MC >= 26.3
+//$$ import net.minecraft.world.attribute.EnvironmentAttributes;
+//#endif
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
+//#if MC >= 26.3
+//$$ import org.joml.Vector3fc;
+//#endif
 
 public final class AvelWeatherUniforms {
     private static final float CLOUD_HEIGHT_WITHOUT_LEVEL = 192.0f;
@@ -58,7 +64,11 @@ public final class AvelWeatherUniforms {
         float thunder = Mth.clamp(level.getThunderLevel(partialTick), 0.0f, 1.0f);
         writePrecipitation(frame, rain, thunder, frameSeconds);
         writePuddleWetness(frame, rainReachingGround(level, rain, cameraPosition), frameSeconds);
+        //#if MC >= 26.3
+        //$$ frame.scalar("cloudHeight", minecraft.gameRenderer.getMainCamera().attributeProbe().getValue(EnvironmentAttributes.CLOUD_HEIGHT, partialTick));
+        //#else
         frame.scalar("cloudHeight", level.effects().getCloudHeight());
+        //#endif
         frame.scalar("cloudTime", cloudTime(level, partialTick));
         writeSkyColor(frame, minecraft.getCameraEntity(), level, partialTick);
         scanForLightningBoltOncePerTick(level);
@@ -90,7 +100,11 @@ public final class AvelWeatherUniforms {
     private static float rainReachingGround(ClientLevel level, float rain, Vector3dc cameraPosition) {
         BlockPos cameraBlock = BlockPos.containing(cameraPosition.x(), cameraPosition.y(), cameraPosition.z());
         Biome biome = level.getBiome(cameraBlock).value();
+        //#if MC >= 26.3
+        //$$ boolean isRainBiome = biome.getPrecipitationAt(cameraBlock, level.getSeaLevel()) == Biome.Precipitation.RAIN;
+        //#else
         boolean isRainBiome = biome.getPrecipitationAt(cameraBlock) == Biome.Precipitation.RAIN;
+        //#endif
         return isRainBiome ? rain : 0.0f;
     }
 
@@ -108,17 +122,20 @@ public final class AvelWeatherUniforms {
         if (level != this.skyColorLevel || tick != this.skyColorTick) {
             this.skyColorLevel = level;
             this.skyColorTick = tick;
+            //#if MC >= 26.3
+            //$$ Vector3fc vanillaSkyColor = Minecraft.getInstance().gameRenderer.getMainCamera().attributeProbe().getValue(EnvironmentAttributes.SKY_COLOR, partialTick);
+            //$$ this.skyColor = new Vec3(vanillaSkyColor.x(), vanillaSkyColor.y(), vanillaSkyColor.z());
+            //#else
             Vec3 cameraPosition = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             this.skyColor = level.getSkyColor(cameraPosition, partialTick);
+            //#endif
         }
         frame.vec3("skyColor", (float) this.skyColor.x, (float) this.skyColor.y, (float) this.skyColor.z);
     }
 
     private void scanForLightningBoltOncePerTick(ClientLevel level) {
         long tick = ChaosTicks.client();
-        if (tick == this.lastBoltScanTick) {
-            return;
-        }
+        if (tick == this.lastBoltScanTick) return;
         this.lastBoltScanTick = tick;
         this.hasLightningBolt = findLightningBolt(level);
     }

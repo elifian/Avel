@@ -1,8 +1,11 @@
 package dev.elifian.avel.common.api.pass;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import dev.elifian.chaoslib.common.api.ChaosApi;
 import dev.elifian.avel.common.api.shader.AvelProgramFamily;
+import dev.elifian.chaoslib.common.api.ChaosApi;
+//#if MC >= 26.3
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+//#endif
 import java.util.Objects;
 import java.util.function.DoubleSupplier;
 import net.minecraft.client.Camera;
@@ -44,11 +47,27 @@ public interface AvelPhaseRenderer {
         /** Projection of the pass (the pack's shadow projection in the shadow pass). */
         Matrix4fc projection();
 
+//#if MC >= 26.3
+        //$$ /**
+         //$$ * Collector whose submits Avel draws in the renderer's phase through the family's pack program. Avel calls
+         //$$ * draw before the world pass starts and replays the submits when the phase ends.
+         //$$ */
+//#else
         /** Buffers flushed by Avel after .draw returns, through the family's pack program. */
+//#endif
         MultiBufferSource bufferSource();
 
         boolean isShadowPass();
 
+//#if MC >= 26.3
+        //$$ /**
+         //$$ * Copy of the pack's depth (depthtex0) taken right before this renderer draws, with water and earlier
+         //$$ * translucent layers included; null unless the registration asked for it with
+         //$$ * Registration.readingTranslucentDepth() or in the shadow pass. Sample it in custom pipelines for soft
+         //$$ * edges, refraction or depth fades against water.
+         //$$ */
+        //$$ ChaosGpuTexture translucentDepthTexture();
+//#else
         /**
          * GL texture name of a copy of the pack's depth (depthtex0) taken right before this renderer, with
          * water and earlier translucent layers included; 0 unless the registration asked for it with
@@ -56,15 +75,14 @@ public interface AvelPhaseRenderer {
          * AvelShaderInjection sampler for soft edges, refraction or depth fades against water.
          */
         int translucentDepthTexture();
+//#endif
     }
 
     /**
      * Where and how an AvelPhaseRenderer draws: a gbuffers phase or a translucent layer, the pack program
      * family, shadow casting, ordering and depth access. Immutable; with methods return copies.
      */
-    record Registration(String owner, AvelPhase phase, AvelTranslucentLayer translucentLayer,
-            AvelProgramFamily family, AvelPhaseRenderer renderer, boolean castsShadow, DoubleSupplier sortKey,
-            boolean readsTranslucentDepth) {
+    record Registration(String owner, AvelPhase phase, AvelTranslucentLayer translucentLayer, AvelProgramFamily family, AvelPhaseRenderer renderer, boolean castsShadow, DoubleSupplier sortKey, boolean readsTranslucentDepth) {
         private static final DoubleSupplier UNSORTED = () -> 0.0;
 
         public Registration {

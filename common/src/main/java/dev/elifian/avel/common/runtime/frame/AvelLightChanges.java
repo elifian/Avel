@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 public final class AvelLightChanges {
     private static final double NEAR_DISTANCE_SQUARED = 48.0 * 48.0;
@@ -18,11 +19,9 @@ public final class AvelLightChanges {
     }
 
     public static void onBlockChanged(BlockGetter level, BlockPos position, BlockState oldState, BlockState newState) {
-        if (!changesLight(level, position, oldState, newState)) {
-            return;
-        }
+        if (!changesLight(level, position, oldState, newState)) return;
         Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
-        if (!camera.isInitialized() || camera.getPosition().distanceToSqr(position.getCenter()) > NEAR_DISTANCE_SQUARED) {
+        if (!camera.isInitialized() || camera.getPosition().distanceToSqr(Vec3.atCenterOf(position)) > NEAR_DISTANCE_SQUARED) {
             return;
         }
         lastNearChangeNanos = System.nanoTime();
@@ -30,20 +29,29 @@ public final class AvelLightChanges {
     }
 
     private static boolean changesLight(BlockGetter level, BlockPos position, BlockState oldState, BlockState newState) {
-        return oldState != newState && (oldState.getLightEmission() != newState.getLightEmission()
-                || oldState.getLightBlock(level, position) != newState.getLightBlock(level, position)
-                || oldState.propagatesSkylightDown(level, position) != newState.propagatesSkylightDown(level,
-                        position));
+        return oldState != newState && (oldState.getLightEmission() != newState.getLightEmission() || changesLightBlocking(level, position, oldState, newState) || changesSkylightPropagation(level, position, oldState, newState));
+    }
+
+    private static boolean changesLightBlocking(BlockGetter level, BlockPos position, BlockState oldState, BlockState newState) {
+        //#if MC >= 26.3
+        //$$ return oldState.getLightDampening() != newState.getLightDampening();
+        //#else
+        return oldState.getLightBlock(level, position) != newState.getLightBlock(level, position);
+        //#endif
+    }
+
+    private static boolean changesSkylightPropagation(BlockGetter level, BlockPos position, BlockState oldState, BlockState newState) {
+        //#if MC >= 26.3
+        //$$ return oldState.propagatesSkylightDown() != newState.propagatesSkylightDown();
+        //#else
+        return oldState.propagatesSkylightDown(level, position) != newState.propagatesSkylightDown(level, position);
+        //#endif
     }
 
     public static float relight() {
-        if (!hasNearChange) {
-            return 0.0F;
-        }
+        if (!hasNearChange) return 0.0F;
         long elapsed = System.nanoTime() - lastNearChangeNanos;
-        if (elapsed <= HOLD_NANOS) {
-            return 1.0F;
-        }
+        if (elapsed <= HOLD_NANOS) return 1.0F;
         float fade = 1.0F - (float) (elapsed - HOLD_NANOS) / FADE_NANOS;
         if (fade <= 0.0F) {
             hasNearChange = false;

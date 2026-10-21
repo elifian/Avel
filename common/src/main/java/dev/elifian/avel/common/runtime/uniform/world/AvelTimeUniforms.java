@@ -29,19 +29,19 @@ public final class AvelTimeUniforms {
         frame.scalar("frameTime", this.frameSeconds);
         frame.scalar("frameTimeCounter", (float) this.frameTimeCounter);
         frame.integer("frameCounter", frameCounter);
+        //#if MC >= 26.3
+        //$$ frame.integer("worldDay", level == null ? 0 : (int) (level.getOverworldClockTime() / TICKS_PER_DAY));
+        //#else
         frame.integer("worldDay", level == null ? 0 : (int) (level.getDayTime() / TICKS_PER_DAY));
+        //#endif
         writeWallClock(frame);
     }
 
     private void advanceFrameTimer(long frameNanos) {
         long elapsedNanos = this.hasPreviousFrame ? frameNanos - this.lastFrameNanos : 0L;
         this.frameSeconds = (float) (Math.max(0L, elapsedNanos) / NANOS_PER_SECOND);
-        if (!Minecraft.getInstance().isPaused()) {
-            this.frameTimeCounter += this.frameSeconds;
-        }
-        if (this.frameTimeCounter >= FRAME_TIME_COUNTER_WRAP_SECONDS) {
-            this.frameTimeCounter = 0.0;
-        }
+        if (!Minecraft.getInstance().isPaused()) this.frameTimeCounter += this.frameSeconds;
+        if (this.frameTimeCounter >= FRAME_TIME_COUNTER_WRAP_SECONDS) this.frameTimeCounter = 0.0;
         this.lastFrameNanos = frameNanos;
         this.hasPreviousFrame = true;
     }

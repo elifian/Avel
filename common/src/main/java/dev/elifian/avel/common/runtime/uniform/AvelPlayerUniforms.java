@@ -67,24 +67,26 @@ final class AvelPlayerUniforms {
 
     private static int eyeInReferencedFluidId(Level level, Camera camera) {
         AvelMaterialRegistryImpl materials = AvelRuntimeManager.get().materials();
-        if (!materials.hasFluidReferences()) {
-            return EYE_IN_AIR;
-        }
+        if (!materials.hasFluidReferences()) return EYE_IN_AIR;
+        //#if MC >= 26.3
+        //$$ Fluid submerging = AvelScopeCamera.submergingFluid(level, camera.getPosition()).getType();
+        //#else
         Fluid submerging = AvelScopeCamera.submergingFluid(level, camera.getPosition()).getType();
+        //#endif
         Fluid family = materials.fluidFamily(submerging);
-        if (family == submerging) {
-            return EYE_IN_AIR;
-        }
-        if (family.isSame(Fluids.WATER)) {
-            return EYE_IN_WATER;
-        }
+        if (family == submerging) return EYE_IN_AIR;
+        if (family.isSame(Fluids.WATER)) return EYE_IN_WATER;
         return family.isSame(Fluids.LAVA) ? EYE_IN_LAVA : EYE_IN_AIR;
     }
 
     private static void writeSettings(AvelFrameWriter frame, Minecraft minecraft) {
         Options options = minecraft.options;
         boolean isSpectator = minecraft.gameMode != null && minecraft.gameMode.getPlayerMode() == GameType.SPECTATOR;
+        //#if MC >= 26.3
+        //$$ frame.flag("hideGUI", minecraft.options.hideGui);
+        //#else
         frame.flag("hideGUI", options.hideGui);
+        //#endif
         frame.flag("isRightHanded", options.mainHand().get() == HumanoidArm.RIGHT);
         frame.flag("firstPersonCamera", options.getCameraType().isFirstPerson());
         frame.flag("isSpectator", isSpectator);

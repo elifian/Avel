@@ -18,16 +18,16 @@ public final class AvelWorldStateEvents {
             this.trackedLevel = null;
             return;
         }
-        if (level != this.trackedLevel) {
-            startTracking(level);
-        }
+        if (level != this.trackedLevel) startTracking(level);
         long gameTime = ChaosTicks.client();
-        if (gameTime == this.lastCheckedGameTime) {
-            return;
-        }
+        if (gameTime == this.lastCheckedGameTime) return;
         this.lastCheckedGameTime = gameTime;
         events.levelTicked(level);
+        //#if MC >= 26.3
+        //$$ reportDayPhase(AvelDayPhase.of(level.getOverworldClockTime()), events);
+        //#else
         reportDayPhase(AvelDayPhase.of(level.getDayTime()), events);
+        //#endif
         reportWeather(weatherOf(level), events);
     }
 

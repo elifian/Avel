@@ -36,43 +36,38 @@ final class AvelStatusEffectUniforms {
     private static float nightVision(LivingEntity viewer, LocalPlayer player, float partialTick) {
         float nightVision = 0.0f;
         if (viewer != null && viewer.hasEffect(MobEffects.NIGHT_VISION)) {
+            //#if MC >= 26.3
+            //$$ nightVision = Mth.clamp(GameRenderer.nightVisionScale(viewer, partialTick), 0.0f, 1.0f);
+            //#else
             nightVision = Mth.clamp(GameRenderer.getNightVisionScale(viewer, partialTick), 0.0f, 1.0f);
+            //#endif
         }
         boolean hasConduitVision = player != null && player.hasEffect(MobEffects.CONDUIT_POWER);
-        if (nightVision <= 0.0f && hasConduitVision) {
-            nightVision = Mth.clamp(player.getWaterVision(), 0.0f, 1.0f);
-        }
+        if (nightVision <= 0.0f && hasConduitVision) nightVision = Mth.clamp(player.getWaterVision(), 0.0f, 1.0f);
         return nightVision;
     }
 
     private static float blindness(LivingEntity viewer) {
         MobEffectInstance blindness = viewer.getEffect(MobEffects.BLINDNESS);
-        if (blindness == null) {
-            return 0.0f;
-        }
-        if (blindness.isInfiniteDuration()) {
-            return 1.0f;
-        }
+        if (blindness == null) return 0.0f;
+        if (blindness.isInfiniteDuration()) return 1.0f;
         return Mth.clamp(blindness.getDuration() / BLINDNESS_FADE_TICKS, 0.0f, 1.0f);
     }
 
     private static float darknessFactor(LivingEntity entity, float partialTick) {
         MobEffectInstance darkness = entity.getEffect(MobEffects.DARKNESS);
-        if (darkness == null) {
-            return 0.0f;
-        }
-//#if MC >= 1.21.1
+        if (darkness == null) return 0.0f;
+        //#if MC >= 1.21.1
         return darkness.getBlendFactor(entity, partialTick);
-//#else
+        //#else
         //$$ return darkness.getFactorData().isPresent() ? darkness.getFactorData().get().getFactor(entity, partialTick) : 0.0f;
-//#endif
+        //#endif
     }
 
     private static float darknessLightFactor(Options options, LocalPlayer player, float partialTick) {
         float effectScale = options.darknessEffectScale().get().floatValue();
         float scaledDarkness = darknessFactor(player, partialTick) * effectScale;
-        float pulse = Mth.cos((player.tickCount - partialTick) * (float) Math.PI * DARKNESS_PULSE_SPEED)
-                * DARKNESS_PULSE_AMPLITUDE * scaledDarkness;
+        float pulse = Mth.cos((player.tickCount - partialTick) * (float) Math.PI * DARKNESS_PULSE_SPEED) * DARKNESS_PULSE_AMPLITUDE * scaledDarkness;
         return Math.max(0.0f, pulse) * effectScale;
     }
 }

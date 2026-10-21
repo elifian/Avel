@@ -7,9 +7,14 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
+//#if MC >= 26.3
+//$$ import net.minecraft.client.gui.screens.LevelLoadingScreen;
+//#endif
 import net.minecraft.client.gui.screens.PauseScreen;
+//#if MC < 26.3
 import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import org.lwjgl.glfw.GLFW;
+//#endif
 
 public final class AvelFramePacer {
     private static final int VANILLA_UNLIMITED_FRAMERATE = 260;
@@ -98,10 +103,12 @@ public final class AvelFramePacer {
 
     private static int queryMonitorRefreshRate(Window window) {
         Monitor monitor = window.findBestMonitor();
-        if (monitor == null) {
-            return UNKNOWN_REFRESH_RATE;
-        }
+        if (monitor == null) return UNKNOWN_REFRESH_RATE;
+        //#if MC >= 26.3
+        //$$ int refreshRate = Math.round(monitor.currentMode().getRefreshRate());
+        //#else
         int refreshRate = monitor.getCurrentMode().getRefreshRate();
+        //#endif
         return refreshRate > 0 ? refreshRate : UNKNOWN_REFRESH_RATE;
     }
 
@@ -110,7 +117,11 @@ public final class AvelFramePacer {
     }
 
     private static boolean isMinimized(Window window) {
+        //#if MC >= 26.3
+        //$$ return window.isIconified();
+        //#else
         return GLFW.glfwGetWindowAttrib(window.getWindow(), GLFW.GLFW_ICONIFIED) == GLFW.GLFW_TRUE;
+        //#endif
     }
 
     private static boolean isPausedOrLoading(Minecraft minecraft) {
@@ -118,11 +129,19 @@ public final class AvelFramePacer {
     }
 
     private static boolean isPaused(Minecraft minecraft) {
+        //#if MC >= 26.3
+        //$$ return minecraft.isPaused() || minecraft.screen instanceof PauseScreen;
+        //#else
         return minecraft.isPaused() || minecraft.screen instanceof PauseScreen;
+        //#endif
     }
 
     private static boolean isLoading(Minecraft minecraft) {
         boolean hasNoWorldYet = minecraft.level == null || minecraft.player == null;
+        //#if MC >= 26.3
+        //$$ return hasNoWorldYet || minecraft.screen instanceof LevelLoadingScreen;
+        //#else
         return hasNoWorldYet || minecraft.screen instanceof ReceivingLevelScreen;
+        //#endif
     }
 }

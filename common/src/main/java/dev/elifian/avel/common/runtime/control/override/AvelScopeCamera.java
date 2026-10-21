@@ -22,12 +22,14 @@ public final class AvelScopeCamera implements AvelScope.Camera {
     private FluidState fluid;
 
     public static AvelScopeCamera capture(ClientLevel level, Camera camera, AvelScopeCamera reuse) {
-        if (level == null || camera == null) {
-            return null;
-        }
+        if (level == null || camera == null) return null;
         AvelScopeCamera snapshot = reuse == null ? new AvelScopeCamera() : reuse;
         snapshot.level = level;
+        //#if MC >= 26.3
+        //$$ snapshot.position = camera.getPosition();
+        //#else
         snapshot.position = camera.getPosition();
+        //#endif
         snapshot.fogType = camera.getFluidInCamera();
         snapshot.cameraBlock.set(snapshot.position.x, snapshot.position.y, snapshot.position.z);
         snapshot.biome = null;

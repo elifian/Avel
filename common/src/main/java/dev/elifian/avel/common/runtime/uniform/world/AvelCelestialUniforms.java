@@ -4,8 +4,14 @@ import dev.elifian.avel.common.api.control.AvelSceneValue;
 import dev.elifian.avel.common.runtime.control.scene.AvelSceneControlImpl;
 import dev.elifian.avel.common.runtime.uniform.AvelFrameWriter;
 import dev.elifian.avel.common.runtime.uniform.view.AvelViewMatrices;
+//#if MC >= 26.3
+//$$ import net.minecraft.client.Minecraft;
+//#endif
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.util.Mth;
+//#if MC >= 26.3
+//$$ import net.minecraft.world.attribute.EnvironmentAttributes;
+//#endif
 import net.minecraft.world.level.Level;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -61,7 +67,7 @@ public final class AvelCelestialUniforms {
         view.modelView().transformDirection(0.0f, CELESTIAL_DISTANCE, 0.0f, this.upPosition);
 
         frame.integer("worldTime", worldTime);
-        frame.integer("moonPhase", level == null ? this.scene.applyInt(AvelSceneValue.MOON_PHASE, 0) : level.getMoonPhase());
+        frame.integer("moonPhase", moonPhase(level, partialTick));
         frame.scalar("sunAngle", sunAngle);
         frame.scalar("shadowAngle", this.shadowAngle);
         writePosition(frame, "sunPosition", this.sunPosition);
@@ -71,12 +77,23 @@ public final class AvelCelestialUniforms {
         this.skySun.write(frame, sunAngle, this.sunPosition, this.celestialRotation);
     }
 
+    private int moonPhase(ClientLevel level, float partialTick) {
+        if (level == null) return this.scene.applyInt(AvelSceneValue.MOON_PHASE, 0);
+        //#if MC >= 26.3
+        //$$ return Minecraft.getInstance().gameRenderer.getMainCamera().attributeProbe().getValue(EnvironmentAttributes.MOON_PHASE, partialTick).index();
+        //#else
+        return level.getMoonPhase();
+        //#endif
+    }
+
     private float skyAngle(ClientLevel level, float partialTick, int worldTime) {
         boolean isSkyAngleDrivenByWorldTime = this.scene.isOverridden(AvelSceneValue.WORLD_TIME) && !this.scene.isOverridden(AvelSceneValue.CELESTIAL_ANGLE);
-        if (isSkyAngleDrivenByWorldTime) {
-            return celestialAngleWithoutFixedTime(worldTime);
-        }
+        if (isSkyAngleDrivenByWorldTime) return celestialAngleWithoutFixedTime(worldTime);
+        //#if MC >= 26.3
+        //$$ return level == null ? 0.0f : Minecraft.getInstance().gameRenderer.getMainCamera().attributeProbe().getValue(EnvironmentAttributes.SUN_ANGLE, partialTick) / FULL_TURN_DEGREES;
+        //#else
         return level == null ? 0.0f : level.getTimeOfDay(partialTick);
+        //#endif
     }
 
     private void placeSunAndMoon(AvelViewMatrices view, float skyAngle) {
@@ -95,26 +112,26 @@ public final class AvelCelestialUniforms {
     }
 
     private boolean applyDirectionOverride(AvelSceneValue value, Vector3f viewPosition) {
-        if (!this.scene.isOverridden(value)) {
-            return false;
-        }
+        if (!this.scene.isOverridden(value)) return false;
         float[] direction = this.scene.applyVec3(value, new float[] {viewPosition.x, viewPosition.y, viewPosition.z});
         float length = (float) Math.sqrt(direction[0] * direction[0] + direction[1] * direction[1] + direction[2] * direction[2]);
-        if (length <= MIN_OVERRIDE_DIRECTION_LENGTH) {
-            return false;
-        }
+        if (length <= MIN_OVERRIDE_DIRECTION_LENGTH) return false;
         float scaleToCelestialDistance = CELESTIAL_DISTANCE / length;
         viewPosition.set(direction[0] * scaleToCelestialDistance, direction[1] * scaleToCelestialDistance, direction[2] * scaleToCelestialDistance);
         return true;
     }
 
     private static int vanillaWorldTime(ClientLevel level) {
+        //#if MC >= 26.3
+        //$$ boolean reportsOverworldTime = Level.NETHER.equals(level.dimension()) || Level.END.equals(level.dimension());
+        //$$ long dayTime = reportsOverworldTime ? level.getOverworldClockTime() : level.getDefaultClockTime();
+        //$$ return (int) (dayTime % AvelTimeUniforms.TICKS_PER_DAY);
+        //#else
         long dayTime = level.getDayTime();
         boolean reportsRealDayTime = Level.NETHER.equals(level.dimension()) || Level.END.equals(level.dimension());
-        if (reportsRealDayTime) {
-            return (int) (dayTime % AvelTimeUniforms.TICKS_PER_DAY);
-        }
+        if (reportsRealDayTime) return (int) (dayTime % AvelTimeUniforms.TICKS_PER_DAY);
         return (int) level.dimensionType().fixedTime().orElse(dayTime % AvelTimeUniforms.TICKS_PER_DAY);
+        //#endif
     }
 
     private static float celestialAngleWithoutFixedTime(long dayTime) {
