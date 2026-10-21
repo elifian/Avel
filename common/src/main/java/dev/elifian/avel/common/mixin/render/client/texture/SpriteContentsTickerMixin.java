@@ -8,7 +8,11 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+//#if MC >= 26.3
+//$$ @Mixin(targets = "net.minecraft.client.renderer.texture.SpriteContents$AnimationState")
+//#else
 @Mixin(targets = "net.minecraft.client.renderer.texture.SpriteContents$Ticker")
+//#endif
 abstract class SpriteContentsTickerMixin implements AvelSpriteAnimation.Ticker {
     @Shadow
     int frame;
@@ -22,10 +26,13 @@ abstract class SpriteContentsTickerMixin implements AvelSpriteAnimation.Ticker {
         this.avel$animation = animation;
     }
 
+//#if MC >= 26.3
+    //$$ @Inject(method = "tick", at = @At("RETURN"))
+    //$$ private void avel$reportFrameToMirror(CallbackInfo ci) {
+//#else
     @Inject(method = "tickAndUpload", at = @At("RETURN"))
     private void avel$reportFrameToMirror(int x, int y, CallbackInfo ci) {
-        if (this.avel$animation != null) {
-            this.avel$animation.ticked(this.frame, this.subFrame);
-        }
+//#endif
+        if (this.avel$animation != null) this.avel$animation.ticked(this.frame, this.subFrame);
     }
 }

@@ -1,16 +1,27 @@
 package dev.elifian.avel.common.mixin.render.client.pipeline;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.GameRenderer;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.gen.Invoker;
+//#if MC >= 26.3
+//$$ import net.minecraft.client.renderer.state.level.CameraRenderState;
+//#else
 import java.util.Map;
 import net.minecraft.client.Camera;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
-import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
-import org.spongepowered.asm.mixin.gen.Invoker;
+//#endif
 
 @Mixin(GameRenderer.class)
 public interface GameRendererAccessor {
+//#if MC >= 26.3
+    //$$ @Invoker("bobHurt")
+    //$$ void avel$bobHurt(CameraRenderState cameraState, PoseStack poseStack);
+//$$
+    //$$ @Invoker("bobView")
+    //$$ void avel$bobView(CameraRenderState cameraState, PoseStack poseStack);
+//#else
     @Accessor("renderHand")
     boolean avel$renderHand();
 
@@ -25,6 +36,7 @@ public interface GameRendererAccessor {
 
     @Invoker("bobView")
     void avel$bobView(PoseStack poseStack, float partialTick);
+//#endif
 
     @Invoker("shouldRenderBlockOutline")
     boolean avel$shouldRenderBlockOutline();
