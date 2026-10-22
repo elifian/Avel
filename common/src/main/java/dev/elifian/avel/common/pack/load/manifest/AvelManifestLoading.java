@@ -6,6 +6,8 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.google.gson.stream.JsonReader;
 import dev.elifian.avel.common.api.menu.AvelMenuStyle;
+import dev.elifian.avel.common.avsl.AvslCompiler;
+import dev.elifian.avel.common.avsl.AvslPackSource;
 import dev.elifian.avel.common.pack.AvelPack;
 import dev.elifian.avel.common.pack.AvelPackException;
 import dev.elifian.avel.common.pack.load.AvelOptionSelection;
@@ -28,6 +30,7 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,7 +43,9 @@ public final class AvelManifestLoading {
     static final String MANIFEST_PATH = "shaders/" + MANIFEST_FILE;
     private static final String SHADERS_FOLDER = "shaders";
     private static final int FORMAT = 1;
+    private static final int AVSL_FORMAT = 2;
     private static final Set<String> ROOT_KEYS = Set.of("format", "options", "profiles", "screens", "world", "shadow", "uniforms", "variables", "targets", "images", "buffers", "textures", "dimensions", "passes", "menu", "roles");
+    private static final Set<String> AVSL_ROOT_KEYS = Set.of("format", "source", "profiles", "screens");
     private static final Map<String, String> WORLD_SETTINGS = sameNames("sun", "moon", "stars", "sky", "clouds", "weather", "weatherParticles", "dynamicHandLight", "vignette", "underwaterOverlay", "separateAo", "oldLighting", "sunPathRotation");
     private static final Map<String, String> SHADOW_SETTINGS = Map.ofEntries(Map.entry("resolution", "shadowMapResolution"), Map.entry("distance", "shadowDistance"), Map.entry("renderDistanceMul", "shadowDistanceRenderMul"), Map.entry("entityDistanceMul", "entityShadowDistanceMul"), Map.entry("hardwareFiltering", "shadowHardwareFiltering"), Map.entry("terrain", "shadowTerrain"), Map.entry("translucent", "shadowTranslucent"), Map.entry("entities", "shadowEntities"), Map.entry("player", "shadowPlayer"), Map.entry("blockEntities", "shadowBlockEntities"));
     private static final Set<String> CONSTANT_SETTINGS = Set.of("sunPathRotation", "shadowMapResolution", "shadowDistance", "shadowDistanceRenderMul", "entityShadowDistanceMul", "shadowHardwareFiltering");
@@ -72,7 +77,15 @@ public final class AvelManifestLoading {
     }
 
     public AvelPack load(Map<String, String> optionDefaults, Map<String, String> userValues, String requestedProfile) throws IOException, AvelPackException {
-        AvelManifestObject root = AvelManifestObject.root(parseManifest(), this.problems);
+        JsonObject manifest = parseManifest();
+        AvelPackSource source = this.source;
+        AvslCompiler.Compilation compilation = null;
+        JsonElement declaredFormat = manifest.get("format");
+        if (declaredFormat != null && declaredFormat.isJsonPrimitive() && Integer.toString(AVSL_FORMAT).equals(declaredFormat.getAsString())) {
+            compilation = compileAvsl(manifest);
+            manifest = withCompiledSections(manifest, compilation.manifest());
+        }
+        AvelManifestObject root = AvelManifestObject.root(manifest, this.problems);
         root.rejectKeysOtherThan(ROOT_KEYS);
         String format = root.literal("format", null);
         if (!Integer.toString(FORMAT).equals(format)) root.problem("format", "must be " + FORMAT + ", got " + format);
@@ -81,18 +94,24 @@ public final class AvelManifestLoading {
         AvelOptionSelection selection = AvelOptionSelection.select(options.options(), options.profiles(), requestedProfile, optionDefaults, userValues);
         AvelOptionSet optionSet = selection.toOptionSet();
         Map<String, String> macros = selection.propertyMacros(this.environment);
+        if (compilation != null) {
+            compilation = compilation.withoutUnreadTargets(AvelManifestPasses.conditions(macros, this.problems)::evaluate);
+            manifest.add("passes", compilation.manifest().get("passes"));
+            if (manifest.has("dimensions")) manifest.add("dimensions", compilation.manifest().get("dimensions"));
+            source = new AvslPackSource(this.source, compilation.files());
+        }
         Map<String, String> entries = new LinkedHashMap<>(options.layoutEntries());
         Map<String, String> constants = new TreeMap<>();
         readSettings(root.object("world"), WORLD_SETTINGS, optionSet, entries, constants);
         readSettings(root.object("shadow"), SHADOW_SETTINGS, optionSet, entries, constants);
         readExpressions(root.object("uniforms"), "uniform.", entries);
         readExpressions(root.object("variables"), "variable.", entries);
-        AvelIncludeResolver includeResolver = new AvelIncludeResolver(this.source, Map.of(), Map.of());
+        AvelIncludeResolver includeResolver = new AvelIncludeResolver(source, Map.of(), Map.of());
         AvelStageSourceReader stageReader = new AvelStageSourceReader(includeResolver, macros, this.problems);
-        List<String> shaderPaths = this.source.list(SHADERS_FOLDER);
+        List<String> shaderPaths = source.list(SHADERS_FOLDER);
         AvelManifestPasses passes = new AvelManifestPasses(root, stageReader, shaderPaths, macros);
         passes.read(entries, constants);
-        AvelMenuStyle menu = new AvelManifestMenu(root, stageReader, this.source, Set.copyOf(shaderPaths)).read();
+        AvelMenuStyle menu = new AvelManifestMenu(root, stageReader, source, Set.copyOf(shaderPaths)).read();
         AvelManifestObject dimensionSection = root.object("dimensions");
         List<AvelDimension> dimensions = new ArrayList<>(List.of(AvelDimension.ROOT));
         Map<AvelDimension, Map<AvelProgramId, AvelProgramSource>> drawPrograms = new LinkedHashMap<>();
@@ -109,9 +128,34 @@ public final class AvelManifestLoading {
         }
         AvelPackProperties properties = AvelPropertiesParser.buildProperties(entries, Map.of(), entries, dimensionEntries, options.profiles(), condition -> true, Set.of());
         AvelPassDirectives directives = AvelPassDirectives.parse(properties, this.problems);
-        AvelMaterials materials = AvelMaterialsParser.parse(this.source, macros, this.problems);
+        AvelMaterials materials = AvelMaterialsParser.parse(source, macros, this.problems);
         AvelPackLoading.throwIfAnyProblem(this.source.name(), this.problems);
         return new AvelPack(this.source.name(), properties, new AvelPackConstants(Collections.unmodifiableMap(constants)), Collections.unmodifiableMap(drawPrograms), optionSet, materials, List.copyOf(dimensions), Collections.unmodifiableMap(computeChains), directives, List.of(), true, menu);
+    }
+
+    private AvslCompiler.Compilation compileAvsl(JsonObject manifest) throws IOException, AvelPackException {
+        for (String key : manifest.keySet()) {
+            if (!AVSL_ROOT_KEYS.contains(key)) this.problems.add(MANIFEST_FILE + ": " + key + " belongs in the AvelSL source when format is " + AVSL_FORMAT);
+        }
+        JsonElement file = manifest.get("source");
+        if (file == null || !file.isJsonPrimitive() || !file.getAsJsonPrimitive().isString()) {
+            this.problems.add(MANIFEST_FILE + ": source must name the AvelSL file, like \"pack.avsl\"");
+        }
+        AvelPackLoading.throwIfAnyProblem(this.source.name(), this.problems);
+        Set<String> pages = new HashSet<>(Set.of(AvelManifestMenu.MAIN_PAGE));
+        JsonElement screens = manifest.get("screens");
+        if (screens != null && screens.isJsonObject()) pages.addAll(screens.getAsJsonObject().keySet());
+        AvslCompiler.Compilation compilation = AvslCompiler.compile(file.getAsString(), path -> this.source.read(SHADERS_FOLDER + "/" + path), pages, this.problems);
+        AvelPackLoading.throwIfAnyProblem(this.source.name(), this.problems);
+        return compilation;
+    }
+
+    private static JsonObject withCompiledSections(JsonObject manifest, JsonObject compiled) {
+        JsonObject merged = manifest.deepCopy();
+        merged.remove("source");
+        merged.addProperty("format", FORMAT);
+        compiled.entrySet().forEach(section -> merged.add(section.getKey(), section.getValue()));
+        return merged;
     }
 
     private JsonObject parseManifest() throws IOException, AvelPackException {

@@ -1,0 +1,25 @@
+import "common.avsl";
+
+const float SKY_STAR_TEXELS = MENU_TEXELS * 3.0;
+const float SKY_PARALLAX_TEXELS = 18.0;
+
+float skyStar(ivec2 texel, float depth) {
+    vec2 pointer = menu.mouse / menu.resolution - 0.5;
+    ivec2 shifted = texel + ivec2(floor(pointer * SKY_PARALLAX_TEXELS * depth + 0.5)) + ivec2(depth * 4099.0);
+    float twinkle = 0.55 + 0.45 * sin(menuTickTime() * 2.0 + menuHash(shifted + 7) * 40.0);
+    return step(0.997, menuHash(shifted)) * twinkle * (0.5 + depth * 0.5);
+}
+
+layer sky {
+    const float SKY_STEPS = 12.0;
+    const float POINTER_TEXELS = 54.0;
+    ivec2 texel = ivec2(floor(menuAspectCoord() * SKY_STAR_TEXELS));
+    float height = floor(screen.uv.y * SKY_STEPS) / SKY_STEPS;
+    vec3 night = mix(vec3(0.01, 0.015, 0.04), vec3(0.03, 0.06, 0.11), height);
+    float stars = max(skyStar(texel, 0.4), skyStar(texel, 1.0));
+    ivec2 mouseTexel = ivec2(floor(menu.mouse / menu.resolution.y * SKY_STAR_TEXELS));
+    ivec2 reach = abs(texel - mouseTexel);
+    float near = max(POINTER_TEXELS - float(reach.x + reach.y), 0.0) / POINTER_TEXELS;
+    stars *= (1.0 + floor(near * 4.0) / 4.0 * 1.5) * float(STARS) * STAR_BRIGHTNESS;
+    screen.color = vec4(night + vec3(stars * 0.8), 0.92);
+}

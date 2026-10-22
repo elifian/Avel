@@ -36,8 +36,10 @@ final class AvelManifestPasses {
     private static final String FULLSCREEN_VERTEX = "shaders/avel/fullscreen.vsh";
     private static final String COLOR_TARGET_PREFIX = "colortex";
     private static final Pattern PASS_NAME = Pattern.compile("[A-Za-z0-9_/-]+");
+    private static final String SHADOW_TARGET_PREFIX = "shadowcolor";
     private static final int MAX_TARGETS = 16;
-    private static final Set<String> TARGET_KEYS = Set.of("format", "clear");
+    private static final int MAX_SHADOW_TARGETS = 8;
+    private static final Set<String> TARGET_KEYS = Set.of("format", "clear", "shadow");
     private static final Set<String> PASS_KEYS = Set.of("name", "type", "shader", "when", "reads", "writes", "mipmaps", "blend", "dispatch");
     private static final Set<String> DISPATCH_KEYS = Set.of("groups", "scale");
     private static final List<String> RESERVED_TARGET_PREFIXES = List.of("colortex", "shadowcolor", "shadowtex", "depthtex", "gaux", "gcolor", "gdepth", "gnormal", "avel", "chaos", "gl_");
@@ -65,11 +67,17 @@ final class AvelManifestPasses {
         this.root = root;
         this.stageReader = stageReader;
         this.shaderPaths = new HashSet<>(shaderPaths);
-        this.conditions = new AvelMacroTable(root.problems());
-        optionMacros.forEach((name, value) -> this.conditions.define(name, value == null || value.isEmpty() ? "1" : value));
-        this.conditions.location(AvelManifestLoading.MANIFEST_FILE);
-        this.conditions.define("true", "1");
-        this.conditions.define("false", "0");
+        this.conditions = conditions(optionMacros, root.problems());
+    }
+
+    /** Evaluates pass {@code when} conditions against the selected option values. */
+    static AvelMacroTable conditions(Map<String, String> optionMacros, List<String> problems) {
+        AvelMacroTable conditions = new AvelMacroTable(problems);
+        optionMacros.forEach((name, value) -> conditions.define(name, value == null || value.isEmpty() ? "1" : value));
+        conditions.location(AvelManifestLoading.MANIFEST_FILE);
+        conditions.define("true", "1");
+        conditions.define("false", "0");
+        return conditions;
     }
 
     Map<AvelProgramId, AvelProgramSource> drawPrograms() {
@@ -152,14 +160,16 @@ final class AvelManifestPasses {
                 section.problem(name, "is not a usable target name; built-in sampler names are taken");
                 continue;
             }
-            if (this.targets.size() == MAX_TARGETS) {
-                section.problem(name, "is over the limit of " + MAX_TARGETS + " targets");
-                return;
-            }
             AvelManifestObject definition = section.object(name);
             definition.rejectKeysOtherThan(TARGET_KEYS);
-            int index = this.targets.size();
-            String prefix = COLOR_TARGET_PREFIX + index;
+            boolean isShadow = definition.bool("shadow", false);
+            int index = (int) this.targets.values().stream().filter(target -> target.isShadow() == isShadow).count();
+            int limit = isShadow ? MAX_SHADOW_TARGETS : MAX_TARGETS;
+            if (index == limit) {
+                section.problem(name, "is over the limit of " + limit + (isShadow ? " shadow targets" : " targets"));
+                continue;
+            }
+            String prefix = (isShadow ? SHADOW_TARGET_PREFIX : COLOR_TARGET_PREFIX) + index;
             String format = definition.string("format", ChaosGpuTextureFormat.RGBA8.name());
             ChaosGpuTextureFormat parsedFormat = AvelManifestTextures.format(format);
             if (parsedFormat == null) {
@@ -168,7 +178,7 @@ final class AvelManifestPasses {
             }
             constants.put(prefix + "Format", parsedFormat.name());
             readClear(definition, prefix, constants);
-            this.targets.put(name, new Target(index, samplerType(parsedFormat)));
+            this.targets.put(name, new Target(prefix, index, isShadow, samplerType(parsedFormat)));
         }
     }
 
@@ -342,13 +352,14 @@ final class AvelManifestPasses {
             }
             Target target = target(pass, "reads", name);
             if (target != null) {
-                bound.put(name, new BoundResource(COLOR_TARGET_PREFIX + target.index(), target.samplerType(), null));
+                bound.put(name, new BoundResource(target.buffer(), target.samplerType(), null));
             }
         }
         List<Integer> mipmapped = new ArrayList<>();
         for (String name : pass.strings("mipmaps")) {
             Target target = target(pass, "mipmaps", name);
-            if (target != null) mipmapped.add(target.index());
+            if (target != null && target.isShadow()) pass.problem("mipmaps", "names " + name + ", a shadow target; mipmaps are built for screen targets");
+            else if (target != null) mipmapped.add(target.index());
         }
         int[] mipmappedBuffers = mipmapped.isEmpty() ? null : mipmapped.stream().mapToInt(Integer::intValue).toArray();
         AvelProgramDirectives directives;
@@ -398,20 +409,22 @@ final class AvelManifestPasses {
         for (String name : pass.strings("writes")) {
             if (!writesBuffer(pass, name, storage, writtenResources)) writes.add(name);
         }
-        boolean writesScreenOrDepth = kind == AvelProgramKind.FINAL || kind.isShadow();
-        if (writesScreenOrDepth) {
-            if (!writes.isEmpty()) {
-                pass.problem("writes", "lists " + String.join(", ", writes) + ", but " + kind.group().name().toLowerCase(Locale.ROOT) + " passes write no targets, only buffers");
-            }
+        if (kind == AvelProgramKind.FINAL) {
+            if (!writes.isEmpty()) pass.problem("writes", "lists " + String.join(", ", writes) + ", but final passes write no targets, only buffers");
             return null;
         }
+        boolean writesShadowTargets = kind.isShadow() || kind == AvelProgramKind.SHADOWCOMP;
         if (writes.isEmpty()) {
-            pass.problem("writes", "must list at least one target");
+            if (!kind.isShadow()) pass.problem("writes", "must list at least one " + (writesShadowTargets ? "shadow target" : "target"));
             return null;
         }
         int[] drawBuffers = new int[writes.size()];
         for (int i = 0; i < drawBuffers.length; i++) {
             Target target = target(pass, "writes", writes.get(i));
+            if (target != null && target.isShadow() != writesShadowTargets) {
+                String group = kind.group().name().toLowerCase(Locale.ROOT);
+                pass.problem("writes", "names " + writes.get(i) + (target.isShadow() ? ", a shadow target; only shadow and shadowcomp passes write those" : ", a screen target; " + group + " passes write shadow targets"));
+            }
             drawBuffers[i] = target == null ? 0 : target.index();
         }
         return drawBuffers;
@@ -465,12 +478,13 @@ final class AvelManifestPasses {
             Target target = target(pass, "blend", targetName);
             String blend = blends.string(targetName, null);
             if (target != null && blend != null) {
-                entries.put("blend." + name + "." + COLOR_TARGET_PREFIX + target.index(), blend);
+                entries.put("blend." + name + "." + target.buffer(), blend);
             }
         }
     }
 
-    private record Target(int index, String samplerType) {
+    /** {@code buffer} is the classic buffer the target maps to, {@code colortexN} or {@code shadowcolorN}. */
+    private record Target(String buffer, int index, boolean isShadow, String samplerType) {
     }
 
     private record PassFiles(String shader, Map<AvelShaderStage, String> paths) {

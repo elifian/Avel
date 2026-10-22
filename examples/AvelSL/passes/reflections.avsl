@@ -1,0 +1,123 @@
+import "/lib/sky.avsl";
+
+const int SSR_STEPS = 24;
+const int SSR_REFINE_STEPS = 5;
+
+float traceScreen(vec3 origin, vec3 direction, out vec2 hitUv) {
+    float stepLength = 0.6;
+    vec3 position = origin;
+    for (int i = 0; i < SSR_STEPS; i++) {
+        vec3 previous = position;
+        position += direction * stepLength;
+        vec3 screenPosition = avel.toScreen(position);
+        if (any(lessThan(screenPosition.xy, vec2(0.0))) || any(greaterThan(screenPosition.xy, vec2(1.0)))
+                || position.z > -0.05) {
+            return 0.0;
+        }
+        float sceneDepth = texture(depthtex1, screenPosition.xy).r;
+        if (sceneDepth < 1.0 && screenPosition.z > sceneDepth) {
+            float sceneDistance = -avel.toView(screenPosition.xy, sceneDepth).z;
+            float tolerance = stepLength * 2.5 + 0.5;
+            float behind = -position.z - sceneDistance;
+            if (behind < tolerance) {
+                vec3 low = previous;
+                vec3 high = position;
+                for (int j = 0; j < SSR_REFINE_STEPS; j++) {
+                    vec3 middle = (low + high) * 0.5;
+                    vec3 middleScreen = avel.toScreen(middle);
+                    if (middleScreen.z > texture(depthtex1, middleScreen.xy).r) {
+                        high = middle;
+                    } else {
+                        low = middle;
+                    }
+                }
+                hitUv = avel.toScreen(high).xy;
+                return 1.0 - smoothstep(tolerance * 0.5, tolerance, behind);
+            }
+        }
+        stepLength *= 1.3;
+    }
+    return 0.0;
+}
+
+float traceHit(vec3 viewPosition, vec3 normal, vec3 reflected, out vec3 hit) {
+    vec2 hitUv;
+    float confidence = traceScreen(viewPosition + normal * 0.02, reflected, hitUv);
+    if (confidence <= 0.0) {
+        return 0.0;
+    }
+    vec2 edge = smoothstep(0.0, 0.12, hitUv) * smoothstep(0.0, 0.12, 1.0 - hitUv);
+    confidence *= edge.x * edge.y * (1.0 - smoothstep(0.0, 0.4, reflected.z));
+    float hitDepth = texture(depthtex1, hitUv).r;
+    vec3 hitNormal = avel.decodeNormal(texture(normalTex, hitUv));
+    vec3 hitView = avel.toView(hitUv, hitDepth);
+    vec3 snapped = avel.toScreen((gbufferModelView * vec4(avel.pixelSnap(avel.toWorld(hitView),
+            hitNormal) - cameraPosition, 1.0)).xyz);
+    float snappedDistance = -avel.toView(snapped.xy, texture(depthtex1, snapped.xy).r).z;
+    vec2 sampleUv = abs(snappedDistance + hitView.z) < 0.1 - hitView.z * 0.01 ? snapped.xy : hitUv;
+    hit = textureLod(sceneTex, sampleUv, 0.0).rgb;
+    return confidence;
+}
+
+vec3 reflectionCorrection(vec3 scene, vec3 world, vec3 worldNormal, float gloss) {
+    vec3 viewPosition = (gbufferModelView * vec4(world - cameraPosition, 1.0)).xyz;
+    vec3 normal = normalize(mat3(gbufferModelView) * worldNormal);
+    vec3 viewDir = normalize(viewPosition);
+    vec3 reflected = reflect(viewDir, normal);
+    vec3 hit = vec3(0.0);
+    float confidence = traceHit(viewPosition, normal, reflected, hit);
+    float facing = max(dot(-viewDir, normal), 0.0);
+    if (gloss > 0.0) {
+        vec3 reflection = mix(endSky(mat3(gbufferModelViewInverse) * reflected), hit, confidence);
+        float fresnel = 0.15 + 0.85 * pow(1.0 - facing, 5.0);
+        return (reflection - scene) * gloss * fresnel * REFLECTION_STRENGTH;
+    }
+    if (confidence <= 0.0) {
+        return vec3(0.0);
+    }
+    float skyLight = clamp((texture(surfaceTex, screen.uv).g - 1.0 / 32.0) * 16.0 / 15.0, 0.0, 1.0);
+    vec3 skyReflection = dimension == 0 ? skyRadiance(reflected) * WATER_SKY_REFLECTION * skyLight * skyLight
+            : avel.toLinear(fogColor) * 0.3;
+    float fresnel = avel.waterFresnel(facing);
+    return (hit - skyReflection) * fresnel * confidence * 0.85 * REFLECTION_STRENGTH;
+}
+
+// history gets the value to keep for the next frame: the blended reflection and its distance.
+vec3 accumulate(vec3 current, vec3 world, out vec4 history) {
+    vec3 previousView = (gbufferPreviousModelView * vec4(world - previousCameraPosition, 1.0)).xyz;
+    vec4 previousClip = gbufferPreviousProjection * vec4(previousView, 1.0);
+    vec2 previousUv = previousClip.xy / previousClip.w * 0.5 + 0.5;
+    current = clamp(current, vec3(-16.0), vec3(16.0));
+    history = vec4(current, length(world - cameraPosition));
+    if (any(lessThan(previousUv, vec2(0.0))) || any(greaterThan(previousUv, vec2(1.0)))) {
+        return current;
+    }
+    vec4 previous = texelFetch(historyTex, ivec2(previousUv * vec2(viewWidth, viewHeight)), 0);
+    if (any(isnan(previous)) || any(isinf(previous)) || abs(previous.a - length(previousView)) > 0.05 * previous.a
+            + 0.1) {
+        return current;
+    }
+    float motion = length((previousUv - screen.uv) * vec2(viewWidth, viewHeight));
+    vec3 blended = mix(previous.rgb, current, mix(0.1, 0.25, smoothstep(0.0, 8.0, motion)));
+    history.rgb = blended;
+    return blended;
+}
+
+pass composite.reflections when(REFLECTIONS) {
+    fragment {
+        vec4 color = texture(sceneTex, screen.uv);
+        vec4 history = vec4(0.0);
+        float waterAlpha = texture(waterTex, screen.uv).a;
+        vec4 surface = texture(surfaceTex, screen.uv);
+        float gloss = waterAlpha <= 0.0 && avel.decodeMaterial(surface) == MATERIAL_END_STONE ? surface.a : 0.0;
+        float depth = texture(depthtex0, screen.uv).r;
+        if ((waterAlpha > 0.0 || gloss > 0.0) && depth >= 0.56 && isEyeInWater == 0) {
+            vec3 worldNormal = avel.decodeNormal(texture(normalTex, screen.uv));
+            vec3 world = avel.pixelSnap(avel.toWorld(avel.toView(screen.uv, depth)), worldNormal);
+            vec3 correction = accumulate(reflectionCorrection(color.rgb, world, worldNormal, gloss), world, history);
+            color.rgb = max(color.rgb + correction * (gloss > 0.0 ? 1.0 : waterAlpha), vec3(0.0));
+        }
+        sceneTex = color;
+        historyTex = history;
+    }
+}

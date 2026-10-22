@@ -1,0 +1,12 @@
+import "common.avsl";
+
+layer atmosphere pages(ATMOSPHERE, ATM_COLOR) {
+    const float BANDS = 10.0;
+    vec2 point = menuPixelCoord();
+    float height = floor(screen.uv.y * BANDS) / BANDS;
+    float shimmer = step(0.5, menuNoise(vec2(point.x * 20.0 + floor(menuTicks() / 8.0), height * 30.0))) * 0.03;
+    vec3 zenith = vec3(0.1, 0.2, 0.45);
+    vec3 horizon = vec3(0.95, 0.6, 0.35);
+    vec3 scattering = mix(horizon, zenith, pow(height, 0.6));
+    screen.color = vec4(scattering + shimmer, (1.0 - height) * 0.45 + 0.1);
+}

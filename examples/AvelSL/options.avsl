@@ -1,0 +1,125 @@
+option bool SHADOWS = true role(shadows);
+option float SHADOW_SOFTNESS = 1.0 values(0.5, 1.0, 1.5, 2.0, 3.0) slider;
+option float SHADOW_DISTORTION = 0.85 values(0.0, 0.5, 0.7, 0.85, 0.9) slider;
+option bool GRASS_SHADOWS = true;
+option int PIXEL_SHADOWS = 32 values(0, 16, 32, 64);
+option float SHADOW_BRIGHTNESS = 0.15 values(0.0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5) slider;
+option float SUN_LIGHT = 1.0 values(0.5, 0.75, 1.0, 1.25, 1.5) slider;
+option float AMBIENT = 1.0 values(0.5, 0.75, 1.0, 1.25, 1.5) slider;
+option float AO_STRENGTH = 1.0 values(0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0) slider role(ambient_occlusion);
+option float MIN_LIGHT = 1.0 values(0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0) slider;
+
+option float BLOCK_LIGHT = 1.0 values(0.5, 0.75, 1.0, 1.25, 1.5, 2.0) slider;
+option float BLOCKLIGHT_R = 1.00 range(0.50, 1.50, 0.05) slider;
+option float BLOCKLIGHT_G = 1.00 range(0.50, 1.50, 0.05) slider;
+option float BLOCKLIGHT_B = 1.00 range(0.50, 1.50, 0.05) slider;
+option bool BLOCKLIGHT_FLICKER = false;
+
+option float LIGHT_MORNING_R = 1.00 range(0.50, 1.50, 0.05) slider;
+option float LIGHT_MORNING_G = 1.00 range(0.50, 1.50, 0.05) slider;
+option float LIGHT_MORNING_B = 1.00 range(0.50, 1.50, 0.05) slider;
+option float LIGHT_MORNING_I = 1.00 range(0.25, 2.00, 0.05) slider;
+option float LIGHT_NOON_R = 1.00 range(0.50, 1.50, 0.05) slider;
+option float LIGHT_NOON_G = 1.00 range(0.50, 1.50, 0.05) slider;
+option float LIGHT_NOON_B = 1.00 range(0.50, 1.50, 0.05) slider;
+option float LIGHT_NOON_I = 1.00 range(0.25, 2.00, 0.05) slider;
+option float LIGHT_NIGHT_R = 1.00 range(0.50, 1.50, 0.05) slider;
+option float LIGHT_NIGHT_G = 1.00 range(0.50, 1.50, 0.05) slider;
+option float LIGHT_NIGHT_B = 1.00 range(0.50, 1.50, 0.05) slider;
+option float LIGHT_NIGHT_I = 1.00 range(0.25, 2.00, 0.05) slider;
+option float LIGHT_RAIN_R = 1.00 range(0.50, 1.50, 0.05) slider;
+option float LIGHT_RAIN_G = 1.00 range(0.50, 1.50, 0.05) slider;
+option float LIGHT_RAIN_B = 1.00 range(0.50, 1.50, 0.05) slider;
+option float LIGHT_RAIN_I = 1.00 range(0.25, 2.00, 0.05) slider;
+
+option float ATM_MORNING_R = 1.00 range(0.50, 1.50, 0.05) slider;
+option float ATM_MORNING_G = 1.00 range(0.50, 1.50, 0.05) slider;
+option float ATM_MORNING_B = 1.00 range(0.50, 1.50, 0.05) slider;
+option float ATM_MORNING_I = 1.00 range(0.25, 2.00, 0.05) slider;
+option float ATM_NOON_R = 1.00 range(0.50, 1.50, 0.05) slider;
+option float ATM_NOON_G = 1.00 range(0.50, 1.50, 0.05) slider;
+option float ATM_NOON_B = 1.00 range(0.50, 1.50, 0.05) slider;
+option float ATM_NOON_I = 1.00 range(0.25, 2.00, 0.05) slider;
+option float ATM_NIGHT_R = 1.00 range(0.50, 1.50, 0.05) slider;
+option float ATM_NIGHT_G = 1.00 range(0.50, 1.50, 0.05) slider;
+option float ATM_NIGHT_B = 1.00 range(0.50, 1.50, 0.05) slider;
+option float ATM_NIGHT_I = 1.00 range(0.25, 2.00, 0.05) slider;
+option float ATM_RAIN_R = 1.00 range(0.50, 1.50, 0.05) slider;
+option float ATM_RAIN_G = 1.00 range(0.50, 1.50, 0.05) slider;
+option float ATM_RAIN_B = 1.00 range(0.50, 1.50, 0.05) slider;
+option float ATM_RAIN_I = 1.00 range(0.25, 2.00, 0.05) slider;
+
+option float FOG_DENSITY = 1.0 values(0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0) slider;
+option float FOG_ALTITUDE = 1.0 values(0.5, 0.75, 1.0, 1.5, 2.0, 3.0) slider;
+option bool BORDER_FOG = true;
+option bool CAVE_FOG = true;
+option bool BIOME_ATMOSPHERE = true;
+option bool GODRAYS = true role(volumetric_light);
+option int GODRAY_QUALITY = 2 values(1, 2, 3);
+option float GODRAY_STRENGTH = 1.0 values(0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0) slider;
+option float GODRAY_NOON = 1.0 values(0.0, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0) slider;
+option float GODRAY_SUNSET = 1.0 values(0.0, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0) slider;
+option float GODRAY_NIGHT = 1.0 values(0.0, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0) slider;
+
+option bool CLOUDS = true role(clouds);
+option int CLOUD_HEIGHT = 192 values(128, 160, 192, 224, 256, 320) slider;
+option float CLOUD_COVERAGE = 1.0 values(0.5, 0.75, 1.0, 1.25, 1.5, 2.0) slider;
+option float CLOUD_SPEED = 1.0 values(0.0, 0.5, 1.0, 2.0, 4.0) slider;
+option float CLOUD_BRIGHTNESS = 1.0 values(0.5, 0.75, 1.0, 1.25, 1.5) slider;
+option int CLOUD_DISTANCE = 1100 values(600, 850, 1100, 1500, 2000) slider;
+
+option bool STARS = true;
+option float STAR_BRIGHTNESS = 1.0 values(0.5, 1.0, 1.5, 2.0, 3.0) slider;
+option int AURORA = 1 values(0, 1, 2);
+option float AURORA_BRIGHTNESS = 1.0 values(0.5, 1.0, 1.5, 2.0, 3.0) slider;
+
+option float WATER_ALPHA = 0.3 values(0.1, 0.2, 0.3, 0.45, 0.55, 0.7, 0.85) slider;
+option bool WATER_WAVES = false;
+option float WATER_WAVE_STRENGTH = 1.0 values(0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0) slider;
+option float WATER_WAVE_SPEED = 1.0 values(0.25, 0.5, 0.75, 1.0, 1.5, 2.0) slider;
+option float WATERCOLOR_R = 1.00 range(0.50, 1.50, 0.05) slider;
+option float WATERCOLOR_G = 1.00 range(0.50, 1.50, 0.05) slider;
+option float WATERCOLOR_B = 1.00 range(0.50, 1.50, 0.05) slider;
+option float UNDERWATERCOLOR_R = 1.00 range(0.50, 1.50, 0.05) slider;
+option float UNDERWATERCOLOR_G = 1.00 range(0.50, 1.50, 0.05) slider;
+option float UNDERWATERCOLOR_B = 1.00 range(0.50, 1.50, 0.05) slider;
+option float WATER_FOG_DENSITY = 1.0 values(0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0) slider;
+option bool SUN_GLINT = true;
+option bool REFLECTIONS = true role(reflections);
+option float REFLECTION_STRENGTH = 1.0 values(0.25, 0.5, 0.75, 1.0, 1.25, 1.5) slider;
+
+option bool WAVING_PLANTS = true;
+option bool WAVING_LEAVES = true;
+option float WAVING_STRENGTH = 1.0 values(0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0) slider;
+option float WAVING_SPEED = 1.0 values(0.25, 0.5, 0.75, 1.0, 1.5, 2.0) slider;
+option bool WAVING_RAIN = true;
+option bool LAVA_BUBBLES = true;
+option bool LAVA_EDGES = true;
+option bool LAVA_SPARKS = true;
+option bool EMISSION = true;
+option float EMISSION_STRENGTH = 1.0 values(0.0, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0) slider;
+
+option float EXPOSURE = 1.0 values(0.4, 0.6, 0.8, 0.9, 1.0, 1.1, 1.2, 1.4, 1.6, 2.0) slider;
+option float CONTRAST = 1.0 values(0.7, 0.8, 0.9, 0.95, 1.0, 1.05, 1.1, 1.2, 1.3) slider;
+option float SATURATION = 1.0 values(0.0, 0.5, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.5) slider;
+option float VIBRANCE = 1.0 values(0.0, 0.5, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.5) slider;
+option bool BLOOM = true role(bloom);
+option float BLOOM_STRENGTH = 0.25 values(0.1, 0.15, 0.25, 0.4, 0.6, 0.8, 1.0) slider;
+option float VIGNETTE = 1.0 values(0.0, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0) slider;
+option int CHROMATIC_ABERRATION = 0 values(0, 1, 2, 3, 4) slider;
+option bool UNDERWATER_DISTORTION = true;
+option bool WET_SCREEN = true;
+
+option float NETHER_FOG_DENSITY = 1.0 values(0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0) slider;
+option bool NETHER_STORM = true;
+option float NETHER_STORM_DENSITY = 1.0 values(0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0) slider;
+option float NETHER_AMBIENT = 1.0 values(0.5, 0.75, 1.0, 1.25, 1.5, 2.0) slider;
+option float END_FOG_DENSITY = 1.0 values(0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0) slider;
+option float END_NEBULA = 1.0 values(0.0, 0.5, 1.0, 1.5, 2.0, 3.0) slider;
+option float END_AMBIENT = 1.0 values(0.5, 0.75, 1.0, 1.25, 1.5, 2.0) slider;
+option bool END_PARTICLES = true;
+option float END_PARTICLES_BRIGHTNESS = 1.0 values(0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0) slider;
+
+option int SHADOW_RESOLUTION = 2048 values(512, 1024, 2048, 3072, 4096) slider role(shadow_resolution);
+option float SHADOW_DISTANCE = 128.0 range(64.0, 256.0, 32.0) slider role(shadow_distance);
+option float SUN_PATH_ROTATION = -25.0 range(-40.0, 40.0, 5.0) slider role(sun_path_rotation);

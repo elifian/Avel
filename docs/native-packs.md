@@ -4,6 +4,10 @@ A native pack is a shader pack with a `shaders/avel.json5` file. That file is th
 render targets and the list of passes. Avel sees the file and loads the pack as native. No file, and the pack
 loads the classic way, from `shaders.properties` and file names.
 
+A native pack doesn't need the `shaders/` folder: with `avel.json5` at the root of the folder or zip, the root
+takes its place, and every path in these docs that starts at `shaders/` starts at the root instead. Packs that keep
+the folder work as before. `examples/AvelSL` uses the short layout.
+
 Classic packs spread one idea over five places: `const` lines hidden in comments, `RENDERTARGETS` comments,
 `composite3.fsh`, `program.composite3.enabled`, `#define` lines with the allowed values in a comment. You have to know
 all of them to read a pack. A manifest is one file you read top to bottom to learn what runs, in what order, and
@@ -13,6 +17,10 @@ Two working examples live in the repo:
 
 - `examples/AvelReference` is the smallest useful pack. Start here.
 - `examples/Avel` is the full one: shadows, water, reflections, fog, god rays, bloom, profiles, menus.
+
+[AvelSL](avelsl.md) describes the same packs as one source file instead of a manifest plus shader files.
+`examples/AvelReferenceSL` is the reference pack written that way, and `examples/AvelSL` is the builtin pack in
+AvelSL. The mod carries both builtin packs as `Avel <version>` and `AvelSL <version>`.
 
 You don't need to restart the game while you work on a pack. Avel watches the selected pack (folder or zip) and
 its `<pack>.txt` option file and reloads the pack a moment after you save, with the world still loaded. Same for
@@ -54,7 +62,7 @@ Top level keys:
 
 | Key | Required | What it is |
 |---|---|---|
-| `format` | yes | Always `1` for now. A newer format fails with a clear message instead of half working. |
+| `format` | yes | `1`, or `2` for an [AvelSL](avelsl.md) pack. A newer format fails with a clear message instead of half working. |
 | `options` | no | Settings the player can change. Each one becomes a `#define`. |
 | `profiles` | no | Named presets, like LOW and HIGH. |
 | `screens` | no | The option menu layout. |
@@ -313,6 +321,7 @@ Flash Protection and the brightness limit are applied to the world view anyway, 
 targets: {
     sceneTex: { format: "RGBA16F" },
     historyTex: { format: "RGBA16F", clear: false },
+    shadowTint: { format: "RGBA8", shadow: true, clear: [1, 1, 1, 1] },
 },
 ```
 
@@ -321,7 +330,9 @@ A target is a screen-sized texture that passes write and read. Shaders see it un
 - `format` is a GPU texture format: `RGBA8`, `RGBA16`, `RGBA16F`, `RGBA32F`, `R11F_G11F_B10F`, `R32UI` and the rest.
   Default `RGBA8`. Integer formats are read as `isampler2D` or `usampler2D` automatically.
 - `clear` is `true` (default), `false` to keep last frame's content, or four numbers for the clear colour.
-- Up to 16 targets.
+- `shadow: true` makes a shadow target: the size of the shadow map, written by `shadow` and `shadowcomp` passes,
+  sampled by any pass. Up to 8 of them.
+- Up to 16 screen targets.
 - Names that clash with built-in samplers are taken: anything starting with `colortex`, `depthtex`, `shadowtex`,
   `shadowcolor`, `gaux`, `avel` or `gl_`, plus `gtexture`, `lightmap`, `noisetex`, `normals`, `specular` and a few
   more. You get an error if you hit one.
@@ -448,9 +459,10 @@ list you put the shadow pass, but two `composite` passes run in the order they'r
 ### Types
 
 - Screen stages: `setup`, `begin`, `shadowcomp`, `prepare`, `deferred`, `composite`. Run as many as you want.
+  `shadowcomp` passes write shadow targets, the others screen targets.
 - `final`: draws to the screen. One at most. `writes` takes buffers only.
-- `shadow`: renders the shadow map. One at most. It writes depth; `writes` takes buffers only. Shadow variants work too:
-  `shadow/cutout`, `shadow/solid` and so on.
+- `shadow`: renders the shadow map. One at most. It writes depth, plus the shadow targets in `writes`. Shadow variants
+  work too: `shadow/cutout`, `shadow/solid` and so on.
 - Geometry: `gbuffers/<what>`, like `gbuffers/terrain`, `gbuffers/water`, `gbuffers/entities`, `gbuffers/skybasic`,
   `gbuffers/textured`, `gbuffers/basic`. One pass per type. If a type is missing, Avel falls back the same way
   classic packs do: `gbuffers/terrain` falls back to `gbuffers/textured_lit`, then `gbuffers/textured`, then
@@ -474,7 +486,8 @@ A preprocessor expression over your options, the same thing you'd write after `#
 the right sampler type, so you don't declare it yourself.
 
 `writes` maps fragment outputs to targets by position: `layout(location = 0) out` goes to the first target,
-`location = 1` to the second. Geometry and screen passes need at least one. `final` and `shadow` take no targets.
+`location = 1` to the second. Geometry and screen passes need at least one. `final` takes no targets, `shadow` takes
+shadow targets or none.
 
 On a compute pass `writes` lists images instead. Each one shows up as an `image2D` (or `uimage2D`, `image3D` and so on)
 with its format already set, so `imageStore(cloudMap, texel, value)` works as written, and so does `imageLoad` for

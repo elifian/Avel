@@ -2,6 +2,7 @@ package dev.elifian.avel.common.runtime.program;
 
 import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.api.surface.AvelGbufferLayout;
+import dev.elifian.avel.common.avsl.AvslSourceLines;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayout;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayouts;
 import dev.elifian.avel.common.glsl.transform.AvelGlslTransformer;
@@ -241,13 +242,13 @@ public final class AvelProgramCompiler {
             try {
                 linked = this.link.pipeline().finish();
             } catch (RuntimeException exception) {
-                return reportFailure(this.label, exception);
+                return reportFailure(this.label, exception, compiledStages());
             }
             try {
                 return this.link.variant().apply(linked);
             } catch (RuntimeException exception) {
                 linked.close();
-                return reportFailure(this.label, exception);
+                return reportFailure(this.label, exception, compiledStages());
             }
         }
 
@@ -260,16 +261,27 @@ public final class AvelProgramCompiler {
             try {
                 this.link = this.linker.apply(this.transform.join());
             } catch (CompletionException exception) {
-                this.failed = reportFailure(this.label, exception.getCause() instanceof RuntimeException cause ? cause : exception);
+                this.failed = reportFailure(this.label, exception.getCause() instanceof RuntimeException cause ? cause : exception, Map.of());
             } catch (RuntimeException exception) {
-                this.failed = reportFailure(this.label, exception);
+                this.failed = reportFailure(this.label, exception, compiledStages());
             }
+        }
+
+        private Map<AvelShaderStage, String> compiledStages() {
+            boolean isTransformed = this.transform.isDone() && !this.transform.isCompletedExceptionally();
+            return isTransformed ? this.transform.join().stages() : Map.of();
         }
     }
 
-    private AvelProgram.Variant reportFailure(String label, RuntimeException exception) {
+    /** {@code stages} are the sources the GPU compiled, to lead an error in an AvelSL stage back to its line. */
+    private AvelProgram.Variant reportFailure(String label, RuntimeException exception, Map<AvelShaderStage, String> stages) {
         Avel.LOGGER.error("Cannot build {}", label, exception);
-        this.problemReporter.accept(label + ": " + firstLine(exception));
+        String message = firstLine(exception);
+        String location = null;
+        for (Map.Entry<AvelShaderStage, String> stage : stages.entrySet()) {
+            if (location == null && message.contains(label + " " + stage.getKey().extension())) location = AvslSourceLines.locate(message, stage.getValue());
+        }
+        this.problemReporter.accept(label + ": " + (location == null ? "" : location + ": ") + message);
         return AvelProgram.Variant.failed();
     }
 

@@ -107,6 +107,16 @@ final class AvelManifestObject {
         return element.getAsString();
     }
 
+    boolean bool(String key, boolean fallback) {
+        if (!has(key)) return fallback;
+        JsonElement element = this.json.get(key);
+        if (!isBoolean(element)) {
+            problem(key, "must be true or false");
+            return fallback;
+        }
+        return element.getAsBoolean();
+    }
+
     boolean isString(String key) {
         JsonElement element = this.json.get(key);
         return element != null && element.isJsonPrimitive() && element.getAsJsonPrimitive().isString();

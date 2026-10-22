@@ -32,6 +32,7 @@ public final class AvelEnvironmentMacros {
     private static final List<NameRule> GL_VENDOR_RULES = List.of(new NameRule(GL_VENDOR_PREFIX + "ATI", List.of("ati")), new NameRule(GL_VENDOR_PREFIX + "INTEL", List.of("intel")), new NameRule(GL_VENDOR_PREFIX + "NVIDIA", List.of("nvidia")), new NameRule(GL_VENDOR_PREFIX + "AMD", List.of("amd")), new NameRule(GL_VENDOR_PREFIX + "XORG", List.of("x.org")));
 
     private static final List<NameRule> GL_RENDERER_RULES = List.of(new NameRule(GL_RENDERER_PREFIX + "RADEON", List.of("amd", "ati", "radeon")), new NameRule(GL_RENDERER_PREFIX + "GALLIUM", List.of("gallium")), new NameRule(GL_RENDERER_PREFIX + "INTEL", List.of("intel")), new NameRule(GL_RENDERER_PREFIX + "GEFORCE", List.of("geforce", "nvidia")), new NameRule(GL_RENDERER_PREFIX + "QUADRO", List.of("quadro", "nvs")), new NameRule(GL_RENDERER_PREFIX + "MESA", List.of("mesa")), new NameRule(GL_RENDERER_PREFIX + "APPLE", List.of("apple")));
+    private static final Set<String> STANDARD_NAMES = Set.copyOf(standard(Set.of()).keySet());
 
     private AvelEnvironmentMacros() {
     }
@@ -61,6 +62,11 @@ public final class AvelEnvironmentMacros {
         }
         macros.putAll(AvelAddonPrograms.macros());
         return macros;
+    }
+
+    /** Whether Avel can define {@code name} on some machine: the driver and feature macros vary, so their prefixes count. */
+    public static boolean isEnvironmentMacro(String name) {
+        return name.startsWith("MC_") || name.startsWith(FEATURE_MACRO_PREFIX) || STANDARD_NAMES.contains(name);
     }
 
     public static Map<String, String> forDriver(String vendor, String renderer, int glVersion, int glslVersion) {

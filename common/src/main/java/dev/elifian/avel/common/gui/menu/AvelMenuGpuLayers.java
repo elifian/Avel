@@ -3,6 +3,7 @@ package dev.elifian.avel.common.gui.menu;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.api.menu.AvelMenuLayer;
+import dev.elifian.avel.common.avsl.AvslSourceLines;
 import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
 import dev.elifian.avel.common.runtime.texture.AvelPackTextures;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
@@ -246,7 +247,8 @@ final class AvelMenuGpuLayers {
             return this.executor.createPipeline(ChaosGpuPipelineDescriptor.draw("avel menu " + label, ChaosGpuShaderSource.raw("avel menu vertex", this.vertexSource), ChaosGpuShaderSource.raw(label, fragmentSource)));
         } catch (RuntimeException exception) {
             this.failedShaders.add(failureKey);
-            Avel.LOGGER.error("Cannot compile menu shader {}", label, exception);
+            String location = AvslSourceLines.locate(String.valueOf(exception.getMessage()), fragmentSource);
+            Avel.LOGGER.error("Cannot compile menu shader {}{}", label, location == null ? "" : " (" + location + ")", exception);
             return null;
         }
     }

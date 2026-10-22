@@ -115,7 +115,7 @@ public final class AvelRuntimeManager implements AvelApi {
     private final AvelSettingsPreview settingsPreview = new AvelSettingsPreview();
     private final AvelPackLifecycle lifecycle = new AvelPackLifecycle(this);
     private final AvelPackWatcher packWatcher = new AvelPackWatcher();
-    private final AvelBuiltinPack builtinPack = new AvelBuiltinPack();
+    private final List<AvelBuiltinPack> builtinPacks = AvelBuiltinPack.bundled();
     private final Map<ResourceLocation, ResourceLocation> packDimensionsByLevelDimension = new HashMap<>();
     private final AvelGbuffer gbuffer = () -> this.lifecycle.gbufferLayout();
     private AvelConfig config;
@@ -156,15 +156,22 @@ public final class AvelRuntimeManager implements AvelApi {
     }
 
     public Path packPath(String name) {
-        if (this.builtinPack.isBuiltin(name)) {
-            return this.builtinPack.path(Minecraft.getInstance().gameDirectory.toPath());
-        }
+        AvelBuiltinPack builtin = builtinPack(name);
+        if (builtin != null) return builtin.path(Minecraft.getInstance().gameDirectory.toPath());
         return shaderpacksDirectory().resolve(name);
     }
 
     public Path packSettingsFile(String name) {
-        if (this.builtinPack.isBuiltin(name)) return this.builtinPack.settingsFile(shaderpacksDirectory());
+        AvelBuiltinPack builtin = builtinPack(name);
+        if (builtin != null) return builtin.settingsFile(shaderpacksDirectory());
         return AvelOptionStore.settingsFile(shaderpacksDirectory(), name);
+    }
+
+    private AvelBuiltinPack builtinPack(String name) {
+        for (AvelBuiltinPack pack : this.builtinPacks) {
+            if (pack.isBuiltin(name)) return pack;
+        }
+        return null;
     }
 
     public String selectedPackName() {
@@ -176,7 +183,9 @@ public final class AvelRuntimeManager implements AvelApi {
     }
 
     public String configuredPackName() {
-        return this.builtinPack.upgrade(setting(AvelConfig.PACK_NAME), shaderpacksDirectory());
+        String name = setting(AvelConfig.PACK_NAME);
+        for (AvelBuiltinPack pack : this.builtinPacks) name = pack.upgrade(name, shaderpacksDirectory());
+        return name;
     }
 
     public <T> T setting(AvelSetting<T> setting) {
@@ -381,10 +390,10 @@ public final class AvelRuntimeManager implements AvelApi {
     @Override
     public List<String> availablePacks() {
         List<String> packs = AvelPackLoader.discover(shaderpacksDirectory());
-        String builtin = this.builtinPack.name();
-        if (builtin != null) {
+        for (int i = 0; i < this.builtinPacks.size(); i++) {
+            String builtin = this.builtinPacks.get(i).name();
             packs.remove(builtin);
-            packs.add(0, builtin);
+            packs.add(i, builtin);
         }
         return packs;
     }

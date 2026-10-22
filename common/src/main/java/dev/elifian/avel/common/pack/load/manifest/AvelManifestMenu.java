@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
 
 final class AvelManifestMenu {
     private static final String STYLE_ID = "pack";
-    private static final String MAIN_PAGE = "main";
+    static final String MAIN_PAGE = "main";
     private static final String SHADERS_FOLDER = "shaders/";
     private static final Set<String> MENU_KEYS = Set.of("colors", "layers");
     private static final Set<String> LAYER_KEYS = Set.of("color", "texture", "shader", "place", "blend", "opacity", "fit", "pages");

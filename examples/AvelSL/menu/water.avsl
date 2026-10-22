@@ -1,0 +1,87 @@
+import "common.avsl";
+
+const int BIOME_WATERS = 7;
+const vec3 BIOME_WATER[BIOME_WATERS] = vec3[](vec3(0.247, 0.463, 0.894), vec3(0.271, 0.678, 0.949),
+        vec3(0.263, 0.835, 0.933), vec3(0.38, 0.482, 0.392), vec3(0.227, 0.478, 0.416),
+        vec3(0.239, 0.341, 0.839), vec3(0.224, 0.22, 0.788));
+
+vec3 biomeWaterTint() {
+    const float TICKS_PER_WATER = 40.0;
+    const float BLEND_TICKS = 8.0;
+    vec3 custom = vec3(WATERCOLOR_R, WATERCOLOR_G, WATERCOLOR_B);
+    if (any(greaterThan(abs(custom - 1.0), vec3(0.001)))) {
+        return BIOME_WATER[0] * custom;
+    }
+    float cycle = menuTicks() / TICKS_PER_WATER;
+    int current = int(floor(cycle)) % BIOME_WATERS;
+    float blend = clamp((fract(cycle) * TICKS_PER_WATER - (TICKS_PER_WATER - BLEND_TICKS)) / BLEND_TICKS, 0.0, 1.0);
+    return mix(BIOME_WATER[current], BIOME_WATER[(current + 1) % BIOME_WATERS], floor(blend * 4.0) / 4.0);
+}
+
+vec4 menuWater(vec3 tint) {
+    ivec2 texel = menuTexel();
+    float time = menuTickTime() * WATER_WAVE_SPEED;
+    float waves = WATER_WAVES ? WATER_WAVE_STRENGTH : 0.4;
+    float x = float(texel.x);
+    float surface = floor(26.0 + (sin(x * 0.08 + time * 1.2) * 2.0 + sin(x * 0.21 - time)) * waves);
+    float y = float(texel.y);
+    if (y > surface) {
+        return vec4(0.0);
+    }
+    vec2 flow = vec2(texel) * vec2(0.12, 0.25) + vec2(0.0, time * 2.0);
+    float streak = step(0.62, menuNoise(flow)) * 0.18 + step(0.75, menuNoise(flow * 1.7 + 9.0)) * 0.12;
+    float depth = 1.0 - clamp((surface - y) / 40.0 * WATER_FOG_DENSITY, 0.0, 1.0) * 0.6;
+    vec3 water = tint * (0.62 + streak) * depth;
+    float top = step(surface - 0.5, y);
+    vec3 crest = tint * (1.0 + 0.35 * REFLECTION_STRENGTH);
+    float below = surface - y;
+    float path = MENU_TEXELS * menuAspect() * 0.7;
+    float halfWidth = 2.0 + below * 0.25;
+    float ripple = sin(y * 1.3 + floor(menuTicks() / 3.0) * 0.9) * (1.0 + below * 0.08);
+    float dash = step(0.45, menuHash(vec2(floor((x - ripple) / 3.0), y + floor(menuTicks() / 5.0))));
+    float reflection = step(abs(x - path - ripple), halfWidth) * dash * step(below, 26.0)
+            * (1.0 - below / 26.0) * float(SUN_GLINT) * (1.0 - top);
+    vec3 sun = vec3(1.0, 0.92, 0.7);
+    vec3 body = mix(water, sun, min(reflection * (0.5 + 0.35 * REFLECTION_STRENGTH), 1.0));
+    return vec4(mix(body, crest, top), min(0.45 + WATER_ALPHA * 0.8 + top * 0.2, 1.0));
+}
+
+layer water pages(WATER, WATER_WAVE_SETTINGS) {
+    screen.color = menuWater(vec3(0.247, 0.463, 0.894));
+}
+
+layer water_color pages(WATER_COLOR) {
+    screen.color = menuWater(biomeWaterTint());
+}
+
+float underwaterBubble(ivec2 offset) {
+    ivec2 size = abs(offset);
+    if (max(size.x, size.y) > 2 || size.x + size.y == 4) {
+        return 0.0;
+    }
+    if (offset == ivec2(-1, 1)) {
+        return 1.0;
+    }
+    return max(size.x, size.y) == 2 ? 0.8 : 0.12;
+}
+
+layer underwater pages(UNDERWATER_COLOR) {
+    const int BUBBLES = 22;
+    const vec3 WATER_FOG = vec3(0.02, 0.02, 0.2);
+    ivec2 texel = menuTexel();
+    float width = MENU_TEXELS * menuAspect();
+    float bubbles = 0.0;
+    for (int i = 0; i < BUBBLES; i++) {
+        float seed = float(i);
+        float speed = 0.6 + menuHash(vec2(seed, 1.0)) * 0.8;
+        float rise = mod(menuTicks() * speed + menuHash(vec2(seed, 2.0)) * MENU_TEXELS, MENU_TEXELS + 8.0) - 4.0;
+        float wobble = floor(sin(menuTicks() * 0.15 + seed) * 1.5 + 0.5);
+        ivec2 center = ivec2(floor(menuHash(vec2(seed, 3.0)) * width + wobble), floor(rise));
+        bubbles = max(bubbles, underwaterBubble(texel - center));
+    }
+    float light = floor(screen.uv.y * 6.0) / 6.0;
+    vec3 tint = vec3(UNDERWATERCOLOR_R, UNDERWATERCOLOR_G, UNDERWATERCOLOR_B);
+    vec3 water = mix(WATER_FOG, vec3(0.1, 0.25, 0.55), light) * tint;
+    float fog = clamp(0.5 + WATER_FOG_DENSITY * 0.2, 0.0, 0.95);
+    screen.color = vec4(mix(water, vec3(0.75, 0.88, 1.0), bubbles), max(fog, bubbles));
+}

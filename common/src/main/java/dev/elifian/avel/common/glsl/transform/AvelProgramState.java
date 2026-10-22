@@ -188,12 +188,14 @@ public final class AvelProgramState {
         return drawsForeignGeometryWithBaseProgram() && isGbuffersProgram();
     }
 
+    /** Empty with a geometry or tessellation stage: those stages don't forward the varyings it reads. */
     public String foreignFragment() {
-        return drawsForeignSceneGeometry() ? AvelVertexLayouts.addonFragment(this.context.vertexLayout()) : "";
+        return drawsForeignSceneGeometry() && !this.hasIntermediateStage ? AvelVertexLayouts.addonFragment(this.context.vertexLayout()) : "";
     }
 
     public boolean fadesIntoForeignGeometry() {
-        return isGbuffersProgram() && (drawsSodiumTerrain() || this.context.vertexLayout() == AvelVertexLayouts.vanillaBlock());
+        boolean isFaded = drawsSodiumTerrain() || this.context.vertexLayout() == AvelVertexLayouts.vanillaBlock();
+        return isGbuffersProgram() && isFaded && !this.hasIntermediateStage;
     }
 
     public boolean readsSceneDepth() {

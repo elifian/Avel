@@ -116,15 +116,17 @@ configure(chaosPreprocess.loaderNodes) {
         }
     }
 
-    def builtinShaderPack = tasks.register('builtinShaderPack', Zip) {
-        from rootProject.file('examples/Avel')
-        archiveFileName = 'Avel.zip'
-        destinationDirectory = layout.buildDirectory.dir('builtinShaderPack')
-        preserveFileTimestamps = false
-        reproducibleFileOrder = true
+    def builtinShaderPacks = ['Avel', 'AvelSL'].collect { stem ->
+        tasks.register("builtinShaderPack${stem}", Zip) {
+            from rootProject.file("examples/${stem}")
+            archiveFileName = "${stem}.zip"
+            destinationDirectory = layout.buildDirectory.dir('builtinShaderPack')
+            preserveFileTimestamps = false
+            reproducibleFileOrder = true
+        }
     }
     tasks.named('processResources', ProcessResources) {
-        from(builtinShaderPack) {
+        from(builtinShaderPacks) {
             into 'assets/avel/builtin'
         }
         filesMatching('assets/avel/builtin/pack.properties') {

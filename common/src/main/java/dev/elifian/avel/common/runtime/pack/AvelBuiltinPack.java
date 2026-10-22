@@ -7,34 +7,53 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Properties;
 
+/** A shader pack the mod jar carries, listed as its stem plus the mod version, like {@code Avel 0.1.0}. */
 public final class AvelBuiltinPack {
-    private static final String ARCHIVE = "/assets/avel/builtin/Avel.zip";
-    private static final String PROPERTIES = "/assets/avel/builtin/pack.properties";
-    private static final String NAME_PREFIX = "Avel ";
-    private static final String SETTINGS_NAME = "Avel";
+    private static final String FOLDER = "/assets/avel/builtin/";
+    private static final String PROPERTIES = FOLDER + "pack.properties";
+    private static final List<String> STEMS = List.of("Avel", "AvelSL");
 
-    private final String name = readName();
+    private final String stem;
+    private final String name;
     private boolean isExtracted;
+
+    private AvelBuiltinPack(String stem, String version) {
+        this.stem = stem;
+        this.name = stem + " " + version;
+    }
+
+    /** The bundled packs, the default one first. */
+    public static List<AvelBuiltinPack> bundled() {
+        String version = readVersion();
+        if (version == null) return List.of();
+        List<AvelBuiltinPack> packs = new ArrayList<>();
+        for (String stem : STEMS) {
+            if (AvelBuiltinPack.class.getResource(archive(stem)) != null) packs.add(new AvelBuiltinPack(stem, version));
+        }
+        return List.copyOf(packs);
+    }
 
     public String name() {
         return this.name;
     }
 
     public boolean isBuiltin(String packName) {
-        return this.name != null && this.name.equals(packName);
+        return this.name.equals(packName);
     }
 
     public String upgrade(String packName, Path shaderpacksDirectory) {
-        boolean isOlderBuiltin = this.name != null && packName != null && packName.startsWith(NAME_PREFIX) && !packName.equals(this.name) && !Files.exists(shaderpacksDirectory.resolve(packName));
+        boolean isOlderBuiltin = packName != null && packName.startsWith(this.stem + " ") && !packName.equals(this.name) && !Files.exists(shaderpacksDirectory.resolve(packName));
         return isOlderBuiltin ? this.name : packName;
     }
 
     public Path path(Path gameDirectory) {
         Path file = gameDirectory.resolve("avel").resolve("builtin").resolve(this.name);
         if (this.isExtracted) return file;
-        try (InputStream archive = AvelBuiltinPack.class.getResourceAsStream(ARCHIVE)) {
+        try (InputStream archive = AvelBuiltinPack.class.getResourceAsStream(archive(this.stem))) {
             Files.createDirectories(file.getParent());
             Path partial = file.resolveSibling(this.name + ".part");
             Files.copy(archive, partial, StandardCopyOption.REPLACE_EXISTING);
@@ -47,7 +66,7 @@ public final class AvelBuiltinPack {
     }
 
     public Path settingsFile(Path shaderpacksDirectory) {
-        Path file = AvelOptionStore.settingsFile(shaderpacksDirectory, SETTINGS_NAME);
+        Path file = AvelOptionStore.settingsFile(shaderpacksDirectory, this.stem);
         Path versioned = AvelOptionStore.settingsFile(shaderpacksDirectory, this.name);
         if (!Files.exists(file) && Files.isRegularFile(versioned)) {
             try {
@@ -60,15 +79,17 @@ public final class AvelBuiltinPack {
         return file;
     }
 
-    private static String readName() {
-        if (AvelBuiltinPack.class.getResource(ARCHIVE) == null) return null;
+    private static String archive(String stem) {
+        return FOLDER + stem + ".zip";
+    }
+
+    private static String readVersion() {
         Properties properties = new Properties();
         try (InputStream in = AvelBuiltinPack.class.getResourceAsStream(PROPERTIES)) {
             if (in != null) properties.load(in);
         } catch (IOException exception) {
             return null;
         }
-        String version = properties.getProperty("version");
-        return version == null ? null : NAME_PREFIX + version;
+        return properties.getProperty("version");
     }
 }
