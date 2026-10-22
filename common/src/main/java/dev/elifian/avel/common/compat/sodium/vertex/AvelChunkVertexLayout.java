@@ -1,8 +1,10 @@
 package dev.elifian.avel.common.compat.sodium.vertex;
 
 import dev.elifian.avel.common.world.terrain.AvelTerrainVertex;
+//#if MC < 26.3
 import java.util.List;
 import org.lwjgl.opengl.GL11C;
+//#endif
 
 public final class AvelChunkVertexLayout {
     public static final int CORNERS_PER_QUAD = 4;
@@ -17,20 +19,13 @@ public final class AvelChunkVertexLayout {
     public static final int TERRAIN_ATTRIBUTES_OFFSET = COMPACT_VERTEX_BYTES;
     public static final int STRIDE = COMPACT_VERTEX_BYTES + AvelTerrainVertex.EXTRA_BYTES;
 
-    public static final List<TerrainAttribute> TERRAIN_ATTRIBUTES = List.of(
-            terrainAttribute("AVEL_ENTITY", ComponentType.UNSIGNED_INT, 1, Interpretation.INTEGER,
-                    AvelTerrainVertex.ENTITY_OFFSET),
-            terrainAttribute("AVEL_MID_TEX", ComponentType.UNSIGNED_SHORT, 2, Interpretation.NORMALIZED_FLOAT,
-                    AvelTerrainVertex.MID_TEX_OFFSET),
-            terrainAttribute("AVEL_TANGENT", ComponentType.BYTE, 4, Interpretation.NORMALIZED_FLOAT,
-                    AvelTerrainVertex.TANGENT_OFFSET),
-            terrainAttribute("AVEL_NORMAL", ComponentType.BYTE, 4, Interpretation.NORMALIZED_FLOAT,
-                    AvelTerrainVertex.NORMAL_OFFSET),
-            terrainAttribute("AVEL_MID_BLOCK", ComponentType.BYTE, 4, Interpretation.FLOAT,
-                    AvelTerrainVertex.MID_BLOCK_OFFSET));
+//#if MC < 26.3
+    public static final List<TerrainAttribute> TERRAIN_ATTRIBUTES = List.of(terrainAttribute("AVEL_ENTITY", ComponentType.UNSIGNED_INT, 1, Interpretation.INTEGER, AvelTerrainVertex.ENTITY_OFFSET), terrainAttribute("AVEL_MID_TEX", ComponentType.UNSIGNED_SHORT, 2, Interpretation.NORMALIZED_FLOAT, AvelTerrainVertex.MID_TEX_OFFSET), terrainAttribute("AVEL_TANGENT", ComponentType.BYTE, 4, Interpretation.NORMALIZED_FLOAT, AvelTerrainVertex.TANGENT_OFFSET), terrainAttribute("AVEL_NORMAL", ComponentType.BYTE, 4, Interpretation.NORMALIZED_FLOAT, AvelTerrainVertex.NORMAL_OFFSET), terrainAttribute("AVEL_MID_BLOCK", ComponentType.BYTE, 4, Interpretation.FLOAT, AvelTerrainVertex.MID_BLOCK_OFFSET));
+//#endif
 
     private AvelChunkVertexLayout() {
     }
+//#if MC < 26.3
 
     private static TerrainAttribute terrainAttribute(String name, ComponentType componentType, int componentCount, Interpretation interpretation, int offsetInTerrainBytes) {
         int offsetInVertex = TERRAIN_ATTRIBUTES_OFFSET + offsetInTerrainBytes;
@@ -76,4 +71,5 @@ public final class AvelChunkVertexLayout {
 
     public record TerrainAttribute(String name, ComponentType componentType, int componentCount, Interpretation interpretation, int offsetInVertex) {
     }
+//#endif
 }

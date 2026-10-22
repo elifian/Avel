@@ -1,5 +1,8 @@
 package dev.elifian.avel.common.compat.sodium.shadow;
 
+//#if MC >= 26.3
+//$$ import net.caffeinemc.mods.sodium.client.render.chunk.LocalSectionIndex;
+//#endif
 //#if MC >= 1.21.1
 import net.caffeinemc.mods.sodium.client.render.chunk.RenderSection;
 import net.caffeinemc.mods.sodium.client.render.chunk.RenderSectionFlags;
@@ -35,7 +38,7 @@ final class AvelShadowSectionCollector {
     private static final float REGION_SIZE_Z = RenderRegion.REGION_LENGTH * SECTION_SIZE;
     private static final int HAS_BLOCK_GEOMETRY = 1 << RenderSectionFlags.HAS_BLOCK_GEOMETRY;
     private static final int UNUSED_FRAME = 0;
-//#if MC >= 1.21.1
+//#if MC >= 1.21.1 && MC < 26.3
     private static final boolean ARE_SECTIONS_ADDED_IN_DRAW_ORDER = true;
 //#endif
 
@@ -151,14 +154,18 @@ final class AvelShadowSectionCollector {
     private void collectRegionSections(RenderRegion region) {
         ChunkRenderList shadowRenderList = null;
         for (int sectionIndex = 0; sectionIndex < RenderRegion.REGION_SIZE; sectionIndex++) {
+//#if MC >= 26.3
+            //$$ if ((region.getSectionFlags(sectionIndex) & HAS_BLOCK_GEOMETRY) == 0 || !isBoxInShadowFrustum((region.getChunkX() + LocalSectionIndex.unpackX(sectionIndex)) << 4, (region.getChunkY() + LocalSectionIndex.unpackY(sectionIndex)) << 4, (region.getChunkZ() + LocalSectionIndex.unpackZ(sectionIndex)) << 4, SECTION_SIZE, SECTION_SIZE, SECTION_SIZE)) {
+                //$$ continue;
+            //$$ }
+            //$$ if (shadowRenderList == null) shadowRenderList = startShadowRenderList(region);
+            //$$ shadowRenderList.add(sectionIndex);
+//#else
             RenderSection section = region.getSection(sectionIndex);
-            if (!hasBlockGeometry(section) || !isSectionInShadowFrustum(section)) {
-                continue;
-            }
-            if (shadowRenderList == null) {
-                shadowRenderList = startShadowRenderList(region);
-            }
+            if (!hasBlockGeometry(section) || !isSectionInShadowFrustum(section)) continue;
+            if (shadowRenderList == null) shadowRenderList = startShadowRenderList(region);
             addSection(shadowRenderList, section);
+//#endif
         }
     }
 
@@ -185,7 +192,9 @@ final class AvelShadowSectionCollector {
 
     private ChunkRenderList startShadowRenderList(RenderRegion region) {
         ChunkRenderList shadowRenderList = ((AvelShadowRenderRegion) region).avel$getShadowRenderList();
-//#if MC >= 1.21.1
+//#if MC >= 26.3
+        //$$ shadowRenderList.reset(UNUSED_FRAME);
+//#elseif MC >= 1.21.1
         shadowRenderList.reset(UNUSED_FRAME, ARE_SECTIONS_ADDED_IN_DRAW_ORDER);
 //#else
         //$$ shadowRenderList.reset(UNUSED_FRAME);
@@ -196,6 +205,7 @@ final class AvelShadowSectionCollector {
         return shadowRenderList;
     }
 
+//#if MC < 26.3
     private static boolean hasBlockGeometry(RenderSection section) {
         return section != null && (section.getFlags() & HAS_BLOCK_GEOMETRY) != 0;
     }
@@ -207,4 +217,5 @@ final class AvelShadowSectionCollector {
         //$$ shadowRenderList.add(section);
 //#endif
     }
+//#endif
 }

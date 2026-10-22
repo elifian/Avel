@@ -1,4 +1,4 @@
-//#if MC >= 1.21.1
+//#file-if MC >= 1.21.1 && MC < 26.3
 package dev.elifian.avel.common.mixin.compat.sodium.render;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
@@ -10,12 +10,8 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(value = RenderRegion.DeviceResources.class, remap = false)
 abstract class RenderRegionDeviceResourcesMixin {
-    @ModifyExpressionValue(method = "<init>", at = @At(value = "FIELD",
-            target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/vertex/format/ChunkMeshFormats;"
-            + "COMPACT:Lnet/caffeinemc/mods/sodium/client/render/chunk/vertex/format/ChunkVertexType;"),
-            require = 0, remap = false)
+    @ModifyExpressionValue(method = "<init>", at = @At(value = "FIELD", target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/vertex/format/ChunkMeshFormats;" + "COMPACT:Lnet/caffeinemc/mods/sodium/client/render/chunk/vertex/format/ChunkVertexType;"), require = 0, remap = false)
     private ChunkVertexType avel$sizeArenasForCurrentVertexType(ChunkVertexType compactVertexType) {
         return AvelSodiumChunkVertex.currentVertexType();
     }
 }
-//#endif

@@ -1,3 +1,4 @@
+//#file-if MC < 26.3
 package dev.elifian.avel.common.mixin.compat.sodium.render;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
@@ -45,8 +46,7 @@ abstract class DefaultChunkRendererMixin {
 //#if MC >= 1.21.1
             target = "Lnet/caffeinemc/mods/sodium/client/gui/SodiumOptions$PerformanceSettings;useBlockFaceCulling:Z"),
 //#else
-            //$$ target = "Lme/jellysquid/mods/sodium/client/gui/SodiumGameOptions$PerformanceSettings;"
-                    //$$ + "useBlockFaceCulling:Z"),
+            //$$ target = "Lme/jellysquid/mods/sodium/client/gui/SodiumGameOptions$PerformanceSettings;" + "useBlockFaceCulling:Z"),
 //#endif
             remap = false)
     private boolean avel$skipFaceCullingWhileDrawingShadow(boolean useBlockFaceCulling) {
@@ -81,30 +81,19 @@ abstract class DefaultChunkRendererMixin {
             //$$ target = "Lme/jellysquid/mods/sodium/client/util/iterator/ByteIterator;nextByteAsInt()I"),
 //#endif
             require = 0, remap = false)
-    private static int avel$recordSectionStart(int sectionIndex, @Local(argsOnly = true) MultiDrawBatch batch,
-            @Local(argsOnly = true) RenderRegion region) {
-        AvelSodiumSectionDraws.sectionStarts(batch.size,
-                region.getChunkX() + LocalSectionIndex.unpackX(sectionIndex),
-                region.getChunkY() + LocalSectionIndex.unpackY(sectionIndex),
-                region.getChunkZ() + LocalSectionIndex.unpackZ(sectionIndex));
+    private static int avel$recordSectionStart(int sectionIndex, @Local(argsOnly = true) MultiDrawBatch batch, @Local(argsOnly = true) RenderRegion region) {
+        AvelSodiumSectionDraws.sectionStarts(batch.size, region.getChunkX() + LocalSectionIndex.unpackX(sectionIndex), region.getChunkY() + LocalSectionIndex.unpackY(sectionIndex), region.getChunkZ() + LocalSectionIndex.unpackZ(sectionIndex));
         return sectionIndex;
     }
 
     @WrapOperation(method = "render", at = @At(value = "INVOKE",
 //#if MC >= 1.21.1
-            target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/DefaultChunkRenderer;executeDrawBatch("
-            + "Lnet/caffeinemc/mods/sodium/client/gl/device/CommandList;"
-            + "Lnet/caffeinemc/mods/sodium/client/gl/tessellation/GlTessellation;"
-            + "Lnet/caffeinemc/mods/sodium/client/gl/device/MultiDrawBatch;)V"),
+            target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/DefaultChunkRenderer;executeDrawBatch(" + "Lnet/caffeinemc/mods/sodium/client/gl/device/CommandList;" + "Lnet/caffeinemc/mods/sodium/client/gl/tessellation/GlTessellation;" + "Lnet/caffeinemc/mods/sodium/client/gl/device/MultiDrawBatch;)V"),
 //#else
-            //$$ target = "Lme/jellysquid/mods/sodium/client/render/chunk/DefaultChunkRenderer;executeDrawBatch("
-            //$$ + "Lme/jellysquid/mods/sodium/client/gl/device/CommandList;"
-            //$$ + "Lme/jellysquid/mods/sodium/client/gl/tessellation/GlTessellation;"
-            //$$ + "Lme/jellysquid/mods/sodium/client/gl/device/MultiDrawBatch;)V"),
+            //$$ target = "Lme/jellysquid/mods/sodium/client/render/chunk/DefaultChunkRenderer;executeDrawBatch(" + "Lme/jellysquid/mods/sodium/client/gl/device/CommandList;" + "Lme/jellysquid/mods/sodium/client/gl/tessellation/GlTessellation;" + "Lme/jellysquid/mods/sodium/client/gl/device/MultiDrawBatch;)V"),
 //#endif
             require = 0, remap = false)
-    private void avel$drawTransformedSectionsSeparately(CommandList commandList, GlTessellation tessellation,
-            MultiDrawBatch batch, Operation<Void> executeDrawBatch) {
+    private void avel$drawTransformedSectionsSeparately(CommandList commandList, GlTessellation tessellation, MultiDrawBatch batch, Operation<Void> executeDrawBatch) {
         boolean isDrawn = AvelSodiumSectionDraws.drawTransformed(batch, batch.size, (first, count) -> {
             MultiDrawBatch run = this.avel$sectionRunBatch(batch.size);
             MemoryUtil.memCopy(batch.pElementCount + (long) first * AVEL$INT_BYTES, run.pElementCount, (long) count * AVEL$INT_BYTES);

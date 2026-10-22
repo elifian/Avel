@@ -1,17 +1,18 @@
+//#file-if MC < 26.3
 package dev.elifian.avel.common.compat.sodium;
 
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
 import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.api.chunk.AvelChunkTransform;
-import dev.elifian.avel.common.runtime.chunk.AvelChunkDrawTransform;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayout;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayouts;
+import dev.elifian.avel.common.runtime.chunk.AvelChunkDrawTransform;
 import dev.elifian.avel.common.world.AvelRuntime;
 import dev.elifian.avel.common.world.AvelRuntime.TerrainLayer;
 import dev.elifian.avel.common.world.AvelWorld;
 import dev.elifian.avel.common.world.terrain.AvelTerrainProgram;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
 import java.util.Collections;
 import java.util.Locale;
 import java.util.Set;

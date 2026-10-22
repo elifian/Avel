@@ -11,16 +11,14 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(targets = "net.caffeinemc.mods.sodium.client.gui.widgets.OptionListWidget$ModHeaderWidget", remap = false)
 abstract class ModHeaderWidgetMixin {
+//#if MC >= 26.3
+    //$$ @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE",
+//#else
     @WrapOperation(method = "render", at = @At(value = "INVOKE",
-            target = "Lnet/caffeinemc/mods/sodium/client/gui/VideoSettingsScreen;"
-            + "renderIconWithSpacing(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/resources/ResourceLocation;"
-            + "IZIIII)I"),
-            require = 0, remap = false)
-    private int avel$useHeaderSizedIcon(GuiGraphics graphics, ResourceLocation icon, int color,
-            boolean monochrome, int x, int y, int height, int spacing, Operation<Integer> renderIconWithSpacing) {
-        ResourceLocation shownIcon = AvelSodiumConfigEntryPoint.ICON.equals(icon)
-                ? AvelSodiumConfigEntryPoint.HEADER_ICON
-                : icon;
+//#endif
+            target = "Lnet/caffeinemc/mods/sodium/client/gui/VideoSettingsScreen;" + "renderIconWithSpacing(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/resources/ResourceLocation;" + "IZIIII)I"), require = 0, remap = false)
+    private int avel$useHeaderSizedIcon(GuiGraphics graphics, ResourceLocation icon, int color, boolean monochrome, int x, int y, int height, int spacing, Operation<Integer> renderIconWithSpacing) {
+        ResourceLocation shownIcon = AvelSodiumConfigEntryPoint.ICON.equals(icon) ? AvelSodiumConfigEntryPoint.HEADER_ICON : icon;
         return renderIconWithSpacing.call(graphics, shownIcon, color, monochrome, x, y, height, spacing);
     }
 }

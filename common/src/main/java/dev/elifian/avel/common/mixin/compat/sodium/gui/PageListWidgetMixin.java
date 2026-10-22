@@ -55,10 +55,13 @@ abstract class PageListWidgetMixin {
         return page;
     }
 
+//#if MC >= 26.3
+    //$$ @Inject(method = "extractRenderState", remap = true, at = @At(value = "INVOKE",
+//#else
     @Inject(method = "render", remap = true, at = @At(value = "INVOKE",
+//#endif
             target = "Lnet/minecraft/client/gui/GuiGraphics;disableScissor()V"))
-    private void avel$drawIntegrationDivider(GuiGraphics graphics, int mouseX, int mouseY, float partialTick,
-            CallbackInfo ci) {
+    private void avel$drawIntegrationDivider(GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
         if (this.avel$firstIntegration == null || !(this.pageToWidget.get(this.avel$firstIntegration) instanceof Dimensioned entry)) {
             return;
         }

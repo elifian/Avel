@@ -1,0 +1,43 @@
+{
+  "required": false,
+  "package": "dev.elifian.avel.common.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "minVersion": "0.8",
+  "plugin": "dev.elifian.avel.common.mixin.compat.AvelCompatMixinPlugin",
+  "client": [
+    "compat.chaoslib.ChaosEngineProfileMixin",
+    "compat.distanthorizons.ClientApiMixin",
+    "compat.distanthorizons.LodRendererMixin",
+    "compat.flywheel.FlwLibLinkImplMixin",
+    "compat.indigo.AbstractBlockRenderContextMixin",
+    "compat.sodium.gui.CenteredFlatWidgetAccessor",
+    "compat.sodium.gui.ControlElementMixin",
+    "compat.sodium.gui.ExternalButtonControlElementMixin",
+    "compat.sodium.gui.ModHeaderWidgetMixin",
+    "compat.sodium.gui.PageListWidgetMixin",
+    "compat.sodium.gui.SliderControlElementMixin",
+    "compat.sodium.gui.SodiumConfigBuilderMixin",
+    "compat.sodium.gui.SodiumConfigMixin",
+    "compat.sodium.gui.SodiumOptionAccessor",
+    "compat.sodium.gui.VideoSettingsScreenMixin",
+    "compat.sodium.chunk.ChunkBuilderMeshingTaskMixin",
+    "compat.sodium.chunk.ChunkMeshFormatsMixin",
+    "compat.sodium.chunk.ChunkMeshBufferBuilderMixin",
+    "compat.sodium.chunk.ChunkVertexEncoderVertexMixin",
+    "compat.sodium.chunk.DefaultFluidRendererMixin",
+    "compat.sodium.chunk.TranslucentGeometryCollectorMixin",
+    "compat.sodium.render.DefaultChunkRenderer09Mixin",
+    "compat.sodium.render.RenderRegionMixin",
+    "compat.sodium.render.ShaderChunkRendererMixin",
+    "compat.sodium.render.VKIndirectDrawBatchAccessor",
+    "compat.sodium.render.VKMultiDrawBatchAccessor",
+    "compat.sodium.world.RenderSectionManagerAccessor",
+    "compat.sodium.world.RenderSectionManagerMixin",
+    "compat.sodium.world.RenderSectionMixin",
+    "compat.sodium.world.SodiumWorldRendererAccessor",
+    "compat.sodium.world.SodiumWorldRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

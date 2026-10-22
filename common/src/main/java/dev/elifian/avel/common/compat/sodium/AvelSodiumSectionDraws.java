@@ -8,7 +8,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
-//#if MC >= 1.21.1
+//#if MC >= 26.3
+//$$ import net.caffeinemc.mods.sodium.client.gpu.device.batch.MultiDrawBatch;
+//#elseif MC >= 1.21.1
 import net.caffeinemc.mods.sodium.client.gl.device.MultiDrawBatch;
 //#else
 //$$ import me.jellysquid.mods.sodium.client.gl.device.MultiDrawBatch;
@@ -34,13 +36,15 @@ public final class AvelSodiumSectionDraws {
     }
 
     public static void sectionStarts(int firstCommand, int chunkX, int chunkY, int chunkZ) {
-        if (fillingStarts != null) {
-            fillingStarts.add(SectionPos.asLong(chunkX, chunkY, chunkZ), firstCommand);
-        }
+        if (fillingStarts != null) fillingStarts.add(SectionPos.asLong(chunkX, chunkY, chunkZ), firstCommand);
     }
 
     public static boolean drawTransformed(MultiDrawBatch batch, int commandCount, RunDrawer drawer) {
+//#if MC >= 26.3
+        //$$ if (!AvelChunkDrawTransform.hasSectionProviders() || !AvelSodiumTerrain.isPackProgramBound()) {
+//#else
         if (!AvelChunkDrawTransform.hasSectionProviders() || !AvelSodiumProgramTakeover.isPackProgramBound()) {
+//#endif
             return false;
         }
         SectionStarts starts = STARTS_BY_BATCH.get(batch);
@@ -59,14 +63,22 @@ public final class AvelSodiumSectionDraws {
                     int first = starts.firstCommand(runStart);
                     int end = section == starts.size() ? commandCount : starts.firstCommand(section);
                     if (end > first) {
+//#if MC >= 26.3
+                        //$$ AvelSodiumTerrain.selectSectionTransform(TRANSFORMS.get(runStart));
+//#else
                         AvelSodiumProgramTakeover.selectSectionTransform(TRANSFORMS.get(runStart));
+//#endif
                         drawer.draw(first, end - first);
                     }
                     runStart = section;
                 }
             }
         } finally {
+//#if MC >= 26.3
+            //$$ AvelSodiumTerrain.selectSectionTransform(null);
+//#else
             AvelSodiumProgramTakeover.selectSectionTransform(null);
+//#endif
         }
         return true;
     }
