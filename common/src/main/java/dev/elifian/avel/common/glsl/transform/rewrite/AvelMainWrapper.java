@@ -77,6 +77,12 @@ public final class AvelMainWrapper {
     private void declareInjections() {
         if (appliesSceneLightmap()) appendShaderFile(DYNAMIC_LIGHT_FUNCTIONS, Map.of());
         if (this.program.usesSurface()) declareSurface();
+        if (this.program.fadesIntoForeignGeometry()) this.footer.append(this.stage.isVertex() ? "out" : "in").append(" float avel_vanillaFadeDistance;\n");
+        String foreignFragment = this.program.foreignFragment();
+        if (!this.stage.isVertex() && !foreignFragment.isEmpty()) {
+            appendEndingWithNewline(foreignFragment);
+            collectSamplers(foreignFragment);
+        }
         for (AvelShaderInjection injection : this.program.injections()) {
             declareVaryings(injection);
             String declarations = injection.declarationSource();
@@ -150,6 +156,8 @@ public final class AvelMainWrapper {
         AvelLegacyVaryings legacyVaryings = this.program.legacyVaryings();
         appendResource("vertex_main_initialise");
         if (this.program.drawsTerrain()) appendResource("vertex_main_rotate_baked_shade");
+        if (this.program.drawsForeignSceneGeometry()) appendResource("vertex_main_shade_foreign_geometry");
+        if (this.program.fadesIntoForeignGeometry()) appendStatement("avel_vanillaFadeDistance = length(avel_position.xz)");
         if (appliesSceneLightmap()) appendShaderFile(LIGHTMAP_VERTEX, LIGHTMAP_DEFINES);
         if (this.program.forwardsVertexAlpha()) appendResource("vertex_main_forward_alpha");
         if (this.program.forwardsEntityColor()) appendResource("vertex_main_forward_entity_color");
@@ -200,15 +208,19 @@ public final class AvelMainWrapper {
         if (isSceneProgram) {
             appendResource("fragment_main_discard_hidden_sky_object", Map.of("AVEL_SKY_OBJECT_NONE", Integer.toString(AvelFrameLayout.SKY_OBJECT_NONE)));
         }
-        if (this.program.drawsForeignTranslucentGeometry()) {
+        if (this.program.drawsForeignSceneGeometry()) {
             appendStatement("if (texelFetch(avel_mainDepth0, ivec2(gl_FragCoord.xy), 0).r < 1.0) discard");
         }
+        if (this.program.fadesIntoForeignGeometry()) appendResource("fragment_main_fade_into_foreign_geometry");
         if (this.program.replacesAlbedo()) appendResource("fragment_main_reset_albedo");
         runHooks(AvelShaderHook.FRAGMENT_BEFORE);
         callPackMain();
         String gcolorOutput = this.outputs.gcolorOutput();
         if (isSceneProgram && gcolorOutput != null) {
             appendResource("fragment_main_tint_sun_and_moon", sunAndMoonDefines(gcolorOutput));
+        }
+        if (gcolorOutput != null && !this.program.foreignFragment().isEmpty()) {
+            appendStatement(gcolorOutput + ".rgb = avel_foreignShade(" + gcolorOutput + ".rgb)");
         }
         if (this.stage.appliesFixedFunctionAlphaTest()) appendResource("fragment_main_alpha_test", alphaTestDefines());
         this.outputs.declaredOutputAliases().forEach(this::appendDefine);

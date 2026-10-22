@@ -78,7 +78,7 @@ public final class AvelStagePrelude {
                 .append(this.program.isAlphaTested())
                 .append(";\n");
         if (this.program.testsDepthEarly()) this.prelude.append("layout(early_fragment_tests) in;\n");
-        if (this.program.drawsForeignTranslucentGeometry()) {
+        if (this.program.drawsForeignSceneGeometry()) {
             declare("uniform ", "sampler2D", MAIN_DEPTH_SAMPLER);
             this.program.samplerTypes().put(MAIN_DEPTH_SAMPLER, "sampler2D");
         }

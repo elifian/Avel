@@ -69,6 +69,7 @@ public final class AvelFrameScheduler {
     private static final String SHADOW_PROFILE_SCOPE = "shadow";
     private static final int MINIMUM_VIEW_SIZE = 1;
     private static final float OPAQUE_ALPHA = 1.0f;
+    private static final float BLOCKS_PER_CHUNK = 16.0f;
 
     private final float renderScale;
     private final int shadowCadence;
@@ -330,6 +331,7 @@ public final class AvelFrameScheduler {
 
     private void writeFrameUniforms(AvelFrameInput frameInput, ClientLevel level, int width, int height) {
         this.drawsShadowMap = this.standardUniforms.writeFrameUniforms(this.frame, frameInput, this.renderScale(), this.frameCounter, width, height, scheduleShadowMap());
+        this.frame.scalar("avelVanillaFadeEnd", this.targets.drewForeignSceneGeometry() ? Minecraft.getInstance().options.getEffectiveRenderDistance() * BLOCKS_PER_CHUNK : 0.0f);
         AvelMaterialIds.beginFrame(this.frame, this.materials, this.mainHandCarriesBrighterLight);
         this.uniformBlocks.writeBiomeUniforms(level, frameInput.camera.getPosition());
         //#if MC >= 26.3

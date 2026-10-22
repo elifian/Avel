@@ -16,3 +16,6 @@ avel_entity = ivec2(int(avel_dhMaterialBlocks[min(dhMaterialId, 15)]), 0);
 vec3 detailPosition = vec3(avel_dhPosition.xyz) / 16.0;
 avel_uv0 = abs(avel_normal.y) > 0.5 ? detailPosition.xz : abs(avel_normal.x) > 0.5 ? detailPosition.zy
         : detailPosition.xy;
+avel_dhBlockPosition = vec3(avel_dhPosition.xyz);
+avel_dhFace = avel_dhData.y;
+avel_dhTextureTile = avel_dhData.z | (avel_dhData.w << 8u);

@@ -75,6 +75,7 @@ public final class AvelTargets implements AutoCloseable {
     private final Map<String, GeometryDepth> geometryDepths = new HashMap<>();
     private final ChaosGpuTexture[] sceneDepthTextures = new ChaosGpuTexture[SCENE_DEPTH_COUNT];
     private boolean isSceneDepthMerged;
+    private boolean drewForeignSceneGeometry;
     private static final float[] NO_SWAY = {0.0f, 0.0f, 0.0f, 0.0f};
     private ChaosGpuTexture translucentDepthCopy;
     private ChaosGpuTexture swayMotion;
@@ -219,8 +220,10 @@ public final class AvelTargets implements AutoCloseable {
         //#endif
         this.framebuffers.clearDepthToFar(this.depthTextures[MAIN_DEPTH]);
         if (this.swayMotion != null) this.framebuffers.clearColor(this.swayMotion, NO_SWAY);
+        this.drewForeignSceneGeometry = false;
         for (GeometryDepth depth : this.geometryDepths.values()) {
             if (depth.isDrawn) {
+                this.drewForeignSceneGeometry |= depth.isInScene;
                 depth.isDrawn = false;
                 depth.isInScene = false;
                 this.framebuffers.clearDepthToFar(depth.full);
@@ -341,6 +344,11 @@ public final class AvelTargets implements AutoCloseable {
     public void markGeometryInScene(String source) {
         GeometryDepth depth = this.geometryDepths.get(source);
         if (depth != null) depth.isInScene = true;
+    }
+
+    /** Whether the previous frame drew foreign geometry with the pack's base gbuffers programs. */
+    public boolean drewForeignSceneGeometry() {
+        return this.drewForeignSceneGeometry;
     }
 
     public float[] sceneGeometryDepthRange() {

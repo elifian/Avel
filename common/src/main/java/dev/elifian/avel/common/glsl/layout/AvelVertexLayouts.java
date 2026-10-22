@@ -86,6 +86,7 @@ public final class AvelVertexLayouts {
     private static final List<AvelVertexLayout> BUILT_IN = builtIn();
     private static final Map<String, AvelVertexLayout> DYNAMIC_VANILLA_LAYOUTS = new ConcurrentHashMap<>();
     private static final Map<String, AvelVertexLayout> ADDON_LAYOUTS = new ConcurrentHashMap<>();
+    private static final Map<String, String> ADDON_FRAGMENTS = new ConcurrentHashMap<>();
     private static final String ADDON_INIT_DEFAULTS_GLSL = "layout/addon_init_defaults.glsl";
     private static final String CHAOS_ENGINE_LAYOUT_NAME = "chaoslib:engine";
     private static final String CHAOS_ENGINE_GLSL = "shaders/internal/shaderpack_inject/engine.glsl";
@@ -142,7 +143,7 @@ public final class AvelVertexLayouts {
         return addon != null ? addon : DYNAMIC_VANILLA_LAYOUTS.get(name);
     }
 
-    public static AvelVertexLayout registerAddon(String name, List<String> attributes, String declarations, String init) {
+    public static AvelVertexLayout registerAddon(String name, List<String> attributes, String declarations, String init, String fragment) {
         List<String> attributeNames = new ArrayList<>(attributes.size());
         StringBuilder prelude = new StringBuilder(AvelShaderResources.load(ATTRIBUTE_LOCATION_GLSL));
         for (int location = 0; location < attributes.size(); location++) {
@@ -162,11 +163,17 @@ public final class AvelVertexLayouts {
                 .append("\n}\n");
         AvelVertexLayout layout = new AvelVertexLayout(name, List.copyOf(attributeNames), prelude.toString(), NOT_SODIUM_TERRAIN);
         ADDON_LAYOUTS.put(name, layout);
+        ADDON_FRAGMENTS.put(name, fragment);
         return layout;
     }
 
     public static boolean isAddon(AvelVertexLayout layout) {
         return layout != null && ADDON_LAYOUTS.get(layout.name()) == layout;
+    }
+
+    /** Fragment code the addon geometry adds to base programs, empty for other layouts. */
+    public static String addonFragment(AvelVertexLayout layout) {
+        return isAddon(layout) ? ADDON_FRAGMENTS.get(layout.name()) : "";
     }
 
     public static AvelVertexLayout vanilla(String formatName, List<String> elementNames) {

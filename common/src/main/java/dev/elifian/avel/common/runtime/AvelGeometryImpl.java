@@ -70,7 +70,7 @@ public final class AvelGeometryImpl implements AvelGeometry {
 
     @Override
     public void register(AvelGeometrySource source) {
-        AvelVertexLayouts.registerAddon(source.format().name(), source.format().attributes(), source.format().declarations(), source.format().init());
+        AvelVertexLayouts.registerAddon(source.format().name(), source.format().attributes(), source.format().declarations(), source.format().init(), source.format().fragment());
         AvelAddonPrograms.register(source.opaqueProgram(), AvelProgramKind.GBUFFERS_TERRAIN, source.projectionUniform());
         AvelAddonPrograms.register(source.translucentProgram(), AvelProgramKind.GBUFFERS_WATER, source.projectionUniform());
         if (source.shadow() != null) {

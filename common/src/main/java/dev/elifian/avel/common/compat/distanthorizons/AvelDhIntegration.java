@@ -17,6 +17,9 @@ import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhAp
 import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhApiEventParam;
 import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhApiRenderParam;
 import com.seibel.distanthorizons.api.objects.math.DhApiVec3f;
+//#if MC < 26.3
+import com.seibel.distanthorizons.common.render.openGl.terrain.GlBlockTextureAtlas;
+//#endif
 import com.seibel.distanthorizons.core.api.internal.ClientApi;
 import com.seibel.distanthorizons.core.api.internal.rendering.DhRenderState;
 import com.seibel.distanthorizons.core.dependencyInjection.ModAccessorInjector;
@@ -50,7 +53,12 @@ public final class AvelDhIntegration {
     private static final String MODEL_OFFSET = "avel_dhModelOffset";
     private static final int BLOCKS_PER_CHUNK = 16;
 
-    private static final AvelVertexFormat FORMAT = new AvelVertexFormat("distant_horizons", List.of("uvec4 avel_dhPosition", "vec4 avel_dhColor", "uvec4 avel_dhData"), AvelShaderResources.load("compat/distant_horizons/vertex_declarations.glsl"), AvelShaderResources.load("compat/distant_horizons/vertex_init.glsl"), true);
+    //#if MC >= 26.3
+    //$$ private static final String FRAGMENT = "";
+    //#else
+    private static final String FRAGMENT = AvelShaderResources.load("compat/distant_horizons/fragment.glsl");
+    //#endif
+    private static final AvelVertexFormat FORMAT = new AvelVertexFormat("distant_horizons", List.of("uvec4 avel_dhPosition", "vec4 avel_dhColor", "uvec4 avel_dhData"), AvelShaderResources.load("compat/distant_horizons/vertex_declarations.glsl"), AvelShaderResources.load("compat/distant_horizons/vertex_init.glsl"), FRAGMENT, true);
     private static final List<Block> MATERIAL_BLOCKS = List.of(Blocks.STONE, Blocks.OAK_LEAVES, Blocks.STONE, Blocks.OAK_LOG, Blocks.IRON_BLOCK, Blocks.DIRT, Blocks.LAVA, Blocks.DEEPSLATE, Blocks.SNOW_BLOCK, Blocks.SAND, Blocks.TERRACOTTA, Blocks.NETHERRACK, Blocks.WATER, Blocks.GRASS_BLOCK, Blocks.AIR, Blocks.GLOWSTONE);
     private static final String[] MATERIAL_BLOCK_UNIFORMS = IntStream.range(0, MATERIAL_BLOCKS.size()).mapToObj("avel_dhMaterialBlocks[%d]"::formatted).toArray(String[]::new);
     private static final Map<String, String> MACROS = Map.ofEntries(Map.entry("DISTANT_HORIZONS", ""), Map.entry("DH_BLOCK_UNKNOWN", "0"), Map.entry("DH_BLOCK_LEAVES", "1"), Map.entry("DH_BLOCK_STONE", "2"), Map.entry("DH_BLOCK_WOOD", "3"), Map.entry("DH_BLOCK_METAL", "4"), Map.entry("DH_BLOCK_DIRT", "5"), Map.entry("DH_BLOCK_LAVA", "6"), Map.entry("DH_BLOCK_DEEPSLATE", "7"), Map.entry("DH_BLOCK_SNOW", "8"), Map.entry("DH_BLOCK_SAND", "9"), Map.entry("DH_BLOCK_TERRACOTTA", "10"), Map.entry("DH_BLOCK_NETHER_STONE", "11"), Map.entry("DH_BLOCK_WATER", "12"), Map.entry("DH_BLOCK_GRASS", "13"), Map.entry("DH_BLOCK_AIR", "14"), Map.entry("DH_BLOCK_ILLUMINATED", "15"));
@@ -343,6 +351,9 @@ public final class AvelDhIntegration {
             declarations.sampler2D("dhDepthTex");
             declarations.sampler2D("dhDepthTex0");
             declarations.sampler2D("dhDepthTex1");
+            //#if MC < 26.3
+            declarations.sampler2D("avel_dhBlockAtlas");
+            //#endif
         }
 
         @Override
@@ -360,6 +371,9 @@ public final class AvelDhIntegration {
             writer.sampler("dhDepthTex", depth);
             writer.sampler("dhDepthTex0", depth);
             writer.sampler("dhDepthTex1", geometry.depthTexture(SOURCE_ID, true));
+            //#if MC < 26.3
+            writer.sampler("avel_dhBlockAtlas", GlBlockTextureAtlas.INSTANCE.getTextureId());
+            //#endif
         }
     }
 }

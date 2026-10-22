@@ -184,8 +184,16 @@ public final class AvelProgramState {
         return AvelVertexLayouts.isAddon(this.context.vertexLayout()) && this.source.id().addonName() == null;
     }
 
-    public boolean drawsForeignTranslucentGeometry() {
-        return drawsForeignGeometryWithBaseProgram() && this.context.kind() == AvelProgramKind.GBUFFERS_WATER;
+    public boolean drawsForeignSceneGeometry() {
+        return drawsForeignGeometryWithBaseProgram() && isGbuffersProgram();
+    }
+
+    public String foreignFragment() {
+        return drawsForeignSceneGeometry() ? AvelVertexLayouts.addonFragment(this.context.vertexLayout()) : "";
+    }
+
+    public boolean fadesIntoForeignGeometry() {
+        return isGbuffersProgram() && (drawsSodiumTerrain() || this.context.vertexLayout() == AvelVertexLayouts.vanillaBlock());
     }
 
     public boolean readsSceneDepth() {

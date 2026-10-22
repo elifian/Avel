@@ -70,6 +70,7 @@ AvelVertexFormat format = new AvelVertexFormat("mylod",
         List.of("uvec4 mylod_position", "vec4 mylod_color"),          // attributes, locations in list order
         readText("shaders/mylod_declarations.glsl"),                  // uniforms, helpers (your own file reader)
         readText("shaders/mylod_init.glsl"),                          // fills avel_position, avel_color...
+        "",                                                          // fragment code for packs without your programs
         true);                                                       // untextured: use the detail texture
 
 api.geometry().register(new AvelGeometrySource("mylod", format,
@@ -107,8 +108,10 @@ if (draw != null) {                          // null = no pack, not a world fram
 
 - besides `uniform1f`/`uniform3f` there are `uniform4f`, `uniform1i` and `uniformMatrix4` (API version 1), e.g. a
   per-chunk model matrix for geometry that moves;
-- the pack programs are picked by file name: if the pack has `dh_terrain`/`dh_water`, they're used, otherwise the
-  source isn't drawn. Most packs with DH support have them, so for an LOD mod reusing those names is the easy way;
+- the pack programs are picked by file name: if the pack has `dh_terrain`/`dh_water`, they're used. Otherwise Avel
+  draws the source with the pack's terrain and water programs, drops it wherever vanilla geometry was drawn, applies
+  vanilla side shading by `avel_normal`, and, when the format's `fragment` is not empty, passes the color the pack
+  wrote through its `vec3 avel_foreignShade(vec3 color)` (Distant Horizons uses it for its block textures);
 - `api.geometry().projection(near, far, dest)` and `modelView(dest)` give you the current camera matrices with your
   own clip planes, `shadowView(...)` the shadow matrices inside the shadow pass;
 - each source has its own depth buffer (`depthTexture(id, opaqueOnly)`) that the pack's fullscreen passes see merged
