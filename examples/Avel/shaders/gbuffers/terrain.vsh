@@ -22,7 +22,8 @@ void main() {
     lodLava = float(material == MATERIAL_LAVA && avel_vertex_mid_tex() == vec2(0.0));
     viewPosition = (modelViewMatrix * avel_vertex_position()).xyz;
 #ifdef LAVA_EDGES
-    markBlockVertex(avel_toWorld(viewPosition), avel_vertex_mid_block().xyz, avel_vertex_entity().x);
+    markBlockVertex(avel_toWorld(viewPosition), avel_vertex_mid_block().xyz, avel_vertex_entity().x, avel_vertex_uv0(),
+            avel_vertex_mid_tex());
 #endif
 #ifdef WAVING_PLANTS
     vec3 world = avel_toWorld(viewPosition);

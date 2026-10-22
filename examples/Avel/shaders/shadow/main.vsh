@@ -29,7 +29,7 @@ void main() {
     }
 #ifdef LAVA_EDGES
     vec3 shadowWorld = (shadowModelViewInverse * vec4(shadowView, 1.0)).xyz + cameraPosition;
-    markBlockVertex(shadowWorld, avel_vertex_mid_block().xyz, id);
+    markBlockVertex(shadowWorld, avel_vertex_mid_block().xyz, id, avel_vertex_uv0(), avel_vertex_mid_tex());
 #endif
 #ifdef WAVING_PLANTS
     vec3 world = (shadowModelViewInverse * vec4(shadowView, 1.0)).xyz + cameraPosition;

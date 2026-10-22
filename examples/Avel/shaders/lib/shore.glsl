@@ -5,6 +5,7 @@
 
 const ivec3 SHORE_GRID = ivec3(64, 64, 64);
 const uint SHORE_MEMORY_FRAMES = 30u;
+const uint SHORE_REFRESH_FRAMES = 8u;
 
 buffer lavaShore {
     uvec2 shoreBlocks[SHORE_GRID.x * SHORE_GRID.y * SHORE_GRID.z];
@@ -27,13 +28,20 @@ int shoreIndex(ivec3 block) {
 
 void markSolidBlock(ivec3 block) {
     if (shoreInRange(block)) {
-        shoreBlocks[shoreIndex(block)] = uvec2(uint(frameCounter) + 1u, shoreKey(block));
+        int index = shoreIndex(block);
+        uint key = shoreKey(block);
+        uint stamp = uint(frameCounter) + 1u;
+        uvec2 cell = shoreBlocks[index];
+        if (cell.y != key || stamp - cell.x >= SHORE_REFRESH_FRAMES) {
+            shoreBlocks[index] = uvec2(stamp, key);
+        }
     }
 }
 
-void markBlockVertex(vec3 world, vec3 midBlock, int blockId) {
+void markBlockVertex(vec3 world, vec3 midBlock, int blockId, vec2 uv, vec2 midTex) {
     vec3 toCenter = midBlock / 64.0;
-    if (dot(toCenter, toCenter) > 0.0 && blockId != 10002 && blockId != 10004) {
+    bool isQuadCorner = all(lessThan(uv, midTex));
+    if (isQuadCorner && dot(toCenter, toCenter) > 0.0 && blockId != 10002 && blockId != 10004) {
         markSolidBlock(ivec3(floor(world + toCenter)));
     }
 }

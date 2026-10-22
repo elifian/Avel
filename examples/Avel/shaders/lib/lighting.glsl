@@ -144,7 +144,7 @@ vec3 shade(vec3 albedo, vec2 lightmapCoord, vec3 viewPosition, vec3 viewNormal, 
         if (isEyeInWater == 1) {
             visibility *= mix(1.0, caustics(feet + cameraPosition), sunVisibility * (1.0 - rainStrength));
         }
-        shadow = mix(SHADOW_BRIGHTNESS, 1.0, visibility);
+        shadow = mix(SHADOW_BRIGHTNESS, 1.0, visibility) * smoothstep(0.0, 0.125, light.y);
         if (subsurface && isEyeInWater == 0) {
             subsurfaceHighlight = pow(max(dot(viewDir, lightDir), 0.0), 10.0) * (foliage ? 0.8 : 0.6);
         }
