@@ -25,17 +25,11 @@ final class AvelGlslStatementSplitter {
         int endOfSource = this.tokens.size() - 1;
         for (int i = 0; i < endOfSource; i++) {
             Token token = this.tokens.get(i);
-            if (token.isTrivia()) {
-                continue;
-            }
+            if (token.isTrivia()) continue;
             this.significantIndices.add(i);
-            if (token.kind() == AvelGlslLexer.Kind.PUNCTUATION) {
-                trackPunctuation(token.text());
-            }
+            if (token.kind() == AvelGlslLexer.Kind.PUNCTUATION) trackPunctuation(token.text());
         }
-        if (!this.significantIndices.isEmpty()) {
-            finishStatement();
-        }
+        if (!this.significantIndices.isEmpty()) finishStatement();
         return this.statements;
     }
 
@@ -52,17 +46,13 @@ final class AvelGlslStatementSplitter {
     }
 
     private void openBrace() {
-        if (isAtTopLevel()) {
-            this.isInsideFunctionBody = isBraceAfterParameterList();
-        }
+        if (isAtTopLevel()) this.isInsideFunctionBody = isBraceAfterParameterList();
         this.braceDepth++;
     }
 
     private boolean isBraceAfterParameterList() {
         int braceSignificantPosition = this.significantIndices.size() - 1;
-        if (braceSignificantPosition < 1) {
-            return false;
-        }
+        if (braceSignificantPosition < 1) return false;
         int previousIndex = this.significantIndices.get(braceSignificantPosition - 1);
         return this.tokens.get(previousIndex).isPunctuation(")");
     }
@@ -77,9 +67,7 @@ final class AvelGlslStatementSplitter {
 
     private void finishStatementAtSemicolon() {
         boolean isOutsideBrackets = this.bracketDepth <= 0;
-        if (isAtTopLevel() && isOutsideBrackets) {
-            finishStatement();
-        }
+        if (isAtTopLevel() && isOutsideBrackets) finishStatement();
     }
 
     private boolean isAtTopLevel() {

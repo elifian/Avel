@@ -7,23 +7,10 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class AvelPropertyKeys {
-    private static final Set<String> BOOLEAN_KEYS = Set.of("separateAo", "oldLighting", "voxelizeLightBlocks",
-            "frustum.culling", "separateEntityDraws", "rain.depth", "beacon.beam.depth", "vignette",
-            "underwaterOverlay", "weatherParticles", "shadow.enabled", "shadowTerrain", "shadowTranslucent",
-            "shadowEntities",
-            "shadowPlayer", "shadowBlockEntities", "shadowLightBlockEntities", "oldHandLight", "sun", "moon", "stars",
-            "sky", "particles.before.deferred", "dhShadow.enabled", "dynamicHandLight");
+    private static final Set<String> BOOLEAN_KEYS = Set.of("separateAo", "oldLighting", "voxelizeLightBlocks", "frustum.culling", "separateEntityDraws", "rain.depth", "beacon.beam.depth", "vignette", "underwaterOverlay", "weatherParticles", "shadow.enabled", "shadowTerrain", "shadowTranslucent", "shadowEntities", "shadowPlayer", "shadowBlockEntities", "shadowLightBlockEntities", "oldHandLight", "sun", "moon", "stars", "sky", "particles.before.deferred", "dhShadow.enabled", "dynamicHandLight");
     private static final String WEATHER_KEY = "weather";
     private static final int MAX_WEATHER_WORDS = 2;
-    private static final Map<String, String> FIXED_VALUES = Map.of(
-            "occlusion.culling", "true",
-            "dhClouds", "off",
-            "prepareBeforeShadow", "false",
-            "skipAllRendering", "false",
-            "backFace.solid", "false",
-            "backFace.cutout", "false",
-            "backFace.cutoutMipped", "false",
-            "backFace.translucent", "false");
+    private static final Map<String, String> FIXED_VALUES = Map.of("occlusion.culling", "true", "dhClouds", "off", "prepareBeforeShadow", "false", "skipAllRendering", "false", "backFace.solid", "false", "backFace.cutout", "false", "backFace.cutoutMipped", "false", "backFace.translucent", "false");
     private static final Set<String> ADDON_BOOLEAN_KEYS = ConcurrentHashMap.newKeySet();
 
     private AvelPropertyKeys() {

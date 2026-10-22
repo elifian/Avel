@@ -59,9 +59,7 @@ public final class AvelCustomUniforms {
         }
         this.orderByDependencies(declared);
         int blockEnd = this.layOutPackUniforms(declared);
-        for (AvelUniformProvider provider : providers) {
-            blockEnd = this.declareProvider(provider, blockEnd);
-        }
+        for (AvelUniformProvider provider : providers) blockEnd = this.declareProvider(provider, blockEnd);
         this.linkBindingReferences();
         this.blockSize = Math.max(MINIMUM_BLOCK_SIZE_BYTES, align(blockEnd, Type.VEC4));
     }
@@ -115,12 +113,8 @@ public final class AvelCustomUniforms {
             throw new IllegalArgumentException("AvelCustom block needs " + this.blockSize + " bytes, got " + block.capacity());
         }
         block.order(ByteOrder.nativeOrder());
-        for (Binding binding : this.evaluationOrder) {
-            evaluateBinding(binding, standard, frameTimeSeconds);
-        }
-        for (Binding binding : this.blockUniforms) {
-            writeBlockUniform(block, binding);
-        }
+        for (Binding binding : this.evaluationOrder) evaluateBinding(binding, standard, frameTimeSeconds);
+        for (Binding binding : this.blockUniforms) writeBlockUniform(block, binding);
     }
 
     private void declareBinding(BindingKind kind, AvelExpressionBinding source, List<Binding> declared) {
@@ -137,8 +131,8 @@ public final class AvelCustomUniforms {
         Binding binding = new Binding(key, source.name(), type, kind);
         try {
             binding.expression = AvelExpression.parse(source.expression());
-        } catch (IllegalArgumentException e) {
-            this.problems.add(key + ": " + e.getMessage());
+        } catch (IllegalArgumentException exception) {
+            this.problems.add(key + ": " + exception.getMessage());
         }
         this.bindings.put(binding.name, binding);
         declared.add(binding);
@@ -147,9 +141,7 @@ public final class AvelCustomUniforms {
     private void orderByDependencies(List<Binding> declared) {
         List<Binding> pending = new ArrayList<>();
         for (Binding binding : declared) {
-            if (binding.expression != null) {
-                pending.add(binding);
-            }
+            if (binding.expression != null) pending.add(binding);
         }
         while (!pending.isEmpty()) {
             Binding next = this.firstWithEvaluatedDependencies(pending);
@@ -165,9 +157,7 @@ public final class AvelCustomUniforms {
 
     private Binding firstWithEvaluatedDependencies(List<Binding> pending) {
         for (Binding candidate : pending) {
-            if (this.areDependenciesOrdered(candidate)) {
-                return candidate;
-            }
+            if (this.areDependenciesOrdered(candidate)) return candidate;
         }
         return null;
     }
@@ -176,9 +166,7 @@ public final class AvelCustomUniforms {
         for (String name : candidate.expression.referencedNames()) {
             Binding dependency = this.bindings.get(name);
             boolean isPendingDependency = dependency != null && dependency != candidate && dependency.expression != null && !dependency.isOrdered;
-            if (isPendingDependency) {
-                return false;
-            }
+            if (isPendingDependency) return false;
         }
         return true;
     }
@@ -194,9 +182,7 @@ public final class AvelCustomUniforms {
         for (Binding binding : this.evaluationOrder) {
             binding.expression.linkIdentifiers(name -> {
                 Binding target = this.bindings.get(name);
-                if (target != null && target != binding) {
-                    return target.value;
-                }
+                if (target != null && target != binding) return target.value;
                 return target == null ? this.providerValues.get(name) : null;
             });
         }
@@ -217,23 +203,18 @@ public final class AvelCustomUniforms {
     }
 
     private static void evaluateBinding(Binding binding, AvelExpression.Scope standard, float frameTimeSeconds) {
-        if (binding.isDisabledAfterFailure) {
-            return;
-        }
+        if (binding.isDisabledAfterFailure) return;
         float[] value = binding.value;
         try {
             binding.expression.evaluateInto(standard, frameTimeSeconds, value);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException exception) {
             Arrays.fill(value, 0.0F);
             binding.isDisabledAfterFailure = true;
-            Avel.LOGGER.warn("Custom uniform {} = {} failed, using 0: {}", binding.key, binding.expression, e.getMessage());
+            Avel.LOGGER.warn("Custom uniform {} = {} failed, using 0: {}", binding.key, binding.expression, exception.getMessage());
             return;
         }
-        if (binding.type == Type.INT) {
-            value[0] = truncateToInt(value[0]);
-        } else if (binding.type == Type.BOOL) {
-            value[0] = value[0] != 0.0F ? 1.0F : 0.0F;
-        }
+        if (binding.type == Type.INT) value[0] = truncateToInt(value[0]);
+        else if (binding.type == Type.BOOL) value[0] = value[0] != 0.0F ? 1.0F : 0.0F;
     }
 
     private static int truncateToInt(float value) {
@@ -250,9 +231,7 @@ public final class AvelCustomUniforms {
     }
 
     private static void putFloats(ByteBuffer block, int offset, float... components) {
-        for (int i = 0; i < components.length; i++) {
-            block.putFloat(offset + i * BYTES_PER_COMPONENT, components[i]);
-        }
+        for (int i = 0; i < components.length; i++) block.putFloat(offset + i * BYTES_PER_COMPONENT, components[i]);
     }
 
     public void updateProviders(ByteBuffer block, float partialTick, AvelProfiler profiler) {
@@ -264,8 +243,8 @@ public final class AvelCustomUniforms {
             int providerScope = profiler.begin(AvelProfileKind.UNIFORM_PROVIDER, provider.providerId);
             try {
                 provider.provider.update(writer, partialTick);
-            } catch (RuntimeException e) {
-                provider.reportOnce("update failed: " + e);
+            } catch (RuntimeException exception) {
+                provider.reportOnce("update failed: " + exception);
             }
             profiler.end(providerScope);
         }
@@ -278,8 +257,8 @@ public final class AvelCustomUniforms {
         ProviderDeclarations declared = new ProviderDeclarations();
         try {
             provider.declare(declared);
-        } catch (RuntimeException e) {
-            this.problems.add("provider " + providerId + ": declare failed: " + e);
+        } catch (RuntimeException exception) {
+            this.problems.add("provider " + providerId + ": declare failed: " + exception);
             return blockEnd;
         }
         ProviderSlots slots = new ProviderSlots(provider, providerId);
@@ -364,9 +343,7 @@ public final class AvelCustomUniforms {
 
         static Type forExpressionDeclaration(String glsl) {
             for (Type type : values()) {
-                if (type != MAT4 && type.glsl.equals(glsl)) {
-                    return type;
-                }
+                if (type != MAT4 && type.glsl.equals(glsl)) return type;
             }
             return null;
         }
@@ -497,25 +474,19 @@ public final class AvelCustomUniforms {
         @Override
         public void vec2(String name, Vector2fc value) {
             Slot slot = this.slot(name, Type.VEC2);
-            if (slot != null) {
-                this.store(slot, value.x(), value.y());
-            }
+            if (slot != null) this.store(slot, value.x(), value.y());
         }
 
         @Override
         public void vec3(String name, Vector3fc value) {
             Slot slot = this.slot(name, Type.VEC3);
-            if (slot != null) {
-                this.store(slot, value.x(), value.y(), value.z());
-            }
+            if (slot != null) this.store(slot, value.x(), value.y(), value.z());
         }
 
         @Override
         public void vec4(String name, Vector4fc value) {
             Slot slot = this.slot(name, Type.VEC4);
-            if (slot != null) {
-                this.store(slot, value.x(), value.y(), value.z(), value.w());
-            }
+            if (slot != null) this.store(slot, value.x(), value.y(), value.z(), value.w());
         }
 
         @Override

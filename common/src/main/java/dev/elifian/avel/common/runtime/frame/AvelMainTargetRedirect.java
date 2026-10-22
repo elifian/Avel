@@ -20,9 +20,7 @@ public final class AvelMainTargetRedirect {
     }
 
     public boolean redirectToGbuffers() {
-        if (!this.frameState.isDrawingGbuffers()) {
-            return false;
-        }
+        if (!this.frameState.isDrawingGbuffers()) return false;
         ChaosGpuTexture depth = this.targets.depthTexture(0);
         int gbuffers = ChaosGlInterop.id(this.targets.framebuffer(this.targets.colorBuffer(0).readTexture(), depth));
         if (GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING) != gbuffers || GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING) != gbuffers) {
@@ -33,8 +31,6 @@ public final class AvelMainTargetRedirect {
     }
 
     public void restoreMainTarget() {
-        if (!redirectToGbuffers()) {
-            Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
-        }
+        if (!redirectToGbuffers()) Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
     }
 }

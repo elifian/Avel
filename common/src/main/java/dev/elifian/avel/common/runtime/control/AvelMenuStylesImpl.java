@@ -41,9 +41,7 @@ public final class AvelMenuStylesImpl implements AvelMenuStyles {
     @Override
     public void remove(String owner, String styleId) {
         AvelOverrideStack<AvelMenuStyle> stack = this.stylesByKey.get(new StyleKey(owner, styleId));
-        if (stack != null) {
-            stack.release(owner, this.clock.liveMillis());
-        }
+        if (stack != null) stack.release(owner, this.clock.liveMillis());
     }
 
     @Override

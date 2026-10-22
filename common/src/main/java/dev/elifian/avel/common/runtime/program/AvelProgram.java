@@ -44,9 +44,7 @@ public final class AvelProgram {
     private final AvelTerrainProgram terrainDraw = new TerrainDraw(true);
     private final AvelTerrainProgram terrainDrawWithoutAlphaTest = new TerrainDraw(false);
 
-    AvelProgram(AvelProgramSource source, List<AvelShaderInjection> injections, DrawDirectives directives,
-            AvelProgramCompiler compiler, AvelGbufferBinding gbufferBinding,
-            AvelElementVariantSelector variantSelector) {
+    AvelProgram(AvelProgramSource source, List<AvelShaderInjection> injections, DrawDirectives directives, AvelProgramCompiler compiler, AvelGbufferBinding gbufferBinding, AvelElementVariantSelector variantSelector) {
         this.source = source;
         this.stem = source.name();
         this.injections = injections;
@@ -100,9 +98,7 @@ public final class AvelProgram {
     public Variant drawVariant(AvelVertexLayout layout, boolean isAlphaTested) {
         Map<String, Variant> variants = activeVariants(variantMaps(isAlphaTested));
         Variant variant = variants.get(layout.name());
-        if (variant != null) {
-            return variant;
-        }
+        if (variant != null) return variant;
         AvelProgramCompiler.Pending pending = activePendingDraws(isAlphaTested).remove(layout.name());
         variant = pending != null ? pending.finish() : this.compiler.compileDraw(this, activeSource(), layout, isAlphaTested);
         variants.put(layout.name(), variant);
@@ -112,14 +108,10 @@ public final class AvelProgram {
     public Variant pollDrawVariant(AvelVertexLayout layout, boolean isAlphaTested) {
         Map<String, Variant> variants = activeVariants(variantMaps(isAlphaTested));
         Variant variant = variants.get(layout.name());
-        if (variant != null) {
-            return variant;
-        }
+        if (variant != null) return variant;
         Map<String, AvelProgramCompiler.Pending> pendingDraws = activePendingDraws(isAlphaTested);
         AvelProgramCompiler.Pending pending = pendingDraws.get(layout.name());
-        if (pending == null) {
-            pending = this.compiler.beginDraw(this, activeSource(), layout, isAlphaTested);
-        }
+        if (pending == null) pending = this.compiler.beginDraw(this, activeSource(), layout, isAlphaTested);
         if (!pending.isReady()) {
             pendingDraws.put(layout.name(), pending);
             return null;
@@ -137,9 +129,7 @@ public final class AvelProgram {
 
     private Variant drawVariant(String layoutName, boolean isAlphaTested) {
         Variant variant = activeVariants(variantMaps(isAlphaTested)).get(layoutName);
-        if (variant != null) {
-            return variant;
-        }
+        if (variant != null) return variant;
         AvelVertexLayout layout = AvelVertexLayouts.byName(layoutName);
         if (layout == null) {
             throw new IllegalArgumentException("Unknown vertex layout " + layoutName);
@@ -157,23 +147,17 @@ public final class AvelProgram {
 
     String compileLabel(AvelProgramSource compiledSource, String layoutName) {
         String label = "avel " + this.source.dimension().path(this.stem) + " [" + layoutName + "]";
-        if (compiledSource == this.source) {
-            return label;
-        }
+        if (compiledSource == this.source) return label;
         return label + " [element variant " + Arrays.asList(this.sourcesBySet).indexOf(compiledSource) + "]";
     }
 
     void close() {
         for (Map<String, AvelProgramCompiler.Pending> pendingDraws : distinctMaps(this.pendingDrawsBySet, this.pendingDrawsWithoutAlphaTestBySet)) {
-            for (AvelProgramCompiler.Pending pending : pendingDraws.values()) {
-                pending.cancel();
-            }
+            for (AvelProgramCompiler.Pending pending : pendingDraws.values()) pending.cancel();
             pendingDraws.clear();
         }
         for (Map<String, Variant> variants : distinctMaps(this.variantsBySet, this.variantsWithoutAlphaTestBySet)) {
-            for (Variant variant : variants.values()) {
-                variant.close();
-            }
+            for (Variant variant : variants.values()) variant.close();
             variants.clear();
         }
     }
@@ -198,9 +182,7 @@ public final class AvelProgram {
         return this.sourcesBySet.length > 1 ? this.variantSelector.currentSet() : ONLY_SET;
     }
 
-    private void collectCompilations(List<Map<String, Variant>> variantsBySet, String layoutName,
-            Function<AvelProgramSource, AvelProgramCompiler.Pending> begin,
-            List<Supplier<PendingVariant>> compilations) {
+    private void collectCompilations(List<Map<String, Variant>> variantsBySet, String layoutName, Function<AvelProgramSource, AvelProgramCompiler.Pending> begin, List<Supplier<PendingVariant>> compilations) {
         Map<String, Variant> variants = activeVariants(variantsBySet);
         if (!variants.containsKey(layoutName)) {
             AvelProgramSource setSource = activeSource();
@@ -310,9 +292,7 @@ public final class AvelProgram {
 
         public void finish() {
             Variant variant = this.pending.finish();
-            if (this.variants.putIfAbsent(this.layoutName, variant) != null) {
-                variant.close();
-            }
+            if (this.variants.putIfAbsent(this.layoutName, variant) != null) variant.close();
         }
     }
 
@@ -381,9 +361,7 @@ public final class AvelProgram {
         }
 
         boolean replaceSamplerUnit(int samplerIndex, int unit) {
-            if (this.uploadedSamplerUnits[samplerIndex] == unit) {
-                return false;
-            }
+            if (this.uploadedSamplerUnits[samplerIndex] == unit) return false;
             this.uploadedSamplerUnits[samplerIndex] = unit;
             return true;
         }
@@ -414,9 +392,7 @@ public final class AvelProgram {
         }
 
         private void close() {
-            if (this.pipeline != null) {
-                this.pipeline.close();
-            }
+            if (this.pipeline != null) this.pipeline.close();
         }
     }
 }

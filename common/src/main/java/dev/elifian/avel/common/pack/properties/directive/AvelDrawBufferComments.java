@@ -20,9 +20,7 @@ final class AvelDrawBufferComments {
     static int[] lastDeclaredDrawBuffers(String text) {
         int drawBuffers = directiveStart(text, DRAW_BUFFERS_PREFIX);
         int renderTargets = directiveStart(text, RENDER_TARGETS_PREFIX);
-        if (drawBuffers == NOT_FOUND && renderTargets == NOT_FOUND) {
-            return null;
-        }
+        if (drawBuffers == NOT_FOUND && renderTargets == NOT_FOUND) return null;
         if (drawBuffers > renderTargets) {
             String body = directiveBody(text, drawBuffers + DRAW_BUFFERS_PREFIX.length());
             return body == null ? null : parseDrawBuffers(body);
@@ -33,13 +31,9 @@ final class AvelDrawBufferComments {
 
     private static int directiveStart(String text, String prefix) {
         int start = text.lastIndexOf(prefix);
-        if (start == NOT_FOUND) {
-            return NOT_FOUND;
-        }
+        if (start == NOT_FOUND) return NOT_FOUND;
         int end = start;
-        while (end > 0 && Character.isWhitespace(text.charAt(end - 1))) {
-            end--;
-        }
+        while (end > 0 && Character.isWhitespace(text.charAt(end - 1))) end--;
         return text.startsWith(COMMENT_START, end - COMMENT_START.length()) ? start : NOT_FOUND;
     }
 
@@ -49,18 +43,13 @@ final class AvelDrawBufferComments {
     }
 
     private static int[] parseDrawBuffers(String body) {
-        if (body.equals(NO_DRAW_BUFFERS)) {
-            return new int[0];
-        }
+        if (body.equals(NO_DRAW_BUFFERS)) return new int[0];
         int[] drawBuffers = new int[body.length()];
         int count = 0;
         for (int i = 0; i < body.length(); i++) {
             char character = body.charAt(i);
-            if (isAsciiDigit(character)) {
-                drawBuffers[count++] = Character.digit(character, DECIMAL_RADIX);
-            } else if (!Character.isWhitespace(character)) {
-                break;
-            }
+            if (isAsciiDigit(character)) drawBuffers[count++] = Character.digit(character, DECIMAL_RADIX);
+            else if (!Character.isWhitespace(character)) break;
         }
         return Arrays.copyOf(drawBuffers, count);
     }
@@ -73,9 +62,7 @@ final class AvelDrawBufferComments {
         List<Integer> renderTargets = new ArrayList<>();
         for (String part : body.split(RENDER_TARGET_SEPARATOR)) {
             String target = part.trim();
-            if (target.isEmpty()) {
-                continue;
-            }
+            if (target.isEmpty()) continue;
             try {
                 renderTargets.add(Integer.parseInt(target));
             } catch (NumberFormatException exception) {

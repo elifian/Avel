@@ -1,6 +1,7 @@
 package dev.elifian.avel.common.features.colorblindness;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import dev.elifian.avel.common.features.AvelFeaturePipelines;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBlend;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuCompare;
@@ -9,7 +10,6 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuHostState;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderState;
-import dev.elifian.avel.common.features.AvelFeaturePipelines;
 import net.minecraft.client.Minecraft;
 
 public final class AvelColorStimulus {
@@ -20,8 +20,10 @@ public final class AvelColorStimulus {
     private static final float[] NO_TARGET = {0.0f, 0.0f, 0.0f};
 
     private final ChaosGpuHostState hostState = new ChaosGpuHostState();
-    private final ChaosGpuRenderState state = ChaosGpuRenderState.create().colorWrite(true)
-            .depthTest(ChaosGpuCompare.ALWAYS).cullMode(ChaosGpuRenderState.CullMode.NONE)
+    private final ChaosGpuRenderState state = ChaosGpuRenderState.create()
+            .colorWrite(true)
+            .depthTest(ChaosGpuCompare.ALWAYS)
+            .cullMode(ChaosGpuRenderState.CullMode.NONE)
             .blend(ChaosGpuBlend.OFF);
     private final ChaosGpuRenderState hostViewport = ChaosGpuRenderState.create().noScissor();
     private ChaosGpuExecutor executor;
@@ -30,9 +32,7 @@ public final class AvelColorStimulus {
 
     public void drawRing(Viewport viewport, Ring ring, int noiseSeed, AvelColorProfile correction) {
         ChaosGpuRenderPass pass = this.begin(viewport);
-        if (pass == null) {
-            return;
-        }
+        if (pass == null) return;
         try {
             float[] target = ring.target();
             pass.uniformInt(this.pipeline.uniform("stimulusMode"), MODE_RING);
@@ -51,9 +51,7 @@ public final class AvelColorStimulus {
 
     public void drawMosaic(Viewport viewport, int seed, float[] simulation) {
         ChaosGpuRenderPass pass = this.begin(viewport);
-        if (pass == null) {
-            return;
-        }
+        if (pass == null) return;
         try {
             pass.uniformInt(this.pipeline.uniform("stimulusMode"), MODE_MOSAIC);
             pass.uniformInt(this.pipeline.uniform("stimulusSeed"), seed);
@@ -72,9 +70,7 @@ public final class AvelColorStimulus {
     private void bindCorrection(ChaosGpuRenderPass pass, AvelColorProfile correction) {
         boolean isCorrected = correction != null && correction.corrects();
         pass.uniformInt(this.pipeline.uniform("stimulusCorrected"), isCorrected ? 1 : 0);
-        if (isCorrected) {
-            AvelColorCorrection.get().bindProfile(pass, this.pipeline, correction);
-        }
+        if (isCorrected) AvelColorCorrection.get().bindProfile(pass, this.pipeline, correction);
     }
 
     private ChaosGpuRenderPass begin(Viewport viewport) {
@@ -88,9 +84,7 @@ public final class AvelColorStimulus {
             this.pipeline = AvelFeaturePipelines.compile(this.executor, LABEL, SHADER);
             this.hasFailed = this.pipeline == null;
         }
-        if (this.pipeline == null) {
-            return null;
-        }
+        if (this.pipeline == null) return null;
         this.executor.captureHostState(this.hostState, ChaosGpuHostState.ALL);
         ChaosGpuRenderPass pass = this.executor.beginRenderPass(LABEL);
         pass.setPipeline(this.pipeline);

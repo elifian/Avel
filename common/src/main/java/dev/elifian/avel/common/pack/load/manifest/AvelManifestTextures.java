@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.pack.load.manifest;
 
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
 import dev.elifian.avel.common.pack.properties.directive.AvelProgramDirectives.BoundResource;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -37,9 +37,7 @@ final class AvelManifestTextures {
                 section.problem(name, file + " is not in the pack's shaders folder");
                 continue;
             }
-            if (definition != null) {
-                definition.rejectKeysOtherThan(TEXTURE_KEYS);
-            }
+            if (definition != null) definition.rejectKeysOtherThan(TEXTURE_KEYS);
             String uniform = UNIFORM_PREFIX + name;
             if (definition == null || RAW_KEYS.stream().noneMatch(definition::has)) {
                 entries.put("customTexture." + uniform, file);
@@ -47,9 +45,7 @@ final class AvelManifestTextures {
                 continue;
             }
             BoundResource raw = rawTexture(definition, file, uniform, entries);
-            if (raw != null) {
-                textures.put(name, raw);
-            }
+            if (raw != null) textures.put(name, raw);
         }
         return textures;
     }

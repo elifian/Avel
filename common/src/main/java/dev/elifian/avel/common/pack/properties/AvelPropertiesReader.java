@@ -24,9 +24,7 @@ final class AvelPropertiesReader {
     static Map<String, String> readEntries(String text) {
         Map<String, String> entries = new LinkedHashMap<>();
         for (String line : AvelPropertiesPreprocessor.logicalLines(text)) {
-            if (!isBlankOrComment(line)) {
-                readEntry(new AvelTextCursor(line), entries);
-            }
+            if (!isBlankOrComment(line)) readEntry(new AvelTextCursor(line), entries);
         }
         return entries;
     }
@@ -34,17 +32,13 @@ final class AvelPropertiesReader {
     static List<String> splitWords(String value) {
         List<String> words = new ArrayList<>();
         for (String word : WHITESPACE_RUN.split(value.trim())) {
-            if (!word.isEmpty()) {
-                words.add(word);
-            }
+            if (!word.isEmpty()) words.add(word);
         }
         return words;
     }
 
     private static boolean isBlankOrComment(String line) {
-        if (line.isEmpty()) {
-            return true;
-        }
+        if (line.isEmpty()) return true;
         char first = line.charAt(0);
         return first == HASH_COMMENT_MARKER || first == EXCLAMATION_COMMENT_MARKER;
     }
@@ -58,9 +52,7 @@ final class AvelPropertiesReader {
 
     private static String readKey(AvelTextCursor line) {
         StringBuilder key = new StringBuilder();
-        while (!line.isAtEnd() && !isKeyTerminator(line.current())) {
-            appendNextCharacter(line, key);
-        }
+        while (!line.isAtEnd() && !isKeyTerminator(line.current())) appendNextCharacter(line, key);
         return key.toString();
     }
 
@@ -81,16 +73,12 @@ final class AvelPropertiesReader {
     }
 
     private static void skipWhitespace(AvelTextCursor line) {
-        while (!line.isAtEnd() && Character.isWhitespace(line.current())) {
-            line.advance();
-        }
+        while (!line.isAtEnd() && Character.isWhitespace(line.current())) line.advance();
     }
 
     private static String readValue(AvelTextCursor line) {
         StringBuilder value = new StringBuilder(line.text().length() - line.position());
-        while (!line.isAtEnd()) {
-            appendNextCharacter(line, value);
-        }
+        while (!line.isAtEnd()) appendNextCharacter(line, value);
         return value.toString();
     }
 
@@ -121,9 +109,7 @@ final class AvelPropertiesReader {
     private static boolean tryAppendUnicodeCharacter(AvelTextCursor line, StringBuilder out) {
         int digitsStart = line.position() + 1;
         int digitsEnd = digitsStart + UNICODE_DIGIT_COUNT;
-        if (digitsEnd > line.text().length()) {
-            return false;
-        }
+        if (digitsEnd > line.text().length()) return false;
         try {
             out.append((char) Integer.parseInt(line.text().substring(digitsStart, digitsEnd), HEX_RADIX));
         } catch (NumberFormatException malformedEscapeKeepsLetter) {

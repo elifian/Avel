@@ -15,9 +15,7 @@ public interface AvelStampedVertex {
 
     static void stampWithCurrentBlock(ChunkVertexEncoder.Vertex[] vertices) {
         long currentBlockStamp = AvelTerrainVertex.currentStamp();
-        for (ChunkVertexEncoder.Vertex vertex : vertices) {
-            ((AvelStampedVertex) vertex).avel$setStamp(currentBlockStamp);
-        }
+        for (ChunkVertexEncoder.Vertex vertex : vertices) ((AvelStampedVertex) vertex).avel$setStamp(currentBlockStamp);
     }
 
     static void copyStamp(ChunkVertexEncoder.Vertex source, ChunkVertexEncoder.Vertex target) {

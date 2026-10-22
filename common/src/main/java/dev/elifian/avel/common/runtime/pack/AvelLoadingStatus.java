@@ -18,21 +18,6 @@ public record AvelLoadingStatus(Stage stage, int completedUnits, int totalUnits)
     }
 
     public enum Stage {
-        LOADING_PACK,
-        CREATING_RESOURCES,
-        COMPILING_SHADERS,
-        SKY,
-        CLOUDS,
-        TERRAIN,
-        WATER,
-        ENTITIES,
-        PARTICLES,
-        HAND,
-        WEATHER,
-        DETAILS,
-        SHADOWS,
-        LIGHTING,
-        FINAL,
-        COMPUTE
+        LOADING_PACK, CREATING_RESOURCES, COMPILING_SHADERS, SKY, CLOUDS, TERRAIN, WATER, ENTITIES, PARTICLES, HAND, WEATHER, DETAILS, SHADOWS, LIGHTING, FINAL, COMPUTE
     }
 }

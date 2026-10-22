@@ -28,19 +28,13 @@ public final class AvelSurfaceDefines {
 
     public static Map<String, String> of(AvelGbufferLayout layout, AvelFragmentOutputs outputs, AvelStageContext stage) {
         Map<String, String> defines = new LinkedHashMap<>();
-        if (layout.isForwardLit()) {
-            defines.put(FORWARD_LIT_DEFINE, IDENTITY);
-        }
+        if (layout.isForwardLit()) defines.put(FORWARD_LIT_DEFINE, IDENTITY);
         for (AvelGbufferChannel channel : layout.channels().values()) {
             AvelFragmentOutputs.Output output = outputs.outputFor(channel.colorTarget());
-            if (output == null) {
-                continue;
-            }
+            if (output == null) continue;
             String source = sourceExpression(output, channel.components());
             if (source == null) {
-                stage.warn("surface " + channel.field() + " skipped: colortex" + channel.colorTarget()
-                        + " is written as " + output.type() + " " + output.name() + ", not as float components "
-                        + channel.components());
+                stage.warn("surface " + channel.field() + " skipped: colortex" + channel.colorTarget() + " is written as " + output.type() + " " + output.name() + ", not as float components " + channel.components());
                 continue;
             }
             putChannel(defines, channel, source);
@@ -61,20 +55,14 @@ public final class AvelSurfaceDefines {
 
     private static String sourceExpression(AvelFragmentOutputs.Output output, String components) {
         String type = output.type();
-        if (type == null) {
-            return null;
-        }
+        if (type == null) return null;
         if (type.equals(SCALAR_TYPE)) {
             return components.equals(TARGET_COMPONENTS.substring(0, 1)) ? output.name() : null;
         }
-        if (!type.startsWith(FLOAT_VECTOR_PREFIX)) {
-            return null;
-        }
+        if (!type.startsWith(FLOAT_VECTOR_PREFIX)) return null;
         int available = AvelGlslTypes.componentCount(type);
         for (int i = 0; i < components.length(); i++) {
-            if (TARGET_COMPONENTS.indexOf(components.charAt(i)) >= available) {
-                return null;
-            }
+            if (TARGET_COMPONENTS.indexOf(components.charAt(i)) >= available) return null;
         }
         return output.name() + "." + components;
     }

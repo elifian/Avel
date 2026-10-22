@@ -66,12 +66,8 @@ public final class AvelDeclarationRewriter {
             this.topLevelNames.add(name);
             return;
         }
-        if (this.stage.wrapsMain()) {
-            this.edits.replaceToken(nameIndex, AvelGlslTransformer.PACK_MAIN);
-        }
-        if (parsed.isDefinition()) {
-            this.stage.recordMainDefinition();
-        }
+        if (this.stage.wrapsMain()) this.edits.replaceToken(nameIndex, AvelGlslTransformer.PACK_MAIN);
+        if (parsed.isDefinition()) this.stage.recordMainDefinition();
     }
 
     private void rewriteVariableDeclaration(ParsedStatement parsed) {
@@ -82,18 +78,11 @@ public final class AvelDeclarationRewriter {
         AvelConstantOverrides.apply(this.stage, parsed);
         Set<String> removedAttributes = Set.of();
         boolean isInput = parsed.hasQualifier("in") || parsed.hasQualifier("attribute");
-        if (this.stage.isVertex() && isInput) {
-            removedAttributes = removeLayoutSuppliedAttributes(parsed);
-        } else if (isInput || parsed.hasQualifier("varying")) {
-            warnAboutAttributesOutsideVertexStage(parsed);
-        }
-        if (this.stage.isFragment() && parsed.hasQualifier("out")) {
-            recordFragmentOutputs(parsed);
-        }
+        if (this.stage.isVertex() && isInput) removedAttributes = removeLayoutSuppliedAttributes(parsed);
+        else if (isInput || parsed.hasQualifier("varying")) warnAboutAttributesOutsideVertexStage(parsed);
+        if (this.stage.isFragment() && parsed.hasQualifier("out")) recordFragmentOutputs(parsed);
         for (Declarator declarator : parsed.declarators()) {
-            if (!removedAttributes.contains(declarator.name())) {
-                this.topLevelNames.add(declarator.name());
-            }
+            if (!removedAttributes.contains(declarator.name())) this.topLevelNames.add(declarator.name());
         }
     }
 
@@ -132,15 +121,11 @@ public final class AvelDeclarationRewriter {
         for (Declarator declarator : parsed.declarators()) {
             isChanged |= remapUniform(parsed.type() + declarator.arraySuffix(), declarator, keptDeclarators);
         }
-        if (isChanged) {
-            rewriteDeclaration(parsed, keptDeclarators);
-        }
+        if (isChanged) rewriteDeclaration(parsed, keptDeclarators);
     }
 
     private void recordSamplers(ParsedStatement parsed) {
-        if (AvelGlslTypes.isImage(parsed.type())) {
-            this.stage.requireVersion430();
-        }
+        if (AvelGlslTypes.isImage(parsed.type())) this.stage.requireVersion430();
         for (Declarator declarator : parsed.declarators()) {
             if (declarator.name().equals(PACK_TEXTURE_SAMPLER)) {
                 this.stage.recordTextureSamplerDeclaration();
@@ -171,9 +156,7 @@ public final class AvelDeclarationRewriter {
             this.program.unknownUniforms().add(name);
             return false;
         }
-        if (!packType.equals(blockMember.type())) {
-            adaptBlockMember(packType, declarator, blockMember, keptDeclarators);
-        }
+        if (!packType.equals(blockMember.type())) adaptBlockMember(packType, declarator, blockMember, keptDeclarators);
         return true;
     }
 
@@ -194,15 +177,11 @@ public final class AvelDeclarationRewriter {
     private String frameMemberReadInstead(String name) {
         if (this.program.drawsForeignGeometryWithBaseProgram()) {
             String drawMember = AvelFrameLayout.foreignGeometryOverridable(name);
-            if (drawMember != null) {
-                return drawMember;
-            }
+            if (drawMember != null) return drawMember;
         }
         if (this.program.readsSceneDepth()) {
             String sceneMember = AvelFrameLayout.sceneDepthOverridable(name);
-            if (sceneMember != null) {
-                return sceneMember;
-            }
+            if (sceneMember != null) return sceneMember;
         }
         String skyProgramMember = AvelFrameLayout.skyProgramOverridable(name);
         boolean readsSkySun = skyProgramMember != null && this.program.shadesSkyOrScreen();
@@ -222,9 +201,7 @@ public final class AvelDeclarationRewriter {
 
     private BlockMember blockMemberNamed(String name) {
         String frameMemberType = AvelGlslTypes.frameMemberType(name);
-        if (frameMemberType != null) {
-            return new BlockMember(AvelFrameLayout.BLOCK_NAME, frameMemberType);
-        }
+        if (frameMemberType != null) return new BlockMember(AvelFrameLayout.BLOCK_NAME, frameMemberType);
         String customType = this.program.customUniforms().get(name);
         return customType == null ? null : new BlockMember(AvelGlslTransformer.CUSTOM_BLOCK_NAME, customType);
     }
@@ -256,9 +233,7 @@ public final class AvelDeclarationRewriter {
             removedNames.add(declarator.name());
             readAttributeFromLayout(parsed.type() + declarator.arraySuffix(), declarator.name(), attribute);
         }
-        if (!removedNames.isEmpty()) {
-            rewriteDeclaration(parsed, keptDeclarators);
-        }
+        if (!removedNames.isEmpty()) rewriteDeclaration(parsed, keptDeclarators);
         return removedNames;
     }
 
@@ -282,9 +257,7 @@ public final class AvelDeclarationRewriter {
         declaration.append(' ');
         for (int i = 0; i < keptDeclarators.size(); i++) {
             Declarator declarator = keptDeclarators.get(i);
-            if (i > 0) {
-                declaration.append(", ");
-            }
+            if (i > 0) declaration.append(", ");
             declaration.append(this.stage.renames().getOrDefault(declarator.name(), declarator.name()));
             declaration.append(sourceText(declarator.nameIndex() + 1, declarator.to() + 1));
         }
@@ -305,9 +278,7 @@ public final class AvelDeclarationRewriter {
                 this.stage.warn("fragment output declaration with several names has no layout(location); left " + "unlocated");
                 continue;
             }
-            while (usedLocations.contains(nextLocation)) {
-                nextLocation++;
-            }
+            while (usedLocations.contains(nextLocation)) nextLocation++;
             usedLocations.add(nextLocation);
             String name = parsed.declarators().get(0).name();
             this.program.outputs().put(name, nextLocation);

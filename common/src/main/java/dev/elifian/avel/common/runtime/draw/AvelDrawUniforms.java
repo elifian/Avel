@@ -391,9 +391,7 @@ public final class AvelDrawUniforms {
     }
 
     private void writeUntransformedModelView(Matrix4fc modelView) {
-        if (this.frame.mat4Equals(MODEL_VIEW, modelView)) {
-            return;
-        }
+        if (this.frame.mat4Equals(MODEL_VIEW, modelView)) return;
         this.frame.mat4At(MODEL_VIEW, modelView);
         this.derivedMatrix.set(modelView).invert();
         this.frame.mat4At(MODEL_VIEW_INVERSE, this.derivedMatrix);
@@ -405,9 +403,7 @@ public final class AvelDrawUniforms {
         if (!this.isShadowPass && unjittered.m23() != 0.0F && (this.jitterNdcX != 0.0F || this.jitterNdcY != 0.0F)) {
             projection = unjittered.translateLocal(this.jitterNdcX, this.jitterNdcY, 0.0F, this.jitteredProjection);
         }
-        if (this.frame.mat4Equals(PROJECTION, projection)) {
-            return;
-        }
+        if (this.frame.mat4Equals(PROJECTION, projection)) return;
         this.frame.mat4At(PROJECTION, projection);
         this.derivedMatrix.set(projection).invert();
         this.frame.mat4At(PROJECTION_INVERSE, this.derivedMatrix);

@@ -119,9 +119,7 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
 
     @Override
     public void frameBegin(float partialTick) {
-        if (this.isRunning || !hasFadeOutFinished()) {
-            return;
-        }
+        if (this.isRunning || !hasFadeOutFinished()) return;
         if (this.renderer != null) {
             this.renderer.delete();
             this.renderer = null;
@@ -131,14 +129,9 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
 
     @Override
     public void dayPhaseChanged(AvelDayPhase previous, AvelDayPhase current) {
-        if (!this.isRunning) {
-            return;
-        }
-        if (current == AvelDayPhase.NIGHT) {
-            tintNightSky();
-        } else if (previous == AvelDayPhase.NIGHT) {
-            this.api.sceneControl().clear(OWNER, AvelSceneValue.SKY_COLOR);
-        }
+        if (!this.isRunning) return;
+        if (current == AvelDayPhase.NIGHT) tintNightSky();
+        else if (previous == AvelDayPhase.NIGHT) this.api.sceneControl().clear(OWNER, AvelSceneValue.SKY_COLOR);
     }
 
     private boolean hasFadeOutFinished() {
@@ -413,7 +406,6 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
                 throw exception;
             }
         }
-
         private static int linkProgram(ResourceLocation vertexShader, ResourceLocation fragmentShader) {
             int programId = GL20.glCreateProgram();
             String compileLogs = attachShader(programId, GL20.GL_VERTEX_SHADER, vertexShader) + attachShader(programId, GL20.GL_FRAGMENT_SHADER, fragmentShader);
@@ -529,9 +521,7 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
             GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, this.framebufferId);
             int halfWidth = halved(fullWidth);
             int halfHeight = halved(fullHeight);
-            if (halfWidth != this.width || halfHeight != this.height) {
-                allocate(halfWidth, halfHeight);
-            }
+            if (halfWidth != this.width || halfHeight != this.height) allocate(halfWidth, halfHeight);
             GL11.glViewport(0, 0, halfWidth, halfHeight);
         }
 
@@ -692,9 +682,10 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
         }
 
         private static byte toByte(float unitValue) {
-            return (byte) Math.round(Math.max(0.0f, Math.min(1.0f, unitValue)) * BYTE_MAXIMUM);
+            return (byte) Math.round(Mth.clamp(unitValue, 0.0f, 1.0f) * BYTE_MAXIMUM);
         }
 
+//#if MC < 26.3
         private static int upload(ByteBuffer texels) {
             int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
             int previousUnpackBuffer = GL11.glGetInteger(GL21.GL_PIXEL_UNPACK_BUFFER_BINDING);
@@ -720,9 +711,7 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
             static final UnpackLayout TIGHTLY_PACKED = new UnpackLayout(0, 0, 0, RGBA_ROW_ALIGNMENT);
 
             static UnpackLayout current() {
-                return new UnpackLayout(GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH),
-                        GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS), GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS),
-                        GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT));
+                return new UnpackLayout(GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH), GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS), GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS), GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT));
             }
 
             void apply() {
@@ -814,11 +803,9 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
         }
 
         private static void setCapability(int capability, boolean isEnabled) {
-            if (isEnabled) {
-                GL11.glEnable(capability);
-            } else {
-                GL11.glDisable(capability);
-            }
+            if (isEnabled) GL11.glEnable(capability);
+            else GL11.glDisable(capability);
         }
     }
+//#endif
 }

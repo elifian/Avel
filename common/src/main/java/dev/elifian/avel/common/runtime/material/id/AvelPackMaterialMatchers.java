@@ -1,5 +1,7 @@
 package dev.elifian.avel.common.runtime.material.id;
 
+import static dev.elifian.avel.common.runtime.material.AvelMaterialRegistryImpl.UNASSIGNED;
+
 import dev.elifian.avel.common.pack.material.AvelMaterials;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -16,11 +18,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
-import static dev.elifian.avel.common.runtime.material.AvelMaterialRegistryImpl.UNASSIGNED;
-
-public record AvelPackMaterialMatchers(Map<ResourceLocation, List<BlockEntry>> blocks, List<TagEntry<Block>> blockTags,
-        Map<ResourceLocation, Integer> items, List<TagEntry<Item>> itemTags,
-        Map<ResourceLocation, Integer> entities, List<TagEntry<EntityType<?>>> entityTags) {
+public record AvelPackMaterialMatchers(Map<ResourceLocation, List<BlockEntry>> blocks, List<TagEntry<Block>> blockTags, Map<ResourceLocation, Integer> items, List<TagEntry<Item>> itemTags, Map<ResourceLocation, Integer> entities, List<TagEntry<EntityType<?>>> entityTags) {
     public static final AvelPackMaterialMatchers EMPTY = new AvelPackMaterialMatchers(Map.of(), List.of(), Map.of(), List.of(), Map.of(), List.of());
 
     record BlockEntry(List<AvelStateFilter> filters, int packId) {
@@ -46,15 +44,11 @@ public record AvelPackMaterialMatchers(Map<ResourceLocation, List<BlockEntry>> b
         List<BlockEntry> entries = this.blocks.get(BuiltInRegistries.BLOCK.getKey(state.getBlock()));
         if (entries != null) {
             for (BlockEntry entry : entries) {
-                if (AvelStateFilter.acceptAll(state, entry.filters())) {
-                    return entry.packId();
-                }
+                if (AvelStateFilter.acceptAll(state, entry.filters())) return entry.packId();
             }
         }
         for (TagEntry<Block> entry : this.blockTags) {
-            if (state.is(entry.tag()) && AvelStateFilter.acceptAll(state, entry.filters())) {
-                return entry.packId();
-            }
+            if (state.is(entry.tag()) && AvelStateFilter.acceptAll(state, entry.filters())) return entry.packId();
         }
         return UNASSIGNED;
     }
@@ -108,17 +102,12 @@ public record AvelPackMaterialMatchers(Map<ResourceLocation, List<BlockEntry>> b
         }
     }
 
-    private static <T> void parseNameEntries(Map<Integer, List<String>> entriesById,
-            ResourceKey<? extends Registry<T>> registryKey, Map<ResourceLocation, Integer> firstIdByName,
-            List<TagEntry<T>> tags) {
+    private static <T> void parseNameEntries(Map<Integer, List<String>> entriesById, ResourceKey<? extends Registry<T>> registryKey, Map<ResourceLocation, Integer> firstIdByName, List<TagEntry<T>> tags) {
         for (Map.Entry<Integer, List<String>> line : entriesById.entrySet()) {
             int packId = line.getKey();
             for (AvelMaterialToken token : usableTokens(line.getValue())) {
-                if (token.isTag()) {
-                    tags.add(new TagEntry<>(TagKey.create(registryKey, token.id()), List.of(), packId));
-                } else {
-                    firstIdByName.putIfAbsent(token.id(), packId);
-                }
+                if (token.isTag()) tags.add(new TagEntry<>(TagKey.create(registryKey, token.id()), List.of(), packId));
+                else firstIdByName.putIfAbsent(token.id(), packId);
             }
         }
     }
@@ -127,9 +116,7 @@ public record AvelPackMaterialMatchers(Map<ResourceLocation, List<BlockEntry>> b
         List<AvelMaterialToken> tokens = new ArrayList<>(rawTokens.size());
         for (String rawToken : rawTokens) {
             AvelMaterialToken token = AvelMaterialToken.parse(rawToken);
-            if (token != null) {
-                tokens.add(token);
-            }
+            if (token != null) tokens.add(token);
         }
         return tokens;
     }

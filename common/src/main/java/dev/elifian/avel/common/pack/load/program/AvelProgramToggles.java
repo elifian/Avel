@@ -15,16 +15,12 @@ public final class AvelProgramToggles {
 
     boolean isEnabled(AvelDimension dimension, String stem) {
         String toggle = dimensionSpecificToggle(dimension, stem);
-        if (toggle == null) {
-            toggle = this.togglesByProgramPath.get(stem);
-        }
+        if (toggle == null) toggle = this.togglesByProgramPath.get(stem);
         return toggle == null || toggle.equals(ENABLED);
     }
 
     private String dimensionSpecificToggle(AvelDimension dimension, String stem) {
-        if (dimension.folder().isEmpty()) {
-            return null;
-        }
+        if (dimension.folder().isEmpty()) return null;
         return this.togglesByProgramPath.get(dimension.folder() + "/" + stem);
     }
 }

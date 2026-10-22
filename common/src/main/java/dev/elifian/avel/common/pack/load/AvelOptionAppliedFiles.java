@@ -33,9 +33,7 @@ public final class AvelOptionAppliedFiles {
 
     public List<String> linesOf(String path) throws IOException {
         List<String> cachedLines = this.linesByPath.get(path);
-        if (cachedLines != null || this.missingPaths.contains(path)) {
-            return cachedLines;
-        }
+        if (cachedLines != null || this.missingPaths.contains(path)) return cachedLines;
         String text = path.startsWith(LIBRARY_DIRECTORY) ? AvelShaderResources.loadLibrary(path) : this.source.read(path);
         if (text == null) {
             this.missingPaths.add(path);

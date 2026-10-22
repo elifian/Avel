@@ -9,16 +9,12 @@ import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
 
-public record AvelLegacyVaryings(boolean fragmentUsesColor, boolean fragmentUsesFog,
-        SortedSet<Integer> fragmentTexCoords, boolean vertexUsesFrontColor, boolean vertexUsesFog,
-        SortedSet<Integer> vertexTexCoords) {
+public record AvelLegacyVaryings(boolean fragmentUsesColor, boolean fragmentUsesFog, SortedSet<Integer> fragmentTexCoords, boolean vertexUsesFrontColor, boolean vertexUsesFog, SortedSet<Integer> vertexTexCoords) {
 
     public static AvelLegacyVaryings find(Map<AvelShaderStage, List<Token>> tokensByStage) {
         List<Token> fragment = tokensByStage.getOrDefault(AvelShaderStage.FRAGMENT, List.of());
         List<Token> vertex = tokensByStage.getOrDefault(AvelShaderStage.VERTEX, List.of());
-        return new AvelLegacyVaryings(uses(fragment, "gl_Color"), uses(fragment, "gl_FogFragCoord"),
-                texCoordIndices(fragment), uses(vertex, "gl_FrontColor"), uses(vertex, "gl_FogFragCoord"),
-                texCoordIndices(vertex));
+        return new AvelLegacyVaryings(uses(fragment, "gl_Color"), uses(fragment, "gl_FogFragCoord"), texCoordIndices(fragment), uses(vertex, "gl_FrontColor"), uses(vertex, "gl_FogFragCoord"), texCoordIndices(vertex));
     }
 
     public boolean hasFrontColor() {
@@ -41,9 +37,7 @@ public record AvelLegacyVaryings(boolean fragmentUsesColor, boolean fragmentUses
 
     private static boolean uses(List<Token> tokens, String identifier) {
         for (Token token : tokens) {
-            if (token.isIdentifier(identifier)) {
-                return true;
-            }
+            if (token.isIdentifier(identifier)) return true;
         }
         return false;
     }
@@ -51,13 +45,9 @@ public record AvelLegacyVaryings(boolean fragmentUsesColor, boolean fragmentUses
     private static SortedSet<Integer> texCoordIndices(List<Token> tokens) {
         SortedSet<Integer> indices = new TreeSet<>();
         for (int i = 0; i < tokens.size(); i++) {
-            if (!tokens.get(i).isIdentifier("gl_TexCoord")) {
-                continue;
-            }
+            if (!tokens.get(i).isIdentifier("gl_TexCoord")) continue;
             int index = AvelTokenEdits.constantSubscript(tokens, i);
-            if (index != AvelTokenEdits.NO_CONSTANT_SUBSCRIPT) {
-                indices.add(index);
-            }
+            if (index != AvelTokenEdits.NO_CONSTANT_SUBSCRIPT) indices.add(index);
         }
         return indices;
     }

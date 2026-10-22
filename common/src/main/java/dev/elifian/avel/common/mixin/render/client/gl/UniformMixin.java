@@ -12,8 +12,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class UniformMixin {
     @Inject(method = "upload", at = @At("HEAD"), cancellable = true)
     private void avel$interceptUploadForPackProgram(CallbackInfo ci) {
-        if (AvelShaderHooks.interceptUniformUpload((Uniform) (Object) this)) {
-            ci.cancel();
-        }
+        if (AvelShaderHooks.interceptUniformUpload((Uniform) (Object) this)) ci.cancel();
     }
 }

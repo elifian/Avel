@@ -12,17 +12,7 @@ public final class AvelPassDirectives {
     private static final int NO_ATTACHMENT = -1;
 
     public enum Factor {
-        ZERO,
-        ONE,
-        SRC_COLOR,
-        ONE_MINUS_SRC_COLOR,
-        DST_COLOR,
-        ONE_MINUS_DST_COLOR,
-        SRC_ALPHA,
-        ONE_MINUS_SRC_ALPHA,
-        DST_ALPHA,
-        ONE_MINUS_DST_ALPHA,
-        SRC_ALPHA_SATURATE
+        ZERO, ONE, SRC_COLOR, ONE_MINUS_SRC_COLOR, DST_COLOR, ONE_MINUS_DST_COLOR, SRC_ALPHA, ONE_MINUS_SRC_ALPHA, DST_ALPHA, ONE_MINUS_DST_ALPHA, SRC_ALPHA_SATURATE
     }
 
     public record Blend(Factor srcRgb, Factor dstRgb, Factor srcAlpha, Factor dstAlpha) {
@@ -41,9 +31,7 @@ public final class AvelPassDirectives {
         private static final long MINIMUM_RELATIVE_BYTES = 1L;
 
         public long bytes(int width, int height) {
-            if (!this.isRelative) {
-                return this.size;
-            }
+            if (!this.isRelative) return this.size;
             long scaledWidth = (long) (width * this.scaleX);
             long scaledHeight = (long) (height * this.scaleY);
             return Math.max(MINIMUM_RELATIVE_BYTES, scaledWidth * scaledHeight * this.size);
@@ -60,9 +48,7 @@ public final class AvelPassDirectives {
     private final Map<Integer, BufferObject> bufferObjects;
     private final Map<String, IndirectDispatch> indirectDispatches;
 
-    AvelPassDirectives(Map<String, Blend> blends, Map<String, Map<Integer, Blend>> bufferBlends,
-            Map<String, Map<Integer, Boolean>> flips, Map<String, Scale> scales,
-            Map<Integer, BufferObject> bufferObjects, Map<String, IndirectDispatch> indirectDispatches) {
+    AvelPassDirectives(Map<String, Blend> blends, Map<String, Map<Integer, Blend>> bufferBlends, Map<String, Map<Integer, Boolean>> flips, Map<String, Scale> scales, Map<Integer, BufferObject> bufferObjects, Map<String, IndirectDispatch> indirectDispatches) {
         this.blends = blends;
         this.bufferBlends = bufferBlends;
         this.flips = flips;
@@ -105,12 +91,8 @@ public final class AvelPassDirectives {
 
     public Blend programBlend(String program, AvelProgramKind kind) {
         Blend blend = this.blends.get(program);
-        if (blend != null) {
-            return blend;
-        }
-        if (kind.isShadow()) {
-            return Blend.OFF;
-        }
+        if (blend != null) return blend;
+        if (kind.isShadow()) return Blend.OFF;
         return kind == AvelProgramKind.GBUFFERS_SPIDEREYES ? Blend.SPIDER_EYES : null;
     }
 
@@ -118,12 +100,8 @@ public final class AvelPassDirectives {
         Blend[] attachments = null;
         for (Map.Entry<Integer, Blend> bufferBlend : bufferBlends(program).entrySet()) {
             int attachment = firstAttachmentWriting(drawBuffers, bufferBlend.getKey());
-            if (attachment == NO_ATTACHMENT) {
-                continue;
-            }
-            if (attachments == null) {
-                attachments = new Blend[drawBuffers.length];
-            }
+            if (attachment == NO_ATTACHMENT) continue;
+            if (attachments == null) attachments = new Blend[drawBuffers.length];
             attachments[attachment] = bufferBlend.getValue();
         }
         return attachments;
@@ -134,23 +112,17 @@ public final class AvelPassDirectives {
         int count = 0;
         int[] flippedBuffers = new int[drawBuffers.length + explicitFlips.size()];
         for (int buffer : drawBuffers) {
-            if (!isFlipDisabled(explicitFlips, buffer)) {
-                flippedBuffers[count++] = buffer;
-            }
+            if (!isFlipDisabled(explicitFlips, buffer)) flippedBuffers[count++] = buffer;
         }
         for (Map.Entry<Integer, Boolean> explicitFlip : explicitFlips.entrySet()) {
-            if (explicitFlip.getValue()) {
-                flippedBuffers[count++] = explicitFlip.getKey();
-            }
+            if (explicitFlip.getValue()) flippedBuffers[count++] = explicitFlip.getKey();
         }
         return count == flippedBuffers.length ? flippedBuffers : Arrays.copyOf(flippedBuffers, count);
     }
 
     private static int firstAttachmentWriting(int[] drawBuffers, int buffer) {
         for (int attachment = 0; attachment < drawBuffers.length; attachment++) {
-            if (drawBuffers[attachment] == buffer) {
-                return attachment;
-            }
+            if (drawBuffers[attachment] == buffer) return attachment;
         }
         return NO_ATTACHMENT;
     }

@@ -21,16 +21,12 @@ public final class AvelTokenEdits {
         this.insertedBefore = new String[count];
         this.appendedAfter = new String[count];
         this.isRewritten = new boolean[count];
-        for (int i = 0; i < count; i++) {
-            this.replacements[i] = tokens.get(i).text();
-        }
+        for (int i = 0; i < count; i++) this.replacements[i] = tokens.get(i).text();
     }
 
     public static int constantSubscript(List<Token> tokens, int nameIndex) {
         int open = AvelGlslLexer.nextSignificant(tokens, nameIndex + 1);
-        if (!tokens.get(open).isPunctuation("[")) {
-            return NO_CONSTANT_SUBSCRIPT;
-        }
+        if (!tokens.get(open).isPunctuation("[")) return NO_CONSTANT_SUBSCRIPT;
         int number = AvelGlslLexer.nextSignificant(tokens, open + 1);
         int close = AvelGlslLexer.nextSignificant(tokens, number + 1);
         if (tokens.get(number).kind() != AvelGlslLexer.Kind.NUMBER || !tokens.get(close).isPunctuation("]")) {
@@ -42,9 +38,7 @@ public final class AvelTokenEdits {
     static String newlinesOf(String text) {
         int count = 0;
         for (int i = 0; i < text.length(); i++) {
-            if (text.charAt(i) == NEWLINE) {
-                count++;
-            }
+            if (text.charAt(i) == NEWLINE) count++;
         }
         return count == 0 ? "" : "\n".repeat(count);
     }
@@ -100,20 +94,14 @@ public final class AvelTokenEdits {
     }
 
     public void blank(int from, int to) {
-        for (int i = from; i <= to; i++) {
-            replaceToken(i, newlinesOf(this.tokens.get(i).text()));
-        }
+        for (int i = from; i <= to; i++) replaceToken(i, newlinesOf(this.tokens.get(i).text()));
     }
 
     public void replaceKeepingLineCount(int from, int to, String text) {
         int originalLines = 0;
-        for (int i = from; i <= to; i++) {
-            originalLines += newlinesOf(this.tokens.get(i).text()).length();
-        }
+        for (int i = from; i <= to; i++) originalLines += newlinesOf(this.tokens.get(i).text()).length();
         int missingLines = originalLines - newlinesOf(text).length();
-        for (int i = from; i <= to; i++) {
-            replaceToken(i, "");
-        }
+        for (int i = from; i <= to; i++) replaceToken(i, "");
         this.replacements[from] = missingLines > 0 ? text + "\n".repeat(missingLines) : text;
     }
 
@@ -128,9 +116,7 @@ public final class AvelTokenEdits {
 
     public String replacedText(int from, int toExclusive) {
         StringBuilder text = new StringBuilder();
-        for (int i = from; i < toExclusive; i++) {
-            text.append(this.replacements[i]);
-        }
+        for (int i = from; i < toExclusive; i++) text.append(this.replacements[i]);
         return text.toString();
     }
 
@@ -145,9 +131,7 @@ public final class AvelTokenEdits {
     }
 
     private static void appendIfPresent(StringBuilder text, String insertion) {
-        if (insertion != null) {
-            text.append(insertion);
-        }
+        if (insertion != null) text.append(insertion);
     }
 
     private static int parseIntegerLiteral(String literal) {

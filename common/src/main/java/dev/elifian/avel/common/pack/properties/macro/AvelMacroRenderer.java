@@ -13,9 +13,7 @@ final class AvelMacroRenderer {
         StringBuilder rendered = new StringBuilder();
         Token previous = null;
         for (Token token : tokens) {
-            if (previous != null) {
-                appendGap(rendered, previous, token, original);
-            }
+            if (previous != null) appendGap(rendered, previous, token, original);
             rendered.append(token.text);
             previous = token;
         }

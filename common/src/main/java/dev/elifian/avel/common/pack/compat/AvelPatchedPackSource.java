@@ -30,9 +30,7 @@ public final class AvelPatchedPackSource implements AvelPackSource {
     public byte[] readBytes(String path) throws IOException {
         byte[] bytes = this.delegate.readBytes(path);
         List<AvelSourcePatch> patches = this.patchesByFile.get(path);
-        if (bytes == null || patches == null) {
-            return bytes;
-        }
+        if (bytes == null || patches == null) return bytes;
         String source = new String(bytes, StandardCharsets.UTF_8);
         for (AvelSourcePatch patch : patches) {
             if (!source.contains(patch.find())) {

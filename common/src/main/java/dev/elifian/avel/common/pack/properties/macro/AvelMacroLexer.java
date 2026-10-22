@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 final class AvelMacroLexer {
-    private static final String[] LONGEST_FIRST_MULTI_CHARACTER_PUNCTUATORS = { "<<=", ">>=", "<<", ">>", "<=", ">=", "==", "!=", "&&", "||", "++", "--", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "##", "->", "::" };
+    private static final String[] LONGEST_FIRST_MULTI_CHARACTER_PUNCTUATORS = {"<<=", ">>=", "<<", ">>", "<=", ">=", "==", "!=", "&&", "||", "++", "--", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "##", "->", "::"};
     private static final char LAST_BLANK_OR_CONTROL_CHARACTER = ' ';
     private static final char QUOTE_CHARACTER = '"';
 
@@ -66,16 +66,12 @@ final class AvelMacroLexer {
     private void readNumber() {
         int start = this.position;
         this.position++;
-        while (this.position < this.end && isNumberContinuation(this.text.charAt(this.position))) {
-            this.position++;
-        }
+        while (this.position < this.end && isNumberContinuation(this.text.charAt(this.position))) this.position++;
         this.tokens.add(Token.lexed(this.text.substring(start, this.position), Kind.NUMBER, start));
     }
 
     private boolean isNumberContinuation(char character) {
-        if (AvelTextLines.isIdentifierPart(character) || character == '.') {
-            return true;
-        }
+        if (AvelTextLines.isIdentifierPart(character) || character == '.') return true;
         return isSign(character) && isExponentMarker(this.text.charAt(this.position - 1));
     }
 
@@ -90,9 +86,7 @@ final class AvelMacroLexer {
     private void readPunctuator(char firstCharacter) {
         int start = this.position;
         String punctuator = multiCharacterPunctuatorAtPosition();
-        if (punctuator == null) {
-            punctuator = String.valueOf(firstCharacter);
-        }
+        if (punctuator == null) punctuator = String.valueOf(firstCharacter);
         this.position += punctuator.length();
         Kind kind = firstCharacter == QUOTE_CHARACTER ? Kind.QUOTE : Kind.PUNCTUATOR;
         this.tokens.add(Token.lexed(punctuator, kind, start));
@@ -101,9 +95,7 @@ final class AvelMacroLexer {
     private String multiCharacterPunctuatorAtPosition() {
         for (String candidate : LONGEST_FIRST_MULTI_CHARACTER_PUNCTUATORS) {
             boolean fitsInRange = this.position + candidate.length() <= this.end;
-            if (fitsInRange && this.text.startsWith(candidate, this.position)) {
-                return candidate;
-            }
+            if (fitsInRange && this.text.startsWith(candidate, this.position)) return candidate;
         }
         return null;
     }

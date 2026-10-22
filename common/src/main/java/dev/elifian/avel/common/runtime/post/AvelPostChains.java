@@ -34,9 +34,7 @@ public final class AvelPostChains {
 
     boolean process(ResourceLocation location) {
         LoadedChain loaded = loadedChain(location);
-        if (loaded == null) {
-            return false;
-        }
+        if (loaded == null) return false;
         loaded.matchMainTargetSize();
         loaded.chain.process(frameTime());
         return true;
@@ -50,9 +48,7 @@ public final class AvelPostChains {
 
     private LoadedChain loadedChain(ResourceLocation location) {
         LoadedChain loaded = this.chainsByLocation.get(location);
-        if (loaded != null || this.failedLocations.contains(location)) {
-            return loaded;
-        }
+        if (loaded != null || this.failedLocations.contains(location)) return loaded;
         loaded = load(location);
         if (loaded == null) {
             this.failedLocations.add(location);
@@ -89,9 +85,7 @@ public final class AvelPostChains {
 
         void matchMainTargetSize() {
             RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
-            if (main.width == this.width && main.height == this.height) {
-                return;
-            }
+            if (main.width == this.width && main.height == this.height) return;
             this.chain.resize(main.width, main.height);
             this.width = main.width;
             this.height = main.height;

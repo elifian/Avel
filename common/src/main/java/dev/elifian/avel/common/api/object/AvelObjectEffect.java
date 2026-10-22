@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.api.object;
 
-import dev.elifian.chaoslib.common.api.ChaosApi;
 import dev.elifian.avel.common.api.control.AvelOverride;
+import dev.elifian.chaoslib.common.api.ChaosApi;
 
 /**
  * A per-object look applied by AvelObjectEffects to every pack-shaded draw of one entity or block entity, in

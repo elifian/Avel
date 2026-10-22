@@ -22,14 +22,7 @@ public record AvelGbufferLayout(Map<AvelSurfaceField, AvelGbufferChannel> channe
 
     private static final AvelGbufferChannel DEFAULT_ALBEDO = new AvelGbufferChannel(AvelSurfaceField.ALBEDO, 0, "rgba", AvelSurfaceEncoding.RAW, false);
     private static final AvelGbufferLayout DEFAULTS = new AvelGbufferLayout(Map.of(AvelSurfaceField.ALBEDO, DEFAULT_ALBEDO), true, DEFAULT_ORIGIN);
-    private static final AvelGbufferLayout AVEL_STANDARD = new AvelGbufferLayout(Map.of(
-            AvelSurfaceField.NORMAL,
-            new AvelGbufferChannel(AvelSurfaceField.NORMAL, 1, "rgb", AvelSurfaceEncoding.SIGNED_UNORM, false),
-            AvelSurfaceField.LIGHTMAP,
-            new AvelGbufferChannel(AvelSurfaceField.LIGHTMAP, 2, "rg", AvelSurfaceEncoding.RAW, false),
-            AvelSurfaceField.MATERIAL_ID,
-            new AvelGbufferChannel(AvelSurfaceField.MATERIAL_ID, 2, "b", AvelSurfaceEncoding.UNORM8_ID, false)),
-            true, "avel");
+    private static final AvelGbufferLayout AVEL_STANDARD = new AvelGbufferLayout(Map.of(AvelSurfaceField.NORMAL, new AvelGbufferChannel(AvelSurfaceField.NORMAL, 1, "rgb", AvelSurfaceEncoding.SIGNED_UNORM, false), AvelSurfaceField.LIGHTMAP, new AvelGbufferChannel(AvelSurfaceField.LIGHTMAP, 2, "rg", AvelSurfaceEncoding.RAW, false), AvelSurfaceField.MATERIAL_ID, new AvelGbufferChannel(AvelSurfaceField.MATERIAL_ID, 2, "b", AvelSurfaceEncoding.UNORM8_ID, false)), true, "avel");
 
     public AvelGbufferLayout {
         EnumMap<AvelSurfaceField, AvelGbufferChannel> copy = new EnumMap<>(AvelSurfaceField.class);

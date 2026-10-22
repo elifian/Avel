@@ -82,12 +82,8 @@ public final class AvelLoadingBar {
             drawStatus(graphics, status, filledSpan(status, now), FULL_OPACITY);
             return;
         }
-        if (shownStatus == null) {
-            return;
-        }
-        if (fadeStartMillis == NOT_FADING) {
-            fadeStartMillis = now;
-        }
+        if (shownStatus == null) return;
+        if (fadeStartMillis == NOT_FADING) fadeStartMillis = now;
         float opacity = FULL_OPACITY - (float) (now - fadeStartMillis) / FADE_OUT_MILLIS;
         if (opacity <= 0.0f) {
             shownStatus = null;
@@ -109,9 +105,7 @@ public final class AvelLoadingBar {
     private static int pickLabelVariant(AvelLoadingStatus.Stage stage) {
         int count = labelVariantCount(stage);
         LabelHistory history = LABEL_HISTORIES.computeIfAbsent(stage, ignored -> new LabelHistory());
-        if (history.uses.length != count) {
-            history.uses = Arrays.copyOf(history.uses, count);
-        }
+        if (history.uses.length != count) history.uses = Arrays.copyOf(history.uses, count);
         double[] weights = new double[count];
         double totalWeight = 0.0;
         for (int i = 0; i < count; i++) {
@@ -137,16 +131,12 @@ public final class AvelLoadingBar {
     private static int labelVariantCount(AvelLoadingStatus.Stage stage) {
         Language language = Language.getInstance();
         int count = 0;
-        while (language.has(stageTranslationKey(stage, count))) {
-            count++;
-        }
+        while (language.has(stageTranslationKey(stage, count))) count++;
         return Math.max(1, count);
     }
 
     private static Span filledSpan(AvelLoadingStatus status, long now) {
-        if (status.isCounted()) {
-            return new Span(0.0f, status.completedFraction());
-        }
+        if (status.isCounted()) return new Span(0.0f, status.completedFraction());
         float sweepPhase = (float) (now % SWEEP_PERIOD_MILLIS) / SWEEP_PERIOD_MILLIS;
         float sweepStart = sweepPhase * (1.0f + SWEEP_WIDTH_FRACTION) - SWEEP_WIDTH_FRACTION;
         return new Span(sweepStart, sweepStart + SWEEP_WIDTH_FRACTION);
@@ -226,9 +216,7 @@ public final class AvelLoadingBar {
 
     private static void drawLabel(GuiGraphics graphics, AvelLoadingStatus status, int right, int barTop, float opacity) {
         int color = withOpacity(LABEL_COLOR, opacity);
-        if (alphaOf(color) < MINIMUM_TEXT_ALPHA) {
-            return;
-        }
+        if (alphaOf(color) < MINIMUM_TEXT_ALPHA) return;
         Font font = Minecraft.getInstance().font;
         Component label = label(status);
         int top = barTop - BACKING_BORDER - LABEL_GAP - font.lineHeight;

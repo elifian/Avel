@@ -7,9 +7,7 @@ public final class AvelSmoothedFloat {
     private boolean hasSample;
 
     public static float decayRateForHalfLife(float halfLifeInTenthsOfSecond) {
-        if (halfLifeInTenthsOfSecond <= 0.0f) {
-            return Float.POSITIVE_INFINITY;
-        }
+        if (halfLifeInTenthsOfSecond <= 0.0f) return Float.POSITIVE_INFINITY;
         return (float) (Math.log(2.0) / (halfLifeInTenthsOfSecond * SECONDS_PER_HALF_LIFE_UNIT));
     }
 

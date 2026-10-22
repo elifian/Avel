@@ -21,9 +21,7 @@ final class AvelMacroProblems {
     }
 
     private String locatedMessage(String message) {
-        if (this.location.isEmpty()) {
-            return message;
-        }
+        if (this.location.isEmpty()) return message;
         return this.location + ": " + message;
     }
 }

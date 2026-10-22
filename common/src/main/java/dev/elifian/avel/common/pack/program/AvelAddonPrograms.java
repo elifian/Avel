@@ -18,11 +18,8 @@ public final class AvelAddonPrograms {
 
     public static void register(String name, AvelProgramKind baseKind, @Nullable String projectionUniform) {
         BASE_KINDS.put(name, baseKind);
-        if (projectionUniform == null) {
-            PROJECTION_UNIFORMS.remove(name);
-        } else {
-            PROJECTION_UNIFORMS.put(name, projectionUniform);
-        }
+        if (projectionUniform == null) PROJECTION_UNIFORMS.remove(name);
+        else PROJECTION_UNIFORMS.put(name, projectionUniform);
     }
 
     public static void defineMacro(String name, String value) {
@@ -35,9 +32,7 @@ public final class AvelAddonPrograms {
 
     public static String drawProjectionMember(String addonName, String uniform) {
         String projection = PROJECTION_UNIFORMS.get(addonName);
-        if (projection == null || !uniform.startsWith(projection)) {
-            return null;
-        }
+        if (projection == null || !uniform.startsWith(projection)) return null;
         String suffix = uniform.substring(projection.length());
         return suffix.isEmpty() ? DRAW_PROJECTION : suffix.equals(INVERSE_SUFFIX) ? DRAW_PROJECTION_INVERSE : null;
     }

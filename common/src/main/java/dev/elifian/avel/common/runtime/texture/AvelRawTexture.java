@@ -4,6 +4,7 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Locale;
+import net.minecraft.util.Mth;
 
 record AvelRawTexture(String path, int dimensions, ChaosGpuTextureFormat format, int width, int height, int depth, PixelFormat pixelFormat, PixelType pixelType) {
     private static final int RED_CHANNEL = 0;
@@ -71,9 +72,7 @@ record AvelRawTexture(String path, int dimensions, ChaosGpuTextureFormat format,
         }
         UploadLayout upload = UploadLayout.of(this.format);
         ByteBuffer converted = ByteBuffer.allocateDirect(upload.bytesPerTexel() * texelCount()).order(ByteOrder.nativeOrder());
-        if (canCopyWithoutConversion(upload)) {
-            return converted.put(data, 0, sourceBytes).flip();
-        }
+        if (canCopyWithoutConversion(upload)) return converted.put(data, 0, sourceBytes).flip();
         return convertTexels(ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN), upload, converted);
     }
 
@@ -130,9 +129,7 @@ record AvelRawTexture(String path, int dimensions, ChaosGpuTextureFormat format,
     }
 
     private static String integerMismatchReason(ChaosGpuTextureFormat format) {
-        if (format.isInteger()) {
-            return " (integer formats need *_INTEGER data)";
-        }
+        if (format.isInteger()) return " (integer formats need *_INTEGER data)";
         return " (not an integer format)";
     }
 
@@ -150,10 +147,7 @@ record AvelRawTexture(String path, int dimensions, ChaosGpuTextureFormat format,
     }
 
     private boolean canCopyWithoutConversion(UploadLayout upload) {
-        return !this.pixelFormat.isBgrOrdered()
-                && this.pixelFormat.componentCount() == upload.channelCount()
-                && this.pixelType == upload.pixelType()
-                && ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN;
+        return !this.pixelFormat.isBgrOrdered() && this.pixelFormat.componentCount() == upload.channelCount() && this.pixelType == upload.pixelType() && ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN;
     }
 
     private ByteBuffer convertTexels(ByteBuffer source, UploadLayout upload, ByteBuffer target) {
@@ -227,8 +221,7 @@ record AvelRawTexture(String path, int dimensions, ChaosGpuTextureFormat format,
         return switch (this.pixelType) {
             case UNSIGNED_BYTE -> unsignedValue(Byte.toUnsignedInt(source.get()), UNSIGNED_BYTE_MAX, shouldNormalize);
             case BYTE -> signedValue(source.get(), Byte.MAX_VALUE, shouldNormalize);
-            case UNSIGNED_SHORT ->
-                    unsignedValue(Short.toUnsignedInt(source.getShort()), UNSIGNED_SHORT_MAX, shouldNormalize);
+            case UNSIGNED_SHORT -> unsignedValue(Short.toUnsignedInt(source.getShort()), UNSIGNED_SHORT_MAX, shouldNormalize);
             case SHORT -> signedValue(source.getShort(), Short.MAX_VALUE, shouldNormalize);
             case UNSIGNED_INT -> unsignedValue(Integer.toUnsignedLong(source.getInt()), UNSIGNED_INT_MAX, shouldNormalize);
             case INT -> signedValue(source.getInt(), Integer.MAX_VALUE, shouldNormalize);
@@ -332,9 +325,7 @@ record AvelRawTexture(String path, int dimensions, ChaosGpuTextureFormat format,
         }
 
         boolean canPack(PixelFormat pixelFormat) {
-            if (this.packedComponentCount != pixelFormat.componentCount()) {
-                return false;
-            }
+            if (this.packedComponentCount != pixelFormat.componentCount()) return false;
             return this.packedComponentCount != RGB_COMPONENT_COUNT || pixelFormat == PixelFormat.RGB;
         }
     }
@@ -370,16 +361,11 @@ record AvelRawTexture(String path, int dimensions, ChaosGpuTextureFormat format,
         }
 
         private static int packR11G11B10Float(double[] rgba) {
-            return AvelHalfFloat.toElevenBitFloat(rgba[RED_CHANNEL])
-                    | AvelHalfFloat.toElevenBitFloat(rgba[GREEN_CHANNEL]) << ELEVEN_BITS
-                    | AvelHalfFloat.toTenBitFloat(rgba[BLUE_CHANNEL]) << 2 * ELEVEN_BITS;
+            return AvelHalfFloat.toElevenBitFloat(rgba[RED_CHANNEL]) | AvelHalfFloat.toElevenBitFloat(rgba[GREEN_CHANNEL]) << ELEVEN_BITS | AvelHalfFloat.toTenBitFloat(rgba[BLUE_CHANNEL]) << 2 * ELEVEN_BITS;
         }
 
         private static int packRgb10A2(double[] rgba) {
-            return toUnsignedNormalized(rgba[RED_CHANNEL], TEN_BIT_MAX)
-                    | toUnsignedNormalized(rgba[GREEN_CHANNEL], TEN_BIT_MAX) << TEN_BITS
-                    | toUnsignedNormalized(rgba[BLUE_CHANNEL], TEN_BIT_MAX) << 2 * TEN_BITS
-                    | toUnsignedNormalized(rgba[ALPHA_CHANNEL], TWO_BIT_MAX) << RGB_COMPONENT_COUNT * TEN_BITS;
+            return toUnsignedNormalized(rgba[RED_CHANNEL], TEN_BIT_MAX) | toUnsignedNormalized(rgba[GREEN_CHANNEL], TEN_BIT_MAX) << TEN_BITS | toUnsignedNormalized(rgba[BLUE_CHANNEL], TEN_BIT_MAX) << 2 * TEN_BITS | toUnsignedNormalized(rgba[ALPHA_CHANNEL], TWO_BIT_MAX) << RGB_COMPONENT_COUNT * TEN_BITS;
         }
 
         private void writeChannels(ByteBuffer target, double[] rgba) {
@@ -393,9 +379,7 @@ record AvelRawTexture(String path, int dimensions, ChaosGpuTextureFormat format,
             switch (this.pixelType) {
                 case UNSIGNED_BYTE -> target.put((byte) (isIntegerFormat ? roundAndClamp(value, 0, UNSIGNED_BYTE_MAX) : toUnsignedNormalized(value, UNSIGNED_BYTE_MAX)));
                 case BYTE -> target.put((byte) (isIntegerFormat ? roundAndClamp(value, Byte.MIN_VALUE, Byte.MAX_VALUE) : toSignedNormalized(value, Byte.MAX_VALUE)));
-                case UNSIGNED_SHORT -> target.putShort((short) (isIntegerFormat
-                        ? roundAndClamp(value, 0, UNSIGNED_SHORT_MAX)
-                        : toUnsignedNormalized(value, UNSIGNED_SHORT_MAX)));
+                case UNSIGNED_SHORT -> target.putShort((short) (isIntegerFormat ? roundAndClamp(value, 0, UNSIGNED_SHORT_MAX) : toUnsignedNormalized(value, UNSIGNED_SHORT_MAX)));
                 case HALF_FLOAT -> target.putShort((short) AvelHalfFloat.fromFloat((float) value));
                 case FLOAT -> target.putFloat((float) value);
                 case UNSIGNED_INT -> target.putInt(truncateToUnsignedInt(value));
@@ -405,23 +389,23 @@ record AvelRawTexture(String path, int dimensions, ChaosGpuTextureFormat format,
         }
 
         private static int roundAndClamp(double value, int min, int max) {
-            return (int) Math.max(min, Math.min(max, Math.rint(value)));
+            return (int) Mth.clamp(Math.rint(value), min, max);
         }
 
         private static int toUnsignedNormalized(double value, int maxValue) {
-            return (int) Math.rint(Math.max(0.0, Math.min(1.0, value)) * maxValue);
+            return (int) Math.rint(Mth.clamp(value, 0.0, 1.0) * maxValue);
         }
 
         private static int toSignedNormalized(double value, int maxValue) {
-            return (int) Math.rint(Math.max(-1.0, Math.min(1.0, value)) * maxValue);
+            return (int) Math.rint(Mth.clamp(value, -1.0, 1.0) * maxValue);
         }
 
         private static int truncateToUnsignedInt(double value) {
-            return (int) (long) Math.max(0.0, Math.min((double) UNSIGNED_INT_MAX, value));
+            return (int) (long) Mth.clamp(value, 0.0, (double) UNSIGNED_INT_MAX);
         }
 
         private static int truncateToInt(double value) {
-            return (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, value));
+            return (int) Mth.clamp(value, Integer.MIN_VALUE, Integer.MAX_VALUE);
         }
     }
 }

@@ -31,9 +31,7 @@ public final class AvelZipPackSource implements AvelPackSource {
     public static boolean isPack(Path file) {
         try (ZipFile zip = new ZipFile(file.toFile(), StandardCharsets.UTF_8)) {
             for (ZipEntry entry : Collections.list(zip.entries())) {
-                if (shadersFolderStart(entry.getName()) != NOT_A_SHADERS_ENTRY) {
-                    return true;
-                }
+                if (shadersFolderStart(entry.getName()) != NOT_A_SHADERS_ENTRY) return true;
             }
             return false;
         } catch (IOException exception) {
@@ -54,9 +52,7 @@ public final class AvelZipPackSource implements AvelPackSource {
     @Override
     public byte[] readBytes(String path) throws IOException {
         ZipEntry entry = this.filesByPackPath.get(path);
-        if (entry == null) {
-            return null;
-        }
+        if (entry == null) return null;
         try (InputStream in = this.zip.getInputStream(entry)) {
             return in.readAllBytes();
         }
@@ -84,13 +80,9 @@ public final class AvelZipPackSource implements AvelPackSource {
     private List<String> indexFilesUnder(String rootPrefix) {
         List<String> packPaths = new ArrayList<>();
         for (ZipEntry entry : Collections.list(this.zip.entries())) {
-            if (entry.isDirectory() || !entry.getName().startsWith(rootPrefix)) {
-                continue;
-            }
+            if (entry.isDirectory() || !entry.getName().startsWith(rootPrefix)) continue;
             String packPath = entry.getName().substring(rootPrefix.length());
-            if (!packPath.isEmpty() && this.filesByPackPath.put(packPath, entry) == null) {
-                packPaths.add(packPath);
-            }
+            if (!packPath.isEmpty() && this.filesByPackPath.put(packPath, entry) == null) packPaths.add(packPath);
         }
         packPaths.sort(null);
         return List.copyOf(packPaths);
@@ -100,9 +92,7 @@ public final class AvelZipPackSource implements AvelPackSource {
         String shortestPrefix = null;
         for (ZipEntry entry : Collections.list(zip.entries())) {
             int shadersStart = shadersFolderStart(entry.getName());
-            if (shadersStart == NOT_A_SHADERS_ENTRY) {
-                continue;
-            }
+            if (shadersStart == NOT_A_SHADERS_ENTRY) continue;
             if (shortestPrefix == null || shadersStart < shortestPrefix.length()) {
                 shortestPrefix = entry.getName().substring(0, shadersStart);
             }

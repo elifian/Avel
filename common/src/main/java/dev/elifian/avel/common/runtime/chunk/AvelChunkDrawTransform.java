@@ -26,17 +26,12 @@ public final class AvelChunkDrawTransform {
     }
 
     public static void beginFrame(double cameraX, double cameraY, double cameraZ) {
-        if (hasCameraOfPreviousFrame) {
-            PREVIOUS_CAMERA.set(CAMERA);
-        } else {
-            PREVIOUS_CAMERA.set(cameraX, cameraY, cameraZ);
-        }
+        if (hasCameraOfPreviousFrame) PREVIOUS_CAMERA.set(CAMERA);
+        else PREVIOUS_CAMERA.set(cameraX, cameraY, cameraZ);
         CAMERA.set(cameraX, cameraY, cameraZ);
         hasCameraOfPreviousFrame = true;
         sectionTransform = null;
-        if (registry != null) {
-            registry.beginFrame();
-        }
+        if (registry != null) registry.beginFrame();
         recompose();
     }
 
@@ -69,9 +64,7 @@ public final class AvelChunkDrawTransform {
     }
 
     public static boolean selectSectionAt(double cameraRelativeX, double cameraRelativeY, double cameraRelativeZ) {
-        if (!hasSectionProviders()) {
-            return false;
-        }
+        if (!hasSectionProviders()) return false;
         return selectSection(sectionTransformAt(sectionCoordinate(cameraRelativeX + CAMERA.x), sectionCoordinate(cameraRelativeY + CAMERA.y), sectionCoordinate(cameraRelativeZ + CAMERA.z)));
     }
 
@@ -80,9 +73,7 @@ public final class AvelChunkDrawTransform {
     }
 
     public static boolean selectSection(AvelChunkTransform transform) {
-        if (transform == sectionTransform) {
-            return false;
-        }
+        if (transform == sectionTransform) return false;
         sectionTransform = transform;
         recompose();
         return true;
@@ -99,11 +90,8 @@ public final class AvelChunkDrawTransform {
     private static void recompose() {
         AvelChunkTransform scoped = registry == null ? null : registry.current();
         selectedTransform = scoped != null ? scoped : sectionTransform;
-        if (selectedTransform == null) {
-            MATRICES.composeStill(CAMERA, PREVIOUS_CAMERA);
-        } else {
-            MATRICES.compose(selectedTransform, CAMERA, PREVIOUS_CAMERA);
-        }
+        if (selectedTransform == null) MATRICES.composeStill(CAMERA, PREVIOUS_CAMERA);
+        else MATRICES.compose(selectedTransform, CAMERA, PREVIOUS_CAMERA);
         revision++;
     }
 

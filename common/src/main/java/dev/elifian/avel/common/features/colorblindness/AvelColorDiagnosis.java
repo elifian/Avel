@@ -1,5 +1,7 @@
 package dev.elifian.avel.common.features.colorblindness;
 
+import net.minecraft.util.Mth;
+
 public record AvelColorDiagnosis(AvelColorProfile.Deficiency deficiency, float severity, float lSeverity, float mSeverity, float sSeverity) {
     public static final double NORMAL_L_THRESHOLD = 0.02;
     public static final double NORMAL_M_THRESHOLD = 0.02;
@@ -49,15 +51,13 @@ public record AvelColorDiagnosis(AvelColorProfile.Deficiency deficiency, float s
     }
 
     private static float protanScore(float lSeverity, float mSeverity, ExpressVotes votes) {
-        float coneVote = Math.max(-1.0f, Math.min(1.0f, (lSeverity - mSeverity) / CLEAR_CONE_ASYMMETRY));
+        float coneVote = Mth.clamp((lSeverity - mSeverity) / CLEAR_CONE_ASYMMETRY, -1.0f, 1.0f);
         return coneVote + votes.protanVote();
     }
 
     public record Measurement(double threshold, double ceiling) {
         float severity(double normalThreshold) {
-            if (this.ceiling <= normalThreshold || this.threshold <= normalThreshold) {
-                return 0.0f;
-            }
+            if (this.ceiling <= normalThreshold || this.threshold <= normalThreshold) return 0.0f;
             double severity = Math.log(this.threshold / normalThreshold) / Math.log(this.ceiling / normalThreshold);
             return (float) Math.min(1.0, severity);
         }
@@ -68,9 +68,7 @@ public record AvelColorDiagnosis(AvelColorProfile.Deficiency deficiency, float s
 
         float protanVote() {
             int redGreenVotes = this.pickedDeutanSimulation + this.pickedProtanSimulation;
-            if (redGreenVotes < MIN_EXPRESS_VOTES) {
-                return 0.0f;
-            }
+            if (redGreenVotes < MIN_EXPRESS_VOTES) return 0.0f;
             return (float) (this.pickedDeutanSimulation - this.pickedProtanSimulation) / redGreenVotes;
         }
 

@@ -16,9 +16,7 @@ public final class AvelDistantHorizons {
     }
 
     public static void register(AvelApi api) {
-        if (!IS_PRESENT) {
-            return;
-        }
+        if (!IS_PRESENT) return;
         try {
             Class.forName(INTEGRATION_CLASS).getMethod("register", AvelApi.class).invoke(null, api);
         } catch (ReflectiveOperationException | LinkageError exception) {

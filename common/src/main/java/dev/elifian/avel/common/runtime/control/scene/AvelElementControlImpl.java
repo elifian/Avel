@@ -48,9 +48,7 @@ public final class AvelElementControlImpl implements AvelElementControl {
         this.clock = clock;
         this.scene = scene;
         this.problemReporter = problemReporter;
-        for (AvelSkyElement element : ELEMENTS) {
-            this.overridesByElement.put(element, new ElementOverrides(element));
-        }
+        for (AvelSkyElement element : ELEMENTS) this.overridesByElement.put(element, new ElementOverrides(element));
     }
 
     @Override
@@ -75,9 +73,7 @@ public final class AvelElementControlImpl implements AvelElementControl {
 
     public void clearAll(String owner) {
         long nowMillis = this.clock.liveMillis();
-        for (ElementOverrides overrides : this.overridesByElement.values()) {
-            overrides.stack.release(owner, nowMillis);
-        }
+        for (ElementOverrides overrides : this.overridesByElement.values()) overrides.stack.release(owner, nowMillis);
     }
 
     @Override
@@ -94,17 +90,13 @@ public final class AvelElementControlImpl implements AvelElementControl {
             overrides.stack.pruneExpired(nowMillis);
             overrides.stack.updateScopeWeights(camera, frameDeltaMillis);
             resolveWinner(overrides, nowMillis);
-            if (overrides.mode != previousMode) {
-                events.skyElementModeChanged(element, previousMode, overrides.mode);
-            }
+            if (overrides.mode != previousMode) events.skyElementModeChanged(element, previousMode, overrides.mode);
         }
     }
 
     public boolean isUnshaded(AvelSkyElement element) {
         AvelElementMode mode = currentMode(element);
-        if (mode == AvelElementMode.VANILLA || isDrawnByUnshadedModRenderer(element)) {
-            return true;
-        }
+        if (mode == AvelElementMode.VANILLA || isDrawnByUnshadedModRenderer(element)) return true;
         return wouldBeCoveredByOverriddenSky(element);
     }
 
@@ -116,9 +108,7 @@ public final class AvelElementControlImpl implements AvelElementControl {
     public int unshadedMask() {
         int mask = 0;
         for (AvelSkyElement element : ELEMENTS) {
-            if (isUnshaded(element)) {
-                mask |= maskBit(element);
-            }
+            if (isUnshaded(element)) mask |= maskBit(element);
         }
         return mask;
     }
@@ -126,9 +116,7 @@ public final class AvelElementControlImpl implements AvelElementControl {
     public int packMask() {
         int mask = 0;
         for (AvelSkyElement element : ELEMENTS) {
-            if (currentMode(element) == AvelElementMode.PACK) {
-                mask |= maskBit(element);
-            }
+            if (currentMode(element) == AvelElementMode.PACK) mask |= maskBit(element);
         }
         return mask;
     }
@@ -178,22 +166,15 @@ public final class AvelElementControlImpl implements AvelElementControl {
 
     public float[] spriteTint(AvelSkyElement element) {
         AvelSceneValue tintValue = spriteTintValue(element);
-        if (tintValue == null || !this.scene.isOverridden(tintValue)) {
-            return null;
-        }
+        if (tintValue == null || !this.scene.isOverridden(tintValue)) return null;
         boolean isTintedByPackUniform = AvelWorld.isActive() && !isUnshaded(element);
-        if (isTintedByPackUniform) {
-            return null;
-        }
+        if (isTintedByPackUniform) return null;
         return this.scene.applyVec3(tintValue, new float[] {NEUTRAL_TINT, NEUTRAL_TINT, NEUTRAL_TINT});
     }
 
     public void collect(List<AvelOverrideInfo> into) {
         long nowMillis = this.clock.frameMillis();
-        this.overridesByElement.forEach((element, overrides) -> overrides.stack.forEachFromHighestPrecedence(
-                entry -> into.add(new AvelOverrideInfo(entry.owner(), AvelOverrideInfo.Kind.ELEMENT, element.name(),
-                        describeOverride(entry), entry.priority(), entry.weight(nowMillis),
-                        entry.remainingMillis(nowMillis), entry == overrides.winner))));
+        this.overridesByElement.forEach((element, overrides) -> overrides.stack.forEachFromHighestPrecedence(entry -> into.add(new AvelOverrideInfo(entry.owner(), AvelOverrideInfo.Kind.ELEMENT, element.name(), describeOverride(entry), entry.priority(), entry.weight(nowMillis), entry.remainingMillis(nowMillis), entry == overrides.winner))));
     }
 
     private void setMode(AvelOverride override, AvelScope scope, AvelSkyElement element, AvelElementMode mode) {
@@ -250,17 +231,13 @@ public final class AvelElementControlImpl implements AvelElementControl {
 
     private static Component describeOverride(AvelOverrideStack.Entry<ElementOverride> entry) {
         Component description = describeMode(entry.value);
-        if (entry.scope == AvelScope.EVERYWHERE) {
-            return description;
-        }
+        if (entry.scope == AvelScope.EVERYWHERE) return description;
         return Component.empty().append(description).append(SCOPE_DESCRIPTION_PREFIX + entry.scope.describe() + ")");
     }
 
     private static Component describeMode(ElementOverride override) {
         String modeKey = MODE_KEY_PREFIX + override.mode().name().toLowerCase(Locale.ROOT);
-        if (override.mode() != AvelElementMode.MOD) {
-            return Component.translatable(modeKey);
-        }
+        if (override.mode() != AvelElementMode.MOD) return Component.translatable(modeKey);
         return Component.translatable(modeKey + (override.isPackShaded() ? PACK_SHADED_SUFFIX : UNSHADED_SUFFIX));
     }
 

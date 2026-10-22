@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.api.decal;
 
-import java.util.Objects;
 import dev.elifian.chaoslib.common.api.ChaosApi;
+import java.util.Objects;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
@@ -68,9 +68,7 @@ public record AvelDecal(Vec3 center, Vector3fc normal, Vector3fc up, float width
 
     private static Vector3fc perpendicularUp(Vector3fc normal, Vector3fc requestedUp) {
         Vector3f projected = projectOntoPlane(requestedUp, normal);
-        if (projected.lengthSquared() < MIN_LENGTH_SQUARED) {
-            projected = projectOntoPlane(fallbackUp(normal), normal);
-        }
+        if (projected.lengthSquared() < MIN_LENGTH_SQUARED) projected = projectOntoPlane(fallbackUp(normal), normal);
         return projected.normalize();
     }
 

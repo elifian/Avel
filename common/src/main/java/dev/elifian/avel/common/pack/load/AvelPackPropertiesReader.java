@@ -49,17 +49,13 @@ final class AvelPackPropertiesReader {
     }
 
     private Map<String, String> toggleConditions(Map<String, String> macros) {
-        if (this.shadersPropertiesText == null) {
-            return Map.of();
-        }
+        if (this.shadersPropertiesText == null) return Map.of();
         String activeBranches = AvelPropertiesPreprocessor.selectBranches(this.shadersPropertiesText, macros, SHADERS_PROPERTIES, new ArrayList<>());
         return AvelPropertiesParser.readEntries(activeBranches);
     }
 
     private Map<String, String> preprocessedEntries(String text, String fileName, Map<String, String> macros) {
-        if (text == null) {
-            return Map.of();
-        }
+        if (text == null) return Map.of();
         return AvelPropertiesParser.readEntries(AvelPropertiesPreprocessor.preprocess(text, macros, fileName, this.problems));
     }
 

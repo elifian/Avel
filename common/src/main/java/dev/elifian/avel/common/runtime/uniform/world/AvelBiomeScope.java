@@ -111,9 +111,7 @@ public final class AvelBiomeScope {
 
     private static BiomeCategory category(Holder<Biome> biome) {
         for (CategoryTag categoryTag : CATEGORY_TAGS_BY_PRIORITY) {
-            if (biome.is(categoryTag.tag())) {
-                return categoryTag.category();
-            }
+            if (biome.is(categoryTag.tag())) return categoryTag.category();
         }
         return UNTAGGED_CATEGORY;
     }
@@ -127,12 +125,8 @@ public final class AvelBiomeScope {
     }
 
     private float[] lookupNamedConstant(String name) {
-        if (name.startsWith(BIOME_CONSTANT_PREFIX)) {
-            return this.biomeConstants.getOrDefault(name, UNKNOWN_CONSTANT);
-        }
-        if (name.startsWith(CATEGORY_CONSTANT_PREFIX)) {
-            return CATEGORY_CONSTANTS.getOrDefault(name, UNKNOWN_CONSTANT);
-        }
+        if (name.startsWith(BIOME_CONSTANT_PREFIX)) return this.biomeConstants.getOrDefault(name, UNKNOWN_CONSTANT);
+        if (name.startsWith(CATEGORY_CONSTANT_PREFIX)) return CATEGORY_CONSTANTS.getOrDefault(name, UNKNOWN_CONSTANT);
         return null;
     }
 
@@ -145,8 +139,7 @@ public final class AvelBiomeScope {
     }
 
     private enum BiomeCategory {
-        NONE, TAIGA, EXTREME_HILLS, JUNGLE, MESA, PLAINS, SAVANNA, ICY, THE_END, BEACH, FOREST, OCEAN, DESERT, RIVER,
-        SWAMP, MUSHROOM, NETHER, MOUNTAIN, UNDERGROUND
+        NONE, TAIGA, EXTREME_HILLS, JUNGLE, MESA, PLAINS, SAVANNA, ICY, THE_END, BEACH, FOREST, OCEAN, DESERT, RIVER, SWAMP, MUSHROOM, NETHER, MOUNTAIN, UNDERGROUND
     }
 
     private record CategoryTag(TagKey<Biome> tag, BiomeCategory category) {

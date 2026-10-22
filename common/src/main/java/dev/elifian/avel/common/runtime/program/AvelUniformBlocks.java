@@ -1,9 +1,5 @@
 package dev.elifian.avel.common.runtime.program;
 
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBuffer;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBufferUsage;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPass;
 import dev.elifian.avel.common.glsl.transform.AvelGlslTransformer;
 import dev.elifian.avel.common.profiler.AvelProfiler;
 import dev.elifian.avel.common.runtime.uniform.AvelCustomUniforms;
@@ -11,6 +7,10 @@ import dev.elifian.avel.common.runtime.uniform.AvelExpression;
 import dev.elifian.avel.common.runtime.uniform.AvelFrameLayout;
 import dev.elifian.avel.common.runtime.uniform.AvelFrameWriter;
 import dev.elifian.avel.common.runtime.uniform.world.AvelBiomeScope;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBuffer;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBufferUsage;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPass;
 import java.nio.ByteBuffer;
 import java.util.HashMap;
 import java.util.Map;
@@ -77,20 +77,14 @@ public final class AvelUniformBlocks {
     }
 
     public void updateProviderUniforms(float partialTick, AvelProfiler profiler) {
-        if (this.customBlock != null) {
-            this.customUniforms.updateProviders(this.customBlock, partialTick, profiler);
-        }
+        if (this.customBlock != null) this.customUniforms.updateProviders(this.customBlock, partialTick, profiler);
     }
 
     public void uploadCustomUniforms() {
-        if (this.customBlock == null) {
-            return;
-        }
+        if (this.customBlock == null) return;
         this.customBlock.clear();
         this.uploadedCustomBlock.clear();
-        if (this.hasUploadedCustomBlock && this.customBlock.mismatch(this.uploadedCustomBlock) < 0) {
-            return;
-        }
+        if (this.hasUploadedCustomBlock && this.customBlock.mismatch(this.uploadedCustomBlock) < 0) return;
         this.executor.writeBuffer(this.customBuffer, 0, this.customBlock);
         this.customBlock.clear();
         this.uploadedCustomBlock.put(this.customBlock);
@@ -99,9 +93,7 @@ public final class AvelUniformBlocks {
     }
 
     public void uploadFrameChanges() {
-        if (!this.frame.hasChanges()) {
-            return;
-        }
+        if (!this.frame.hasChanges()) return;
         int start = this.frame.dirtyStart();
         this.frameUploadView.clear();
         this.frameUploadView.position(start).limit(this.frame.dirtyEnd());
@@ -119,20 +111,14 @@ public final class AvelUniformBlocks {
 
     public void close() {
         this.frameBuffer.close();
-        if (this.customBuffer != null) {
-            this.customBuffer.close();
-        }
-        if (this.customBlock != null) {
-            MemoryUtil.memFree(this.customBlock);
-        }
+        if (this.customBuffer != null) this.customBuffer.close();
+        if (this.customBlock != null) MemoryUtil.memFree(this.customBlock);
         this.frame.close();
     }
 
     private float[] readExpressionInput(String name) {
         AvelFrameLayout.Member member = AvelFrameLayout.member(name);
-        if (member == null) {
-            return this.biomes.lookup(name);
-        }
+        if (member == null) return this.biomes.lookup(name);
         float[] frameValue = this.frameInputsByName.get(name);
         if (frameValue == null) {
             frameValue = new float[AvelFrameWriter.componentCount(member.type())];
@@ -147,12 +133,8 @@ public final class AvelUniformBlocks {
     }
 
     private void releasePartialCreation(ChaosGpuBuffer createdFrameBuffer, ByteBuffer createdCustomBlock) {
-        if (createdFrameBuffer != null) {
-            createdFrameBuffer.close();
-        }
-        if (createdCustomBlock != null) {
-            MemoryUtil.memFree(createdCustomBlock);
-        }
+        if (createdFrameBuffer != null) createdFrameBuffer.close();
+        if (createdCustomBlock != null) MemoryUtil.memFree(createdCustomBlock);
         this.frame.close();
     }
 

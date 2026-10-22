@@ -21,18 +21,13 @@ abstract class LodRendererMixin {
     private static final String META_RENDERER = "Lcom/seibel/distanthorizons/core/wrapperInterfaces/render/renderPass/" + "IDhMetaRenderer;";
     private static final String PARAMS = "(Lcom/seibel/distanthorizons/core/render/RenderParams;)V";
 
-    @WrapOperation(method = RENDER_TERRAIN, at = @At(value = "INVOKE",
-            target = META_RENDERER + "runRenderPassSetup" + PARAMS),
-            remap = false)
+    @WrapOperation(method = RENDER_TERRAIN, at = @At(value = "INVOKE", target = META_RENDERER + "runRenderPassSetup" + PARAMS), remap = false)
     private void avel$profileSetup(IDhMetaRenderer renderer, RenderParams params, Operation<Void> original) {
         AvelForeignRenderScopes.measure("Distant Horizons: pass setup", () -> original.call(renderer, params));
     }
 
-    @WrapOperation(method = RENDER_TERRAIN, at = @At(value = "INVOKE",
-            target = "Lcom/seibel/distanthorizons/core/render/RenderBufferHandler;buildRenderList" + PARAMS),
-            remap = false)
-    private void avel$profileRenderList(RenderBufferHandler handler, RenderParams params,
-            Operation<Void> original) {
+    @WrapOperation(method = RENDER_TERRAIN, at = @At(value = "INVOKE", target = "Lcom/seibel/distanthorizons/core/render/RenderBufferHandler;buildRenderList" + PARAMS), remap = false)
+    private void avel$profileRenderList(RenderBufferHandler handler, RenderParams params, Operation<Void> original) {
         AvelForeignRenderScopes.measure("Distant Horizons: build render list", () -> original.call(handler, params));
         AvelDhIntegration.renderListBuilt();
     }
@@ -42,28 +37,17 @@ abstract class LodRendererMixin {
         AvelDhIntegration.beforeDeferredPass(params);
     }
 
-    @WrapOperation(method = RENDER_TERRAIN, at = @At(value = "INVOKE",
-            target = "Lcom/seibel/distanthorizons/core/wrapperInterfaces/render/renderPass/IDhGenericRenderer;render("
-                    + "Lcom/seibel/distanthorizons/core/render/RenderParams;"
-                    + "Lcom/seibel/distanthorizons/core/wrapperInterfaces/minecraft/IProfilerWrapper;Z)V"),
-                    remap = false)
-    private void avel$profileGenericObjects(IDhGenericRenderer renderer, RenderParams params,
-            IProfilerWrapper profiler,
-                                                  boolean opaque, Operation<Void> original) {
+    @WrapOperation(method = RENDER_TERRAIN, at = @At(value = "INVOKE", target = "Lcom/seibel/distanthorizons/core/wrapperInterfaces/render/renderPass/IDhGenericRenderer;render(" + "Lcom/seibel/distanthorizons/core/render/RenderParams;" + "Lcom/seibel/distanthorizons/core/wrapperInterfaces/minecraft/IProfilerWrapper;Z)V"), remap = false)
+    private void avel$profileGenericObjects(IDhGenericRenderer renderer, RenderParams params, IProfilerWrapper profiler, boolean opaque, Operation<Void> original) {
         AvelForeignRenderScopes.measure("Distant Horizons: generic objects", () -> original.call(renderer, params, profiler, opaque));
     }
 
-    @WrapOperation(method = RENDER_TERRAIN, at = @At(value = "INVOKE",
-            target = "Lcom/seibel/distanthorizons/core/wrapperInterfaces/render/renderPass/IDhSsaoRenderer;render"
-            + PARAMS),
-            remap = false)
+    @WrapOperation(method = RENDER_TERRAIN, at = @At(value = "INVOKE", target = "Lcom/seibel/distanthorizons/core/wrapperInterfaces/render/renderPass/IDhSsaoRenderer;render" + PARAMS), remap = false)
     private void avel$profileSsao(IDhSsaoRenderer renderer, RenderParams params, Operation<Void> original) {
         AvelForeignRenderScopes.measure("Distant Horizons: SSAO", () -> original.call(renderer, params));
     }
 
-    @WrapOperation(method = RENDER_TERRAIN, at = @At(value = "INVOKE",
-            target = META_RENDERER + "runRenderPassCleanup" + PARAMS),
-            remap = false)
+    @WrapOperation(method = RENDER_TERRAIN, at = @At(value = "INVOKE", target = META_RENDERER + "runRenderPassCleanup" + PARAMS), remap = false)
     private void avel$profileCleanup(IDhMetaRenderer renderer, RenderParams params, Operation<Void> original) {
         AvelForeignRenderScopes.measure("Distant Horizons: pass cleanup", () -> original.call(renderer, params));
     }

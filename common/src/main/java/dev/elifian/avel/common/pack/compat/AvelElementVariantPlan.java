@@ -63,9 +63,7 @@ public final class AvelElementVariantPlan {
 
     private static int combinationCount(List<ElementChoices> elements) {
         int count = 1;
-        for (ElementChoices choices : elements) {
-            count *= choices.optionsByChoice().size();
-        }
+        for (ElementChoices choices : elements) count *= choices.optionsByChoice().size();
         return count;
     }
 
@@ -98,9 +96,7 @@ public final class AvelElementVariantPlan {
         return overrides;
     }
 
-    private record ElementChoices(AvelSkyElement element, int[] choiceByMode,
-            List<Map<String, String>> optionsByChoice,
-            int combinationStride) {
+    private record ElementChoices(AvelSkyElement element, int[] choiceByMode, List<Map<String, String>> optionsByChoice, int combinationStride) {
         private static final int PACK_DRAWN_CHOICE = 0;
 
         static ElementChoices of(AvelPackCompatMapping.ElementMapping mapping) {
@@ -109,9 +105,7 @@ public final class AvelElementVariantPlan {
             int[] choiceByMode = new int[AvelElementMode.values().length];
             for (AvelElementMode mode : AvelElementMode.values()) {
                 Map<String, String> options = mapping.optionsByMode().get(mode);
-                if (options == null) {
-                    continue;
-                }
+                if (options == null) continue;
                 int choice = optionsByChoice.indexOf(options);
                 if (choice < 0) {
                     choice = optionsByChoice.size();

@@ -52,9 +52,7 @@ public abstract class ClientLevelSceneMixin implements LevelTimeAccess {
 
     @Unique
     private boolean avel$isSameSkyColorState(Vec3 position, float partialTick) {
-        return position.x == this.avel$skyColorX && position.y == this.avel$skyColorY
-                && position.z == this.avel$skyColorZ && partialTick == this.avel$skyColorPartialTick
-                && this.avel$gameTime() == this.avel$skyColorGameTime;
+        return position.x == this.avel$skyColorX && position.y == this.avel$skyColorY && position.z == this.avel$skyColorZ && partialTick == this.avel$skyColorPartialTick && this.avel$gameTime() == this.avel$skyColorGameTime;
     }
 
     @Unique

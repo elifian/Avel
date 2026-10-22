@@ -70,9 +70,7 @@ public final class AvelSceneControlImpl implements AvelSceneControl {
     @Override
     public void clear(String owner, AvelSceneValue value) {
         AvelOverrideStack<OverrideSource> stack = this.stacks.get(value);
-        if (stack != null) {
-            stack.release(owner, this.clock.liveMillis());
-        }
+        if (stack != null) stack.release(owner, this.clock.liveMillis());
     }
 
     @Override
@@ -82,9 +80,7 @@ public final class AvelSceneControlImpl implements AvelSceneControl {
 
     public void clearAll(String owner) {
         long nowMillis = this.clock.liveMillis();
-        for (AvelOverrideStack<OverrideSource> stack : this.stacks.values()) {
-            stack.release(owner, nowMillis);
-        }
+        for (AvelOverrideStack<OverrideSource> stack : this.stacks.values()) stack.release(owner, nowMillis);
     }
 
     @Override
@@ -94,17 +90,13 @@ public final class AvelSceneControlImpl implements AvelSceneControl {
 
     @Override
     public float currentFloat(AvelSceneValue value) {
-        if (!this.isAppliedThisFrame[value.ordinal()]) {
-            return applyFloat(value, NEUTRAL_FLOAT_BASE);
-        }
+        if (!this.isAppliedThisFrame[value.ordinal()]) return applyFloat(value, NEUTRAL_FLOAT_BASE);
         return this.lastAppliedValues[value.ordinal()][0];
     }
 
     @Override
     public int currentInt(AvelSceneValue value) {
-        if (!this.isAppliedThisFrame[value.ordinal()]) {
-            return applyInt(value, NEUTRAL_INT_BASE);
-        }
+        if (!this.isAppliedThisFrame[value.ordinal()]) return applyInt(value, NEUTRAL_INT_BASE);
         return Math.round(this.lastAppliedValues[value.ordinal()][0]);
     }
 
@@ -139,34 +131,26 @@ public final class AvelSceneControlImpl implements AvelSceneControl {
 
     public float applyFloat(AvelSceneValue value, float base) {
         float result = base;
-        if (this.isOverriddenThisFrame[value.ordinal()]) {
-            result = blendFloatOverrides(value, base);
-        }
+        if (this.isOverriddenThisFrame[value.ordinal()]) result = blendFloatOverrides(value, base);
         rememberAppliedValue(value, result, UNUSED_COMPONENT, UNUSED_COMPONENT);
         return result;
     }
 
     public int applyInt(AvelSceneValue value, int base) {
         int result = base;
-        if (findWinningSampledValue(value) instanceof float[] winningValue) {
-            result = Math.round(winningValue[0]);
-        }
+        if (findWinningSampledValue(value) instanceof float[] winningValue) result = Math.round(winningValue[0]);
         rememberAppliedValue(value, result, UNUSED_COMPONENT, UNUSED_COMPONENT);
         return result;
     }
 
     public float[] applyVec3(AvelSceneValue value, float[] color) {
-        if (this.isOverriddenThisFrame[value.ordinal()]) {
-            blendVec3OverridesInto(value, color);
-        }
+        if (this.isOverriddenThisFrame[value.ordinal()]) blendVec3OverridesInto(value, color);
         rememberAppliedValue(value, color[0], color[1], color[2]);
         return color;
     }
 
     public ResourceLocation texture(AvelSceneValue value) {
-        if (findWinningSampledValue(value) instanceof ResourceLocation texture) {
-            return texture;
-        }
+        if (findWinningSampledValue(value) instanceof ResourceLocation texture) return texture;
         return null;
     }
 
@@ -196,9 +180,7 @@ public final class AvelSceneControlImpl implements AvelSceneControl {
 
     private void clear(String owner, AvelScope scope, AvelSceneValue value) {
         AvelOverrideStack<OverrideSource> stack = this.stacks.get(value);
-        if (stack != null) {
-            stack.release(owner, scope, this.clock.liveMillis());
-        }
+        if (stack != null) stack.release(owner, scope, this.clock.liveMillis());
     }
 
     private void addOverride(AvelOverride override, AvelScope scope, AvelSceneValue value, AvelSceneValue.Type type, Object constantValue, AvelSceneSupplier supplier) {
@@ -209,9 +191,7 @@ public final class AvelSceneControlImpl implements AvelSceneControl {
         long sequence = this.clock.nextSequenceForNewOverride(override.owner(), stack.target());
         stack.put(override, scope, new OverrideSource(constantValue, supplier), this.clock.liveMillis(), sequence);
         boolean isUnscopedConstantOfAcceptedOwner = constantValue != null && scope == AvelScope.EVERYWHERE && this.clock.isAccepted(override.owner(), stack.target());
-        if (isUnscopedConstantOfAcceptedOwner) {
-            markOverriddenBeforeNextFrame(value);
-        }
+        if (isUnscopedConstantOfAcceptedOwner) markOverriddenBeforeNextFrame(value);
     }
 
     private void markOverriddenBeforeNextFrame(AvelSceneValue value) {
@@ -229,9 +209,7 @@ public final class AvelSceneControlImpl implements AvelSceneControl {
 
     private boolean hasVisibleSampledOverride(AvelOverrideStack<OverrideSource> stack, long nowMillis) {
         for (AvelOverrideStack.Entry<OverrideSource> entry : stack.entriesInBlendOrder()) {
-            if (isVisibleSampledOverride(stack, entry, nowMillis)) {
-                return true;
-            }
+            if (isVisibleSampledOverride(stack, entry, nowMillis)) return true;
         }
         return false;
     }
@@ -250,11 +228,8 @@ public final class AvelSceneControlImpl implements AvelSceneControl {
                 continue;
             }
             float weight = entry.weight(nowMillis);
-            if (isAngle) {
-                result = mixAngleAlongShortestArc(result, overrideValue[0], weight);
-            } else {
-                result = mixLinear(result, overrideValue[0], weight);
-            }
+            if (isAngle) result = mixAngleAlongShortestArc(result, overrideValue[0], weight);
+            else result = mixLinear(result, overrideValue[0], weight);
         }
         return result;
     }
@@ -267,24 +242,18 @@ public final class AvelSceneControlImpl implements AvelSceneControl {
                 continue;
             }
             float weight = entry.weight(nowMillis);
-            for (int i = 0; i < VEC3_COMPONENTS; i++) {
-                color[i] = mixLinear(color[i], overrideColor[i], weight);
-            }
+            for (int i = 0; i < VEC3_COMPONENTS; i++) color[i] = mixLinear(color[i], overrideColor[i], weight);
         }
     }
 
     private Object findWinningSampledValue(AvelSceneValue value) {
-        if (!this.isOverriddenThisFrame[value.ordinal()]) {
-            return null;
-        }
+        if (!this.isOverriddenThisFrame[value.ordinal()]) return null;
         long nowMillis = this.clock.frameMillis();
         AvelOverrideStack<OverrideSource> stack = this.stacks.get(value);
         List<AvelOverrideStack.Entry<OverrideSource>> entries = stack.entriesInBlendOrder();
         for (int i = entries.size() - 1; i >= 0; i--) {
             AvelOverrideStack.Entry<OverrideSource> entry = entries.get(i);
-            if (isVisibleSampledOverride(stack, entry, nowMillis)) {
-                return entry.value.sampledValue;
-            }
+            if (isVisibleSampledOverride(stack, entry, nowMillis)) return entry.value.sampledValue;
         }
         return null;
     }
@@ -300,21 +269,12 @@ public final class AvelSceneControlImpl implements AvelSceneControl {
     private void collectOverrideInfos(AvelSceneValue value, AvelOverrideStack<OverrideSource> stack, long nowMillis, List<AvelOverrideInfo> into) {
         AvelOverrideStack.Entry<OverrideSource> winner = stack.findWinner(nowMillis, this.clock.overrideFilter());
         boolean isBlended = isBlendedType(value.type());
-        stack.forEachFromHighestPrecedence(entry -> into.add(new AvelOverrideInfo(entry.owner(),
-                AvelOverrideInfo.Kind.SCENE, value.name(), describeScoped(entry), entry.priority(),
-                entry.weight(nowMillis),
-                entry.remainingMillis(nowMillis), isEffective(stack, entry, winner, isBlended, nowMillis))));
+        stack.forEachFromHighestPrecedence(entry -> into.add(new AvelOverrideInfo(entry.owner(), AvelOverrideInfo.Kind.SCENE, value.name(), describeScoped(entry), entry.priority(), entry.weight(nowMillis), entry.remainingMillis(nowMillis), isEffective(stack, entry, winner, isBlended, nowMillis))));
     }
 
-    private boolean isEffective(AvelOverrideStack<OverrideSource> stack,
-            AvelOverrideStack.Entry<OverrideSource> entry,
-            AvelOverrideStack.Entry<OverrideSource> winner, boolean isBlended, long nowMillis) {
-        if (!this.clock.isAccepted(entry.owner(), stack.target())) {
-            return false;
-        }
-        if (isBlended) {
-            return entry.isVisible(nowMillis);
-        }
+    private boolean isEffective(AvelOverrideStack<OverrideSource> stack, AvelOverrideStack.Entry<OverrideSource> entry, AvelOverrideStack.Entry<OverrideSource> winner, boolean isBlended, long nowMillis) {
+        if (!this.clock.isAccepted(entry.owner(), stack.target())) return false;
+        if (isBlended) return entry.isVisible(nowMillis);
         return entry == winner;
     }
 
@@ -347,9 +307,7 @@ public final class AvelSceneControlImpl implements AvelSceneControl {
             Avel.LOGGER.error("Scene supplier of {} for {} failed", owner, value, exception);
             return null;
         }
-        if (supplied == null) {
-            return null;
-        }
+        if (supplied == null) return null;
         Object sampled = convertSuppliedValue(value.type(), supplied);
         if (sampled == null) {
             Avel.LOGGER.error("Scene supplier of {} for {} returned unsupported {}", owner, value, supplied.getClass().getSimpleName());
@@ -370,9 +328,7 @@ public final class AvelSceneControlImpl implements AvelSceneControl {
     }
 
     private static Component describeOverride(OverrideSource source) {
-        if (source.isDynamic()) {
-            return Component.translatable(DYNAMIC_DESCRIPTION_KEY);
-        }
+        if (source.isDynamic()) return Component.translatable(DYNAMIC_DESCRIPTION_KEY);
         if (!(source.constantValue instanceof float[] components)) {
             return Component.literal(String.valueOf(source.constantValue));
         }
@@ -384,9 +340,7 @@ public final class AvelSceneControlImpl implements AvelSceneControl {
 
     private static Component describeScoped(AvelOverrideStack.Entry<OverrideSource> entry) {
         Component description = describeOverride(entry.value);
-        if (entry.scope == AvelScope.EVERYWHERE) {
-            return description;
-        }
+        if (entry.scope == AvelScope.EVERYWHERE) return description;
         return Component.empty().append(description).append(SCOPE_DESCRIPTION_PREFIX + entry.scope.describe() + ")");
     }
 

@@ -12,9 +12,7 @@ public final class AvelLineFileIndex {
 
     public int indexOf(String path) {
         Integer existingIndex = this.indicesByPath.get(path);
-        if (existingIndex != null) {
-            return existingIndex;
-        }
+        if (existingIndex != null) return existingIndex;
         int newIndex = this.pathsByIndex.size();
         this.indicesByPath.put(path, newIndex);
         this.pathsByIndex.add(path);

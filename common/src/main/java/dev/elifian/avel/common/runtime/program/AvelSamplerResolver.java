@@ -1,6 +1,5 @@
 package dev.elifian.avel.common.runtime.program;
 
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.avel.common.pack.program.AvelProgramKind;
 import dev.elifian.avel.common.runtime.program.AvelSamplerSource.CallerBound;
 import dev.elifian.avel.common.runtime.program.AvelSamplerSource.ColorBuffer;
@@ -22,6 +21,7 @@ import dev.elifian.avel.common.runtime.texture.AvelImage;
 import dev.elifian.avel.common.runtime.texture.target.AvelModTargets;
 import dev.elifian.avel.common.runtime.texture.target.AvelTargets;
 import dev.elifian.avel.common.runtime.uniform.AvelCustomUniforms;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -73,35 +73,23 @@ final class AvelSamplerResolver {
         List<AvelSamplerSource> sources = new ArrayList<>(samplers.size());
         for (AvelProgram.SamplerUniform sampler : samplers) {
             AvelSamplerSource declared = declaredSource(sampler, textureStage, hiddenOverrides);
-            sources.add(declared != null ? declared
-                    : builtInSource(sampler.name(), isGeometryProgram, readsSceneDepth, readsGeometryDepth,
-                            declaresWaterShadow));
+            sources.add(declared != null ? declared : builtInSource(sampler.name(), isGeometryProgram, readsSceneDepth, readsGeometryDepth, declaresWaterShadow));
         }
         return List.copyOf(sources);
     }
 
     private AvelSamplerSource declaredSource(AvelProgram.SamplerUniform sampler, String textureStage, int hiddenOverrides) {
         String name = sampler.name();
-        if (AvelModTargets.isDeclared(name)) {
-            return new ModTarget(name);
-        }
+        if (AvelModTargets.isDeclared(name)) return new ModTarget(name);
         int dimensions = samplerDimensions(sampler.type());
         ChaosGpuTexture typedTexture = dimensions == NOT_A_TEXTURE_SAMPLER ? null : this.targets.typedCustomTexture(textureStage, name, dimensions);
-        if (typedTexture != null) {
-            return new CustomTexture(typedTexture, textureShape(dimensions));
-        }
+        if (typedTexture != null) return new CustomTexture(typedTexture, textureShape(dimensions));
         AvelImage image = this.targets.image(name);
-        if (image != null) {
-            return new WritableImage(image);
-        }
+        if (image != null) return new WritableImage(image);
         AvelImage sampledImage = this.targets.imageForSampler(name);
-        if (sampledImage != null) {
-            return new SampledImage(sampledImage);
-        }
+        if (sampledImage != null) return new SampledImage(sampledImage);
         ChaosGpuTexture customTexture = isOverrideHidden(name, hiddenOverrides) ? null : this.targets.customTexture(textureStage, name);
-        if (customTexture != null) {
-            return new CustomTexture(customTexture, TextureShape.TWO_DIMENSIONAL);
-        }
+        if (customTexture != null) return new CustomTexture(customTexture, TextureShape.TWO_DIMENSIONAL);
         if (this.customUniforms.declaresSampler(name)) {
             return this.customUniforms.isBufferSampler(name) ? new ProviderBuffer(name) : new ProviderTexture(name);
         }
@@ -149,9 +137,7 @@ final class AvelSamplerResolver {
             int index = AvelTargets.parseBufferIndex(name.substring(COLOR_TEXTURE_PREFIX.length()));
             return isIndexBelow(index, AvelTargets.MAX_COLOR_BUFFERS) ? new ColorBuffer(index) : Fixed.BLACK;
         }
-        if (name.startsWith(CHAOSLIB_SAMPLER_PREFIX)) {
-            return CallerBound.CHAOSLIB;
-        }
+        if (name.startsWith(CHAOSLIB_SAMPLER_PREFIX)) return CallerBound.CHAOSLIB;
         if (name.startsWith(SHADER_TEXTURE_PREFIX)) {
             int index = AvelTargets.parseBufferIndex(name.substring(SHADER_TEXTURE_PREFIX.length()));
             return isIndexBelow(index, SHADER_TEXTURE_COUNT) ? new ShaderTexture(index) : Fixed.BLACK;
@@ -169,17 +155,13 @@ final class AvelSamplerResolver {
     }
 
     private static boolean isOverrideHidden(String name, int hiddenOverrides) {
-        int index = name.startsWith(COLOR_TEXTURE_PREFIX)
-                ? AvelTargets.parseBufferIndex(name.substring(COLOR_TEXTURE_PREFIX.length()))
-                : AvelTargets.legacyColorBufferIndex(name);
+        int index = name.startsWith(COLOR_TEXTURE_PREFIX) ? AvelTargets.parseBufferIndex(name.substring(COLOR_TEXTURE_PREFIX.length())) : AvelTargets.legacyColorBufferIndex(name);
         return isIndexBelow(index, AvelTargets.MAX_COLOR_BUFFERS) && (hiddenOverrides & 1 << index) != 0;
     }
 
     private static boolean declaresSampler(List<AvelProgram.SamplerUniform> samplers, String name) {
         for (AvelProgram.SamplerUniform sampler : samplers) {
-            if (sampler.name().equals(name)) {
-                return true;
-            }
+            if (sampler.name().equals(name)) return true;
         }
         return false;
     }

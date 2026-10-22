@@ -90,9 +90,7 @@ public final class AvelExampleWindSway implements AvelExample {
     }
 
     private String statesOfBlocks(Predicate<Block> isSwaying) {
-        return AvelExampleBlockIds.glslCondition(this.materials, BuiltInRegistries.BLOCK.stream()
-                .filter(isSwaying)
-                .flatMap(block -> block.getStateDefinition().getPossibleStates().stream()));
+        return AvelExampleBlockIds.glslCondition(this.materials, BuiltInRegistries.BLOCK.stream().filter(isSwaying).flatMap(block -> block.getStateDefinition().getPossibleStates().stream()));
     }
 
     private final class SwayingFoliage implements AvelInjectionProvider {

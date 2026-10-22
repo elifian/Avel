@@ -2,6 +2,7 @@ package dev.elifian.avel.common.features.colorblindness;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.util.Mth;
 
 public final class AvelStaircase {
     private static final double FIRST_STEP_FACTOR = 2.0;
@@ -49,12 +50,8 @@ public final class AvelStaircase {
 
     public void record(boolean isCorrect) {
         this.trials++;
-        if (!isCorrect && this.level >= this.ceiling) {
-            this.missesAtCeiling++;
-        }
-        if (isCorrect && this.level <= this.floor) {
-            this.hitsAtFloor++;
-        }
+        if (!isCorrect && this.level >= this.ceiling) this.missesAtCeiling++;
+        if (isCorrect && this.level <= this.floor) this.hitsAtFloor++;
         if (this.lastWasCorrect != null && this.lastWasCorrect != isCorrect) {
             this.reversals.add(this.level);
             this.stepFactor = Math.max(MIN_STEP_FACTOR, Math.sqrt(this.stepFactor));
@@ -76,24 +73,16 @@ public final class AvelStaircase {
     }
 
     public double threshold() {
-        if (this.isAtCeiling()) {
-            return this.ceiling;
-        }
-        if (this.isAtFloor()) {
-            return this.floor;
-        }
+        if (this.isAtCeiling()) return this.ceiling;
+        if (this.isAtFloor()) return this.floor;
         int skipped = this.reversals.size() > TRANSIENT_REVERSALS + 1 ? TRANSIENT_REVERSALS : 0;
-        if (this.reversals.size() - skipped < 2) {
-            return this.level;
-        }
+        if (this.reversals.size() - skipped < 2) return this.level;
         double logSum = 0.0;
-        for (int index = skipped; index < this.reversals.size(); index++) {
-            logSum += Math.log(this.reversals.get(index));
-        }
+        for (int index = skipped; index < this.reversals.size(); index++) logSum += Math.log(this.reversals.get(index));
         return Math.exp(logSum / (this.reversals.size() - skipped));
     }
 
     private double clamp(double value) {
-        return Math.max(this.floor, Math.min(this.ceiling, value));
+        return Mth.clamp(value, this.floor, this.ceiling);
     }
 }

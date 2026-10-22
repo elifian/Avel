@@ -24,9 +24,7 @@ public final class AvelElementVariantSelector {
     }
 
     boolean selectForFrame() {
-        if (this.variants == null) {
-            return false;
-        }
+        if (this.variants == null) return false;
         int previousSet = this.currentSet;
         this.currentSet = this.variants.plan().variantSet(this.currentMode);
         return this.currentSet != previousSet;

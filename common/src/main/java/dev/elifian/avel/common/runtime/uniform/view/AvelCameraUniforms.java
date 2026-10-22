@@ -66,9 +66,7 @@ public final class AvelCameraUniforms {
     private static double originShiftFor(double shiftedCoordinate, double previousShiftedCoordinate) {
         boolean isFarFromOrigin = Math.abs(shiftedCoordinate) > ORIGIN_SHIFT_STEP_BLOCKS;
         boolean hasTeleported = Math.abs(shiftedCoordinate - previousShiftedCoordinate) > TELEPORT_DISTANCE_BLOCKS;
-        if (!isFarFromOrigin && !hasTeleported) {
-            return 0.0;
-        }
+        if (!isFarFromOrigin && !hasTeleported) return 0.0;
         return -(shiftedCoordinate - shiftedCoordinate % ORIGIN_SHIFT_STEP_BLOCKS);
     }
 

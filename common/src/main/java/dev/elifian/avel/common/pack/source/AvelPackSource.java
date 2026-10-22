@@ -26,17 +26,13 @@ public interface AvelPackSource extends AutoCloseable {
         String prefix = directoryPrefix(directory);
         List<String> files = new ArrayList<>();
         for (String path : sortedPaths) {
-            if (path.startsWith(prefix)) {
-                files.add(path);
-            }
+            if (path.startsWith(prefix)) files.add(path);
         }
         return files;
     }
 
     private static String directoryPrefix(String directory) {
-        if (directory.isEmpty() || directory.endsWith("/")) {
-            return directory;
-        }
+        if (directory.isEmpty() || directory.endsWith("/")) return directory;
         return directory + "/";
     }
 }

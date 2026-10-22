@@ -37,21 +37,15 @@ public final class AvelSodiumCompat {
     }
 
     public static void renderOpaqueShadowTerrain(int regionHalf) {
-        if (IS_SODIUM_PRESENT) {
-            AvelSodiumShadow.drawOpaqueLayers(regionHalf);
-        }
+        if (IS_SODIUM_PRESENT) AvelSodiumShadow.drawOpaqueLayers(regionHalf);
     }
 
     public static void renderTranslucentShadowTerrain() {
-        if (IS_SODIUM_PRESENT) {
-            AvelSodiumShadow.drawTranslucentLayer();
-        }
+        if (IS_SODIUM_PRESENT) AvelSodiumShadow.drawTranslucentLayer();
     }
 
     public static void endShadowTerrain() {
-        if (IS_SODIUM_PRESENT) {
-            AvelSodiumShadow.endShadowPass();
-        }
+        if (IS_SODIUM_PRESENT) AvelSodiumShadow.endShadowPass();
     }
 
     static boolean isClassPresent(String className) {

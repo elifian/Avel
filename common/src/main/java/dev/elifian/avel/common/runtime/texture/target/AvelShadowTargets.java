@@ -1,12 +1,12 @@
 package dev.elifian.avel.common.runtime.texture.target;
 
+import dev.elifian.avel.common.pack.AvelPack;
+import dev.elifian.avel.common.pack.properties.AvelPackConstants;
+import dev.elifian.avel.common.runtime.texture.AvelGpuResources;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuSampler;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
-import dev.elifian.avel.common.pack.AvelPack;
-import dev.elifian.avel.common.pack.properties.AvelPackConstants;
-import dev.elifian.avel.common.runtime.texture.AvelGpuResources;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -47,9 +47,7 @@ final class AvelShadowTargets {
             this.colorClearColors[i] = clearColor(i);
             this.colorMipmaps[i] = isColorMipmapped(i);
         }
-        for (int i = 0; i < SHADOW_DEPTH_TEXTURES; i++) {
-            this.depthMipmaps[i] = isDepthMipmapped(i);
-        }
+        for (int i = 0; i < SHADOW_DEPTH_TEXTURES; i++) this.depthMipmaps[i] = isDepthMipmapped(i);
         this.usesSeparateHardwareSamplers = packRequestsFeature(pack, "SEPARATE_HARDWARE_SAMPLERS");
         this.cache = new AvelShadowCache(executor, framebuffers, this.resolution, this.colorFormats, this.colorClearColors, problemReporter);
     }
@@ -61,9 +59,7 @@ final class AvelShadowTargets {
     Map<String, String> constantOverrides() {
         boolean isDeclared = this.constants.raw(RESOLUTION_CONSTANT) != null;
         float declaredResolution = this.constants.number(RESOLUTION_CONSTANT, Float.NaN);
-        if (!isDeclared || declaredResolution == this.resolution) {
-            return Map.of();
-        }
+        if (!isDeclared || declaredResolution == this.resolution) return Map.of();
         return Map.of(RESOLUTION_CONSTANT, Integer.toString(this.resolution));
     }
 
@@ -74,9 +70,7 @@ final class AvelShadowTargets {
 
     ChaosGpuTexture hardwareDepthTexture(int index) {
         ChaosGpuTexture depth = depthTexture(index);
-        if (!this.usesSeparateHardwareSamplers || !hasHardwareFiltering(index)) {
-            return depth;
-        }
+        if (!this.usesSeparateHardwareSamplers || !hasHardwareFiltering(index)) return depth;
         ChaosGpuTexture copy = this.hardwareDepthCopies[index];
         if (copy == null) {
             copy = createSquareTexture("avel shadowtex" + index + "HW", ChaosGpuTextureFormat.DEPTH32F, 1);
@@ -110,9 +104,7 @@ final class AvelShadowTargets {
     }
 
     void flipColor(int index) {
-        if (index >= SHADOW_COLOR_BUFFERS) {
-            return;
-        }
+        if (index >= SHADOW_COLOR_BUFFERS) return;
         ChaosGpuTexture written = compositeWriteTexture(index);
         this.alternateColorTextures[index] = this.colorTextures[index];
         this.colorTextures[index] = written;
@@ -124,13 +116,9 @@ final class AvelShadowTargets {
     }
 
     boolean canCache() {
-        if (!this.cache.isAvailable()) {
-            return false;
-        }
+        if (!this.cache.isAvailable()) return false;
         for (boolean clears : this.colorClears) {
-            if (!clears) {
-                return false;
-            }
+            if (!clears) return false;
         }
         return true;
     }
@@ -162,9 +150,7 @@ final class AvelShadowTargets {
 
     void finishShadowPass() {
         createDepthTexturesOnFirstUse();
-        for (int i = 0; i < SHADOW_DEPTH_TEXTURES; i++) {
-            refreshDepthDerivatives(i);
-        }
+        for (int i = 0; i < SHADOW_DEPTH_TEXTURES; i++) refreshDepthDerivatives(i);
         for (int i = 0; i < SHADOW_COLOR_BUFFERS; i++) {
             if (this.colorTextures[i] != null && this.colorMipmaps[i]) {
                 this.executor.generateMipmaps(this.colorTextures[i]);
@@ -173,18 +159,10 @@ final class AvelShadowTargets {
     }
 
     void close() {
-        for (ChaosGpuTexture texture : this.depthTextures) {
-            AvelGpuResources.closeIfOpen(texture);
-        }
-        for (ChaosGpuTexture texture : this.hardwareDepthCopies) {
-            AvelGpuResources.closeIfOpen(texture);
-        }
-        for (ChaosGpuTexture texture : this.colorTextures) {
-            AvelGpuResources.closeIfOpen(texture);
-        }
-        for (ChaosGpuTexture texture : this.alternateColorTextures) {
-            AvelGpuResources.closeIfOpen(texture);
-        }
+        for (ChaosGpuTexture texture : this.depthTextures) AvelGpuResources.closeIfOpen(texture);
+        for (ChaosGpuTexture texture : this.hardwareDepthCopies) AvelGpuResources.closeIfOpen(texture);
+        for (ChaosGpuTexture texture : this.colorTextures) AvelGpuResources.closeIfOpen(texture);
+        for (ChaosGpuTexture texture : this.alternateColorTextures) AvelGpuResources.closeIfOpen(texture);
         this.cache.close();
     }
 
@@ -202,21 +180,13 @@ final class AvelShadowTargets {
 
     private void refreshDepthDerivatives(int index) {
         ChaosGpuTexture depth = depthTexture(index);
-        if (this.depthMipmaps[index]) {
-            this.executor.generateMipmaps(depth);
-        }
-        if (this.hardwareDepthCopies[index] != null) {
-            this.executor.copyTexture(depth, this.hardwareDepthCopies[index]);
-        }
+        if (this.depthMipmaps[index]) this.executor.generateMipmaps(depth);
+        if (this.hardwareDepthCopies[index] != null) this.executor.copyTexture(depth, this.hardwareDepthCopies[index]);
     }
 
     private void createDepthTexturesOnFirstUse() {
-        if (this.depthTextures[OPAQUE_DEPTH_INDEX] != null) {
-            return;
-        }
-        for (int i = 0; i < SHADOW_DEPTH_TEXTURES; i++) {
-            this.depthTextures[i] = createDepthTexture(i);
-        }
+        if (this.depthTextures[OPAQUE_DEPTH_INDEX] != null) return;
+        for (int i = 0; i < SHADOW_DEPTH_TEXTURES; i++) this.depthTextures[i] = createDepthTexture(i);
     }
 
     private ChaosGpuTexture createDepthTexture(int index) {
@@ -247,9 +217,7 @@ final class AvelShadowTargets {
 
     private int clampedResolution(int maxResolution, Consumer<String> problemReporter) {
         int requested = Math.max(MIN_RESOLUTION, this.constants.integer(RESOLUTION_CONSTANT, DEFAULT_RESOLUTION));
-        if (requested <= maxResolution) {
-            return requested;
-        }
+        if (requested <= maxResolution) return requested;
         problemReporter.accept("shadowMapResolution " + requested + " is above the " + maxResolution + " limit for this GPU, using " + maxResolution);
         return maxResolution;
     }
@@ -272,9 +240,7 @@ final class AvelShadowTargets {
     }
 
     private boolean isDepthMipmapped(int index) {
-        if (hasHardwareFiltering(index)) {
-            return false;
-        }
+        if (hasHardwareFiltering(index)) return false;
         String firstDepthOnlyName = index == OPAQUE_DEPTH_INDEX ? "shadowtexMipmap" : null;
         return lastDefinedFlag("generateShadowMipmap", firstDepthOnlyName, "shadowtex" + index + "Mipmap");
     }

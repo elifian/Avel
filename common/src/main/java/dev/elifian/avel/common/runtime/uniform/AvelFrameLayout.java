@@ -369,9 +369,7 @@ public final class AvelFrameLayout {
 
     private static Map<String, Member> indexByName(List<Member> members) {
         Map<String, Member> byName = new LinkedHashMap<>();
-        for (Member member : members) {
-            byName.put(member.name(), member);
-        }
+        for (Member member : members) byName.put(member.name(), member);
         return byName;
     }
 
@@ -379,10 +377,11 @@ public final class AvelFrameLayout {
         StringBuilder text = new StringBuilder();
         text.append("layout(").append(layout).append(") uniform ").append(BLOCK_NAME).append(" {\n");
         for (Member member : members) {
-            text.append("    ").append(member.type().glsl()).append(' ').append(member.name());
-            if (member.isArray()) {
-                text.append('[').append(member.arrayLength()).append(']');
-            }
+            text.append("    ")
+                    .append(member.type().glsl())
+                    .append(' ')
+                    .append(member.name());
+            if (member.isArray()) text.append('[').append(member.arrayLength()).append(']');
             text.append(";\n");
         }
         text.append("};\n");

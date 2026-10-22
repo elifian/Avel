@@ -6,8 +6,8 @@ import dev.elifian.avel.common.api.chunk.AvelChunkTransform;
 import dev.elifian.avel.common.api.chunk.AvelChunkTransforms;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
-import java.util.Map;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.core.SectionPos;
@@ -70,9 +70,7 @@ public final class AvelChunkTransformRegistry implements AvelChunkTransforms {
     AvelChunkTransform sectionTransform(SectionPos section) {
         for (AvelChunkSectionTransformProvider provider : this.providers) {
             AvelChunkTransform transform = provider.transform(section);
-            if (transform != null) {
-                return transform;
-            }
+            if (transform != null) return transform;
         }
         return null;
     }
@@ -90,18 +88,14 @@ public final class AvelChunkTransformRegistry implements AvelChunkTransforms {
         this.modelsLastFrame = drawnLastFrame;
         this.wasPushedLastFrame = this.isPushedThisFrame;
         this.isPushedThisFrame = false;
-        if (this.openScopes.isEmpty()) {
-            return;
-        }
+        if (this.openScopes.isEmpty()) return;
         Avel.LOGGER.warn("{} chunk transform scope(s) were left open over a frame; closing them", this.openScopes.size());
         this.openScopes.clear();
         this.scopeGeneration++;
     }
 
     private void closeScopesFrom(int depth) {
-        if (depth > this.openScopes.size()) {
-            return;
-        }
+        if (depth > this.openScopes.size()) return;
         this.openScopes.subList(depth - 1, this.openScopes.size()).clear();
         AvelChunkDrawTransform.scopeChanged();
     }
@@ -118,13 +112,9 @@ public final class AvelChunkTransformRegistry implements AvelChunkTransforms {
 
         @Override
         public void close() {
-            if (this.isClosed) {
-                return;
-            }
+            if (this.isClosed) return;
             this.isClosed = true;
-            if (this.generation == AvelChunkTransformRegistry.this.scopeGeneration) {
-                closeScopesFrom(this.depth);
-            }
+            if (this.generation == AvelChunkTransformRegistry.this.scopeGeneration) closeScopesFrom(this.depth);
         }
     }
 }

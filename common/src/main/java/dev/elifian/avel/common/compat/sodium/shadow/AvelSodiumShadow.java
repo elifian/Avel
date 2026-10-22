@@ -48,13 +48,8 @@ public final class AvelSodiumShadow {
 //#if MC >= 1.21.1
     private static final int SHADOW_BATCH_CAPACITY = ModelQuadFacing.COUNT * RenderRegion.REGION_SIZE + 1;
 //#endif
-    private static final TerrainRenderPass[] OPAQUE_PASSES = {
-            DefaultTerrainRenderPasses.SOLID,
-            DefaultTerrainRenderPasses.CUTOUT
-    };
-    private static final TerrainRenderPass[] TRANSLUCENT_PASSES = {
-            DefaultTerrainRenderPasses.TRANSLUCENT
-    };
+    private static final TerrainRenderPass[] OPAQUE_PASSES = {DefaultTerrainRenderPasses.SOLID, DefaultTerrainRenderPasses.CUTOUT};
+    private static final TerrainRenderPass[] TRANSLUCENT_PASSES = {DefaultTerrainRenderPasses.TRANSLUCENT};
     private static final AvelShadowSectionCollector VISIBLE_SECTIONS = new AvelShadowSectionCollector();
     private static final Matrix4f MODEL_VIEW = new Matrix4f();
     private static final Matrix4f PROJECTION = new Matrix4f();
@@ -77,9 +72,7 @@ public final class AvelSodiumShadow {
     public static boolean beginShadowPass(Matrix4fc modelView, Matrix4fc projection, double cameraX, double cameraY, double cameraZ, AvelShadowCasterBounds bounds) {
         endShadowPass();
         RenderSectionManagerAccessor sectionManager = findSectionManager();
-        if (sectionManager == null) {
-            return false;
-        }
+        if (sectionManager == null) return false;
         if (sectionManager != collectedSectionManager) {
             collectedSectionManager = sectionManager;
             VISIBLE_SECTIONS.forgetCollection();
@@ -133,9 +126,7 @@ public final class AvelSodiumShadow {
 
     private static RenderSectionManagerAccessor findSectionManager() {
         SodiumWorldRenderer worldRenderer = SodiumWorldRenderer.instanceNullable();
-        if (worldRenderer == null) {
-            return null;
-        }
+        if (worldRenderer == null) return null;
         RenderSectionManager sectionManager = ((SodiumWorldRendererAccessor) worldRenderer).getRenderSectionManager();
         return (RenderSectionManagerAccessor) sectionManager;
     }

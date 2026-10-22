@@ -28,16 +28,9 @@ public final class AvelCompatMixinPlugin implements IMixinConfigPlugin {
 //#if MC >= 1.21.1
             "sodium", List.of(SODIUM_08_WORLD_RENDERER),
 //#else
-            //$$ "sodium", List.of(SODIUM_05_OR_EMBEDDIUM_WORLD_RENDERER),
-            //$$ "embeddium", List.of(EMBEDDIUM_SHADER_MOD_BRIDGE),
+            //$$ "sodium", List.of(SODIUM_05_OR_EMBEDDIUM_WORLD_RENDERER), "embeddium", List.of(EMBEDDIUM_SHADER_MOD_BRIDGE),
 //#endif
-            "catnip", List.of(CATNIP_SUPER_BYTE_BUFFER),
-            "chaoslib", List.of(CHAOSLIB_ENGINE),
-            "distanthorizons", List.of(DISTANT_HORIZONS_LWJGL_SERVICE),
-            "flywheel", List.of(FLYWHEEL_LIB_LINK),
-            "indigo", List.of(FABRIC_INDIGO_BLOCK_RENDER_CONTEXT),
-            "sable", List.of(SABLE_SINGLE_BLOCK_RENDER_DATA)
-    );
+            "catnip", List.of(CATNIP_SUPER_BYTE_BUFFER), "chaoslib", List.of(CHAOSLIB_ENGINE), "distanthorizons", List.of(DISTANT_HORIZONS_LWJGL_SERVICE), "flywheel", List.of(FLYWHEEL_LIB_LINK), "indigo", List.of(FABRIC_INDIGO_BLOCK_RENDER_CONTEXT), "sable", List.of(SABLE_SINGLE_BLOCK_RENDER_DATA));
 
     @Override
     public void onLoad(String mixinPackage) {
@@ -73,22 +66,16 @@ public final class AvelCompatMixinPlugin implements IMixinConfigPlugin {
 
     private static String compatModuleOf(String mixinClassName) {
         int segmentStart = mixinClassName.indexOf(COMPAT_PACKAGE_SEGMENT);
-        if (segmentStart < 0) {
-            return null;
-        }
+        if (segmentStart < 0) return null;
         int moduleStart = segmentStart + COMPAT_PACKAGE_SEGMENT.length();
         int moduleEnd = mixinClassName.indexOf(PACKAGE_SEPARATOR, moduleStart);
-        if (moduleEnd < 0) {
-            return null;
-        }
+        if (moduleEnd < 0) return null;
         return mixinClassName.substring(moduleStart, moduleEnd);
     }
 
     private static boolean isAnyMarkerClassPresent(String module) {
         for (String markerClass : MARKER_CLASSES_BY_MODULE.getOrDefault(module, List.of())) {
-            if (isClassPresent(markerClass)) {
-                return true;
-            }
+            if (isClassPresent(markerClass)) return true;
         }
         return false;
     }

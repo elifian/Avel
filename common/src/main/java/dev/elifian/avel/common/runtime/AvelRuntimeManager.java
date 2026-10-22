@@ -208,9 +208,7 @@ public final class AvelRuntimeManager implements AvelApi {
         hasChanged |= current.set(AvelConfig.RENDER_SCALE, renderScale);
         hasChanged |= current.set(AvelConfig.SHADOW_CADENCE, shadowCadence);
         hasChanged |= current.set(AvelConfig.SHADOW_DISTANCE, shadowDistance);
-        if (!hasChanged) {
-            return;
-        }
+        if (!hasChanged) return;
         current.save(configDirectory());
         reload();
     }
@@ -229,18 +227,13 @@ public final class AvelRuntimeManager implements AvelApi {
 
     public Map<String, String> withoutForcedOptions(Map<String, String> values) {
         Map<String, String> forcedOptions = this.lifecycle.forcedOptions();
-        if (forcedOptions == null) {
-            return values;
-        }
+        if (forcedOptions == null) return values;
         Map<String, String> restored = new HashMap<>(values);
         for (Map.Entry<String, String> forced : forcedOptions.entrySet()) {
             if (Objects.equals(restored.get(forced.getKey()), forced.getValue())) {
                 String original = this.lifecycle.forcedOriginals().get(forced.getKey());
-                if (original == null) {
-                    restored.remove(forced.getKey());
-                } else {
-                    restored.put(forced.getKey(), original);
-                }
+                if (original == null) restored.remove(forced.getKey());
+                else restored.put(forced.getKey(), original);
             }
         }
         return restored;
@@ -248,9 +241,7 @@ public final class AvelRuntimeManager implements AvelApi {
 
     public String readPackFile(String path) {
         String name = selectedPackName();
-        if (name == null) {
-            return null;
-        }
+        if (name == null) return null;
         try (AvelPackSource source = AvelPackLoader.open(packPath(name))) {
             String match = source.exists(path) ? path : matchIgnoringCase(source, path);
             return match == null ? null : source.read(match);
@@ -263,9 +254,7 @@ public final class AvelRuntimeManager implements AvelApi {
     private static String matchIgnoringCase(AvelPackSource source, String path) {
         int slash = path.lastIndexOf('/');
         for (String candidate : source.list(slash < 0 ? "" : path.substring(0, slash))) {
-            if (candidate.equalsIgnoreCase(path)) {
-                return candidate;
-            }
+            if (candidate.equalsIgnoreCase(path)) return candidate;
         }
         return null;
     }
@@ -336,9 +325,7 @@ public final class AvelRuntimeManager implements AvelApi {
     }
 
     private boolean setShadersEnabled(AvelConfig current, boolean enabled) {
-        if (!current.set(AvelConfig.SHADERS_ENABLED, enabled)) {
-            return false;
-        }
+        if (!current.set(AvelConfig.SHADERS_ENABLED, enabled)) return false;
         this.events.shadersToggled(enabled);
         return true;
     }
@@ -379,9 +366,7 @@ public final class AvelRuntimeManager implements AvelApi {
     @Override
     public AvelPackInfo currentPack() {
         AvelPack current = this.lifecycle.pack();
-        if (current == null) {
-            return null;
-        }
+        if (current == null) return null;
         boolean sky = false;
         boolean shadows = false;
         for (AvelDimension dimension : current.dimensions()) {
@@ -389,9 +374,7 @@ public final class AvelRuntimeManager implements AvelApi {
             shadows |= current.resolve(dimension, AvelProgramKind.SHADOW) != null;
         }
         boolean compute = false;
-        for (Map<?, ?> chains : current.computeChains().values()) {
-            compute |= !chains.isEmpty();
-        }
+        for (Map<?, ?> chains : current.computeChains().values()) compute |= !chains.isEmpty();
         return new AvelPackInfo(current.name(), current.options().profile(), sky, shadows, compute, lastProblems(), current.isNative());
     }
 
@@ -567,11 +550,8 @@ public final class AvelRuntimeManager implements AvelApi {
             AvelAddonPrograms.register(program.stem(), AvelVanillaShaderMap.kind(program.family(), null), null);
         }
         insert(this.programProviders, provider, AvelProgramProvider::priority);
-        if (provider.programs().isEmpty()) {
-            this.lifecycle.rebuild();
-        } else {
-            reload();
-        }
+        if (provider.programs().isEmpty()) this.lifecycle.rebuild();
+        else reload();
     }
 
     @Override
@@ -583,9 +563,7 @@ public final class AvelRuntimeManager implements AvelApi {
     private static <T> void insert(List<T> list, T element, ToIntFunction<T> priority) {
         int value = priority.applyAsInt(element);
         int index = 0;
-        while (index < list.size() && priority.applyAsInt(list.get(index)) >= value) {
-            index++;
-        }
+        while (index < list.size() && priority.applyAsInt(list.get(index)) >= value) index++;
         list.add(index, element);
     }
 
@@ -597,23 +575,17 @@ public final class AvelRuntimeManager implements AvelApi {
 
     @Override
     public void unregisterProgramProvider(AvelProgramProvider provider) {
-        if (this.programProviders.remove(provider)) {
-            this.lifecycle.rebuild();
-        }
+        if (this.programProviders.remove(provider)) this.lifecycle.rebuild();
     }
 
     @Override
     public void unregisterInjectionProvider(AvelInjectionProvider provider) {
-        if (this.injectionProviders.remove(provider)) {
-            this.lifecycle.rebuild();
-        }
+        if (this.injectionProviders.remove(provider)) this.lifecycle.rebuild();
     }
 
     @Override
     public void unregisterUniformProvider(AvelUniformProvider provider) {
-        if (this.uniformProviders.remove(provider)) {
-            this.lifecycle.rebuild();
-        }
+        if (this.uniformProviders.remove(provider)) this.lifecycle.rebuild();
     }
 
     @Override

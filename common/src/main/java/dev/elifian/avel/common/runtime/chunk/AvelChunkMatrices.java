@@ -36,9 +36,7 @@ public final class AvelChunkMatrices {
             return;
         }
         Vector3dc drawOrigin = transform.isDrawnRelativeToCamera() ? camera : transform.drawOrigin();
-        this.composition.translation(-camera.x(), -camera.y(), -camera.z())
-                .mul(transform.model())
-                .translate(drawOrigin.x(), drawOrigin.y(), drawOrigin.z());
+        this.composition.translation(-camera.x(), -camera.y(), -camera.z()).mul(transform.model()).translate(drawOrigin.x(), drawOrigin.y(), drawOrigin.z());
         this.cameraRelativeModel.set(this.composition);
     }
 

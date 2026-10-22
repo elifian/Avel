@@ -23,9 +23,7 @@ public final class AvelExampleSwitch {
 
     public void register(AvelExample example) {
         this.examples.add(example);
-        if (shouldRun(example)) {
-            start(example);
-        }
+        if (shouldRun(example)) start(example);
     }
 
     public List<AvelExample> examples() {
@@ -39,21 +37,15 @@ public final class AvelExampleSwitch {
     public void setEnabled(AvelExample example, boolean enabled) {
         Set<String> examples = new TreeSet<>(this.manager.setting(AvelConfig.ENABLED_EXAMPLES));
         boolean hasChanged = enabled ? examples.add(example.id()) : examples.remove(example.id());
-        if (!hasChanged) {
-            return;
-        }
+        if (!hasChanged) return;
         this.manager.setSetting(AvelConfig.ENABLED_EXAMPLES, examples);
         applyGate(example);
     }
 
     public void setPackActive(boolean isPackActive) {
-        if (this.isPackActive == isPackActive) {
-            return;
-        }
+        if (this.isPackActive == isPackActive) return;
         this.isPackActive = isPackActive;
-        for (AvelExample example : this.examples) {
-            applyGate(example);
-        }
+        for (AvelExample example : this.examples) applyGate(example);
     }
 
     private boolean shouldRun(AvelExample example) {
@@ -61,17 +53,12 @@ public final class AvelExampleSwitch {
     }
 
     private void applyGate(AvelExample example) {
-        if (shouldRun(example)) {
-            start(example);
-        } else {
-            stop(example);
-        }
+        if (shouldRun(example)) start(example);
+        else stop(example);
     }
 
     private void start(AvelExample example) {
-        if (!this.runningExamples.add(example)) {
-            return;
-        }
+        if (!this.runningExamples.add(example)) return;
         try {
             example.enable(this.manager);
             Avel.LOGGER.info("Example {} enabled", example.id());
@@ -81,9 +68,7 @@ public final class AvelExampleSwitch {
     }
 
     private void stop(AvelExample example) {
-        if (!this.runningExamples.remove(example)) {
-            return;
-        }
+        if (!this.runningExamples.remove(example)) return;
         try {
             example.disable(this.manager);
             Avel.LOGGER.info("Example {} disabled", example.id());

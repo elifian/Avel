@@ -23,9 +23,7 @@ import java.util.Set;
 import net.minecraft.network.chat.Component;
 
 public final class AvelProgramControlImpl implements AvelProgramControl {
-    private static final Comparator<AvelOverrideStack.Entry<PassInsertion>> INSERTION_EXECUTION_ORDER =
-            Comparator.comparingInt((AvelOverrideStack.Entry<PassInsertion> entry) -> entry.priority()).reversed()
-                    .thenComparingLong(entry -> entry.registrationSequence);
+    private static final Comparator<AvelOverrideStack.Entry<PassInsertion>> INSERTION_EXECUTION_ORDER = Comparator.comparingInt((AvelOverrideStack.Entry<PassInsertion> entry) -> entry.priority()).reversed().thenComparingLong(entry -> entry.registrationSequence);
 
     private final AvelOverrideClock clock;
     private final Map<String, AvelOverrideStack<Boolean>> enabledOverridesByProgram = new HashMap<>();
@@ -70,21 +68,15 @@ public final class AvelProgramControlImpl implements AvelProgramControl {
     public void clearProgram(String owner, String program) {
         long nowMillis = this.clock.liveMillis();
         AvelOverrideStack<Boolean> enabledOverrides = this.enabledOverridesByProgram.get(program);
-        if (enabledOverrides != null) {
-            enabledOverrides.release(owner, nowMillis);
-        }
+        if (enabledOverrides != null) enabledOverrides.release(owner, nowMillis);
         AvelOverrideStack<AvelModPass> replacements = this.replacementsByProgram.get(program);
-        if (replacements != null) {
-            replacements.release(owner, nowMillis);
-        }
+        if (replacements != null) replacements.release(owner, nowMillis);
     }
 
     @Override
     public void removePass(String owner, String passId) {
         AvelOverrideStack<PassInsertion> stack = this.insertionsByKey.get(new InsertionKey(owner, passId));
-        if (stack != null) {
-            stack.release(owner, this.clock.liveMillis());
-        }
+        if (stack != null) stack.release(owner, this.clock.liveMillis());
     }
 
     public void clearAll(String owner) {
@@ -102,13 +94,9 @@ public final class AvelProgramControlImpl implements AvelProgramControl {
     @Override
     public List<String> insertedPasses(AvelPassPoint point) {
         List<ActiveModPass> passes = this.activeInsertionsByPoint.get(point);
-        if (passes == null) {
-            return List.of();
-        }
+        if (passes == null) return List.of();
         List<String> passIds = new ArrayList<>(passes.size());
-        for (ActiveModPass active : passes) {
-            passIds.add(active.pass.id());
-        }
+        for (ActiveModPass active : passes) passIds.add(active.pass.id());
         return passIds;
     }
 
@@ -135,15 +123,11 @@ public final class AvelProgramControlImpl implements AvelProgramControl {
         pruneExpiredOverrides(this.insertionsByKey, nowMillis);
         boolean hasNoOverrides = this.enabledOverridesByProgram.isEmpty() && this.replacementsByProgram.isEmpty() && this.insertionsByKey.isEmpty();
         boolean wasEmpty = this.disabledPrograms.isEmpty() && this.activeReplacements.isEmpty() && this.activeInsertionsByPoint.isEmpty();
-        if (hasNoOverrides && wasEmpty) {
-            return;
-        }
+        if (hasNoOverrides && wasEmpty) return;
         Set<String> nextDisabledPrograms = resolveDisabledPrograms(nowMillis);
         Map<String, ActiveModPass> nextReplacements = resolveReplacements(nowMillis);
         Map<AvelPassPoint, List<ActiveModPass>> nextInsertions = resolveInsertions(nowMillis);
-        if (hasEffectiveStateChanged(nextDisabledPrograms, nextReplacements, nextInsertions)) {
-            this.stateGeneration++;
-        }
+        if (hasEffectiveStateChanged(nextDisabledPrograms, nextReplacements, nextInsertions)) this.stateGeneration++;
         this.disabledPrograms = nextDisabledPrograms;
         this.activeReplacements = nextReplacements;
         this.activeInsertionsByPoint = nextInsertions;
@@ -181,9 +165,7 @@ public final class AvelProgramControlImpl implements AvelProgramControl {
         while (stacks.hasNext()) {
             AvelOverrideStack<V> stack = stacks.next();
             stack.pruneExpired(nowMillis);
-            if (stack.isEmpty()) {
-                stacks.remove();
-            }
+            if (stack.isEmpty()) stacks.remove();
         }
     }
 
@@ -192,9 +174,7 @@ public final class AvelProgramControlImpl implements AvelProgramControl {
         for (Map.Entry<String, AvelOverrideStack<Boolean>> programStack : this.enabledOverridesByProgram.entrySet()) {
             AvelOverrideStack.Entry<Boolean> winner = programStack.getValue().findWinner(nowMillis, this.clock.overrideFilter());
             boolean isDisabledByWinner = winner != null && !winner.value;
-            if (isDisabledByWinner) {
-                disabled.add(programStack.getKey());
-            }
+            if (isDisabledByWinner) disabled.add(programStack.getKey());
         }
         return disabled;
     }
@@ -214,9 +194,7 @@ public final class AvelProgramControlImpl implements AvelProgramControl {
         List<AvelOverrideStack.Entry<PassInsertion>> winners = new ArrayList<>();
         for (AvelOverrideStack<PassInsertion> stack : this.insertionsByKey.values()) {
             AvelOverrideStack.Entry<PassInsertion> winner = stack.findWinner(nowMillis, this.clock.overrideFilter());
-            if (winner != null) {
-                winners.add(winner);
-            }
+            if (winner != null) winners.add(winner);
         }
         winners.sort(INSERTION_EXECUTION_ORDER);
         Map<AvelPassPoint, List<ActiveModPass>> insertionsByPoint = new HashMap<>();
@@ -227,69 +205,49 @@ public final class AvelProgramControlImpl implements AvelProgramControl {
     }
 
     private boolean hasEffectiveStateChanged(Set<String> nextDisabledPrograms, Map<String, ActiveModPass> nextReplacements, Map<AvelPassPoint, List<ActiveModPass>> nextInsertions) {
-        return !nextDisabledPrograms.equals(this.disabledPrograms)
-                || !haveSameReplacementPasses(nextReplacements, this.activeReplacements)
-                || !haveSameInsertedPasses(nextInsertions, this.activeInsertionsByPoint);
+        return !nextDisabledPrograms.equals(this.disabledPrograms) || !haveSameReplacementPasses(nextReplacements, this.activeReplacements) || !haveSameInsertedPasses(nextInsertions, this.activeInsertionsByPoint);
     }
 
     private static boolean haveSameReplacementPasses(Map<String, ActiveModPass> first, Map<String, ActiveModPass> second) {
-        if (first.size() != second.size()) {
-            return false;
-        }
+        if (first.size() != second.size()) return false;
         for (Map.Entry<String, ActiveModPass> programReplacement : first.entrySet()) {
             ActiveModPass other = second.get(programReplacement.getKey());
-            if (other == null || other.pass != programReplacement.getValue().pass) {
-                return false;
-            }
+            if (other == null || other.pass != programReplacement.getValue().pass) return false;
         }
         return true;
     }
 
     private static boolean haveSameInsertedPasses(Map<AvelPassPoint, List<ActiveModPass>> first, Map<AvelPassPoint, List<ActiveModPass>> second) {
-        if (first.size() != second.size()) {
-            return false;
-        }
+        if (first.size() != second.size()) return false;
         for (Map.Entry<AvelPassPoint, List<ActiveModPass>> pointPasses : first.entrySet()) {
             List<ActiveModPass> other = second.get(pointPasses.getKey());
-            if (other == null || !haveSamePassesInOrder(pointPasses.getValue(), other)) {
-                return false;
-            }
+            if (other == null || !haveSamePassesInOrder(pointPasses.getValue(), other)) return false;
         }
         return true;
     }
 
     private static boolean haveSamePassesInOrder(List<ActiveModPass> first, List<ActiveModPass> second) {
-        if (first.size() != second.size()) {
-            return false;
-        }
+        if (first.size() != second.size()) return false;
         for (int i = 0; i < first.size(); i++) {
-            if (first.get(i).pass != second.get(i).pass) {
-                return false;
-            }
+            if (first.get(i).pass != second.get(i).pass) return false;
         }
         return true;
     }
 
     private void collectEnabledInfos(String program, AvelOverrideStack<Boolean> stack, long nowMillis, List<AvelOverrideInfo> into) {
         AvelOverrideStack.Entry<Boolean> winner = stack.findWinner(nowMillis, this.clock.overrideFilter());
-        stack.forEachFromHighestPrecedence(entry -> into.add(new AvelOverrideInfo(entry.owner(),
-                AvelOverrideInfo.Kind.PROGRAM, program, describeEnabled(entry.value), entry.priority(),
-                entry.weight(nowMillis), entry.remainingMillis(nowMillis), entry == winner)));
+        stack.forEachFromHighestPrecedence(entry -> into.add(new AvelOverrideInfo(entry.owner(), AvelOverrideInfo.Kind.PROGRAM, program, describeEnabled(entry.value), entry.priority(), entry.weight(nowMillis), entry.remainingMillis(nowMillis), entry == winner)));
     }
 
     private void collectReplacementInfos(String program, AvelOverrideStack<AvelModPass> stack, long nowMillis, List<AvelOverrideInfo> into) {
         AvelOverrideStack.Entry<AvelModPass> winner = stack.findWinner(nowMillis, this.clock.overrideFilter());
-        stack.forEachFromHighestPrecedence(entry -> into.add(new AvelOverrideInfo(entry.owner(),
-                AvelOverrideInfo.Kind.PROGRAM, program, describeReplacement(entry.value), entry.priority(),
-                entry.weight(nowMillis), entry.remainingMillis(nowMillis), entry == winner)));
+        stack.forEachFromHighestPrecedence(entry -> into.add(new AvelOverrideInfo(entry.owner(), AvelOverrideInfo.Kind.PROGRAM, program, describeReplacement(entry.value), entry.priority(), entry.weight(nowMillis), entry.remainingMillis(nowMillis), entry == winner)));
     }
 
     private void collectInsertionInfos(AvelOverrideStack<PassInsertion> stack, long nowMillis, List<AvelOverrideInfo> into) {
         for (AvelOverrideStack.Entry<PassInsertion> entry : stack.entriesInBlendOrder()) {
             boolean isEffective = this.clock.isAccepted(entry.owner(), stack.target()) && entry.isVisible(nowMillis);
-            into.add(new AvelOverrideInfo(entry.owner(), AvelOverrideInfo.Kind.PASS, entry.value.pass().id(),
-                    describePassPoint(entry.value.point()), entry.priority(), entry.weight(nowMillis),
-                    entry.remainingMillis(nowMillis), isEffective));
+            into.add(new AvelOverrideInfo(entry.owner(), AvelOverrideInfo.Kind.PASS, entry.value.pass().id(), describePassPoint(entry.value.point()), entry.priority(), entry.weight(nowMillis), entry.remainingMillis(nowMillis), isEffective));
         }
     }
 

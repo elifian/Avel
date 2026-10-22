@@ -30,18 +30,14 @@ public final class AvelPackOptionsImpl implements AvelPackOptions {
     @Override
     public List<String> names() {
         AvelPack pack = pack();
-        if (pack == null) {
-            return List.of();
-        }
+        if (pack == null) return List.of();
         return List.copyOf(pack.options().options().keySet());
     }
 
     @Override
     public String value(String option) {
         AvelPack pack = pack();
-        if (pack == null) {
-            return null;
-        }
+        if (pack == null) return null;
         String stagedValue = this.stagedValues.get(option);
         return stagedValue != null ? stagedValue : pack.options().value(option);
     }
@@ -49,9 +45,7 @@ public final class AvelPackOptionsImpl implements AvelPackOptions {
     @Override
     public String option(AvelOptionRole role) {
         AvelPack pack = pack();
-        if (pack == null) {
-            return null;
-        }
+        if (pack == null) return null;
         String declared = pack.properties().raw().get(ROLE_PREFIX + role.key());
         String name = declared != null ? declared : role.standardOption();
         return name != null && pack.options().options().containsKey(name) ? name : null;
@@ -66,21 +60,15 @@ public final class AvelPackOptionsImpl implements AvelPackOptions {
     @Override
     public List<String> allowedValues(String option) {
         AvelOptionSet.AvelOption definition = definition(option);
-        if (definition == null) {
-            return List.of();
-        }
+        if (definition == null) return List.of();
         return definition.kind() == AvelOptionSet.Kind.TOGGLE ? TOGGLE_VALUES : definition.allowed();
     }
 
     @Override
     public String profile() {
         AvelPack pack = pack();
-        if (pack == null) {
-            return null;
-        }
-        if (this.isProfileStaged) {
-            return this.stagedProfile;
-        }
+        if (pack == null) return null;
+        if (this.isProfileStaged) return this.stagedProfile;
         String storedProfile = pack.options().profile();
         return storedProfile != null ? storedProfile : findFirstMatchingProfile(pack);
     }
@@ -88,24 +76,16 @@ public final class AvelPackOptionsImpl implements AvelPackOptions {
     @Override
     public List<String> profiles() {
         AvelPack pack = pack();
-        if (pack == null) {
-            return List.of();
-        }
+        if (pack == null) return List.of();
         return List.copyOf(pack.properties().profiles().keySet());
     }
 
     @Override
     public boolean set(String option, String value) {
-        if (definition(option) == null || value == null || !isAllowedValue(option, value)) {
-            return false;
-        }
+        if (definition(option) == null || value == null || !isAllowedValue(option, value)) return false;
         String oldValue = value(option);
-        if (value.equals(oldValue)) {
-            return true;
-        }
-        if (!this.manager.events().optionChanging(option, oldValue, value)) {
-            return false;
-        }
+        if (value.equals(oldValue)) return true;
+        if (!this.manager.events().optionChanging(option, oldValue, value)) return false;
         String profileBeforeChange = profile();
         this.stagedValues.put(option, value);
         stageProfile(keepProfileWhileStillMatching(profileBeforeChange));
@@ -115,13 +95,9 @@ public final class AvelPackOptionsImpl implements AvelPackOptions {
     @Override
     public boolean setProfile(String profile) {
         AvelPack pack = pack();
-        if (pack == null) {
-            return false;
-        }
+        if (pack == null) return false;
         Map<String, String> profileValues = pack.properties().profiles().get(profile);
-        if (profileValues == null || !doListenersAllowProfileValues(profileValues)) {
-            return false;
-        }
+        if (profileValues == null || !doListenersAllowProfileValues(profileValues)) return false;
         Map<String, String> knownProfileValues = keepKnownOptions(profileValues);
         replaceStagedValuesWithDefaults(pack);
         this.stagedValues.putAll(knownProfileValues);
@@ -137,20 +113,14 @@ public final class AvelPackOptionsImpl implements AvelPackOptions {
     @Override
     public void apply() {
         AvelPack pack = pack();
-        if (pack == null || !hasPendingChanges()) {
-            return;
-        }
+        if (pack == null || !hasPendingChanges()) return;
         Map<String, String> nonDefaultValues = new LinkedHashMap<>();
         Map<String, String> changedValues = new LinkedHashMap<>();
         for (AvelOptionSet.AvelOption definition : pack.options().options().values()) {
             String name = definition.name();
             String value = value(name);
-            if (value != null && !value.equals(definition.defaultValue())) {
-                nonDefaultValues.put(name, value);
-            }
-            if (!Objects.equals(value, pack.options().value(name))) {
-                changedValues.put(name, value);
-            }
+            if (value != null && !value.equals(definition.defaultValue())) nonDefaultValues.put(name, value);
+            if (!Objects.equals(value, pack.options().value(name))) changedValues.put(name, value);
         }
         String profile = profile();
         reset();
@@ -168,13 +138,9 @@ public final class AvelPackOptionsImpl implements AvelPackOptions {
                 if (Objects.equals(old, value)) {
                     continue;
                 }
-                if (this.manager.events().optionChanging(option, old, value)) {
-                    changed.put(option, value);
-                } else if (old.equals(current.options().options().get(option).defaultValue())) {
-                    stored.remove(option);
-                } else {
-                    stored.put(option, old);
-                }
+                if (this.manager.events().optionChanging(option, old, value)) changed.put(option, value);
+                else if (old.equals(current.options().options().get(option).defaultValue())) stored.remove(option);
+                else stored.put(option, old);
             }
         }
         store(stored, profile, changed);
@@ -182,18 +148,14 @@ public final class AvelPackOptionsImpl implements AvelPackOptions {
 
     private void store(Map<String, String> values, String profile, Map<String, String> changed) {
         String name = this.manager.selectedPackName();
-        if (name == null) {
-            return;
-        }
+        if (name == null) return;
         reset();
         try {
             AvelOptionStore.write(this.manager.packSettingsFile(name), this.manager.withoutForcedOptions(values), profile);
         } catch (IOException exception) {
             Avel.LOGGER.error("Cannot store options of {}", name, exception);
         }
-        if (!changed.isEmpty()) {
-            this.manager.events().optionsChanged(Map.copyOf(changed));
-        }
+        if (!changed.isEmpty()) this.manager.events().optionsChanged(Map.copyOf(changed));
         this.manager.reload();
     }
 
@@ -214,9 +176,7 @@ public final class AvelPackOptionsImpl implements AvelPackOptions {
 
     private AvelOptionSet.AvelOption definition(String option) {
         AvelPack pack = pack();
-        if (pack == null || option == null) {
-            return null;
-        }
+        if (pack == null || option == null) return null;
         return pack.options().options().get(option);
     }
 
@@ -231,9 +191,7 @@ public final class AvelPackOptionsImpl implements AvelPackOptions {
     }
 
     private String keepProfileWhileStillMatching(String profile) {
-        if (profile != null && doesProfileMatchCurrentValues(pack(), profile)) {
-            return profile;
-        }
+        if (profile != null && doesProfileMatchCurrentValues(pack(), profile)) return profile;
         return findFirstMatchingProfile(pack());
     }
 
@@ -255,9 +213,7 @@ public final class AvelPackOptionsImpl implements AvelPackOptions {
     private Map<String, String> keepKnownOptions(Map<String, String> profileValues) {
         Map<String, String> knownValues = new LinkedHashMap<>();
         for (Map.Entry<String, String> optionValue : profileValues.entrySet()) {
-            if (definition(optionValue.getKey()) != null) {
-                knownValues.put(optionValue.getKey(), optionValue.getValue());
-            }
+            if (definition(optionValue.getKey()) != null) knownValues.put(optionValue.getKey(), optionValue.getValue());
         }
         return knownValues;
     }
@@ -271,23 +227,17 @@ public final class AvelPackOptionsImpl implements AvelPackOptions {
 
     private String findFirstMatchingProfile(AvelPack pack) {
         for (String profile : pack.properties().profiles().keySet()) {
-            if (doesProfileMatchCurrentValues(pack, profile)) {
-                return profile;
-            }
+            if (doesProfileMatchCurrentValues(pack, profile)) return profile;
         }
         return null;
     }
 
     private boolean doesProfileMatchCurrentValues(AvelPack pack, String profile) {
         Map<String, String> profileValues = pack.properties().profiles().get(profile);
-        if (profileValues == null) {
-            return false;
-        }
+        if (profileValues == null) return false;
         for (Map.Entry<String, String> optionValue : profileValues.entrySet()) {
             String currentValue = value(optionValue.getKey());
-            if (currentValue != null && !currentValue.equals(optionValue.getValue())) {
-                return false;
-            }
+            if (currentValue != null && !currentValue.equals(optionValue.getValue())) return false;
         }
         return true;
     }

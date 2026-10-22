@@ -1,11 +1,9 @@
 package dev.elifian.avel.common.runtime.texture;
 
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
 import dev.elifian.avel.common.runtime.texture.target.AvelTextureFormats;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
 
-public record AvelImageDeclaration(String name, String samplerName, ChaosGpuTextureFormat format, boolean shouldClear,
-        boolean followsRenderSize, float widthScale, float heightScale, boolean is3D, int width, int height,
-        int depth) {
+public record AvelImageDeclaration(String name, String samplerName, ChaosGpuTextureFormat format, boolean shouldClear, boolean followsRenderSize, float widthScale, float heightScale, boolean is3D, int width, int height, int depth) {
     private static final int SAMPLER_FIELD = 0;
     private static final int INTERNAL_FORMAT_FIELD = 2;
     private static final int CLEAR_FIELD = 4;

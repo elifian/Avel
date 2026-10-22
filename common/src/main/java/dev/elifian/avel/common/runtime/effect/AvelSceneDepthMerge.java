@@ -1,15 +1,5 @@
 package dev.elifian.avel.common.runtime.effect;
 
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBarrier;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBindings;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuComputePass;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuFeature;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipelineDescriptor;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuShaderSource;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
 import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.api.pass.AvelModPass;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayouts;
@@ -23,6 +13,16 @@ import dev.elifian.avel.common.runtime.program.AvelProgramLibrary;
 import dev.elifian.avel.common.runtime.program.AvelUniformBlocks;
 import dev.elifian.avel.common.runtime.texture.target.AvelTargets;
 import dev.elifian.avel.common.runtime.uniform.AvelStandardUniforms;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBarrier;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBindings;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuComputePass;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuFeature;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipelineDescriptor;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuShaderSource;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.function.IntSupplier;
@@ -50,10 +50,7 @@ public final class AvelSceneDepthMerge {
     private ChaosGpuPipeline computePipeline;
     private boolean hasComputeFailed;
 
-    public AvelSceneDepthMerge(ChaosGpuExecutor executor, AvelProgramLibrary library,
-            AvelFullscreenPass fullscreenPass, AvelStandardUniforms standardUniforms,
-            AvelUniformBlocks uniformBlocks, AvelDrawUniforms drawUniforms, AvelTargets targets,
-            IntSupplier sceneReach) {
+    public AvelSceneDepthMerge(ChaosGpuExecutor executor, AvelProgramLibrary library, AvelFullscreenPass fullscreenPass, AvelStandardUniforms standardUniforms, AvelUniformBlocks uniformBlocks, AvelDrawUniforms drawUniforms, AvelTargets targets, IntSupplier sceneReach) {
         this.executor = executor;
         this.library = library;
         this.fullscreenPass = fullscreenPass;
@@ -66,12 +63,8 @@ public final class AvelSceneDepthMerge {
 
     public void merge() {
         float[] geometryDepthRange = this.targets.sceneGeometryDepthRange();
-        if (geometryDepthRange == null) {
-            return;
-        }
-        for (int index = 1; index < AvelTargets.SCENE_DEPTH_COUNT; index++) {
-            this.targets.markDepthSampled(index);
-        }
+        if (geometryDepthRange == null) return;
+        for (int index = 1; index < AvelTargets.SCENE_DEPTH_COUNT; index++) this.targets.markDepthSampled(index);
         int reach = this.sceneReach.getAsInt();
         if (computePipeline() != null) {
             this.standardUniforms.writeSceneDepthUniforms(this.uniformBlocks.frame(), geometryDepthRange, reach);
@@ -79,13 +72,9 @@ public final class AvelSceneDepthMerge {
             return;
         }
         AvelProgram mergeProgram = program();
-        if (mergeProgram == null) {
-            return;
-        }
+        if (mergeProgram == null) return;
         AvelProgram.Variant variant = mergeProgram.drawVariant(AvelVertexLayouts.fullscreen());
-        if (variant.isFailed()) {
-            return;
-        }
+        if (variant.isFailed()) return;
         this.standardUniforms.writeSceneDepthUniforms(this.uniformBlocks.frame(), geometryDepthRange, reach);
         this.drawUniforms.writeFullscreenState();
         this.fullscreenPass.renderToTextures(mergeProgram, variant, this.targets.sceneDepthMergeTargets(), LABEL);
@@ -122,7 +111,8 @@ public final class AvelSceneDepthMerge {
             this.hasComputeFailed = !this.executor.supports(ChaosGpuFeature.COMPUTE) || !this.executor.supports(ChaosGpuFeature.SHADER_IMAGE);
             if (!this.hasComputeFailed) {
                 try {
-                    this.computePipeline = this.executor.createPipeline(ChaosGpuPipelineDescriptor.compute(LABEL, ChaosGpuShaderSource.raw(LABEL, AvelShaderResources.load(COMPUTE_SHADER))));
+                    ChaosGpuShaderSource source = ChaosGpuShaderSource.raw(LABEL, AvelShaderResources.load(COMPUTE_SHADER));
+                    this.computePipeline = this.executor.createPipeline(ChaosGpuPipelineDescriptor.compute(LABEL, source));
                 } catch (RuntimeException exception) {
                     Avel.LOGGER.warn("The scene depth merge falls back to a fragment pass", exception);
                     this.hasComputeFailed = true;

@@ -39,48 +39,35 @@ final class AvelOptionPageTree {
 
     AvelOptionPage findPage(String screenKey) {
         for (AvelOptionPage page : this.pages) {
-            if (page.screenKey().equals(screenKey)) {
-                return page;
-            }
+            if (page.screenKey().equals(screenKey)) return page;
         }
         return null;
     }
 
     AvelOptionSearchIndex searchIndex() {
-        if (this.searchIndex == null) {
-            this.searchIndex = new AvelOptionSearchIndex(this, this.state);
-        }
+        if (this.searchIndex == null) this.searchIndex = new AvelOptionSearchIndex(this, this.state);
         return this.searchIndex;
     }
 
     String linkedScreenKey(String entry) {
-        if (!isScreenLink(entry)) {
-            return null;
-        }
+        if (!isScreenLink(entry)) return null;
         String screenKey = entry.substring(SCREEN_LINK_OPENER.length(), entry.length() - SCREEN_LINK_CLOSER.length());
         return this.screenLayouts().containsKey(screenKey) ? screenKey : null;
     }
 
     List<String> layoutEntries(String screenKey) {
         List<String> layout = this.screenLayouts().get(screenKey);
-        if (layout == null) {
-            return this.layoutOfUndefinedScreen(screenKey);
-        }
+        if (layout == null) return this.layoutOfUndefinedScreen(screenKey);
         List<String> entries = new ArrayList<>();
         for (String entry : layout) {
-            if (entry.equals(UNPLACED_OPTIONS_ENTRY)) {
-                entries.addAll(this.unplacedOptionNames());
-            } else {
-                entries.add(entry);
-            }
+            if (entry.equals(UNPLACED_OPTIONS_ENTRY)) entries.addAll(this.unplacedOptionNames());
+            else entries.add(entry);
         }
         return entries;
     }
 
     private void collectPagesDepthFirst(String screenKey, int depth, Component parentBreadcrumb, Set<String> visitedScreenKeys) {
-        if (!visitedScreenKeys.add(screenKey)) {
-            return;
-        }
+        if (!visitedScreenKeys.add(screenKey)) return;
         boolean isMainScreen = screenKey.equals(MAIN_SCREEN_KEY);
         Component title = isMainScreen ? Component.translatable(MAIN_PAGE_TITLE_KEY) : this.state.screenName(screenKey);
         Component breadcrumb = parentBreadcrumb == null ? title : parentBreadcrumb.copy().append(AvelStyledScreen.PATH_SEPARATOR).append(title);
@@ -106,14 +93,10 @@ final class AvelOptionPageTree {
 
     private List<String> unplacedOptionNames() {
         Set<String> placedEntries = new HashSet<>();
-        for (List<String> layout : this.screenLayouts().values()) {
-            placedEntries.addAll(layout);
-        }
+        for (List<String> layout : this.screenLayouts().values()) placedEntries.addAll(layout);
         List<String> unplacedNames = new ArrayList<>();
         for (String name : this.options().keySet()) {
-            if (!placedEntries.contains(name)) {
-                unplacedNames.add(name);
-            }
+            if (!placedEntries.contains(name)) unplacedNames.add(name);
         }
         return unplacedNames;
     }

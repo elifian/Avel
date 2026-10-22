@@ -1,6 +1,7 @@
 package dev.elifian.avel.common.features.colorblindness;
 
 import java.util.Locale;
+import net.minecraft.util.Mth;
 
 public record AvelColorProfile(Deficiency deficiency, float severity, Method method, float strength, boolean isEnabled) {
     public static final float DEFAULT_STRENGTH = 1.0f;
@@ -8,8 +9,8 @@ public record AvelColorProfile(Deficiency deficiency, float severity, Method met
     public static final AvelColorProfile NONE = new AvelColorProfile(Deficiency.NONE, 0.0f, Method.LIGHTNESS, DEFAULT_STRENGTH, false);
 
     public AvelColorProfile {
-        severity = Math.max(0.0f, Math.min(1.0f, severity));
-        strength = Math.max(0.0f, Math.min(MAX_STRENGTH, strength));
+        severity = Mth.clamp(severity, 0.0f, 1.0f);
+        strength = Mth.clamp(strength, 0.0f, MAX_STRENGTH);
     }
 
     public boolean corrects() {
@@ -44,9 +45,7 @@ public record AvelColorProfile(Deficiency deficiency, float severity, Method met
 
         public static Deficiency ofConfigName(String name) {
             for (Deficiency deficiency : values()) {
-                if (deficiency != NONE && deficiency.configName().equals(name)) {
-                    return deficiency;
-                }
+                if (deficiency != NONE && deficiency.configName().equals(name)) return deficiency;
             }
             return NONE;
         }
@@ -73,9 +72,7 @@ public record AvelColorProfile(Deficiency deficiency, float severity, Method met
 
         public static Method ofConfigName(String name) {
             for (Method method : values()) {
-                if (method.configName().equals(name)) {
-                    return method;
-                }
+                if (method.configName().equals(name)) return method;
             }
             return LIGHTNESS;
         }

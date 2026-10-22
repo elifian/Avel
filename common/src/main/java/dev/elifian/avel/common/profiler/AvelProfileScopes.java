@@ -28,9 +28,7 @@ public final class AvelProfileScopes {
     int id(AvelProfileKind kind, String name) {
         Object2IntOpenHashMap<String> ids = this.idsByKind.get(kind);
         int id = ids.getInt(name);
-        if (id != AvelProfiler.NO_SCOPE || this.count == this.kinds.length) {
-            return id;
-        }
+        if (id != AvelProfiler.NO_SCOPE || this.count == this.kinds.length) return id;
         id = this.count++;
         this.labels[id] = kind.label(name);
         this.kinds[id] = kind;
@@ -57,18 +55,14 @@ public final class AvelProfileScopes {
 
     void observeParent(int scope, int parent) {
         int known = this.parents[scope];
-        if (known == parent || known == AvelProfiler.NO_SCOPE) {
-            return;
-        }
+        if (known == parent || known == AvelProfiler.NO_SCOPE) return;
         boolean isConsistent = known == UNSEEN_PARENT && !isAncestor(scope, parent);
         this.parents[scope] = isConsistent ? parent : AvelProfiler.NO_SCOPE;
     }
 
     private boolean isAncestor(int scope, int descendant) {
         for (int current = descendant; current >= 0; current = this.parents[current]) {
-            if (current == scope) {
-                return true;
-            }
+            if (current == scope) return true;
         }
         return false;
     }

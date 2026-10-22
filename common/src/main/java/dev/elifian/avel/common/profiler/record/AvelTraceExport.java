@@ -55,9 +55,7 @@ public final class AvelTraceExport {
     public static Path export(Path profile) throws IOException {
         String name = profile.getFileName().toString();
         Path trace = profile.resolveSibling(name.substring(0, name.length() - AvelProfileFormat.EXTENSION.length()) + EXTENSION);
-        try (DataInputStream in = new DataInputStream(new BufferedInputStream(
-                new InflaterInputStream(Files.newInputStream(profile))));
-             Writer out = new BufferedWriter(new OutputStreamWriter(new GZIPOutputStream(Files.newOutputStream(trace), 1 << 16), StandardCharsets.UTF_8))) {
+        try (DataInputStream in = new DataInputStream(new BufferedInputStream(new InflaterInputStream(Files.newInputStream(profile)))); Writer out = new BufferedWriter(new OutputStreamWriter(new GZIPOutputStream(Files.newOutputStream(trace), 1 << 16), StandardCharsets.UTF_8))) {
             new AvelTraceExport(out).convert(in);
         }
         return trace;
@@ -129,9 +127,7 @@ public final class AvelTraceExport {
     private void readStack(DataInputStream in) throws IOException {
         int id = in.readInt();
         int[] frames = new int[in.readInt()];
-        for (int i = 0; i < frames.length; i++) {
-            frames[i] = in.readInt();
-        }
+        for (int i = 0; i < frames.length; i++) frames[i] = in.readInt();
         set(this.stacks, id, frames);
     }
 
@@ -229,13 +225,9 @@ public final class AvelTraceExport {
     private int parentEntry(FrameScopes frame, int entry) {
         int scope = frame.scopes[entry];
         int parent = scope < this.scopeParents.size() ? this.scopeParents.get(scope) : NO_PARENT;
-        if (parent == NO_PARENT) {
-            return -1;
-        }
+        if (parent == NO_PARENT) return -1;
         for (int i = 0; i < frame.scopes.length; i++) {
-            if (frame.scopes[i] == parent) {
-                return i;
-            }
+            if (frame.scopes[i] == parent) return i;
         }
         return -1;
     }
@@ -273,9 +265,7 @@ public final class AvelTraceExport {
     private void closeSampleStacksAbove(int depth, long end) throws IOException {
         for (int open = this.openDepth - 1; open >= depth; open--) {
             String name = this.stackFrameNames.get(this.openFrames[open]);
-            event("{\"name\":%s,\"cat\":\"sample\",\"ph\":\"X\",\"pid\":%d,\"tid\":%d,\"ts\":%s,\"dur\":%s}",
-                    quote(name), PROCESS, SAMPLES_THREAD, micros(this.openStarts[open]),
-                    micros(end - this.openStarts[open]));
+            event("{\"name\":%s,\"cat\":\"sample\",\"ph\":\"X\",\"pid\":%d,\"tid\":%d,\"ts\":%s,\"dur\":%s}", quote(name), PROCESS, SAMPLES_THREAD, micros(this.openStarts[open]), micros(end - this.openStarts[open]));
         }
         this.openDepth = Math.min(this.openDepth, depth);
     }
@@ -302,17 +292,13 @@ public final class AvelTraceExport {
     }
 
     private void event(String format, Object... args) throws IOException {
-        if (!this.isFirstEvent) {
-            this.out.write(",\n");
-        }
+        if (!this.isFirstEvent) this.out.write(",\n");
         this.isFirstEvent = false;
         this.out.write(String.format(Locale.ROOT, format, args));
     }
 
     private static <T> void set(List<T> list, int index, T value) {
-        while (list.size() <= index) {
-            list.add(null);
-        }
+        while (list.size() <= index) list.add(null);
         list.set(index, value);
     }
 
@@ -333,11 +319,8 @@ public final class AvelTraceExport {
                 case '\\' -> quoted.append("\\\\");
                 case '\n' -> quoted.append("\\n");
                 default -> {
-                    if (c < 0x20) {
-                        quoted.append(String.format(Locale.ROOT, "\\u%04x", (int) c));
-                    } else {
-                        quoted.append(c);
-                    }
+                    if (c < 0x20) quoted.append(String.format(Locale.ROOT, "\\u%04x", (int) c));
+                    else quoted.append(c);
                 }
             }
         }

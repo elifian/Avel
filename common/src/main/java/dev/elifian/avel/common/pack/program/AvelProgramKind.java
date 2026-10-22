@@ -82,9 +82,7 @@ public enum AvelProgramKind {
 
     public static AvelProgramKind byFileName(String fileName) {
         for (AvelProgramKind kind : values()) {
-            if (kind.fileName.equals(fileName)) {
-                return kind;
-            }
+            if (kind.fileName.equals(fileName)) return kind;
         }
         return null;
     }

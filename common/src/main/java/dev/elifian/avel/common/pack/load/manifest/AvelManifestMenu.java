@@ -44,30 +44,27 @@ final class AvelManifestMenu {
     }
 
     AvelMenuStyle read() throws IOException {
-        if (!this.root.has("menu")) {
-            return null;
-        }
+        if (!this.root.has("menu")) return null;
         AvelManifestObject menu = this.root.object("menu");
         menu.rejectKeysOtherThan(MENU_KEYS);
         AvelMenuStyle style = AvelMenuStyle.create(STYLE_ID).on(AvelMenuScreen.OPTIONS);
         AvelManifestObject colors = menu.object("colors");
         for (String key : colors.keys()) {
-            AvelMenuColor color = Arrays.stream(AvelMenuColor.values()).filter(known -> known.key().equals(key)).findFirst().orElse(null);
+            AvelMenuColor color = Arrays.stream(AvelMenuColor.values())
+                    .filter(known -> known.key().equals(key))
+                    .findFirst()
+                    .orElse(null);
             if (color == null) {
                 colors.problem(key, "is not a menu colour; use one of " + String.join(", ", Arrays.stream(AvelMenuColor.values()).map(AvelMenuColor::key).toList()));
                 continue;
             }
             Integer argb = argb(colors, key, colors.string(key, null));
-            if (argb != null) {
-                style = style.color(color, argb);
-            }
+            if (argb != null) style = style.color(color, argb);
         }
         Set<String> pages = pageNames();
         for (AvelManifestObject definition : menu.objectList("layers")) {
             AvelMenuLayer layer = layer(definition, pages);
-            if (layer != null) {
-                style = style.layer(layer);
-            }
+            if (layer != null) style = style.layer(layer);
         }
         return style;
     }
@@ -76,9 +73,7 @@ final class AvelManifestMenu {
         Set<String> pages = new LinkedHashSet<>();
         pages.add(MAIN_PAGE);
         JsonElement screens = this.root.get("screens");
-        if (screens != null && screens.isJsonObject()) {
-            pages.addAll(screens.getAsJsonObject().keySet());
-        }
+        if (screens != null && screens.isJsonObject()) pages.addAll(screens.getAsJsonObject().keySet());
         return pages;
     }
 
@@ -94,9 +89,7 @@ final class AvelManifestMenu {
             case "texture" -> textureLayer(definition);
             default -> shaderLayer(definition);
         };
-        if (layer == null) {
-            return null;
-        }
+        if (layer == null) return null;
         AvelMenuLayer.Placement placement = choice(definition, "place", AvelMenuLayer.Placement.class);
         AvelMenuLayer.Blend blend = choice(definition, "blend", AvelMenuLayer.Blend.class);
         AvelMenuLayer.Fit fit = choice(definition, "fit", AvelMenuLayer.Fit.class);
@@ -110,10 +103,12 @@ final class AvelManifestMenu {
                 definition.problem("pages", "names " + page + ", which is not a screen; use main or a key of screens");
             }
         }
-        if (placement == null || blend == null || fit == null || opacity == null) {
-            return null;
-        }
-        return layer.placed(placement).blending(blend).fitting(fit).withOpacity(opacity).onPages(layerPages.toArray(String[]::new));
+        if (placement == null || blend == null || fit == null || opacity == null) return null;
+        return layer.placed(placement)
+                .blending(blend)
+                .fitting(fit)
+                .withOpacity(opacity)
+                .onPages(layerPages.toArray(String[]::new));
     }
 
     private static AvelMenuLayer colorLayer(AvelManifestObject definition) {
@@ -133,9 +128,7 @@ final class AvelManifestMenu {
 
     private AvelMenuLayer textureLayer(AvelManifestObject definition) throws IOException {
         String file = definition.string("texture", null);
-        if (file == null) {
-            return null;
-        }
+        if (file == null) return null;
         String path = SHADERS_FOLDER + (file.startsWith("/") ? file.substring(1) : file);
         if (!this.packFiles.contains(path)) {
             definition.problem("texture", file + " is not in the pack's shaders folder");
@@ -151,9 +144,7 @@ final class AvelManifestMenu {
 
     private AvelMenuLayer shaderLayer(AvelManifestObject definition) throws IOException {
         String shader = definition.string("shader", null);
-        if (shader == null) {
-            return null;
-        }
+        if (shader == null) return null;
         String path = SHADERS_FOLDER + shader + "." + AvelShaderStage.FRAGMENT.extension();
         if (!SHADER_NAME.matcher(shader).matches()) {
             definition.problem("shader", "is not a usable shader name; use letters, digits, _, - and /");
@@ -170,13 +161,9 @@ final class AvelManifestMenu {
     private static <E extends Enum<E>> E choice(AvelManifestObject definition, String key, Class<E> type) {
         E[] values = type.getEnumConstants();
         String name = definition.string(key, values[0].name().toLowerCase(Locale.ROOT));
-        if (name == null) {
-            return null;
-        }
+        if (name == null) return null;
         for (E value : values) {
-            if (value.name().toLowerCase(Locale.ROOT).equals(name)) {
-                return value;
-            }
+            if (value.name().toLowerCase(Locale.ROOT).equals(name)) return value;
         }
         definition.problem(key, "must be one of " + String.join(", ", Arrays.stream(values).map(value -> value.name().toLowerCase(Locale.ROOT)).toList()));
         return null;
@@ -185,9 +172,7 @@ final class AvelManifestMenu {
     private static Float opacity(AvelManifestObject definition) {
         String literal = definition.literal("opacity", "1");
         float opacity = number(literal);
-        if (opacity >= 0.0f && opacity <= 1.0f) {
-            return opacity;
-        }
+        if (opacity >= 0.0f && opacity <= 1.0f) return opacity;
         definition.problem("opacity", "must be a number from 0 to 1, got " + literal);
         return null;
     }
@@ -201,9 +186,7 @@ final class AvelManifestMenu {
     }
 
     private static Integer argb(AvelManifestObject section, String key, String hex) {
-        if (hex == null) {
-            return null;
-        }
+        if (hex == null) return null;
         if (!HEX_COLOR.matcher(hex).matches()) {
             section.problem(key, "must be #RRGGBB or #AARRGGBB, got " + hex);
             return null;

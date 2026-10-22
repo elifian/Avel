@@ -12,14 +12,10 @@ public record AvelOverrideTarget(AvelOverrideInfo.Kind kind, String name) implem
 
     public static AvelOverrideTarget parseKey(String key) {
         int separator = key.indexOf(KEY_SEPARATOR);
-        if (separator <= 0 || separator == key.length() - 1) {
-            return null;
-        }
+        if (separator <= 0 || separator == key.length() - 1) return null;
         String kindName = key.substring(0, separator).toUpperCase(Locale.ROOT);
         for (AvelOverrideInfo.Kind kind : AvelOverrideInfo.Kind.values()) {
-            if (kind.name().equals(kindName)) {
-                return new AvelOverrideTarget(kind, key.substring(separator + 1));
-            }
+            if (kind.name().equals(kindName)) return new AvelOverrideTarget(kind, key.substring(separator + 1));
         }
         return null;
     }

@@ -20,9 +20,7 @@ final class AvelChlorideFpsOverlay {
 
     static int occupiedTopHeight(Minecraft minecraft) {
 //#if MC >= 1.21.1
-        if (SETTINGS == null) {
-            return NOT_OCCUPIED;
-        }
+        if (SETTINGS == null) return NOT_OCCUPIED;
         try {
             return SETTINGS.occupiedTopHeight(minecraft);
         } catch (ReflectiveOperationException | RuntimeException exception) {
@@ -37,9 +35,7 @@ final class AvelChlorideFpsOverlay {
     private static ChlorideFpsSettings findChlorideFpsSettings() {
         try {
             Class<?> config = Class.forName(CHLORIDE_CONFIG_CLASS, false, AvelChlorideFpsOverlay.class.getClassLoader());
-            return new ChlorideFpsSettings(config.getField("fpsDisplayMode"), config.getField("fpsDisplaySystemMode"),
-                    config.getField("fpsDisplayVAlign"), config.getField("fpsDisplayVMargin"),
-                    config.getField("fpsDisplayShadow"));
+            return new ChlorideFpsSettings(config.getField("fpsDisplayMode"), config.getField("fpsDisplaySystemMode"), config.getField("fpsDisplayVAlign"), config.getField("fpsDisplayVMargin"), config.getField("fpsDisplayShadow"));
         } catch (ReflectiveOperationException | LinkageError exception) {
             return null;
         }
@@ -47,9 +43,7 @@ final class AvelChlorideFpsOverlay {
 
     private record ChlorideFpsSettings(Field fpsMode, Field detailsMode, Field verticalAlignment, Field verticalMargin, Field hasShadow) {
         int occupiedTopHeight(Minecraft minecraft) throws IllegalAccessException {
-            if (!isShown() || !isTopAligned()) {
-                return NOT_OCCUPIED;
-            }
+            if (!isShown() || !isTopAligned()) return NOT_OCCUPIED;
             float scaledMargin = verticalMargin.getInt(null) / (float) minecraft.getWindow().getGuiScale();
             int shadowPadding = hasShadow.getBoolean(null) ? SHADOW_BOTTOM_PADDING : 0;
             return (int) (scaledMargin + minecraft.font.lineHeight) + shadowPadding;

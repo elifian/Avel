@@ -108,9 +108,7 @@ public class AvelPackScreen extends AvelStyledScreen {
     public void tick() {
         AvelRuntimeManager manager = AvelRuntimeManager.get();
         boolean hasLoadStateChanged = manager.loadedPack() != this.seenPack || !manager.lastProblems().equals(this.seenProblems);
-        if (hasLoadStateChanged) {
-            this.rebuildWidgets();
-        }
+        if (hasLoadStateChanged) this.rebuildWidgets();
     }
 
     @Override
@@ -215,9 +213,7 @@ public class AvelPackScreen extends AvelStyledScreen {
 
     private void select(PackRow row) {
         AvelRuntimeManager manager = AvelRuntimeManager.get();
-        if (!Objects.equals(row.packName(), manager.selectedPackName())) {
-            manager.selectPack(row.packName());
-        }
+        if (!Objects.equals(row.packName(), manager.selectedPackName())) manager.selectPack(row.packName());
     }
 
 //#if MC >= 1.21.1

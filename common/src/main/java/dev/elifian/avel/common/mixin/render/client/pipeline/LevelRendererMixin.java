@@ -121,8 +121,7 @@ public abstract class LevelRendererMixin {
         AvelPhaseHooks.enterPhase(AvelWorldPhase.TRIPWIRE);
     }
 
-    @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = PROFILER_POP_PUSH,
-            args = "ldc=particles"))
+    @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = PROFILER_POP_PUSH, args = "ldc=particles"))
     private void avel$onParticlesSection(CallbackInfo ci) {
         AvelPhaseHooks.onParticlesSection();
     }
@@ -137,8 +136,7 @@ public abstract class LevelRendererMixin {
         AvelPhaseHooks.enterPhase(AvelWorldPhase.WEATHER);
     }
 
-    @Inject(method = "renderLevel", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/renderer/LevelRenderer;renderWorldBorder(Lnet/minecraft/client/Camera;)V"))
+    @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;renderWorldBorder(Lnet/minecraft/client/Camera;)V"))
     private void avel$enterWorldBorderPhase(CallbackInfo ci) {
         AvelPhaseHooks.enterPhase(AvelWorldPhase.WORLD_BORDER);
     }
@@ -174,23 +172,18 @@ public abstract class LevelRendererMixin {
         }
     }
 
-    @ModifyExpressionValue(method = "renderSnowAndRain", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/Minecraft;useShaderTransparency()Z"))
+    @ModifyExpressionValue(method = "renderSnowAndRain", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;useShaderTransparency()Z"))
     private boolean avel$writeWeatherDepth(boolean writesDepth) {
         return writesDepth || AvelWorld.writesWeatherDepth();
     }
 
-    @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/multiplayer/ClientLevel;entitiesForRendering()Ljava/lang/Iterable;"))
+    @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;entitiesForRendering()Ljava/lang/Iterable;"))
     private Iterable<Entity> avel$groupEntitiesByType(ClientLevel level, Operation<Iterable<Entity>> original) {
         return AvelEntityBatching.groupedByType(original.call(level));
     }
 
-    @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;"
-            + "endBatch(Lnet/minecraft/client/renderer/RenderType;)V"))
-    private void avel$profileBatchFlush(MultiBufferSource.BufferSource source, RenderType type,
-            Operation<Void> original) {
+    @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;" + "endBatch(Lnet/minecraft/client/renderer/RenderType;)V"))
+    private void avel$profileBatchFlush(MultiBufferSource.BufferSource source, RenderType type, Operation<Void> original) {
         AvelForeignRenderScopes.flush(() -> original.call(source, type));
     }
 }

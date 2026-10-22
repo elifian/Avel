@@ -129,15 +129,11 @@ public final class AvelVanillaBlockVertex {
 //#endif
 
     public static void beginFluidContext(BlockState state, FluidState fluid, BlockPos pos) {
-        if (AvelWorld.isInstalled()) {
-            AvelTerrainVertex.beginFluid(state, fluid, pos.getX(), pos.getY(), pos.getZ());
-        }
+        if (AvelWorld.isInstalled()) AvelTerrainVertex.beginFluid(state, fluid, pos.getX(), pos.getY(), pos.getZ());
     }
 
     public static void beginBlockContext(BlockState state, BlockPos pos) {
-        if (AvelWorld.isInstalled()) {
-            AvelTerrainVertex.beginBlock(state, pos.getX(), pos.getY(), pos.getZ());
-        }
+        if (AvelWorld.isInstalled()) AvelTerrainVertex.beginBlock(state, pos.getX(), pos.getY(), pos.getZ());
     }
 
     public static void stampBlockContext(long vertexAddress) {

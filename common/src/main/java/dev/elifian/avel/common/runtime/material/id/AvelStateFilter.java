@@ -8,9 +8,7 @@ import net.minecraft.world.level.block.state.properties.Property;
 record AvelStateFilter(String propertyName, Set<String> acceptedValues) {
     static boolean acceptAll(BlockState state, List<AvelStateFilter> filters) {
         for (AvelStateFilter filter : filters) {
-            if (!filter.accepts(state)) {
-                return false;
-            }
+            if (!filter.accepts(state)) return false;
         }
         return true;
     }

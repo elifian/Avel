@@ -22,9 +22,7 @@ final class AvelMaterialEmissions {
 
     boolean setBlock(Block block, AvelEmission emission) {
         Map<Block, AvelEmission> updated = withEmission(this.codeBlocks, block, emission);
-        if (updated == null) {
-            return false;
-        }
+        if (updated == null) return false;
         this.codeBlocks = updated;
         return mergeBlocks();
     }
@@ -47,9 +45,7 @@ final class AvelMaterialEmissions {
 
     void setRenderType(RenderType renderType, AvelEmission emission) {
         Map<RenderType, AvelEmission> updated = withEmission(this.renderTypes, renderType, emission);
-        if (updated != null) {
-            this.renderTypes = updated;
-        }
+        if (updated != null) this.renderTypes = updated;
     }
 
     boolean setDefaults(AvelMaterialDefaults defaults) {
@@ -101,9 +97,7 @@ final class AvelMaterialEmissions {
     }
 
     private static <K> Map<K, AvelEmission> merged(Map<K, AvelEmission> defaults, Map<K, AvelEmission> code) {
-        if (defaults.isEmpty()) {
-            return code;
-        }
+        if (defaults.isEmpty()) return code;
         Map<K, AvelEmission> merged = new IdentityHashMap<>(defaults);
         merged.putAll(code);
         return merged;
@@ -113,15 +107,10 @@ final class AvelMaterialEmissions {
         Objects.requireNonNull(key, "key");
         Objects.requireNonNull(emission, "emission");
         AvelEmission previous = current.getOrDefault(key, AvelEmission.NONE);
-        if (previous.equals(emission)) {
-            return null;
-        }
+        if (previous.equals(emission)) return null;
         Map<K, AvelEmission> updated = new IdentityHashMap<>(current);
-        if (emission.isEmissive()) {
-            updated.put(key, emission);
-        } else {
-            updated.remove(key);
-        }
+        if (emission.isEmissive()) updated.put(key, emission);
+        else updated.remove(key);
         return updated;
     }
 }

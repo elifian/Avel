@@ -34,14 +34,10 @@ public final class AvelViewMatrices {
     }
 
     public void write(AvelFrameWriter frame, AvelFrameInput input, boolean hasHistory) {
-        if (hasHistory) {
-            rememberCurrentAsPrevious();
-        }
+        if (hasHistory) rememberCurrentAsPrevious();
         this.modelView.set(input.modelView);
         this.projection.set(input.projection);
-        if (!hasHistory) {
-            rememberCurrentAsPrevious();
-        }
+        if (!hasHistory) rememberCurrentAsPrevious();
         this.modelViewInverse.set(this.modelView).invert();
         this.projectionInverse.set(this.projection).invert();
         frame.mat4("gbufferModelView", this.modelView);

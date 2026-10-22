@@ -52,10 +52,8 @@ public abstract class LevelRendererSkyMixin {
         avel$drawSkyObject(SkyObject.STARS, buffer, modelView, projection, shader, original);
     }
 
-    @WrapOperation(method = "renderSky", at = @At(value = "INVOKE", target = VERTEX_BUFFER_DRAW,
-            ordinal = VOID_DISC_DRAW))
-    private void avel$drawVoidDisc(VertexBuffer buffer, Matrix4f modelView, Matrix4f projection,
-            ShaderInstance shader, Operation<Void> original) {
+    @WrapOperation(method = "renderSky", at = @At(value = "INVOKE", target = VERTEX_BUFFER_DRAW, ordinal = VOID_DISC_DRAW))
+    private void avel$drawVoidDisc(VertexBuffer buffer, Matrix4f modelView, Matrix4f projection, ShaderInstance shader, Operation<Void> original) {
         avel$drawSkyObject(SkyObject.VOID_DISC, buffer, modelView, projection, shader, original);
     }
 
@@ -116,9 +114,7 @@ public abstract class LevelRendererSkyMixin {
 //#endif
 
     private static void avel$drawSkyObject(SkyObject object, VertexBuffer buffer, Matrix4f modelView, Matrix4f projection, ShaderInstance shader, Operation<Void> original) {
-        if (!AvelSkyHooks.beginSkyObject(object)) {
-            return;
-        }
+        if (!AvelSkyHooks.beginSkyObject(object)) return;
         try {
             original.call(buffer, modelView, projection, shader);
         } finally {

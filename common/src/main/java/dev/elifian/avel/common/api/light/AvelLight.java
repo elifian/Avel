@@ -1,7 +1,8 @@
 package dev.elifian.avel.common.api.light;
 
-import java.util.Objects;
 import dev.elifian.chaoslib.common.api.ChaosApi;
+import java.util.Objects;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -25,9 +26,7 @@ public record AvelLight(Vec3 position, int color, float radius, float intensity,
     public AvelLight {
         Objects.requireNonNull(position, "position");
         Objects.requireNonNull(shape, "shape");
-        if (!(radius > 0.0f)) {
-            throw new IllegalArgumentException("radius must be positive, was " + radius);
-        }
+        if (!(radius > 0.0f)) throw new IllegalArgumentException("radius must be positive, was " + radius);
         if (!(intensity >= 0.0f && intensity <= 1.0f)) {
             throw new IllegalArgumentException("intensity must be in 0..1, was " + intensity);
         }
@@ -46,7 +45,7 @@ public record AvelLight(Vec3 position, int color, float radius, float intensity,
 
     /** A point light as bright as a block emitting lightLevel (0 to 15), reaching as far as vanilla light would. */
     public static AvelLight ofLevel(Vec3 position, int color, int lightLevel) {
-        float level = Math.max(0, Math.min(AvelLights.MAX_LIGHT_LEVEL, lightLevel));
+        float level = Mth.clamp(lightLevel, 0, AvelLights.MAX_LIGHT_LEVEL);
         return new AvelLight(position, color, Math.max(level, 1.0f), level / AvelLights.MAX_LIGHT_LEVEL);
     }
 

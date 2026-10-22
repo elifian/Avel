@@ -15,8 +15,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class SodiumWorldRendererMixin {
     @Inject(method = "isEntityVisible", at = @At("HEAD"), cancellable = true, remap = false)
     private void avel$keepShadowCastersOutsideCameraView(CallbackInfoReturnable<Boolean> cir) {
-        if (AvelWorld.runtime().isRenderingShadow()) {
-            cir.setReturnValue(true);
-        }
+        if (AvelWorld.runtime().isRenderingShadow()) cir.setReturnValue(true);
     }
 }

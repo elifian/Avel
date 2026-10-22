@@ -73,10 +73,7 @@ final class AvelIfExpressionEvaluator {
     }
 
     private static boolean isParenthesizedIdentifierAt(List<Token> tokens, int start) {
-        return start + PARENTHESIZED_OPERAND_TOKEN_COUNT <= tokens.size()
-                && tokens.get(start).isPunctuator("(")
-                && tokens.get(start + 1).isIdentifier()
-                && tokens.get(start + 2).isPunctuator(")");
+        return start + PARENTHESIZED_OPERAND_TOKEN_COUNT <= tokens.size() && tokens.get(start).isPunctuator("(") && tokens.get(start + 1).isIdentifier() && tokens.get(start + 2).isPunctuator(")");
     }
 
     private record DefinedOperand(String macroName, int tokenCount) {

@@ -20,9 +20,7 @@ public record AvelPackCompatMapping(String origin, String packKey, List<String> 
 
     public String rejectionReason(String packFileName, Supplier<String> packFileSha256) {
         String packVersion = AvelPackKey.version(packFileName);
-        if (!matchesVersion(packVersion)) {
-            return "pack version '" + packVersion + "' is not one of " + this.versions;
-        }
+        if (!matchesVersion(packVersion)) return "pack version '" + packVersion + "' is not one of " + this.versions;
         if (!this.packSha256.isEmpty() && !this.packSha256.contains(packFileSha256.get())) {
             return "the pack file's SHA-256 is not one of " + this.packSha256;
         }
@@ -30,13 +28,9 @@ public record AvelPackCompatMapping(String origin, String packKey, List<String> 
     }
 
     private boolean matchesVersion(String packVersion) {
-        if (this.versions.isEmpty()) {
-            return true;
-        }
+        if (this.versions.isEmpty()) return true;
         for (String version : this.versions) {
-            if (packVersion.equals(version) || packVersion.startsWith(version + VERSION_PART_SEPARATOR)) {
-                return true;
-            }
+            if (packVersion.equals(version) || packVersion.startsWith(version + VERSION_PART_SEPARATOR)) return true;
         }
         return false;
     }

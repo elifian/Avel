@@ -30,9 +30,7 @@ public final class AvelChunkTransformUniforms {
 
     public void writeCurrentTransform() {
         int revision = AvelChunkDrawTransform.revision();
-        if (revision == this.writtenRevision) {
-            return;
-        }
+        if (revision == this.writtenRevision) return;
         this.writtenRevision = revision;
         this.frame.mat4At(CHUNK_MODEL, AvelChunkDrawTransform.cameraRelativeModel());
         this.frame.mat4At(CHUNK_MOTION, AvelChunkDrawTransform.motion());

@@ -50,14 +50,8 @@ class AvelSurfaceDefinesTest {
                 gl_FragData[1] = vec4(0.5, 254.0 / 255.0, 1.0, 1.0);
             }
             """;
-    private static final AvelGbufferLayout FORWARD_LIT = new AvelGbufferLayout(Map.of(
-            AvelSurfaceField.NORMAL, new AvelGbufferChannel(AvelSurfaceField.NORMAL, 4, "rgb", AvelSurfaceEncoding.RAW, false),
-            AvelSurfaceField.SPECULAR, new AvelGbufferChannel(AvelSurfaceField.SPECULAR, 6, "r", AvelSurfaceEncoding.RAW, false),
-            AvelSurfaceField.MATERIAL_ID, new AvelGbufferChannel(AvelSurfaceField.MATERIAL_ID, 6, "g", AvelSurfaceEncoding.UNORM8_ID, false)),
-            true, "test");
-    private static final AvelGbufferLayout DEFERRED = new AvelGbufferLayout(Map.of(
-            AvelSurfaceField.NORMAL, new AvelGbufferChannel(AvelSurfaceField.NORMAL, 4, "ba", AvelSurfaceEncoding.OCTAHEDRAL, true)),
-            false, "test");
+    private static final AvelGbufferLayout FORWARD_LIT = new AvelGbufferLayout(Map.of(AvelSurfaceField.NORMAL, new AvelGbufferChannel(AvelSurfaceField.NORMAL, 4, "rgb", AvelSurfaceEncoding.RAW, false), AvelSurfaceField.SPECULAR, new AvelGbufferChannel(AvelSurfaceField.SPECULAR, 6, "r", AvelSurfaceEncoding.RAW, false), AvelSurfaceField.MATERIAL_ID, new AvelGbufferChannel(AvelSurfaceField.MATERIAL_ID, 6, "g", AvelSurfaceEncoding.UNORM8_ID, false)), true, "test");
+    private static final AvelGbufferLayout DEFERRED = new AvelGbufferLayout(Map.of(AvelSurfaceField.NORMAL, new AvelGbufferChannel(AvelSurfaceField.NORMAL, 4, "ba", AvelSurfaceEncoding.OCTAHEDRAL, true)), false, "test");
 
     @Test
     void forwardLitChannels() {

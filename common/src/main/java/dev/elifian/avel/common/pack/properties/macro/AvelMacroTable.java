@@ -6,10 +6,7 @@ import java.util.Set;
 public final class AvelMacroTable {
     public static final class Token {
         enum Kind {
-            IDENTIFIER,
-            NUMBER,
-            PUNCTUATOR,
-            QUOTE
+            IDENTIFIER, NUMBER, PUNCTUATOR, QUOTE
         }
 
         private static final int GENERATED_POSITION = -1;

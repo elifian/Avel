@@ -24,20 +24,15 @@ public final class AvelOptionStore {
     }
 
     public static SavedSettings read(Path file) throws IOException {
-        if (!Files.isRegularFile(file)) {
-            return SavedSettings.EMPTY;
-        }
+        if (!Files.isRegularFile(file)) return SavedSettings.EMPTY;
         Map<String, String> entries = AvelPropertiesParser.readEntries(Files.readString(file, StandardCharsets.UTF_8));
         Map<String, String> values = new TreeMap<>();
         String profile = null;
         for (Map.Entry<String, String> entry : entries.entrySet()) {
             String key = entry.getKey();
             String value = entry.getValue().trim();
-            if (key.equals(PROFILE_KEY)) {
-                profile = value.isEmpty() ? null : value;
-            } else if (!key.isEmpty()) {
-                values.put(key, value);
-            }
+            if (key.equals(PROFILE_KEY)) profile = value.isEmpty() ? null : value;
+            else if (!key.isEmpty()) values.put(key, value);
         }
         return new SavedSettings(Collections.unmodifiableMap(values), profile);
     }
@@ -55,9 +50,7 @@ public final class AvelOptionStore {
 
     private static String settingsText(Map<String, String> values, String profile) {
         StringBuilder text = new StringBuilder();
-        if (profile != null) {
-            appendEntry(text, PROFILE_KEY, profile);
-        }
+        if (profile != null) appendEntry(text, PROFILE_KEY, profile);
         for (Map.Entry<String, String> entry : new TreeMap<>(values).entrySet()) {
             appendEntry(text, escape(entry.getKey()), entry.getValue());
         }
@@ -65,7 +58,10 @@ public final class AvelOptionStore {
     }
 
     private static void appendEntry(StringBuilder text, String escapedKey, String value) {
-        text.append(escapedKey).append('=').append(escape(value)).append('\n');
+        text.append(escapedKey)
+                .append('=')
+                .append(escape(value))
+                .append('\n');
     }
 
     private static void replaceAtomically(Path temporary, Path file) throws IOException {
@@ -80,14 +76,9 @@ public final class AvelOptionStore {
         StringBuilder escaped = new StringBuilder(text.length());
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
-            if (isPropertiesSyntax(c, i == 0)) {
-                escaped.append('\\');
-            }
-            if (c == '\n') {
-                escaped.append("\\n");
-            } else {
-                escaped.append(c);
-            }
+            if (isPropertiesSyntax(c, i == 0)) escaped.append('\\');
+            if (c == '\n') escaped.append("\\n");
+            else escaped.append(c);
         }
         return escaped.toString();
     }

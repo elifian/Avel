@@ -1,6 +1,9 @@
 package dev.elifian.avel.common.features.colorblindness;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import dev.elifian.avel.common.config.AvelConfig;
+import dev.elifian.avel.common.features.AvelFeaturePipelines;
+import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBindings;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBlend;
@@ -15,9 +18,6 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderTarget;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuSampler;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
-import dev.elifian.avel.common.config.AvelConfig;
-import dev.elifian.avel.common.features.AvelFeaturePipelines;
-import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import net.minecraft.client.Minecraft;
 
 public final class AvelColorCorrection {
@@ -30,8 +30,11 @@ public final class AvelColorCorrection {
 
     private final ChaosGpuBindings bindings = new ChaosGpuBindings();
     private final ChaosGpuHostState hostState = new ChaosGpuHostState();
-    private final ChaosGpuRenderState state = ChaosGpuRenderState.create().colorWrite(true)
-            .depthTest(ChaosGpuCompare.ALWAYS).cullMode(ChaosGpuRenderState.CullMode.NONE).noScissor()
+    private final ChaosGpuRenderState state = ChaosGpuRenderState.create()
+            .colorWrite(true)
+            .depthTest(ChaosGpuCompare.ALWAYS)
+            .cullMode(ChaosGpuRenderState.CullMode.NONE)
+            .noScissor()
             .blend(ChaosGpuBlend.OFF);
     private AvelColorProfile saved;
     private AvelColorProfile preview;
@@ -54,12 +57,7 @@ public final class AvelColorCorrection {
     public AvelColorProfile savedProfile() {
         if (this.saved == null) {
             AvelRuntimeManager manager = AvelRuntimeManager.get();
-            this.saved = new AvelColorProfile(
-                    AvelColorProfile.Deficiency.ofConfigName(manager.setting(AvelConfig.COLOR_BLINDNESS)),
-                    manager.setting(AvelConfig.COLOR_BLINDNESS_SEVERITY),
-                    AvelColorProfile.Method.ofConfigName(manager.setting(AvelConfig.COLOR_CORRECTION)),
-                    manager.setting(AvelConfig.COLOR_CORRECTION_STRENGTH),
-                    manager.setting(AvelConfig.COLOR_CORRECTION_ENABLED));
+            this.saved = new AvelColorProfile(AvelColorProfile.Deficiency.ofConfigName(manager.setting(AvelConfig.COLOR_BLINDNESS)), manager.setting(AvelConfig.COLOR_BLINDNESS_SEVERITY), AvelColorProfile.Method.ofConfigName(manager.setting(AvelConfig.COLOR_CORRECTION)), manager.setting(AvelConfig.COLOR_CORRECTION_STRENGTH), manager.setting(AvelConfig.COLOR_CORRECTION_ENABLED));
         }
         return this.saved;
     }
@@ -84,9 +82,7 @@ public final class AvelColorCorrection {
 
     public void applyToFrame() {
         AvelColorProfile profile = this.preview != null ? this.preview : this.savedProfile();
-        if (!profile.corrects() || !this.prepare()) {
-            return;
-        }
+        if (!profile.corrects() || !this.prepare()) return;
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         this.ensureCopy(main.width, main.height);
         this.executor.captureHostState(this.hostState, ChaosGpuHostState.ALL);
@@ -102,9 +98,7 @@ public final class AvelColorCorrection {
             this.bindProfile(pass, this.pipeline, profile);
             pass.drawFullscreen();
         } finally {
-            if (pass != null) {
-                pass.close();
-            }
+            if (pass != null) pass.close();
             this.executor.restoreHostState(this.hostState);
         }
     }
@@ -144,9 +138,7 @@ public final class AvelColorCorrection {
     }
 
     private void ensureCopy(int width, int height) {
-        if (this.copy != null && this.copy.width() == width && this.copy.height() == height) {
-            return;
-        }
+        if (this.copy != null && this.copy.width() == width && this.copy.height() == height) return;
         if (this.copy != null) {
             this.copyTarget.close();
             this.copy.close();

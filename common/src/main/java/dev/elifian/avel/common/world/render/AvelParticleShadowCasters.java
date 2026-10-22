@@ -156,9 +156,7 @@ public final class AvelParticleShadowCasters implements AvelPhaseRenderer {
     @Override
     public void draw(Context context) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (!context.isShadowPass() || !(minecraft.particleEngine instanceof AvelParticleQueues queues)) {
-            return;
-        }
+        if (!context.isShadowPass() || !(minecraft.particleEngine instanceof AvelParticleQueues queues)) return;
         pushModelView(context.poseStack().last().pose());
         try {
             drawShadowCastingTypes(queues.avel$particlesByRenderType(), context.camera(), context.partialTick(), minecraft.getTextureManager());
@@ -179,16 +177,10 @@ public final class AvelParticleShadowCasters implements AvelPhaseRenderer {
 //#if MC >= 1.21.1
     private static void drawRenderType(ParticleRenderType renderType, Queue<Particle> queue, Camera camera, float partialTick, TextureManager textureManager) {
         BufferBuilder builder = renderType.begin(Tesselator.getInstance(), textureManager);
-        if (builder == null) {
-            return;
-        }
-        for (Particle particle : queue) {
-            particle.render(builder, camera, partialTick);
-        }
+        if (builder == null) return;
+        for (Particle particle : queue) particle.render(builder, camera, partialTick);
         MeshData mesh = builder.build();
-        if (mesh != null) {
-            BufferUploader.drawWithShader(mesh);
-        }
+        if (mesh != null) BufferUploader.drawWithShader(mesh);
     }
 
     private static void pushModelView(Matrix4f pose) {

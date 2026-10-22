@@ -47,9 +47,7 @@ public enum AvelRenderStage {
     }
 
     static AvelRenderStage forSkyObject(SkyObject object) {
-        if (object == null) {
-            return SKY;
-        }
+        if (object == null) return SKY;
         return switch (object) {
             case SUN -> SUN;
             case MOON -> MOON;

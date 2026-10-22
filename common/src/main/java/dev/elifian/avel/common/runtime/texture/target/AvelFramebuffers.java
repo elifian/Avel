@@ -65,9 +65,7 @@ final class AvelFramebuffers {
             this.colors = colors;
             this.depth = depth;
             int combined = System.identityHashCode(depth);
-            for (ChaosGpuTexture color : colors) {
-                combined = 31 * combined + System.identityHashCode(color);
-            }
+            for (ChaosGpuTexture color : colors) combined = 31 * combined + System.identityHashCode(color);
             this.hash = combined;
             return this;
         }
@@ -86,9 +84,7 @@ final class AvelFramebuffers {
                 return false;
             }
             for (int i = 0; i < this.colors.length; i++) {
-                if (key.colors[i] != this.colors[i]) {
-                    return false;
-                }
+                if (key.colors[i] != this.colors[i]) return false;
             }
             return true;
         }

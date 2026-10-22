@@ -68,17 +68,13 @@ public final class AvelExampleFloatingSection implements AvelExample {
     }
 
     private void move(float partialTick) {
-        if (this.section == null) {
-            return;
-        }
+        if (this.section == null) return;
         double seconds = ChaosTicks.client(partialTick) / TICKS_PER_SECOND;
         double centerX = this.section.minBlockX() + HALF_SECTION;
         double centerY = this.section.minBlockY() + HALF_SECTION;
         double centerZ = this.section.minBlockZ() + HALF_SECTION;
         this.previousModel.set(this.model);
-        this.model.translation(centerX, centerY + LIFT + BOB * Math.sin(seconds * Math.PI * 2.0 / BOB_SECONDS), centerZ)
-                .rotateY(seconds * Math.PI * 2.0 / TURN_SECONDS)
-                .translate(-centerX, -centerY, -centerZ);
+        this.model.translation(centerX, centerY + LIFT + BOB * Math.sin(seconds * Math.PI * 2.0 / BOB_SECONDS), centerZ).rotateY(seconds * Math.PI * 2.0 / TURN_SECONDS).translate(-centerX, -centerY, -centerZ);
         this.transform = AvelChunkTransform.moving(this.model, this.previousModel);
     }
 }

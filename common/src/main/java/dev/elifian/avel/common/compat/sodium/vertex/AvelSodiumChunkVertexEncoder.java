@@ -18,9 +18,7 @@ final class AvelSodiumChunkVertexEncoder implements ChunkVertexEncoder {
     public long write(long quadAddress, int materialBits, ChunkVertexEncoder.Vertex[] vertices, int sectionIndex) {
         this.compactEncoder.write(quadAddress, materialBits, vertices, sectionIndex);
         AvelChunkVertexWriter.spreadPackedCompactQuad(quadAddress);
-        if (AvelWorld.hasSeparateAo()) {
-            writeTintWithAmbientOcclusionInAlpha(quadAddress, vertices);
-        }
+        if (AvelWorld.hasSeparateAo()) writeTintWithAmbientOcclusionInAlpha(quadAddress, vertices);
         writeTerrainAttributes(quadAddress, vertices);
         return AvelChunkVertexWriter.nextQuadAddress(quadAddress);
     }

@@ -40,31 +40,21 @@ public final class AvelExampleFade implements AvelListener {
     }
 
     public void fadeOut() {
-        if (this.isRunning) {
-            changeDirection(false);
-        }
+        if (this.isRunning) changeDirection(false);
     }
 
     public float strength() {
-        if (!this.isRunning) {
-            return NONE;
-        }
+        if (!this.isRunning) return NONE;
         long now = System.nanoTime();
-        if (this.changeNanos == CLOCK_NOT_STARTED) {
-            this.changeNanos = now;
-        }
+        if (this.changeNanos == CLOCK_NOT_STARTED) this.changeNanos = now;
         float progress = this.fadeNanos == 0 ? FULL : Math.min(FULL, (float) (now - this.changeNanos) / this.fadeNanos);
-        if (this.isRising) {
-            return this.strengthAtChange + (FULL - this.strengthAtChange) * progress;
-        }
+        if (this.isRising) return this.strengthAtChange + (FULL - this.strengthAtChange) * progress;
         return this.strengthAtChange * (FULL - progress);
     }
 
     @Override
     public void frameBegin(float partialTick) {
-        if (this.isRising || strength() > NONE) {
-            return;
-        }
+        if (this.isRising || strength() > NONE) return;
         this.isRunning = false;
         this.api.unregisterListener(this);
         this.stop.accept(this.api);

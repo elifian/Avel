@@ -17,9 +17,7 @@ public record AvelDimension(String folder) {
     }
 
     public String path(String file) {
-        if (this.folder.isEmpty()) {
-            return SHADERS_FOLDER + file;
-        }
+        if (this.folder.isEmpty()) return SHADERS_FOLDER + file;
         return SHADERS_FOLDER + this.folder + "/" + file;
     }
 }

@@ -104,13 +104,9 @@ public final class AvelTargets implements AutoCloseable {
     }
 
     public static int parseBufferIndex(String digits) {
-        if (digits.isEmpty() || digits.length() > MAX_BUFFER_INDEX_DIGITS) {
-            return -1;
-        }
+        if (digits.isEmpty() || digits.length() > MAX_BUFFER_INDEX_DIGITS) return -1;
         for (int i = 0; i < digits.length(); i++) {
-            if (!Character.isDigit(digits.charAt(i))) {
-                return -1;
-            }
+            if (!Character.isDigit(digits.charAt(i))) return -1;
         }
         return Integer.parseInt(digits);
     }
@@ -140,9 +136,7 @@ public final class AvelTargets implements AutoCloseable {
     }
 
     public void resize(int width, int height) {
-        if (width == this.width && height == this.height) {
-            return;
-        }
+        if (width == this.width && height == this.height) return;
         this.width = width;
         this.height = height;
         releaseColorBuffers();
@@ -295,18 +289,14 @@ public final class AvelTargets implements AutoCloseable {
 
     public ChaosGpuTexture drawnGeometryDepth() {
         for (GeometryDepth depth : this.geometryDepths.values()) {
-            if (depth.isDrawn) {
-                return depth.full;
-            }
+            if (depth.isDrawn) return depth.full;
         }
         return this.depthTextures[MAIN_DEPTH];
     }
 
     public ChaosGpuTexture drawnGeometryOpaqueDepth() {
         for (GeometryDepth depth : this.geometryDepths.values()) {
-            if (depth.isDrawn) {
-                return depth.opaque;
-            }
+            if (depth.isDrawn) return depth.opaque;
         }
         return this.depthTextures[MAIN_DEPTH];
     }
@@ -330,16 +320,12 @@ public final class AvelTargets implements AutoCloseable {
 
     public void clearGeometryDepth(String source) {
         GeometryDepth depth = this.geometryDepths.get(source);
-        if (depth != null && depth.isDrawn) {
-            this.framebuffers.clearDepthToFar(depth.full);
-        }
+        if (depth != null && depth.isDrawn) this.framebuffers.clearDepthToFar(depth.full);
     }
 
     public void copyGeometryOpaqueDepth(String source) {
         GeometryDepth depth = this.geometryDepths.get(source);
-        if (depth != null) {
-            this.executor.copyTexture(depth.full, depth.opaque);
-        }
+        if (depth != null) this.executor.copyTexture(depth.full, depth.opaque);
     }
 
     public void setGeometryProjection(String source, Matrix4fc projection) {
@@ -354,9 +340,7 @@ public final class AvelTargets implements AutoCloseable {
 
     public void markGeometryInScene(String source) {
         GeometryDepth depth = this.geometryDepths.get(source);
-        if (depth != null) {
-            depth.isInScene = true;
-        }
+        if (depth != null) depth.isInScene = true;
     }
 
     public float[] sceneGeometryDepthRange() {
@@ -535,9 +519,7 @@ public final class AvelTargets implements AutoCloseable {
         this.modTargets.closeAll();
         this.framebuffers.closeAll();
         releaseColorBuffers();
-        for (ChaosGpuTexture depth : this.depthTextures) {
-            AvelGpuResources.closeIfOpen(depth);
-        }
+        for (ChaosGpuTexture depth : this.depthTextures) AvelGpuResources.closeIfOpen(depth);
         AvelGpuResources.closeIfOpen(this.translucentDepthCopy);
         this.translucentDepthCopy = null;
         closeGeometryDepths();
@@ -604,18 +586,14 @@ public final class AvelTargets implements AutoCloseable {
         Map<String, String> renderTargets = this.pack.properties().renderTargets();
         String declaration = renderTargets.get("size.buffer.colortex" + index);
         String legacyName = legacyColorBufferName(index);
-        if (declaration == null && legacyName != null) {
-            declaration = renderTargets.get("size.buffer." + legacyName);
-        }
+        if (declaration == null && legacyName != null) declaration = renderTargets.get("size.buffer." + legacyName);
         ColorBufferSize declared = declaration == null ? null : parseDeclaredSize(index, declaration);
         return declared != null ? declared : new ColorBufferSize(Math.max(1, this.width), Math.max(1, this.height));
     }
 
     private ColorBufferSize parseDeclaredSize(int index, String declaration) {
         String[] fields = declaration.trim().split("\\s+");
-        if (fields.length < 2) {
-            return null;
-        }
+        if (fields.length < 2) return null;
         try {
             boolean isScreenRelative = fields[0].contains(".") || fields[1].contains(".");
             if (isScreenRelative) {
@@ -682,9 +660,7 @@ public final class AvelTargets implements AutoCloseable {
                 return;
             }
             AvelImageDeclaration declaration = parseImageDeclaration(key, entry.getValue());
-            if (declaration != null) {
-                registerImage(declaration);
-            }
+            if (declaration != null) registerImage(declaration);
         }
     }
 
@@ -701,9 +677,7 @@ public final class AvelTargets implements AutoCloseable {
         AvelImage image = new AvelImage(declaration);
         image.allocate(this.executor, this.width, this.height);
         this.imagesByName.put(declaration.name(), image);
-        if (declaration.hasSampler()) {
-            this.imagesBySampler.put(declaration.samplerName(), image);
-        }
+        if (declaration.hasSampler()) this.imagesBySampler.put(declaration.samplerName(), image);
     }
 
     private record ColorBufferSize(int width, int height) {

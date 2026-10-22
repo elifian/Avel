@@ -101,9 +101,7 @@ public final class AvelGlslTransformer {
     private static List<String> hooksRunBy(AvelStageContext stage) {
         List<String> hooks = new ArrayList<>();
         for (AvelShaderHook hook : AvelShaderHook.values()) {
-            if (stage.runsHook(hook)) {
-                hooks.add(hook.name());
-            }
+            if (stage.runsHook(hook)) hooks.add(hook.name());
         }
         return hooks;
     }

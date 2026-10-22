@@ -17,30 +17,21 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class DefaultShaderInterfaceMixin {
     @Inject(method = "setProjectionMatrix", at = @At("HEAD"), cancellable = true, remap = false)
     private void avel$sendProjectionToPackProgram(Matrix4fc matrix, CallbackInfo ci) {
-        if (AvelSodiumProgramTakeover.forwardProjectionMatrix(matrix)) {
-            ci.cancel();
-        }
+        if (AvelSodiumProgramTakeover.forwardProjectionMatrix(matrix)) ci.cancel();
     }
 
     @Inject(method = "setModelViewMatrix", at = @At("HEAD"), cancellable = true, remap = false)
     private void avel$sendModelViewToPackProgram(Matrix4fc matrix, CallbackInfo ci) {
-        if (AvelSodiumProgramTakeover.forwardModelViewMatrix(matrix)) {
-            ci.cancel();
-        }
+        if (AvelSodiumProgramTakeover.forwardModelViewMatrix(matrix)) ci.cancel();
     }
 
     @Inject(method = "setRegionOffset", at = @At("HEAD"), cancellable = true, remap = false)
     private void avel$sendRegionOffsetToPackProgram(float x, float y, float z, CallbackInfo ci) {
-        if (AvelSodiumProgramTakeover.forwardRegionOffset(x, y, z)) {
-            ci.cancel();
-        }
+        if (AvelSodiumProgramTakeover.forwardRegionOffset(x, y, z)) ci.cancel();
     }
 
-    @WrapOperation(method = "setupState", at = @At(value = "INVOKE",
-            target = "Lnet/caffeinemc/mods/sodium/client/gl/shader/uniform/GlUniformFloat2v;set(FF)V"), require = 0,
-            remap = false)
-    private void avel$captureTexCoordShrink(GlUniformFloat2v uniform, float u, float v,
-            Operation<Void> setUniform) {
+    @WrapOperation(method = "setupState", at = @At(value = "INVOKE", target = "Lnet/caffeinemc/mods/sodium/client/gl/shader/uniform/GlUniformFloat2v;set(FF)V"), require = 0, remap = false)
+    private void avel$captureTexCoordShrink(GlUniformFloat2v uniform, float u, float v, Operation<Void> setUniform) {
         AvelSodiumProgramTakeover.captureTexCoordShrink(u, v);
         setUniform.call(uniform, u, v);
     }

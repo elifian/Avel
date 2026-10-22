@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.api.surface;
 
-import dev.elifian.chaoslib.common.api.ChaosApi;
 import dev.elifian.avel.common.api.shader.AvelShaderHook;
+import dev.elifian.chaoslib.common.api.ChaosApi;
 
 /**
  * G-buffer semantics of the active pack. AvelShaderHook.SURFACE hooks use the same description to read and

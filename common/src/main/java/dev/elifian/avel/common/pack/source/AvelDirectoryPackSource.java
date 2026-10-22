@@ -56,7 +56,10 @@ public final class AvelDirectoryPackSource implements AvelPackSource {
 
     private List<String> listFiles() throws IOException {
         try (Stream<Path> files = Files.walk(this.root)) {
-            return files.filter(Files::isRegularFile).map(this::toPackPath).sorted().toList();
+            return files.filter(Files::isRegularFile)
+                    .map(this::toPackPath)
+                    .sorted()
+                    .toList();
         }
     }
 

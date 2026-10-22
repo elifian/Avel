@@ -27,16 +27,12 @@ abstract class ChatScreenMixin {
 //#if MC >= 1.21.1
     @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
     private void avel$scrollProfilerOverlay(double mouseX, double mouseY, double scrollX, double scrollY, CallbackInfoReturnable<Boolean> cir) {
-        if (AvelProfilerOverlay.scroll(mouseX, mouseY, scrollY)) {
-            cir.setReturnValue(true);
-        }
+        if (AvelProfilerOverlay.scroll(mouseX, mouseY, scrollY)) cir.setReturnValue(true);
     }
 //#else
     //$$ @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
     //$$ private void avel$scrollProfilerOverlay(double mouseX, double mouseY, double delta, CallbackInfoReturnable<Boolean> cir) {
-        //$$ if (AvelProfilerOverlay.scroll(mouseX, mouseY, delta)) {
-            //$$ cir.setReturnValue(true);
-        //$$ }
+        //$$ if (AvelProfilerOverlay.scroll(mouseX, mouseY, delta)) cir.setReturnValue(true);
     //$$ }
 //#endif
 }

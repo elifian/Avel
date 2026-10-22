@@ -57,8 +57,11 @@ class AvelPackProgramsTest {
     }
 
     private static List<Integer> localSizes(AvelPack pack, String stem) {
-        return pack.computeChain(AvelDimension.OVERWORLD, AvelProgramId.parse(stem)).stages().stream()
-                .map(stage -> stage.directives().localSize()[0]).toList();
+        return pack.computeChain(AvelDimension.OVERWORLD, AvelProgramId.parse(stem))
+                .stages()
+                .stream()
+                .map(stage -> stage.directives().localSize()[0])
+                .toList();
     }
 
     @Test

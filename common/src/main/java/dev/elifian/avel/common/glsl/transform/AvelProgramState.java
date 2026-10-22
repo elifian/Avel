@@ -21,9 +21,7 @@ import java.util.Map;
 import java.util.Set;
 
 public final class AvelProgramState {
-    private static final Set<AvelProgramKind> OPAQUE_TERRAIN_KINDS = Set.of(AvelProgramKind.GBUFFERS_TERRAIN,
-            AvelProgramKind.GBUFFERS_TERRAIN_SOLID, AvelProgramKind.GBUFFERS_TERRAIN_CUTOUT_MIP,
-            AvelProgramKind.GBUFFERS_TERRAIN_CUTOUT);
+    private static final Set<AvelProgramKind> OPAQUE_TERRAIN_KINDS = Set.of(AvelProgramKind.GBUFFERS_TERRAIN, AvelProgramKind.GBUFFERS_TERRAIN_SOLID, AvelProgramKind.GBUFFERS_TERRAIN_CUTOUT_MIP, AvelProgramKind.GBUFFERS_TERRAIN_CUTOUT);
     static final int COMPUTE_AND_STORAGE_GLSL_VERSION = 430;
     private static final int FIRST_SAMPLER_BINDING = 2;
     private static final int FIRST_IMAGE_BINDING = 0;
@@ -164,9 +162,7 @@ public final class AvelProgramState {
 
     public boolean drawsTerrain() {
         for (AvelProgramKind kind = this.context.kind(); kind != null; kind = kind.fallback()) {
-            if (kind == AvelProgramKind.GBUFFERS_TERRAIN || kind.isShadow()) {
-                return true;
-            }
+            if (kind == AvelProgramKind.GBUFFERS_TERRAIN || kind.isShadow()) return true;
         }
         return false;
     }

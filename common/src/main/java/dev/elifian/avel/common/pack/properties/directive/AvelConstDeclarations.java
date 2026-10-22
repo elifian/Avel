@@ -23,9 +23,7 @@ final class AvelConstDeclarations {
     static void collect(String text, Map<String, String> constants) {
         TopLevelScope scope = new TopLevelScope();
         for (String line : AvelTextLines.split(text)) {
-            if (scope.isAtTopLevel()) {
-                parseConstDeclaration(line, constants);
-            }
+            if (scope.isAtTopLevel()) parseConstDeclaration(line, constants);
             scope.trackLine(line);
         }
     }
@@ -69,30 +67,22 @@ final class AvelConstDeclarations {
         }
         String arguments = value.substring(open + 1, value.length() - CONSTRUCTOR_CLOSE.length());
         for (String argument : arguments.split(ARGUMENT_SEPARATOR)) {
-            if (!isNumberOrBoolean(argument.trim())) {
-                return false;
-            }
+            if (!isNumberOrBoolean(argument.trim())) return false;
         }
         return true;
     }
 
     private static boolean isNumberOrBoolean(String argument) {
-        if (argument.isEmpty() || !isSingleToken(argument)) {
-            return false;
-        }
+        if (argument.isEmpty() || !isSingleToken(argument)) return false;
         boolean isIdentifier = AvelTextLines.isIdentifierStart(argument.charAt(0));
         return !isIdentifier || AvelLiterals.isBoolean(argument);
     }
 
     private static boolean isSingleToken(String value) {
         int tokenStart = hasSignPrefix(value) ? SIGN_LENGTH : 0;
-        if (tokenStart >= value.length()) {
-            return false;
-        }
+        if (tokenStart >= value.length()) return false;
         for (int i = tokenStart; i < value.length(); i++) {
-            if (!isTokenCharacter(value.charAt(i))) {
-                return false;
-            }
+            if (!isTokenCharacter(value.charAt(i))) return false;
         }
         return true;
     }
@@ -137,19 +127,13 @@ final class AvelConstDeclarations {
         }
 
         private void skipBlockCommentCharacter(AvelTextCursor cursor) {
-            if (cursor.consume(BLOCK_COMMENT_END)) {
-                this.isInsideBlockComment = false;
-            } else {
-                cursor.advance();
-            }
+            if (cursor.consume(BLOCK_COMMENT_END)) this.isInsideBlockComment = false;
+            else cursor.advance();
         }
 
         private void trackBrace(char character) {
-            if (character == BLOCK_OPEN) {
-                this.braceDepth++;
-            } else if (character == BLOCK_CLOSE && this.braceDepth > 0) {
-                this.braceDepth--;
-            }
+            if (character == BLOCK_OPEN) this.braceDepth++;
+            else if (character == BLOCK_CLOSE && this.braceDepth > 0) this.braceDepth--;
         }
     }
 }

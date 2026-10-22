@@ -32,9 +32,7 @@ public final class AvelMenuStyle {
     /** Empty style for every screen. */
     public static AvelMenuStyle create(String id) {
         Objects.requireNonNull(id, "id");
-        if (id.isEmpty()) {
-            throw new IllegalArgumentException("Menu style id must not be empty");
-        }
+        if (id.isEmpty()) throw new IllegalArgumentException("Menu style id must not be empty");
         return new AvelMenuStyle(id, Collections.unmodifiableSet(EnumSet.allOf(AvelMenuScreen.class)), Map.of(), List.of());
     }
 

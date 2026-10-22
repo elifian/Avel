@@ -1,10 +1,11 @@
 package dev.elifian.avel.common.api.menu;
 
-import dev.elifian.chaoslib.common.api.ChaosApi;
 import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import java.util.List;
 import java.util.Objects;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 
 /**
  * One full-screen layer of a menu style: a colour or gradient, an image, a GLSL fragment shader or mod code. Layers
@@ -66,9 +67,7 @@ public final class AvelMenuLayer {
     private final Fit fit;
     private final List<String> pages;
 
-    private AvelMenuLayer(Kind kind, String label, int topArgb, int bottomArgb, ResourceLocation texture,
-            byte[] image, String shaderSource, AvelMenuRenderer renderer, Placement placement, Blend blend,
-            float opacity, Fit fit, List<String> pages) {
+    private AvelMenuLayer(Kind kind, String label, int topArgb, int bottomArgb, ResourceLocation texture, byte[] image, String shaderSource, AvelMenuRenderer renderer, Placement placement, Blend blend, float opacity, Fit fit, List<String> pages) {
         this.kind = kind;
         this.label = label;
         this.topArgb = topArgb;
@@ -127,34 +126,26 @@ public final class AvelMenuLayer {
     }
 
     public AvelMenuLayer placed(Placement placement) {
-        return new AvelMenuLayer(this.kind, this.label, this.topArgb, this.bottomArgb, this.texture, this.image,
-                this.shaderSource, this.renderer, Objects.requireNonNull(placement, "placement"), this.blend,
-                this.opacity, this.fit, this.pages);
+        return new AvelMenuLayer(this.kind, this.label, this.topArgb, this.bottomArgb, this.texture, this.image, this.shaderSource, this.renderer, Objects.requireNonNull(placement, "placement"), this.blend, this.opacity, this.fit, this.pages);
     }
 
     public AvelMenuLayer blending(Blend blend) {
-        return new AvelMenuLayer(this.kind, this.label, this.topArgb, this.bottomArgb, this.texture, this.image,
-                this.shaderSource, this.renderer, this.placement, Objects.requireNonNull(blend, "blend"),
-                this.opacity, this.fit, this.pages);
+        return new AvelMenuLayer(this.kind, this.label, this.topArgb, this.bottomArgb, this.texture, this.image, this.shaderSource, this.renderer, this.placement, Objects.requireNonNull(blend, "blend"), this.opacity, this.fit, this.pages);
     }
 
     /** Same layer with opacity clamped to 0..1. */
     public AvelMenuLayer withOpacity(float opacity) {
-        float clamped = Math.max(0.0f, Math.min(OPAQUE, opacity));
+        float clamped = Mth.clamp(opacity, 0.0f, OPAQUE);
         return new AvelMenuLayer(this.kind, this.label, this.topArgb, this.bottomArgb, this.texture, this.image, this.shaderSource, this.renderer, this.placement, this.blend, clamped, this.fit, this.pages);
     }
 
     public AvelMenuLayer fitting(Fit fit) {
-        return new AvelMenuLayer(this.kind, this.label, this.topArgb, this.bottomArgb, this.texture, this.image,
-                this.shaderSource, this.renderer, this.placement, this.blend, this.opacity,
-                Objects.requireNonNull(fit, "fit"), this.pages);
+        return new AvelMenuLayer(this.kind, this.label, this.topArgb, this.bottomArgb, this.texture, this.image, this.shaderSource, this.renderer, this.placement, this.blend, this.opacity, Objects.requireNonNull(fit, "fit"), this.pages);
     }
 
     /** Same layer shown only on these option pages ("main" or screen names of the pack); none = every page. */
     public AvelMenuLayer onPages(String... pages) {
-        return new AvelMenuLayer(this.kind, this.label, this.topArgb, this.bottomArgb, this.texture, this.image,
-                this.shaderSource, this.renderer, this.placement, this.blend, this.opacity, this.fit,
-                List.of(pages));
+        return new AvelMenuLayer(this.kind, this.label, this.topArgb, this.bottomArgb, this.texture, this.image, this.shaderSource, this.renderer, this.placement, this.blend, this.opacity, this.fit, List.of(pages));
     }
 
     public Kind kind() {

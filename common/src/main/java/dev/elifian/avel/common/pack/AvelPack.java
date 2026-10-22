@@ -15,11 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 
-public record AvelPack(String name, AvelPackProperties properties, AvelPackConstants constants,
-        Map<AvelDimension, Map<AvelProgramId, AvelProgramSource>> programs, AvelOptionSet options,
-        AvelMaterials materials, List<AvelDimension> dimensions,
-        Map<AvelDimension, Map<AvelProgramId, AvelComputeChain>> computeChains, AvelPassDirectives passes,
-        List<String> diagnostics, boolean isNative, AvelMenuStyle menu) {
+public record AvelPack(String name, AvelPackProperties properties, AvelPackConstants constants, Map<AvelDimension, Map<AvelProgramId, AvelProgramSource>> programs, AvelOptionSet options, AvelMaterials materials, List<AvelDimension> dimensions, Map<AvelDimension, Map<AvelProgramId, AvelComputeChain>> computeChains, AvelPassDirectives passes, List<String> diagnostics, boolean isNative, AvelMenuStyle menu) {
 
     private static final String ANY_DIMENSION = "*";
     private static final String VANILLA_NAMESPACE = "minecraft:";
@@ -30,25 +26,15 @@ public record AvelPack(String name, AvelPackProperties properties, AvelPackConst
 
     public AvelDimension dimensionFor(String dimensionId, String referenceDimensionId, String effectsId) {
         AvelDimension listed = dimensionListedByPack(dimensionId);
-        if (listed != null) {
-            return listed;
-        }
+        if (listed != null) return listed;
         AvelDimension reference = referenceDimensionId == null ? null : referenceDimension(referenceDimensionId);
-        if (reference != null) {
-            return reference;
-        }
+        if (reference != null) return reference;
         AvelDimension wildcard = wildcardDimension();
-        if (wildcard != null) {
-            return wildcard;
-        }
+        if (wildcard != null) return wildcard;
         AvelDimension vanilla = AvelDimension.vanilla(dimensionId);
-        if (vanilla != null) {
-            return vanilla;
-        }
+        if (vanilla != null) return vanilla;
         AvelDimension lookalike = effectsId == null ? null : AvelDimension.vanilla(effectsId);
-        if (lookalike != null && this.dimensions.contains(lookalike)) {
-            return lookalike;
-        }
+        if (lookalike != null && this.dimensions.contains(lookalike)) return lookalike;
         return this.dimensions.contains(AvelDimension.OVERWORLD) ? AvelDimension.OVERWORLD : AvelDimension.ROOT;
     }
 
@@ -67,18 +53,14 @@ public record AvelPack(String name, AvelPackProperties properties, AvelPackConst
     public AvelProgramSource resolve(AvelDimension dimension, AvelProgramKind kind, Predicate<AvelProgramSource> accept) {
         for (AvelProgramKind candidate = kind; candidate != null; candidate = candidate.fallback()) {
             AvelProgramSource source = program(dimension, AvelProgramId.of(candidate));
-            if (source != null && accept.test(source)) {
-                return source;
-            }
+            if (source != null && accept.test(source)) return source;
         }
         return null;
     }
 
     private AvelDimension referenceDimension(String referenceDimensionId) {
         AvelDimension listed = dimensionListedByPack(referenceDimensionId);
-        if (listed != null) {
-            return listed;
-        }
+        if (listed != null) return listed;
         AvelDimension vanilla = AvelDimension.vanilla(referenceDimensionId);
         return vanilla != null && this.dimensions.contains(vanilla) ? vanilla : null;
     }
@@ -96,26 +78,20 @@ public record AvelPack(String name, AvelPackProperties properties, AvelPackConst
 
     private AvelDimension wildcardDimension() {
         for (Map.Entry<String, List<String>> mapping : this.properties.dimensions().entrySet()) {
-            if (mapping.getValue().contains(ANY_DIMENSION)) {
-                return new AvelDimension(mapping.getKey());
-            }
+            if (mapping.getValue().contains(ANY_DIMENSION)) return new AvelDimension(mapping.getKey());
         }
         return null;
     }
 
     private static boolean isSameDimension(String listedId, String dimensionId) {
-        if (listedId.equals(dimensionId)) {
-            return true;
-        }
+        if (listedId.equals(dimensionId)) return true;
         boolean hasNamespace = listedId.indexOf(':') >= 0;
         return !hasNamespace && (VANILLA_NAMESPACE + listedId).equals(dimensionId);
     }
 
     private static <K, T> T findWithRootFallback(Map<AvelDimension, Map<K, T>> byDimension, AvelDimension dimension, K id) {
         T found = findIn(byDimension, dimension, id);
-        if (found == null && !AvelDimension.ROOT.equals(dimension)) {
-            return findIn(byDimension, AvelDimension.ROOT, id);
-        }
+        if (found == null && !AvelDimension.ROOT.equals(dimension)) return findIn(byDimension, AvelDimension.ROOT, id);
         return found;
     }
 

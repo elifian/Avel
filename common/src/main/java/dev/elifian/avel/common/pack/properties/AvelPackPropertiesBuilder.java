@@ -50,10 +50,7 @@ final class AvelPackPropertiesBuilder {
         this.raw = new LinkedHashMap<>(preprocessed);
     }
 
-    static AvelPackProperties build(Map<String, String> original, Map<String, String> toggleConditions,
-            Map<String, String> preprocessed, Map<String, String> dimensionEntries,
-            Map<String, Map<String, String>> profiles, Predicate<String> isProgramEnabled,
-            Set<String> disabledPrograms) {
+    static AvelPackProperties build(Map<String, String> original, Map<String, String> toggleConditions, Map<String, String> preprocessed, Map<String, String> dimensionEntries, Map<String, Map<String, String>> profiles, Predicate<String> isProgramEnabled, Set<String> disabledPrograms) {
         AvelPackPropertiesBuilder builder = new AvelPackPropertiesBuilder(preprocessed, profiles, isProgramEnabled);
         builder.toggleConditions = toggleConditions;
         preprocessed.forEach(builder::readPreprocessedEntry);
@@ -68,13 +65,9 @@ final class AvelPackPropertiesBuilder {
             return;
         }
         String value = untrimmedValue.trim();
-        if (isProgramToggleKey(key)) {
-            readProgramToggle(key, value);
-        } else if (key.startsWith(TEXTURE_PREFIX) || key.startsWith(CUSTOM_TEXTURE_PREFIX)) {
-            this.textures.put(key, value);
-        } else if (!tryReadExpressionBinding(key, value)) {
-            readRenderTargetOrFlag(key, value);
-        }
+        if (isProgramToggleKey(key)) readProgramToggle(key, value);
+        else if (key.startsWith(TEXTURE_PREFIX) || key.startsWith(CUSTOM_TEXTURE_PREFIX)) this.textures.put(key, value);
+        else if (!tryReadExpressionBinding(key, value)) readRenderTargetOrFlag(key, value);
     }
 
     private static boolean isLayoutKey(String key) {
@@ -94,18 +87,11 @@ final class AvelPackPropertiesBuilder {
     }
 
     private boolean tryReadExpressionBinding(String key, String expression) {
-        if (!isExpressionBindingKey(key)) {
-            return false;
-        }
+        if (!isExpressionBindingKey(key)) return false;
         AvelExpressionBinding binding = parseExpressionBinding(key, expression);
-        if (binding == null) {
-            return false;
-        }
-        if (key.startsWith(CUSTOM_UNIFORM_PREFIX)) {
-            this.customUniforms.add(binding);
-        } else {
-            this.variables.add(binding);
-        }
+        if (binding == null) return false;
+        if (key.startsWith(CUSTOM_UNIFORM_PREFIX)) this.customUniforms.add(binding);
+        else this.variables.add(binding);
         return true;
     }
 
@@ -118,9 +104,7 @@ final class AvelPackPropertiesBuilder {
         int typeEnd = key.indexOf(KEY_SEPARATOR, typeStart);
         boolean hasType = typeEnd > typeStart;
         boolean hasName = typeEnd + 1 < key.length();
-        if (!hasType || !hasName) {
-            return null;
-        }
+        if (!hasType || !hasName) return null;
         return new AvelExpressionBinding(key.substring(typeStart, typeEnd), key.substring(typeEnd + 1), expression);
     }
 
@@ -130,9 +114,7 @@ final class AvelPackPropertiesBuilder {
         } else if (key.equals(WEATHER_KEY)) {
             List<String> weather = AvelPropertiesReader.splitWords(value);
             this.flags.put(WEATHER_KEY, weather.isEmpty() ? value : weather.get(0));
-            if (weather.size() > 1) {
-                this.flags.put(WEATHER_PARTICLES_KEY, weather.get(1));
-            }
+            if (weather.size() > 1) this.flags.put(WEATHER_PARTICLES_KEY, weather.get(1));
         } else {
             this.flags.put(key, value);
         }
@@ -140,17 +122,13 @@ final class AvelPackPropertiesBuilder {
 
     private static boolean isRenderTargetKey(String key) {
         for (String prefix : RENDER_TARGET_PREFIXES) {
-            if (key.startsWith(prefix)) {
-                return true;
-            }
+            if (key.startsWith(prefix)) return true;
         }
         return false;
     }
 
     private void disablePrograms(Set<String> disabledPrograms) {
-        for (String programPath : disabledPrograms) {
-            this.programToggles.put(programPath, DISABLED_PROGRAM);
-        }
+        for (String programPath : disabledPrograms) this.programToggles.put(programPath, DISABLED_PROGRAM);
     }
 
     private void readLayoutEntry(String key, String value) {
@@ -177,9 +155,7 @@ final class AvelPackPropertiesBuilder {
 
     private void readScreenColumns(String screen, String columns) {
         Integer columnCount = parseColumnCount(columns);
-        if (columnCount != null) {
-            this.screenColumns.put(screen, columnCount);
-        }
+        if (columnCount != null) this.screenColumns.put(screen, columnCount);
     }
 
     private static Integer parseColumnCount(String columns) {
@@ -206,11 +182,6 @@ final class AvelPackPropertiesBuilder {
     }
 
     private AvelPackProperties toProperties() {
-        return new AvelPackProperties(Collections.unmodifiableMap(this.flags),
-                Collections.unmodifiableMap(this.programToggles), Collections.unmodifiableMap(this.textures),
-                List.copyOf(this.customUniforms), List.copyOf(this.variables),
-                Collections.unmodifiableMap(this.renderTargets), this.sliders, this.profiles,
-                Collections.unmodifiableMap(this.screens), Collections.unmodifiableMap(this.screenColumns),
-                Collections.unmodifiableMap(this.dimensions), Collections.unmodifiableMap(this.raw));
+        return new AvelPackProperties(Collections.unmodifiableMap(this.flags), Collections.unmodifiableMap(this.programToggles), Collections.unmodifiableMap(this.textures), List.copyOf(this.customUniforms), List.copyOf(this.variables), Collections.unmodifiableMap(this.renderTargets), this.sliders, this.profiles, Collections.unmodifiableMap(this.screens), Collections.unmodifiableMap(this.screenColumns), Collections.unmodifiableMap(this.dimensions), Collections.unmodifiableMap(this.raw));
     }
 }

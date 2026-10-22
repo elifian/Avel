@@ -118,13 +118,9 @@ final class AvelExpressionTest {
         assertEquals(5.0F, expression.evaluate(scope, 0.05F)[0], EPSILON);
 
         target[0] = 6.0F;
-        for (int frame = 0; frame < 3; frame++) {
-            expression.evaluate(scope, 0.05F);
-        }
+        for (int frame = 0; frame < 3; frame++) expression.evaluate(scope, 0.05F);
         assertEquals(5.5F, expression.evaluate(scope, 0.05F)[0], EPSILON);
-        for (int frame = 0; frame < 3; frame++) {
-            expression.evaluate(scope, 0.05F);
-        }
+        for (int frame = 0; frame < 3; frame++) expression.evaluate(scope, 0.05F);
         assertEquals(5.75F, expression.evaluate(scope, 0.05F)[0], EPSILON);
     }
 
@@ -136,9 +132,7 @@ final class AvelExpressionTest {
         assertEquals(6.0F, expression.evaluate(scope, 0.05F)[0], EPSILON);
 
         target[0] = 5.0F;
-        for (int frame = 0; frame < 7; frame++) {
-            expression.evaluate(scope, 0.05F);
-        }
+        for (int frame = 0; frame < 7; frame++) expression.evaluate(scope, 0.05F);
         assertEquals(5.5F, expression.evaluate(scope, 0.05F)[0], EPSILON);
     }
 

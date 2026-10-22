@@ -1,7 +1,5 @@
 package dev.elifian.avel.common.runtime.post;
 
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBlend;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderState;
 import dev.elifian.avel.common.api.pass.AvelModPass;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayouts;
 import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
@@ -13,6 +11,8 @@ import dev.elifian.avel.common.runtime.pass.AvelPassStates;
 import dev.elifian.avel.common.runtime.program.AvelProgram;
 import dev.elifian.avel.common.runtime.program.AvelProgramLibrary;
 import dev.elifian.avel.common.runtime.uniform.AvelStandardUniforms;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBlend;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderState;
 import java.util.EnumMap;
 import java.util.Map;
 
@@ -25,15 +25,9 @@ public final class AvelFinalOverlays {
     private static final String EXPOSURE_LABEL = "avel exposure";
     private static final float NEUTRAL_EXPOSURE = 1.0f;
 
-    private final ChaosGpuRenderState skyOverPackState = AvelPassStates.overlayState(new ChaosGpuBlend(
-            ChaosGpuBlend.Factor.ONE, ChaosGpuBlend.Factor.ONE_MINUS_SRC_ALPHA, ChaosGpuBlend.Factor.ONE,
-            ChaosGpuBlend.Factor.ONE_MINUS_SRC_ALPHA));
-    private final ChaosGpuRenderState darkenState = AvelPassStates.overlayState(new ChaosGpuBlend(
-            ChaosGpuBlend.Factor.ZERO, ChaosGpuBlend.Factor.SRC_COLOR, ChaosGpuBlend.Factor.ZERO,
-            ChaosGpuBlend.Factor.ONE));
-    private final ChaosGpuRenderState brightenState = AvelPassStates.overlayState(new ChaosGpuBlend(
-            ChaosGpuBlend.Factor.DST_COLOR, ChaosGpuBlend.Factor.ONE, ChaosGpuBlend.Factor.ZERO,
-            ChaosGpuBlend.Factor.ONE));
+    private final ChaosGpuRenderState skyOverPackState = AvelPassStates.overlayState(new ChaosGpuBlend(ChaosGpuBlend.Factor.ONE, ChaosGpuBlend.Factor.ONE_MINUS_SRC_ALPHA, ChaosGpuBlend.Factor.ONE, ChaosGpuBlend.Factor.ONE_MINUS_SRC_ALPHA));
+    private final ChaosGpuRenderState darkenState = AvelPassStates.overlayState(new ChaosGpuBlend(ChaosGpuBlend.Factor.ZERO, ChaosGpuBlend.Factor.SRC_COLOR, ChaosGpuBlend.Factor.ZERO, ChaosGpuBlend.Factor.ONE));
+    private final ChaosGpuRenderState brightenState = AvelPassStates.overlayState(new ChaosGpuBlend(ChaosGpuBlend.Factor.DST_COLOR, ChaosGpuBlend.Factor.ONE, ChaosGpuBlend.Factor.ZERO, ChaosGpuBlend.Factor.ONE));
     private final AvelProgramLibrary library;
     private final AvelFullscreenPass fullscreenPass;
     private final AvelSkyOverride skyOverride;
@@ -66,30 +60,22 @@ public final class AvelFinalOverlays {
     }
 
     private AvelProgram skyCompositeProgram() {
-        if (this.skyCompositeProgram == null) {
-            this.skyCompositeProgram = overlayProgram(SKY_COMPOSITE_SHADER);
-        }
+        if (this.skyCompositeProgram == null) this.skyCompositeProgram = overlayProgram(SKY_COMPOSITE_SHADER);
         return this.skyCompositeProgram;
     }
 
     private AvelProgram skyTintProgram() {
-        if (this.skyTintProgram == null) {
-            this.skyTintProgram = overlayProgram(SKY_TINT_SHADER);
-        }
+        if (this.skyTintProgram == null) this.skyTintProgram = overlayProgram(SKY_TINT_SHADER);
         return this.skyTintProgram;
     }
 
     private AvelProgram exposureProgram() {
-        if (this.exposureProgram == null) {
-            this.exposureProgram = overlayProgram(EXPOSURE_SHADER);
-        }
+        if (this.exposureProgram == null) this.exposureProgram = overlayProgram(EXPOSURE_SHADER);
         return this.exposureProgram;
     }
 
     private AvelProgram overlayProgram(String fragmentShader) {
-        if (!this.library.hasDimension()) {
-            return null;
-        }
+        if (!this.library.hasDimension()) return null;
         Map<AvelShaderStage, String> stages = new EnumMap<>(AvelShaderStage.class);
         stages.put(AvelShaderStage.VERTEX, AvelModPass.DEFAULT_VERTEX);
         stages.put(AvelShaderStage.FRAGMENT, AvelShaderResources.load(fragmentShader));
@@ -97,13 +83,9 @@ public final class AvelFinalOverlays {
     }
 
     private void drawOverlay(AvelProgram program, ChaosGpuRenderState state, String label) {
-        if (program == null) {
-            return;
-        }
+        if (program == null) return;
         AvelProgram.Variant variant = program.drawVariant(AvelVertexLayouts.fullscreen());
-        if (variant.isFailed()) {
-            return;
-        }
+        if (variant.isFailed()) return;
         this.fullscreenPass.renderToMainTarget(program, variant, state, label);
     }
 }

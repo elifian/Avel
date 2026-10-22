@@ -17,9 +17,7 @@ public final class AvelViewEffects {
 
     public static Matrix4f composeViewEffectsOnIdentity(Matrix4f projection) {
         isMovingViewEffectsIntoModelView = AvelWorld.isInstalled();
-        if (!isMovingViewEffectsIntoModelView) {
-            return projection;
-        }
+        if (!isMovingViewEffectsIntoModelView) return projection;
         PURE_PROJECTION.set(projection);
         return projection.identity();
     }

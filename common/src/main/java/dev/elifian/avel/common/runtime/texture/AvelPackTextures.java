@@ -1,9 +1,9 @@
 package dev.elifian.avel.common.runtime.texture;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuSampler;
 import dev.elifian.avel.common.pack.AvelPack;
 import dev.elifian.avel.common.pack.source.AvelPackSource;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuSampler;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -77,9 +77,7 @@ public final class AvelPackTextures {
         String json = mcmeta == null ? null : new String(mcmeta, StandardCharsets.UTF_8);
         boolean isBlurred = json != null && mcmetaFlag(json, "blur");
         boolean isClamped = json != null && mcmetaFlag(json, "clamp");
-        if (isBlurred) {
-            return isClamped ? ChaosGpuSampler.LINEAR_CLAMP : ChaosGpuSampler.LINEAR_REPEAT;
-        }
+        if (isBlurred) return isClamped ? ChaosGpuSampler.LINEAR_CLAMP : ChaosGpuSampler.LINEAR_REPEAT;
         return isClamped ? ChaosGpuSampler.NEAREST_CLAMP : ChaosGpuSampler.NEAREST_REPEAT;
     }
 

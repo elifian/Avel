@@ -42,16 +42,10 @@ final class AvelHalfFloat {
         int floatBits = Float.floatToIntBits(value);
         int sign = (floatBits >>> FLOAT_SIGN_TO_HALF_SIGN_SHIFT) & SIGN_BIT;
         float magnitude = Math.abs(value);
-        if (Float.isNaN(value)) {
-            return sign | QUIET_NAN_BITS;
-        }
-        if (magnitude >= FIRST_VALUE_ROUNDING_TO_INFINITY) {
-            return sign | POSITIVE_INFINITY_BITS;
-        }
+        if (Float.isNaN(value)) return sign | QUIET_NAN_BITS;
+        if (magnitude >= FIRST_VALUE_ROUNDING_TO_INFINITY) return sign | POSITIVE_INFINITY_BITS;
         int exponent = ((floatBits >>> FLOAT_MANTISSA_BITS) & FLOAT_EXPONENT_MASK) - FLOAT_EXPONENT_BIAS;
-        if (exponent < MIN_NORMAL_EXPONENT) {
-            return sign | Math.round(magnitude * SUBNORMAL_STEPS_PER_UNIT);
-        }
+        if (exponent < MIN_NORMAL_EXPONENT) return sign | Math.round(magnitude * SUBNORMAL_STEPS_PER_UNIT);
         return sign | roundToNearestEvenNormal(floatBits, exponent);
     }
 
@@ -72,12 +66,8 @@ final class AvelHalfFloat {
     }
 
     private static float magnitudeOf(int exponent, int mantissa) {
-        if (exponent == 0) {
-            return mantissa * SMALLEST_SUBNORMAL;
-        }
-        if (exponent == INFINITY_OR_NAN_EXPONENT) {
-            return mantissa == 0 ? Float.POSITIVE_INFINITY : Float.NaN;
-        }
+        if (exponent == 0) return mantissa * SMALLEST_SUBNORMAL;
+        if (exponent == INFINITY_OR_NAN_EXPONENT) return mantissa == 0 ? Float.POSITIVE_INFINITY : Float.NaN;
         int floatExponent = exponent - EXPONENT_BIAS + FLOAT_EXPONENT_BIAS;
         return Float.intBitsToFloat(floatExponent << FLOAT_MANTISSA_BITS | mantissa << DROPPED_MANTISSA_BITS);
     }

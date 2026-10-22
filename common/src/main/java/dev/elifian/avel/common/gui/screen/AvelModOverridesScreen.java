@@ -38,7 +38,7 @@ import net.minecraft.util.Mth;
 public final class AvelModOverridesScreen extends AvelStyledScreen {
     private static final int LIST_TOP = MARGIN;
     private static final int HEADER_INSET = 0;
-    private static final int NOTE_TEXT_TOP = 5;
+    private static final int NOTE_TEXT_TOP = 4;
     private static final float MILLIS_PER_SECOND = 1000.0f;
     private static final String SECONDS_FORMAT = "%.1f";
     private static final String WEIGHT_FORMAT = "%.2f";
@@ -95,17 +95,12 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
         y = this.addExampleSection(owners, overrides, y);
         this.contentHeight = y;
         this.scroll = Mth.clamp(this.scroll, 0.0, this.maxScroll());
-        this.summary = this.areModOverridesEnabled
-                ? Component.translatable("avel.overrides.summary", overrides.size(), this.blockedOwners.size(),
-                        this.blockedTargetCount())
-                : Component.translatable("avel.overrides.disabled");
+        this.summary = this.areModOverridesEnabled ? Component.translatable("avel.overrides.summary", overrides.size(), this.blockedOwners.size(), this.blockedTargetCount()) : Component.translatable("avel.overrides.disabled");
     }
 
     private int blockedTargetCount() {
         int count = 0;
-        for (Set<AvelOverrideTarget> targets : this.blockedTargetsByOwner.values()) {
-            count += targets.size();
-        }
+        for (Set<AvelOverrideTarget> targets : this.blockedTargetsByOwner.values()) count += targets.size();
         return count;
     }
 
@@ -132,12 +127,8 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
         for (Map.Entry<String, Set<String>> mod : ownersByMod.entrySet()) {
             Component modName = Component.literal(MOD_NAMES.modName(mod.getKey()));
             rowY = this.addRow(new CollapsibleSectionRow(mod.getKey(), modName), rowY + SECTION_GAP) + GROUP_GAP;
-            if (this.collapsedSections.contains(mod.getKey())) {
-                continue;
-            }
-            for (String owner : mod.getValue()) {
-                rowY = this.addOwnerRows(owner, 0, rowY);
-            }
+            if (this.collapsedSections.contains(mod.getKey())) continue;
+            for (String owner : mod.getValue()) rowY = this.addOwnerRows(owner, 0, rowY);
             rowY = this.addOverrideRows(overrides, mod.getValue(), 0, rowY);
         }
         return rowY;
@@ -146,9 +137,7 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
     private int addExampleSection(Set<String> owners, List<AvelOverrideInfo> overrides, int y) {
         Component title = Component.translatable("avel.overrides.examples");
         int rowY = this.addRow(new CollapsibleSectionRow(EXAMPLE_SECTION, title), y + SECTION_GAP) + GROUP_GAP;
-        if (this.collapsedSections.contains(EXAMPLE_SECTION)) {
-            return rowY;
-        }
+        if (this.collapsedSections.contains(EXAMPLE_SECTION)) return rowY;
         AvelExampleSwitch examples = AvelRuntimeManager.get().examples();
         for (AvelExample example : examples.examples()) {
             rowY = this.addRow(new ExampleRow(example), rowY);
@@ -176,9 +165,7 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
     private int addOverrideRows(List<AvelOverrideInfo> overrides, Set<String> owners, int indent, int y) {
         int rowY = y;
         for (AvelOverrideInfo info : overrides) {
-            if (owners.contains(info.owner())) {
-                rowY = this.addRow(new OverrideRow(info), indent, rowY);
-            }
+            if (owners.contains(info.owner())) rowY = this.addRow(new OverrideRow(info), indent, rowY);
         }
         return rowY;
     }
@@ -213,9 +200,7 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
     void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         int right = this.rowsRight();
         graphics.enableScissor(MARGIN, LIST_TOP, right, this.rowsBottom);
-        for (Row row : this.rows) {
-            this.renderRowIfVisible(graphics, row, mouseX, mouseY);
-        }
+        for (Row row : this.rows) this.renderRowIfVisible(graphics, row, mouseX, mouseY);
         graphics.disableScissor();
         renderScrollbar(graphics, right + MARGIN, LIST_TOP, this.rowsBottom, this.scroll, this.contentHeight);
     }
@@ -295,9 +280,7 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
     }
 
     private static void toggle(Set<String> set, String element) {
-        if (!set.remove(element)) {
-            set.add(element);
-        }
+        if (!set.remove(element)) set.add(element);
     }
 
     private static Component targetLabel(AvelOverrideTarget target) {
@@ -308,9 +291,7 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
 
     private static Component targetName(AvelOverrideTarget target, String kindName) {
         boolean isBuiltInTarget = target.kind() == AvelOverrideInfo.Kind.SCENE || target.kind() == AvelOverrideInfo.Kind.ELEMENT;
-        if (!isBuiltInTarget) {
-            return Component.literal(target.name());
-        }
+        if (!isBuiltInTarget) return Component.literal(target.name());
         String nameKey = "avel.overrides." + kindName + "." + target.name().toLowerCase(Locale.ROOT);
         return Component.translatableWithFallback(nameKey, target.name());
     }
@@ -500,9 +481,7 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
         }
 
         private static Component expandableLabel(boolean isExpanded, String owner, int targetCount) {
-            return Component.empty()
-                    .append(isExpanded ? EXPANDED_MARKER : COLLAPSED_MARKER)
-                    .append(Component.translatable("avel.overrides.mod_targets", owner, targetCount));
+            return Component.empty().append(isExpanded ? EXPANDED_MARKER : COLLAPSED_MARKER).append(Component.translatable("avel.overrides.mod_targets", owner, targetCount));
         }
 
         @Override
@@ -563,12 +542,8 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
         void onClick(double mouseX) {
             AvelModOverridesScreen screen = AvelModOverridesScreen.this;
             Set<AvelOverrideTarget> blockedTargets = screen.blockedTargetsByOwner.computeIfAbsent(this.owner, key -> new TreeSet<>());
-            if (!blockedTargets.remove(this.target)) {
-                blockedTargets.add(this.target);
-            }
-            if (blockedTargets.isEmpty()) {
-                screen.blockedTargetsByOwner.remove(this.owner);
-            }
+            if (!blockedTargets.remove(this.target)) blockedTargets.add(this.target);
+            if (blockedTargets.isEmpty()) screen.blockedTargetsByOwner.remove(this.owner);
             screen.applyOverridePolicy();
         }
 
@@ -614,16 +589,15 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
                     .append(timeLeft(info));
             if (!info.isEffective()) {
                 boolean isBlocked = AvelModOverridesScreen.this.isBlocked(info.owner(), AvelOverrideTarget.of(info));
-                details.append(DETAIL_SEPARATOR).append(Component.translatable(isBlocked ? "avel.overrides.state.blocked" : "avel.overrides.state.overruled"));
+                String stateKey = isBlocked ? "avel.overrides.state.blocked" : "avel.overrides.state.overruled";
+                details.append(DETAIL_SEPARATOR).append(Component.translatable(stateKey));
             }
             return details;
         }
 
         private static Component timeLeft(AvelOverrideInfo info) {
             boolean isPermanent = info.remainingMillis() < 0L;
-            if (isPermanent) {
-                return Component.translatable("avel.overrides.permanent");
-            }
+            if (isPermanent) return Component.translatable("avel.overrides.permanent");
             String seconds = String.format(Locale.ROOT, SECONDS_FORMAT, info.remainingMillis() / MILLIS_PER_SECOND);
             return Component.translatable("avel.overrides.time_left", seconds);
         }

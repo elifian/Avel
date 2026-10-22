@@ -25,9 +25,7 @@ public final class AvelShaderHooks {
     public static boolean bindPackProgramInstead(ShaderInstance shader) {
         AvelRuntime runtime = AvelWorld.runtime();
         releaseReplacedShader(runtime);
-        if (!AvelFrameHooks.isInFrame()) {
-            return false;
-        }
+        if (!AvelFrameHooks.isInFrame()) return false;
         if (!runtime.applyVanillaShader(shader)) {
             runtime.jitterKeptVanillaShader(shader);
             return false;
@@ -43,9 +41,7 @@ public final class AvelShaderHooks {
     }
 
     public static void onShaderCleared(ShaderInstance shader) {
-        if (shader == replacedShader) {
-            releaseReplacedShader(AvelWorld.runtime());
-        }
+        if (shader == replacedShader) releaseReplacedShader(AvelWorld.runtime());
     }
 
     public static boolean interceptUniformUpload(Uniform uniform) {
@@ -66,31 +62,23 @@ public final class AvelShaderHooks {
     }
 
     public static void onProgramBound() {
-        if (replacedShader != null) {
-            isForeignProgramBound = true;
-        }
+        if (replacedShader != null) isForeignProgramBound = true;
     }
 
     public static void beforeDraw() {
         ShaderInstance shader = replacedShader;
-        if (shader == null || isForeignProgramBound) {
-            return;
-        }
+        if (shader == null || isForeignProgramBound) return;
         AvelRuntime runtime = AvelWorld.runtime();
         if (!runtime.vanillaShaderMatches(boundVertexFormat)) {
             bindPackProgramInstead(shader);
-            if (replacedShader == null) {
-                return;
-            }
+            if (replacedShader == null) return;
         }
         runtime.uploadInterceptedUniforms(boundStaticBuffer);
     }
 
     public static void onTargetBound(RenderTarget target) {
         boolean isMainTarget = target == Minecraft.getInstance().getMainRenderTarget();
-        if (isMainTarget && AvelFrameHooks.isInFrame()) {
-            AvelWorld.runtime().redirectMainTarget();
-        }
+        if (isMainTarget && AvelFrameHooks.isInFrame()) AvelWorld.runtime().redirectMainTarget();
     }
 
     public static int sceneDepthFor(RenderTarget target) {
@@ -101,9 +89,7 @@ public final class AvelShaderHooks {
     public static void afterDefaultUniforms(ShaderInstance shader) {
         if (AvelFrameHooks.isInFrame()) {
             AvelRuntime runtime = AvelWorld.runtime();
-            if (shader.getClass() != ShaderInstance.class) {
-                runtime.jitterKeptVanillaShader(shader);
-            }
+            if (shader.getClass() != ShaderInstance.class) runtime.jitterKeptVanillaShader(shader);
             runtime.fitScreenSizeToTargets(shader);
         }
     }
@@ -118,9 +104,7 @@ public final class AvelShaderHooks {
     private static final String[] DEFAULT_SAMPLER_NAMES = new String[12];
 
     static {
-        for (int unit = 0; unit < DEFAULT_SAMPLER_NAMES.length; unit++) {
-            DEFAULT_SAMPLER_NAMES[unit] = "Sampler" + unit;
-        }
+        for (int unit = 0; unit < DEFAULT_SAMPLER_NAMES.length; unit++) DEFAULT_SAMPLER_NAMES[unit] = "Sampler" + unit;
     }
 
     public static boolean syncDefaultSamplers(ShaderInstance shader, Map<String, Object> samplerMap) {

@@ -53,16 +53,12 @@ final class AvelManifestObject {
 
     void rejectKeysOtherThan(Set<String> known) {
         for (String key : this.json.keySet()) {
-            if (!known.contains(key)) {
-                problem(key, "is not a known key");
-            }
+            if (!known.contains(key)) problem(key, "is not a known key");
         }
     }
 
     AvelManifestObject object(String key) {
-        if (!has(key)) {
-            return new AvelManifestObject(pathOf(key), new JsonObject(), this.problems);
-        }
+        if (!has(key)) return new AvelManifestObject(pathOf(key), new JsonObject(), this.problems);
         JsonElement element = this.json.get(key);
         if (!element.isJsonObject()) {
             problem(key, "must be an object");
@@ -72,9 +68,7 @@ final class AvelManifestObject {
     }
 
     List<AvelManifestObject> objectList(String key) {
-        if (!has(key)) {
-            return List.of();
-        }
+        if (!has(key)) return List.of();
         JsonElement element = this.json.get(key);
         if (!element.isJsonArray()) {
             problem(key, "must be a list");
@@ -94,9 +88,7 @@ final class AvelManifestObject {
     }
 
     String string(String key, String fallback) {
-        if (!has(key)) {
-            return fallback;
-        }
+        if (!has(key)) return fallback;
         JsonElement element = this.json.get(key);
         if (!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isString()) {
             problem(key, "must be a string");
@@ -106,9 +98,7 @@ final class AvelManifestObject {
     }
 
     String literal(String key, String fallback) {
-        if (!has(key)) {
-            return fallback;
-        }
+        if (!has(key)) return fallback;
         JsonElement element = this.json.get(key);
         if (!element.isJsonPrimitive()) {
             problem(key, "must be a string, number or boolean");
@@ -131,9 +121,7 @@ final class AvelManifestObject {
     }
 
     private List<String> literals(String key, boolean stringsOnly) {
-        if (!has(key)) {
-            return List.of();
-        }
+        if (!has(key)) return List.of();
         JsonElement element = this.json.get(key);
         if (!element.isJsonArray()) {
             problem(key, "must be a list");

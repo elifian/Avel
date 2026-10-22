@@ -1,8 +1,8 @@
 package dev.elifian.avel.common.api.control;
 
-import dev.elifian.chaoslib.common.api.ChaosApi;
 import dev.elifian.avel.common.api.pass.AvelModPass;
 import dev.elifian.avel.common.api.pass.AvelPassPoint;
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import java.util.List;
 
 /**

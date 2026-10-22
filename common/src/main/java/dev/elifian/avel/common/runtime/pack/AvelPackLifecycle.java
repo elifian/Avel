@@ -1,7 +1,5 @@
 package dev.elifian.avel.common.runtime.pack;
 
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.api.pack.AvelPackInfo;
 import dev.elifian.avel.common.api.surface.AvelGbufferLayout;
@@ -18,6 +16,8 @@ import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.runtime.effect.AvelShadowLimits;
 import dev.elifian.avel.common.runtime.pass.AvelPipelineRuntime;
 import dev.elifian.avel.common.world.AvelWorld;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -90,36 +90,23 @@ public final class AvelPackLifecycle {
             this.isRebuildRequested = false;
             rebuildFromLoadedPack();
         }
-        if (this.manager.setting(AvelConfig.SHOW_LOADING_PROGRESS)) {
-            advanceLoadingStep();
-        } else {
-            finishLoading();
-        }
+        if (this.manager.setting(AvelConfig.SHOW_LOADING_PROGRESS)) advanceLoadingStep();
+        else finishLoading();
         if (this.runtime != null && this.manager.setting(AvelConfig.WARMUP_ON_WORLD_LOAD)) {
             prepareProgramsForLevelBeingLoaded(this.runtime);
         }
     }
 
     private void advanceLoadingStep() {
-        if (this.preparation != null) {
-            advancePreparation();
-        } else if (this.loadedAwaitingRuntime != null) {
-            prepareLoadedRuntime();
-        } else if (this.pending != null && this.pending.isDone()) {
-            acceptLoaded(this.pending.join());
-        }
+        if (this.preparation != null) advancePreparation();
+        else if (this.loadedAwaitingRuntime != null) prepareLoadedRuntime();
+        else if (this.pending != null && this.pending.isDone()) acceptLoaded(this.pending.join());
     }
 
     private void finishLoading() {
-        if (this.pending != null) {
-            acceptLoaded(this.pending.join());
-        }
-        if (this.loadedAwaitingRuntime != null) {
-            prepareLoadedRuntime();
-        }
-        if (this.preparation != null) {
-            advancePreparation();
-        }
+        if (this.pending != null) acceptLoaded(this.pending.join());
+        if (this.loadedAwaitingRuntime != null) prepareLoadedRuntime();
+        if (this.preparation != null) advancePreparation();
     }
 
     private void prepareLoadedRuntime() {
@@ -141,9 +128,7 @@ public final class AvelPackLifecycle {
             AvelLoadingStatus compiling = this.preparation.runtime().loadingStatus();
             return compiling != null ? compiling : AvelLoadingStatus.COMPILING_SHADERS;
         }
-        if (this.loadedAwaitingRuntime != null) {
-            return AvelLoadingStatus.CREATING_RESOURCES;
-        }
+        if (this.loadedAwaitingRuntime != null) return AvelLoadingStatus.CREATING_RESOURCES;
         if (this.pending != null || this.isReloadRequested && this.manager.selectedPackName() != null) {
             return AvelLoadingStatus.LOADING_PACK;
         }
@@ -187,9 +172,7 @@ public final class AvelPackLifecycle {
 
     private void rebuildFromLoadedPack() {
         AvelLoadedPack loaded = this.preparation != null ? this.preparation.loaded() : this.activeLoaded;
-        if (loaded == null || loaded.pack() == null) {
-            return;
-        }
+        if (loaded == null || loaded.pack() == null) return;
         if (this.preparation != null) {
             this.preparation.runtime().close();
             this.preparation = null;
@@ -274,18 +257,13 @@ public final class AvelPackLifecycle {
         List<AvelPackCompatMapping> mappings = AvelPackCompat.readMappings(name);
         this.compatMappings = mappings;
         boolean isUpscaling = !this.isTemporalUpscaleDisabled && this.manager.config().effectiveRenderScale(this.manager.gpuTier()) < 1.0F;
-        this.pending = CompletableFuture.supplyAsync(
-                () -> AvelLoadedPack.load(settingsFile, packPath, name, macros, supportedFeatures, mappings, isUpscaling),
-                Util.backgroundExecutor());
+        this.pending = CompletableFuture.supplyAsync(() -> AvelLoadedPack.load(settingsFile, packPath, name, macros, supportedFeatures, mappings, isUpscaling), Util.backgroundExecutor());
     }
 
     private void acceptLoaded(AvelLoadedPack loaded) {
         this.pending = null;
-        if (this.isReloadRequested) {
-            loaded.closeSource();
-        } else {
-            this.loadedAwaitingRuntime = loaded;
-        }
+        if (this.isReloadRequested) loaded.closeSource();
+        else this.loadedAwaitingRuntime = loaded;
     }
 
     private void prepareRuntime(AvelLoadedPack loaded) {
@@ -309,18 +287,13 @@ public final class AvelPackLifecycle {
     private AvelPipelineRuntime createRuntime(AvelLoadedPack loaded) {
         AvelConfig current = this.manager.config();
         AvelGpuTier tier = this.manager.gpuTier();
-        return new AvelPipelineRuntime(this.manager, loaded.pack(), loaded.elementVariants(), loaded.gbuffer(),
-                loaded.appliesSkyColor(), loaded.textures(), current.effectiveRenderScale(tier),
-                current.effectiveShadowCadence(tier),
-                AvelShadowLimits.of(tier, current), loaded.temporalUpscale());
+        return new AvelPipelineRuntime(this.manager, loaded.pack(), loaded.elementVariants(), loaded.gbuffer(), loaded.appliesSkyColor(), loaded.textures(), current.effectiveRenderScale(tier), current.effectiveShadowCadence(tier), AvelShadowLimits.of(tier, current), loaded.temporalUpscale());
     }
 
     private void advancePreparation() {
         Preparation prepared = this.preparation;
         try {
-            if (!prepared.runtime().prepareProgramsForCurrentLevel()) {
-                return;
-            }
+            if (!prepared.runtime().prepareProgramsForCurrentLevel()) return;
         } catch (RuntimeException exception) {
             this.preparation = null;
             prepared.runtime().close();
@@ -352,24 +325,18 @@ public final class AvelPackLifecycle {
     private void deactivate(String failedPackName) {
         unloadRuntime();
         this.pack = null;
-        if (failedPackName != null) {
-            this.manager.events().packFailed(failedPackName, List.copyOf(this.problems));
-        }
+        if (failedPackName != null) this.manager.events().packFailed(failedPackName, List.copyOf(this.problems));
     }
 
     private AvelPackInfo unloadRuntime() {
         AvelPipelineRuntime unloaded = this.runtime;
         AvelPackInfo previous = detachRuntime();
-        if (unloaded != null) {
-            unloaded.close();
-        }
+        if (unloaded != null) unloaded.close();
         return previous;
     }
 
     private AvelPackInfo detachRuntime() {
-        if (this.runtime == null) {
-            return null;
-        }
+        if (this.runtime == null) return null;
         AvelPackInfo previous = this.manager.currentPack();
         this.manager.events().packUnloaded(previous);
         AvelWorld.install(null);

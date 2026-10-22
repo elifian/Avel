@@ -382,9 +382,7 @@ public final class AvelPhaseRenderers {
     }
 
     public void unregister(AvelPhaseRenderer.Registration registration) {
-        if (this.registrations.remove(registration)) {
-            rebuildLookups();
-        }
+        if (this.registrations.remove(registration)) rebuildLookups();
     }
 
     boolean isEmpty() {
@@ -396,9 +394,7 @@ public final class AvelPhaseRenderers {
     }
 
     public void phaseEnding(AvelPhase ending, AvelPhase next) {
-        if (ending == null || this.registrations.isEmpty()) {
-            return;
-        }
+        if (ending == null || this.registrations.isEmpty()) return;
         drawAll(this.byPhase.get(ending), ending, null);
         if (ending == AvelPhase.TERRAIN_TRANSLUCENT) {
             drawAll(this.byLayer.get(AvelTranslucentLayer.AFTER_WATER), ending, AvelTranslucentLayer.AFTER_WATER);
@@ -416,9 +412,7 @@ public final class AvelPhaseRenderers {
     }
 
     public void drawShadowCasters(boolean isTranslucentPass, Camera camera, Matrix4fc shadowModelView, Matrix4fc projection, Consumer<AvelWorldPhase> enterShadowPhase) {
-        if (this.shadowCasters.isEmpty()) {
-            return;
-        }
+        if (this.shadowCasters.isEmpty()) return;
         for (AvelPhaseRenderer.Registration registration : sortedThisFrame(this.shadowCasters)) {
             boolean isTranslucent = registration.translucentLayer() != null;
             if (isTranslucent != isTranslucentPass) {
@@ -437,13 +431,9 @@ public final class AvelPhaseRenderers {
     }
 
     private void drawAll(List<AvelPhaseRenderer.Registration> renderers, AvelPhase phase, AvelTranslucentLayer layer) {
-        if (renderers == null || renderers.isEmpty()) {
-            return;
-        }
+        if (renderers == null || renderers.isEmpty()) return;
         AvelFrameInput frameInput = AvelFrameHooks.frameInput();
-        if (frameInput.camera == null) {
-            return;
-        }
+        if (frameInput.camera == null) return;
         for (AvelPhaseRenderer.Registration registration : sortedThisFrame(renderers)) {
             int translucentDepth = registration.readsTranslucentDepth() ? AvelWorld.runtime().copyTranslucentDepth() : NO_TEXTURE;
             this.context.prepareMain(registration, phase, layer, frameInput, translucentDepth);
@@ -510,9 +500,7 @@ public final class AvelPhaseRenderers {
             } else {
                 this.byLayer.computeIfAbsent(registration.translucentLayer(), layer -> new ArrayList<>()).add(registration);
             }
-            if (registration.castsShadow()) {
-                casters.add(registration);
-            }
+            if (registration.castsShadow()) casters.add(registration);
         }
         this.byPhase.replaceAll((phase, renderers) -> List.copyOf(renderers));
         this.byLayer.replaceAll((layer, renderers) -> List.copyOf(renderers));
@@ -520,25 +508,19 @@ public final class AvelPhaseRenderers {
     }
 
     private static List<AvelPhaseRenderer.Registration> sortedThisFrame(List<AvelPhaseRenderer.Registration> renderers) {
-        if (renderers.size() < 2) {
-            return renderers;
-        }
+        if (renderers.size() < 2) return renderers;
         List<SortedRegistration> keyed = new ArrayList<>(renderers.size());
         for (AvelPhaseRenderer.Registration registration : renderers) {
             keyed.add(new SortedRegistration(registration, registration.sortKey().getAsDouble()));
         }
         keyed.sort(Comparator.comparingDouble(SortedRegistration::sortKey).reversed());
         List<AvelPhaseRenderer.Registration> sorted = new ArrayList<>(keyed.size());
-        for (SortedRegistration sortedRegistration : keyed) {
-            sorted.add(sortedRegistration.registration());
-        }
+        for (SortedRegistration sortedRegistration : keyed) sorted.add(sortedRegistration.registration());
         return sorted;
     }
 
     private static AvelWorldPhase shadowPhaseOf(AvelPhaseRenderer.Registration registration) {
-        if (registration.translucentLayer() != null) {
-            return AvelWorldPhase.TERRAIN_TRANSLUCENT;
-        }
+        if (registration.translucentLayer() != null) return AvelWorldPhase.TERRAIN_TRANSLUCENT;
         return switch (registration.phase()) {
             case TERRAIN_OPAQUE -> AvelWorldPhase.TERRAIN_OPAQUE;
             case BLOCK_ENTITIES -> AvelWorldPhase.BLOCK_ENTITIES;

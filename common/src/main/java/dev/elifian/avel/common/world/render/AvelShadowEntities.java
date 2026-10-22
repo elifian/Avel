@@ -286,9 +286,7 @@ public final class AvelShadowEntities {
     public static void renderEntities(Camera camera, Matrix4fc modelView, Matrix4fc projection, PackCasters packCasters, double distance, AvelShadowControl casters) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
-        if (level == null) {
-            return;
-        }
+        if (level == null) return;
         ShadowView view = ShadowView.of(camera, modelView, projection, distance);
         EntityRenderDispatcher dispatcher = minecraft.getEntityRenderDispatcher();
         dispatcher.prepare(level, camera, minecraft.crosshairPickEntity);
@@ -321,9 +319,7 @@ public final class AvelShadowEntities {
     public static void renderBlockEntities(Camera camera, Matrix4fc modelView, Matrix4fc projection, PackCasters packCasters, double distance, AvelShadowControl casters) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
-        if (level == null) {
-            return;
-        }
+        if (level == null) return;
         ShadowView view = ShadowView.of(camera, modelView, projection, distance);
         BlockEntityRenderDispatcher dispatcher = minecraft.getBlockEntityRenderDispatcher();
         dispatcher.prepare(level, camera, minecraft.hitResult);
@@ -358,11 +354,10 @@ public final class AvelShadowEntities {
     }
 
     private static void renderEntity(Minecraft minecraft, ClientLevel level, Entity entity, Vec3 cameraPosition, MultiBufferSource buffers) {
-        if (entity.tickCount == 0) {
-            snapPreviousPositionToCurrent(entity);
-        }
+        if (entity.tickCount == 0) snapPreviousPositionToCurrent(entity);
         LevelRendererInvoker levelRenderer = (LevelRendererInvoker) minecraft.levelRenderer;
-        levelRenderer.avel$renderEntity(entity, cameraPosition.x, cameraPosition.y, cameraPosition.z, entityPartialTick(minecraft, level, entity), SHADOW_POSE, buffers);
+        float partialTick = entityPartialTick(minecraft, level, entity);
+        levelRenderer.avel$renderEntity(entity, cameraPosition.x, cameraPosition.y, cameraPosition.z, partialTick, SHADOW_POSE, buffers);
     }
 
     private static void snapPreviousPositionToCurrent(Entity entity) {
@@ -398,9 +393,7 @@ public final class AvelShadowEntities {
 
     private static int chunkRadius(Minecraft minecraft, double distance) {
         int renderDistance = minecraft.options.getEffectiveRenderDistance();
-        if (distance < renderDistance * (double) CHUNK_SIZE) {
-            return Mth.ceil(distance / CHUNK_SIZE);
-        }
+        if (distance < renderDistance * (double) CHUNK_SIZE) return Mth.ceil(distance / CHUNK_SIZE);
         return renderDistance;
     }
 
@@ -449,9 +442,7 @@ public final class AvelShadowEntities {
 
         boolean isNear(Entity entity) {
             double reach = this.maxDistance + CULLING_BOX_MARGIN;
-            return Math.abs(entity.getX() - this.cameraPosition.x) <= reach
-                    && Math.abs(entity.getY() - this.cameraPosition.y) <= reach
-                    && Math.abs(entity.getZ() - this.cameraPosition.z) <= reach;
+            return Math.abs(entity.getX() - this.cameraPosition.x) <= reach && Math.abs(entity.getY() - this.cameraPosition.y) <= reach && Math.abs(entity.getZ() - this.cameraPosition.z) <= reach;
         }
 
         boolean contains(Entity entity, EntityRenderDispatcher dispatcher) {
@@ -497,16 +488,12 @@ public final class AvelShadowEntities {
         }
 
         private boolean isSelected(BlockEntity blockEntity) {
-            boolean isPackCaster = this.packCasters == PackCasters.ALL
-                    || this.packCasters == PackCasters.LIGHTS_OR_PLAYER
-                            && blockEntity.getBlockState().getLightEmission() != 0;
+            boolean isPackCaster = this.packCasters == PackCasters.ALL || this.packCasters == PackCasters.LIGHTS_OR_PLAYER && blockEntity.getBlockState().getLightEmission() != 0;
             return this.casters.castsShadow(blockEntity, isPackCaster);
         }
 
         private boolean isInView(BlockEntity blockEntity, BlockEntityRenderer<BlockEntity> renderer, boolean isChunkVisible) {
-            if (renderer.shouldRenderOffScreen(blockEntity)) {
-                return true;
-            }
+            if (renderer.shouldRenderOffScreen(blockEntity)) return true;
             AABB box = new AABB(blockEntity.getBlockPos()).inflate(BLOCK_ENTITY_CULL_MARGIN);
             return isChunkVisible && this.view.contains(box);
         }

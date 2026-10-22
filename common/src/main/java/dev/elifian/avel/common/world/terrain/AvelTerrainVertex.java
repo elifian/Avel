@@ -1,6 +1,7 @@
 package dev.elifian.avel.common.world.terrain;
 
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import org.lwjgl.system.MemoryUtil;
@@ -58,13 +59,15 @@ public final class AvelTerrainVertex {
 
     public static void beginBlock(BlockState state, int blockX, int blockY, int blockZ) {
         int entity = packEntityAttribute(blockStateId(state), false);
-        BLOCK_CONTEXT.get().stamp = packStamp(entity, packBlock(blockX, blockY, blockZ, state.getLightEmission(), emissionPaletteIndex(state)));
+        int block = packBlock(blockX, blockY, blockZ, state.getLightEmission(), emissionPaletteIndex(state));
+        BLOCK_CONTEXT.get().stamp = packStamp(entity, block);
     }
 
     public static void beginFluid(BlockState state, FluidState fluid, int blockX, int blockY, int blockZ) {
         BlockState fluidBlock = fluid.createLegacyBlock();
         int entity = packEntityAttribute(AvelRuntimeManager.get().materials().fluidId(fluid), true);
-        BLOCK_CONTEXT.get().stamp = packStamp(entity, packBlock(blockX, blockY, blockZ, state.getLightEmission(), emissionPaletteIndex(fluidBlock)));
+        int block = packBlock(blockX, blockY, blockZ, state.getLightEmission(), emissionPaletteIndex(fluidBlock));
+        BLOCK_CONTEXT.get().stamp = packStamp(entity, block);
     }
 
     public static void endBlock() {
@@ -123,9 +126,7 @@ public final class AvelTerrainVertex {
 
     public void writeExtraBytes(long address, int stride) {
         deriveQuadAttributes();
-        for (int i = 0; i < CORNER_COUNT; i++) {
-            writeCorner(address + (long) i * stride, this.corners[i]);
-        }
+        for (int i = 0; i < CORNER_COUNT; i++) writeCorner(address + (long) i * stride, this.corners[i]);
     }
 
     private void deriveFaceNormal() {
@@ -156,12 +157,8 @@ public final class AvelTerrainVertex {
 
     private int derivePackedTangent() {
         int tangent = packTriangleTangent(this.corners[0], this.corners[1], this.corners[2]);
-        if (tangent == NO_TANGENT) {
-            tangent = packTriangleTangent(this.corners[2], this.corners[3], this.corners[0]);
-        }
-        if (tangent == NO_TANGENT) {
-            tangent = packAnyTangentPerpendicularToNormal();
-        }
+        if (tangent == NO_TANGENT) tangent = packTriangleTangent(this.corners[2], this.corners[3], this.corners[0]);
+        if (tangent == NO_TANGENT) tangent = packAnyTangentPerpendicularToNormal();
         return tangent;
     }
 
@@ -177,9 +174,7 @@ public final class AvelTerrainVertex {
         float deltaU2 = third.u - origin.u;
         float deltaV2 = third.v - origin.v;
         float uvDeterminant = deltaU1 * deltaV2 - deltaU2 * deltaV1;
-        if (uvDeterminant == 0.0f) {
-            return NO_TANGENT;
-        }
+        if (uvDeterminant == 0.0f) return NO_TANGENT;
         float inverseDeterminant = 1.0f / uvDeterminant;
         float tangentX = inverseDeterminant * (deltaV2 * edge1X - deltaV1 * edge2X);
         float tangentY = inverseDeterminant * (deltaV2 * edge1Y - deltaV1 * edge2Y);
@@ -192,9 +187,7 @@ public final class AvelTerrainVertex {
         tangentY -= this.faceNormalY * alongNormal;
         tangentZ -= this.faceNormalZ * alongNormal;
         float length = length(tangentX, tangentY, tangentZ);
-        if (isDegenerate(length)) {
-            return NO_TANGENT;
-        }
+        if (isDegenerate(length)) return NO_TANGENT;
         tangentX /= length;
         tangentY /= length;
         tangentZ /= length;
@@ -233,9 +226,7 @@ public final class AvelTerrainVertex {
     }
 
     private static int packMidBlock(int block, Corner corner) {
-        if (block == NO_BLOCK) {
-            return NO_MID_BLOCK;
-        }
+        if (block == NO_BLOCK) return NO_MID_BLOCK;
         int offsetX = packMidBlockOffset(byteOf(block, X_BYTE) + BLOCK_CENTRE - corner.x);
         int offsetY = packMidBlockOffset(byteOf(block, Y_BYTE) + BLOCK_CENTRE - corner.y);
         int offsetZ = packMidBlockOffset(byteOf(block, Z_BYTE) + BLOCK_CENTRE - corner.z);
@@ -244,7 +235,7 @@ public final class AvelTerrainVertex {
 
     private static int packMidBlockOffset(float blocks) {
         int units = Math.round(blocks * MID_BLOCK_UNITS_PER_BLOCK);
-        return Math.max(SIGNED_BYTE_MIN, Math.min(SIGNED_BYTE_MAX, units)) & BYTE_MASK;
+        return Mth.clamp(units, SIGNED_BYTE_MIN, SIGNED_BYTE_MAX) & BYTE_MASK;
     }
 
     private static int blockStateId(BlockState state) {
@@ -287,7 +278,7 @@ public final class AvelTerrainVertex {
     }
 
     private static int snorm8(float value) {
-        float clamped = Math.max(-1.0f, Math.min(1.0f, value));
+        float clamped = Mth.clamp(value, -1.0f, 1.0f);
         return Math.round(clamped * SNORM8_SCALE) & BYTE_MASK;
     }
 
@@ -296,7 +287,7 @@ public final class AvelTerrainVertex {
     }
 
     private static int unorm16(float value) {
-        float clamped = Math.max(0.0f, Math.min(1.0f, value));
+        float clamped = Mth.clamp(value, 0.0f, 1.0f);
         return Math.round(clamped * UNORM16_SCALE);
     }
 

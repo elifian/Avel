@@ -86,9 +86,7 @@ public final class AvelPassStates {
     private ChaosGpuRenderState createDrawState(AvelProgram program, AvelProgram.Variant variant) {
         ChaosGpuRenderState directives = ChaosGpuRenderState.create();
         boolean hasAttachmentBlends = applyAttachmentBlends(directives, program, variant);
-        if (program.blend() != null) {
-            directives.blend(program.blend());
-        }
+        if (program.blend() != null) directives.blend(program.blend());
         boolean hasBlendDirectives = program.blend() != null || hasAttachmentBlends;
         ChaosGpuRenderState state = hasBlendDirectives ? directives : this.sharedDrawState;
         variant.cacheRenderState(state, hasAttachmentBlends);

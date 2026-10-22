@@ -16,9 +16,7 @@ public abstract class ElytraLayerMixin {
     private static final String RENDER = "render(Lcom/mojang/blaze3d/vertex/PoseStack;" + "Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/LivingEntity;FFFFFF)V";
 
     @Inject(method = RENDER, at = @At("HEAD"))
-    private void avel$beginElytra(PoseStack poseStack, MultiBufferSource buffers, int light, LivingEntity wearer,
-            float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks, float headYaw, float headPitch,
-            CallbackInfo ci) {
+    private void avel$beginElytra(PoseStack poseStack, MultiBufferSource buffers, int light, LivingEntity wearer, float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks, float headYaw, float headPitch, CallbackInfo ci) {
         AvelMaterialIds.beginElytra(wearer);
     }
 

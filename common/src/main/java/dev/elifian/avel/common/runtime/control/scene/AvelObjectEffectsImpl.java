@@ -40,9 +40,7 @@ public final class AvelObjectEffectsImpl implements AvelObjectEffects {
         Objects.requireNonNull(override, "override");
         Objects.requireNonNull(target, "target");
         Objects.requireNonNull(effect, "effect");
-        AvelOverrideStack<AvelObjectEffect> stack = this.stacks
-                .computeIfAbsent(target, ignored -> new EnumMap<>(AvelObjectEffect.Kind.class))
-                .computeIfAbsent(effect.kind(), kind -> new AvelOverrideStack<>(TARGETS_BY_KIND.get(kind)));
+        AvelOverrideStack<AvelObjectEffect> stack = this.stacks.computeIfAbsent(target, ignored -> new EnumMap<>(AvelObjectEffect.Kind.class)).computeIfAbsent(effect.kind(), kind -> new AvelOverrideStack<>(TARGETS_BY_KIND.get(kind)));
         stack.put(override, effect, this.clock.liveMillis(), this.clock.nextSequenceForNewOverride(override.owner(), stack.target()));
         this.hasEverApplied = true;
     }
@@ -51,9 +49,7 @@ public final class AvelObjectEffectsImpl implements AvelObjectEffects {
     public void remove(String owner, AvelObjectTarget target, AvelObjectEffect.Kind kind) {
         Objects.requireNonNull(owner, "owner");
         AvelOverrideStack<AvelObjectEffect> stack = stackOf(target, kind);
-        if (stack != null) {
-            stack.release(owner, this.clock.liveMillis());
-        }
+        if (stack != null) stack.release(owner, this.clock.liveMillis());
     }
 
     @Override
@@ -69,47 +65,32 @@ public final class AvelObjectEffectsImpl implements AvelObjectEffects {
     public void clear(String owner) {
         long nowMillis = this.clock.liveMillis();
         for (Map<AvelObjectEffect.Kind, AvelOverrideStack<AvelObjectEffect>> byKind : this.stacks.values()) {
-            for (AvelOverrideStack<AvelObjectEffect> stack : byKind.values()) {
-                stack.release(owner, nowMillis);
-            }
+            for (AvelOverrideStack<AvelObjectEffect> stack : byKind.values()) stack.release(owner, nowMillis);
         }
     }
 
     public void beginFrame() {
-        if (!this.entityEffects.isEmpty()) {
-            this.entityEffects.clear();
-        }
-        if (!this.blockEntityEffects.isEmpty()) {
-            this.blockEntityEffects.values().forEach(Long2ObjectOpenHashMap::clear);
-        }
-        if (this.stacks.isEmpty()) {
-            return;
-        }
+        if (!this.entityEffects.isEmpty()) this.entityEffects.clear();
+        if (!this.blockEntityEffects.isEmpty()) this.blockEntityEffects.values().forEach(Long2ObjectOpenHashMap::clear);
+        if (this.stacks.isEmpty()) return;
         long nowMillis = this.clock.liveMillis();
         Iterator<Map.Entry<AvelObjectTarget, Map<AvelObjectEffect.Kind, AvelOverrideStack<AvelObjectEffect>>>> targets = this.stacks.entrySet().iterator();
         while (targets.hasNext()) {
             Map.Entry<AvelObjectTarget, Map<AvelObjectEffect.Kind, AvelOverrideStack<AvelObjectEffect>>> entry = targets.next();
             AvelObjectDrawEffects resolved = resolve(entry.getValue(), nowMillis);
-            if (entry.getValue().isEmpty()) {
-                targets.remove();
-            } else if (resolved != AvelObjectDrawEffects.NONE) {
-                publish(entry.getKey(), resolved);
-            }
+            if (entry.getValue().isEmpty()) targets.remove();
+            else if (resolved != AvelObjectDrawEffects.NONE) publish(entry.getKey(), resolved);
         }
     }
 
     public AvelObjectDrawEffects entityEffects(UUID entity) {
-        if (this.entityEffects.isEmpty()) {
-            return AvelObjectDrawEffects.NONE;
-        }
+        if (this.entityEffects.isEmpty()) return AvelObjectDrawEffects.NONE;
         return this.entityEffects.getOrDefault(entity, AvelObjectDrawEffects.NONE);
     }
 
     public AvelObjectDrawEffects blockEntityEffects(ResourceKey<Level> dimension, BlockPos pos) {
         Long2ObjectOpenHashMap<AvelObjectDrawEffects> byPosition = this.blockEntityEffects.get(dimension);
-        if (byPosition == null || byPosition.isEmpty()) {
-            return AvelObjectDrawEffects.NONE;
-        }
+        if (byPosition == null || byPosition.isEmpty()) return AvelObjectDrawEffects.NONE;
         AvelObjectDrawEffects effects = byPosition.get(pos.asLong());
         return effects == null ? AvelObjectDrawEffects.NONE : effects;
     }
@@ -119,9 +100,7 @@ public final class AvelObjectEffectsImpl implements AvelObjectEffects {
         this.stacks.forEach((target, byKind) -> byKind.values().forEach(stack -> {
             for (AvelOverrideStack.Entry<AvelObjectEffect> entry : stack.entriesInBlendOrder()) {
                 boolean isEffective = this.clock.isAccepted(entry.owner(), stack.target()) && entry.isVisible(nowMillis);
-                into.add(new AvelOverrideInfo(entry.owner(), AvelOverrideInfo.Kind.OBJECT, stack.target().name(),
-                        Component.literal(describe(target)), entry.priority(), entry.weight(nowMillis),
-                        entry.remainingMillis(nowMillis), isEffective));
+                into.add(new AvelOverrideInfo(entry.owner(), AvelOverrideInfo.Kind.OBJECT, stack.target().name(), Component.literal(describe(target)), entry.priority(), entry.weight(nowMillis), entry.remainingMillis(nowMillis), isEffective));
             }
         }));
     }
@@ -137,9 +116,7 @@ public final class AvelObjectEffectsImpl implements AvelObjectEffects {
                 continue;
             }
             AvelOverrideStack.Entry<AvelObjectEffect> winner = stack.findWinner(nowMillis, this.clock.overrideFilter());
-            if (winner != null) {
-                resolved = resolved.withWeighted(winner.value, winner.weight(nowMillis));
-            }
+            if (winner != null) resolved = resolved.withWeighted(winner.value, winner.weight(nowMillis));
         }
         return resolved;
     }
@@ -148,9 +125,7 @@ public final class AvelObjectEffectsImpl implements AvelObjectEffects {
         if (target instanceof AvelObjectTarget.EntityTarget entity) {
             this.entityEffects.put(entity.entity(), resolved);
         } else if (target instanceof AvelObjectTarget.BlockEntityTarget blockEntity) {
-            this.blockEntityEffects.computeIfAbsent(blockEntity.dimension(),
-                    dimension -> new Long2ObjectOpenHashMap<>())
-                    .put(blockEntity.pos().asLong(), resolved);
+            this.blockEntityEffects.computeIfAbsent(blockEntity.dimension(), dimension -> new Long2ObjectOpenHashMap<>()).put(blockEntity.pos().asLong(), resolved);
         }
     }
 

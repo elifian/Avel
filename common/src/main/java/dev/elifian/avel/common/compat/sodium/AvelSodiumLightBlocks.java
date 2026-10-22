@@ -28,9 +28,7 @@ public final class AvelSodiumLightBlocks {
     }
 
     public static void voxelize(ChunkBuildBuffers buffers, BlockState state, BlockPos pos) {
-        if (!(state.getBlock() instanceof LightBlock) || !AvelWorld.voxelizesLightBlocks()) {
-            return;
-        }
+        if (!(state.getBlock() instanceof LightBlock) || !AvelWorld.voxelizesLightBlocks()) return;
         int emission = state.getLightEmission();
         ChunkVertexEncoder.Vertex[] quad = QUAD.get();
         for (ChunkVertexEncoder.Vertex vertex : quad) {

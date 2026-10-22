@@ -49,9 +49,7 @@ public final class AvelViewsImpl implements AvelViews {
     @Override
     public void clear(String owner) {
         for (AvelViewImpl view : List.copyOf(this.views)) {
-            if (view.owner().equals(owner)) {
-                view.close();
-            }
+            if (view.owner().equals(owner)) view.close();
         }
     }
 
@@ -69,9 +67,7 @@ public final class AvelViewsImpl implements AvelViews {
     }
 
     public void adjustProjectionAspect(Matrix4f projection) {
-        if (this.renderingView == null) {
-            return;
-        }
+        if (this.renderingView == null) return;
         RenderTarget scratch = this.scratchTarget;
         float renderedAspect = (float) scratch.width / scratch.height;
         projection.scaleLocal(renderedAspect / this.renderingView.aspectRatio(), 1.0f, 1.0f);
@@ -80,22 +76,16 @@ public final class AvelViewsImpl implements AvelViews {
     public void renderDueViews(float partialTick, Runnable renderLevel) {
         this.views.removeIf(AvelViewImpl::isClosed);
         Minecraft minecraft = Minecraft.getInstance();
-        if (this.views.isEmpty() || this.renderingView != null || minecraft.player == null) {
-            return;
-        }
+        if (this.views.isEmpty() || this.renderingView != null || minecraft.player == null) return;
         this.views.forEach(AvelViewImpl::waitOneFrame);
         List<AvelViewImpl> dueViews = new ArrayList<>();
         for (AvelViewImpl view : this.views) {
-            if (view.isDue()) {
-                dueViews.add(view);
-            }
+            if (view.isDue()) dueViews.add(view);
         }
         dueViews.sort(LONGEST_WAITING_FIRST);
         int renderedViews = 0;
         for (AvelViewImpl view : dueViews) {
-            if (renderedViews >= MAX_VIEWS_PER_FRAME) {
-                return;
-            }
+            if (renderedViews >= MAX_VIEWS_PER_FRAME) return;
             view.markVisited();
             AvelViewCamera camera = cameraOf(view, partialTick);
             if (camera != null) {

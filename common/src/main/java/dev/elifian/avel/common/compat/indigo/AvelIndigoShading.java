@@ -17,9 +17,7 @@ public final class AvelIndigoShading {
     }
 
     public static int shadeVertexColor(int color, float shade) {
-        if (AvelWorld.hasSeparateAo()) {
-            return multiplyAlphaKeepingTint(color, shade);
-        }
+        if (AvelWorld.hasSeparateAo()) return multiplyAlphaKeepingTint(color, shade);
         return multiplyRgbLikeIndigo(color, shade);
     }
 

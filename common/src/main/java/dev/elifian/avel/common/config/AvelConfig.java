@@ -6,8 +6,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.stream.JsonReader;
 import dev.elifian.avel.common.Avel;
-import dev.elifian.avel.common.runtime.AvelGpuTier;
 import dev.elifian.avel.common.features.colorblindness.AvelColorProfile;
+import dev.elifian.avel.common.runtime.AvelGpuTier;
 import java.io.IOException;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import net.minecraft.util.Mth;
 
 public final class AvelConfig {
     public static final float TIER_DEFAULT_RENDER_SCALE = 0.0f;
@@ -51,47 +52,25 @@ public final class AvelConfig {
     private static final int MIN_SHADOW_CADENCE = 1;
 
     public static final AvelSetting<Boolean> SHADERS_ENABLED = AvelSetting.flag("enabled", true, "Shaders on (true) or off (false).");
-    public static final AvelSetting<String> PACK_NAME = AvelSetting.name("pack",
-            "Selected shader pack: file or folder name in shaderpacks/, null for none.")
-            .normalizedBy(name -> name == null || name.isEmpty() ? null : name);
+    public static final AvelSetting<String> PACK_NAME = AvelSetting.name("pack", "Selected shader pack: file or folder name in shaderpacks/, null for none.").normalizedBy(name -> name == null || name.isEmpty() ? null : name);
     public static final AvelSetting<Float> RENDER_SCALE = AvelSetting.decimal("renderScale", DEFAULT_RENDER_SCALE, "Resolution scale of the pack's buffers, 0.5..1.0. 0 = chosen by GPU tier.");
-    public static final AvelSetting<Integer> UPSCALER_SHARPNESS = AvelSetting.integer("upscalerSharpness",
-            DEFAULT_UPSCALER_SHARPNESS, MIN_UPSCALER_SHARPNESS, MAX_UPSCALER_SHARPNESS,
-            "Sharpening after upscaling (render scale below 100%), " + MIN_UPSCALER_SHARPNESS + ".."
-                    + MAX_UPSCALER_SHARPNESS + ".");
+    public static final AvelSetting<Integer> UPSCALER_SHARPNESS = AvelSetting.integer("upscalerSharpness", DEFAULT_UPSCALER_SHARPNESS, MIN_UPSCALER_SHARPNESS, MAX_UPSCALER_SHARPNESS, "Sharpening after upscaling (render scale below 100%), " + MIN_UPSCALER_SHARPNESS + ".." + MAX_UPSCALER_SHARPNESS + ".");
     public static final AvelSetting<Integer> SHADOW_CADENCE = AvelSetting.integer("shadowCadence", DEFAULT_SHADOW_CADENCE, "Render shadows every N frames, 1 = every frame. 0 = chosen by GPU tier.");
     public static final AvelSetting<Integer> SHADOW_DISTANCE = AvelSetting.integer("shadowDistance", TIER_DEFAULT_SHADOW_DISTANCE, "Shadow distance in chunks. 0 = chosen by GPU tier.");
     public static final AvelSetting<Boolean> SHADOW_REUSE = AvelSetting.flag("shadowReuse", true, "Cache terrain shadows and redraw only moving casters while the sun, the camera cell and blocks stay.");
-    public static final AvelSetting<Integer> SHADOW_REUSE_FRAMES = AvelSetting.integer("shadowReuseFrames",
-            DEFAULT_SHADOW_REUSE_FRAMES, MIN_SHADOW_REUSE_FRAMES, MAX_SHADOW_REUSE_FRAMES,
-            "Most shadow frames in a row the terrain shadow cache is kept, " + MIN_SHADOW_REUSE_FRAMES + ".."
-                    + MAX_SHADOW_REUSE_FRAMES + "; bounds how long swaying leaves cast stale shadows.");
+    public static final AvelSetting<Integer> SHADOW_REUSE_FRAMES = AvelSetting.integer("shadowReuseFrames", DEFAULT_SHADOW_REUSE_FRAMES, MIN_SHADOW_REUSE_FRAMES, MAX_SHADOW_REUSE_FRAMES, "Most shadow frames in a row the terrain shadow cache is kept, " + MIN_SHADOW_REUSE_FRAMES + ".." + MAX_SHADOW_REUSE_FRAMES + "; bounds how long swaying leaves cast stale shadows.");
     public static final AvelSetting<String> GPU_TIER = AvelSetting.name("gpuTier", "Force a GPU tier (" + tierNames() + "), null = detect automatically.");
-    public static final AvelSetting<Boolean> SHOW_LOADING_PROGRESS = AvelSetting.flag("showLoadingProgress", true,
-            "true: compile shaders in short steps between frames, the game stays smooth. false: load the whole pack at "
-            + "once, a short freeze and no progress bar.");
-    public static final AvelSetting<Boolean> WARMUP_ON_WORLD_LOAD = AvelSetting.flag("warmupOnWorldLoad", true,
-            "Compile the pack's shaders while the world-loading screen is shown, so the pack is ready when the world "
-            + "appears.");
+    public static final AvelSetting<Boolean> SHOW_LOADING_PROGRESS = AvelSetting.flag("showLoadingProgress", true, "true: compile shaders in short steps between frames, the game stays smooth. false: load the whole pack at " + "once, a short freeze and no progress bar.");
+    public static final AvelSetting<Boolean> WARMUP_ON_WORLD_LOAD = AvelSetting.flag("warmupOnWorldLoad", true, "Compile the pack's shaders while the world-loading screen is shown, so the pack is ready when the world " + "appears.");
     public static final AvelSetting<Boolean> ADAPTIVE_FRAME_PACING = AvelSetting.flag("adaptiveFramePacing", true, "While a pack is active, cap FPS at framePacingTargetFps.");
-    public static final AvelSetting<Integer> FRAME_PACING_TARGET_FPS = AvelSetting.integer("framePacingTargetFps",
-            BOOSTED_MONITOR_FRAME_PACING_TARGET, "Frame pacing target, " + MIN_FRAME_PACING_TARGET_FPS + ".."
-                    + MAX_FRAME_PACING_TARGET_FPS + ". 0 = monitor refresh rate, -1 = monitor refresh rate x1.5.")
-            .normalizedBy(AvelConfig::normalizeFramePacingTarget);
+    public static final AvelSetting<Integer> FRAME_PACING_TARGET_FPS = AvelSetting.integer("framePacingTargetFps", BOOSTED_MONITOR_FRAME_PACING_TARGET, "Frame pacing target, " + MIN_FRAME_PACING_TARGET_FPS + ".." + MAX_FRAME_PACING_TARGET_FPS + ". 0 = monitor refresh rate, -1 = monitor refresh rate x1.5.").normalizedBy(AvelConfig::normalizeFramePacingTarget);
     public static final AvelSetting<Boolean> SPREAD_ENTITY_TICKS = AvelSetting.flag("spreadEntityTicks", false, "Spread the client ticks of all mobs across frames, not only ChaosLib mobs.");
     public static final AvelSetting<Boolean> MENU_THROTTLING = AvelSetting.flag("throttleInMenus", true, "Limit FPS to menuFps on pause and while loading.");
     public static final AvelSetting<Boolean> BACKGROUND_THROTTLING = AvelSetting.flag("throttleInBackground", true, "Limit FPS to backgroundFps while the window is unfocused; skip drawing the world while minimized.");
     public static final AvelSetting<Integer> MENU_FPS = AvelSetting.integer("menuFps", DEFAULT_MENU_FPS, MIN_MENU_FPS, MAX_MENU_FPS, "FPS in menus and on pause, " + MIN_MENU_FPS + ".." + MAX_MENU_FPS + ".");
-    public static final AvelSetting<Integer> BACKGROUND_FPS = AvelSetting.integer("backgroundFps",
-            DEFAULT_BACKGROUND_FPS, MIN_BACKGROUND_FPS, MAX_BACKGROUND_FPS,
-            "FPS while the window is unfocused or minimized, "
-                    + MIN_BACKGROUND_FPS + ".." + MAX_BACKGROUND_FPS + ".");
-    public static final AvelSetting<Boolean> DISTANT_HORIZONS_SHADOWS =
-            AvelSetting.flag("distantHorizonsShadows", true,
-            "With a shader pack and Distant Horizons: LODs cast shadows.");
-    public static final AvelSetting<Boolean> DISTANT_HORIZONS_TRANSLUCENT = AvelSetting.flag(
-            "distantHorizonsTranslucent", true, "With a shader pack and Distant Horizons: draw translucent LODs "
-            + "(water).");
+    public static final AvelSetting<Integer> BACKGROUND_FPS = AvelSetting.integer("backgroundFps", DEFAULT_BACKGROUND_FPS, MIN_BACKGROUND_FPS, MAX_BACKGROUND_FPS, "FPS while the window is unfocused or minimized, " + MIN_BACKGROUND_FPS + ".." + MAX_BACKGROUND_FPS + ".");
+    public static final AvelSetting<Boolean> DISTANT_HORIZONS_SHADOWS = AvelSetting.flag("distantHorizonsShadows", true, "With a shader pack and Distant Horizons: LODs cast shadows.");
+    public static final AvelSetting<Boolean> DISTANT_HORIZONS_TRANSLUCENT = AvelSetting.flag("distantHorizonsTranslucent", true, "With a shader pack and Distant Horizons: draw translucent LODs " + "(water).");
     public static final AvelSetting<Boolean> PROFILER_OVERLAY = AvelSetting.flag("profilerOverlay", false, "Show the profiler overlay.");
     public static final AvelSetting<Boolean> MENU_FOLLOWS_CURSOR = AvelSetting.flag("menuFollowsCursor", true, "Shader pack menu backgrounds react to the mouse cursor.");
     public static final AvelSetting<Boolean> DUMP_SHADERS = AvelSetting.flag("dumpShaders", false, "Write every shader as compiled to avel/dump/<pack>/ in the game folder, for pack authors.");
@@ -102,31 +81,14 @@ public final class AvelConfig {
     public static final AvelSetting<Set<String>> ENABLED_EXAMPLES = AvelSetting.names("examples", "Enabled API examples by id (Mod Overrides -> Example API).");
     public static final AvelSetting<Set<String>> COLLAPSED_OVERRIDE_SECTIONS = AvelSetting.names("collapsedOverrideSections", "Mod Overrides sections the user collapsed: mod ids and example_api.");
     public static final AvelSetting<String> COLOR_BLINDNESS = AvelSetting.name("colorBlindness", "Color blindness type measured by the calibration (Special Features): protan, deutan, tritan or null.");
-    public static final AvelSetting<Float> COLOR_BLINDNESS_SEVERITY = AvelSetting.decimal(
-            "colorBlindnessSeverity", 0.0f, "Measured severity of colorBlindness, 0..1 (1 = dichromacy).")
-            .normalizedBy(value -> Math.max(0.0f, Math.min(1.0f, value)));
+    public static final AvelSetting<Float> COLOR_BLINDNESS_SEVERITY = AvelSetting.decimal("colorBlindnessSeverity", 0.0f, "Measured severity of colorBlindness, 0..1 (1 = dichromacy).").normalizedBy(value -> Mth.clamp(value, 0.0f, 1.0f));
     public static final AvelSetting<String> COLOR_CORRECTION = AvelSetting.name("colorCorrection", "How lost color contrast is shown: lightness, color or both.");
-    public static final AvelSetting<Float> COLOR_CORRECTION_STRENGTH = AvelSetting.decimal(
-            "colorCorrectionStrength", AvelColorProfile.DEFAULT_STRENGTH, "Color correction strength, 0..2.")
-            .normalizedBy(value -> Math.max(0.0f, Math.min(AvelColorProfile.MAX_STRENGTH, value)));
+    public static final AvelSetting<Float> COLOR_CORRECTION_STRENGTH = AvelSetting.decimal("colorCorrectionStrength", AvelColorProfile.DEFAULT_STRENGTH, "Color correction strength, 0..2.").normalizedBy(value -> Mth.clamp(value, 0.0f, AvelColorProfile.MAX_STRENGTH));
     public static final AvelSetting<Boolean> COLOR_CORRECTION_ENABLED = AvelSetting.flag("colorCorrectionEnabled", true, "Apply the calibrated color correction to the whole screen.");
     public static final AvelSetting<Boolean> FLASH_PROTECTION = AvelSetting.flag("flashProtection", false, "Limit how fast parts of the world view may brighten, so flashes and strobing stay soft.");
-    public static final AvelSetting<Integer> BRIGHTNESS_LIMIT = AvelSetting.integer("brightnessLimit",
-            MAX_BRIGHTNESS_LIMIT, MIN_BRIGHTNESS_LIMIT, MAX_BRIGHTNESS_LIMIT,
-            "Brightest the world view may get, " + MIN_BRIGHTNESS_LIMIT + ".." + MAX_BRIGHTNESS_LIMIT
-                    + " percent; " + MAX_BRIGHTNESS_LIMIT + " = no limit.");
+    public static final AvelSetting<Integer> BRIGHTNESS_LIMIT = AvelSetting.integer("brightnessLimit", MAX_BRIGHTNESS_LIMIT, MIN_BRIGHTNESS_LIMIT, MAX_BRIGHTNESS_LIMIT, "Brightest the world view may get, " + MIN_BRIGHTNESS_LIMIT + ".." + MAX_BRIGHTNESS_LIMIT + " percent; " + MAX_BRIGHTNESS_LIMIT + " = no limit.");
 
-    private static final List<AvelSetting<?>> SETTINGS = List.of(SHADERS_ENABLED, PACK_NAME, RENDER_SCALE,
-            UPSCALER_SHARPNESS,
-            SHADOW_CADENCE, SHADOW_DISTANCE, SHADOW_REUSE, SHADOW_REUSE_FRAMES, GPU_TIER, SHOW_LOADING_PROGRESS,
-            WARMUP_ON_WORLD_LOAD,
-            ADAPTIVE_FRAME_PACING, FRAME_PACING_TARGET_FPS, MENU_THROTTLING, MENU_FPS, BACKGROUND_THROTTLING,
-            BACKGROUND_FPS, SPREAD_ENTITY_TICKS,
-            DISTANT_HORIZONS_SHADOWS, DISTANT_HORIZONS_TRANSLUCENT, PROFILER_OVERLAY, MENU_FOLLOWS_CURSOR,
-            DUMP_SHADERS, WATCH_PACK, MOD_OVERRIDES_ENABLED, BLOCKED_OWNERS,
-            BLOCKED_TARGET_KEYS_BY_OWNER, ENABLED_EXAMPLES, COLLAPSED_OVERRIDE_SECTIONS, COLOR_BLINDNESS,
-            COLOR_BLINDNESS_SEVERITY, COLOR_CORRECTION, COLOR_CORRECTION_STRENGTH, COLOR_CORRECTION_ENABLED,
-            FLASH_PROTECTION, BRIGHTNESS_LIMIT);
+    private static final List<AvelSetting<?>> SETTINGS = List.of(SHADERS_ENABLED, PACK_NAME, RENDER_SCALE, UPSCALER_SHARPNESS, SHADOW_CADENCE, SHADOW_DISTANCE, SHADOW_REUSE, SHADOW_REUSE_FRAMES, GPU_TIER, SHOW_LOADING_PROGRESS, WARMUP_ON_WORLD_LOAD, ADAPTIVE_FRAME_PACING, FRAME_PACING_TARGET_FPS, MENU_THROTTLING, MENU_FPS, BACKGROUND_THROTTLING, BACKGROUND_FPS, SPREAD_ENTITY_TICKS, DISTANT_HORIZONS_SHADOWS, DISTANT_HORIZONS_TRANSLUCENT, PROFILER_OVERLAY, MENU_FOLLOWS_CURSOR, DUMP_SHADERS, WATCH_PACK, MOD_OVERRIDES_ENABLED, BLOCKED_OWNERS, BLOCKED_TARGET_KEYS_BY_OWNER, ENABLED_EXAMPLES, COLLAPSED_OVERRIDE_SECTIONS, COLOR_BLINDNESS, COLOR_BLINDNESS_SEVERITY, COLOR_CORRECTION, COLOR_CORRECTION_STRENGTH, COLOR_CORRECTION_ENABLED, FLASH_PROTECTION, BRIGHTNESS_LIMIT);
 
     private final Map<AvelSetting<?>, Object> values = new HashMap<>();
 
@@ -141,8 +103,13 @@ public final class AvelConfig {
         StringBuilder text = new StringBuilder("// Avel settings: shader pack, rendering, profiler, frame pacing, mod overrides.\n{\n");
         for (int index = 0; index < SETTINGS.size(); index++) {
             AvelSetting<?> setting = SETTINGS.get(index);
-            text.append("    // ").append(setting.comment()).append('\n')
-                    .append("    ").append(setting.key()).append(": ").append(GSON.toJson(written(setting)))
+            text.append("    // ")
+                    .append(setting.comment())
+                    .append('\n')
+                    .append("    ")
+                    .append(setting.key())
+                    .append(": ")
+                    .append(GSON.toJson(written(setting)))
                     .append(index + 1 < SETTINGS.size() ? ",\n" : "\n");
         }
         text.append("}\n");
@@ -162,9 +129,7 @@ public final class AvelConfig {
 
     public <T> boolean set(AvelSetting<T> setting, T value) {
         T normalized = setting.normalize(value);
-        if (Objects.equals(get(setting), normalized)) {
-            return false;
-        }
+        if (Objects.equals(get(setting), normalized)) return false;
         this.values.put(setting, normalized);
         return true;
     }
@@ -172,7 +137,7 @@ public final class AvelConfig {
     public float effectiveRenderScale(AvelGpuTier tier) {
         float renderScale = get(RENDER_SCALE);
         float scale = renderScale > TIER_DEFAULT_RENDER_SCALE ? renderScale : tier.defaultRenderScale();
-        return Math.max(MIN_RENDER_SCALE, Math.min(MAX_RENDER_SCALE, scale));
+        return Mth.clamp(scale, MIN_RENDER_SCALE, MAX_RENDER_SCALE);
     }
 
     public int effectiveShadowCadence(AvelGpuTier tier) {
@@ -188,13 +153,9 @@ public final class AvelConfig {
 
     private void readFrom(JsonObject json) {
         for (AvelSetting<?> setting : SETTINGS) {
-            if (json.has(setting.key())) {
-                read(setting, json.get(setting.key()));
-            }
+            if (json.has(setting.key())) read(setting, json.get(setting.key()));
         }
-        if (!json.has(SHADERS_ENABLED.key())) {
-            set(SHADERS_ENABLED, get(PACK_NAME) != null);
-        }
+        if (!json.has(SHADERS_ENABLED.key())) set(SHADERS_ENABLED, get(PACK_NAME) != null);
     }
 
     private <T> void read(AvelSetting<T> setting, JsonElement json) {
@@ -206,19 +167,13 @@ public final class AvelConfig {
     }
 
     private static int normalizeFramePacingTarget(int targetFps) {
-        if (targetFps < MONITOR_FRAME_PACING_TARGET) {
-            return BOOSTED_MONITOR_FRAME_PACING_TARGET;
-        }
-        if (targetFps == MONITOR_FRAME_PACING_TARGET) {
-            return MONITOR_FRAME_PACING_TARGET;
-        }
-        return Math.max(MIN_FRAME_PACING_TARGET_FPS, Math.min(MAX_FRAME_PACING_TARGET_FPS, targetFps));
+        if (targetFps < MONITOR_FRAME_PACING_TARGET) return BOOSTED_MONITOR_FRAME_PACING_TARGET;
+        if (targetFps == MONITOR_FRAME_PACING_TARGET) return MONITOR_FRAME_PACING_TARGET;
+        return Mth.clamp(targetFps, MIN_FRAME_PACING_TARGET_FPS, MAX_FRAME_PACING_TARGET_FPS);
     }
 
     private static JsonObject readObject(Path file) {
-        if (!Files.isRegularFile(file)) {
-            return new JsonObject();
-        }
+        if (!Files.isRegularFile(file)) return new JsonObject();
         try (JsonReader reader = new JsonReader(new StringReader(Files.readString(file, StandardCharsets.UTF_8)))) {
             reader.setLenient(true);
             JsonElement element = JsonParser.parseReader(reader);
@@ -231,9 +186,7 @@ public final class AvelConfig {
 
     private static String tierNames() {
         StringBuilder names = new StringBuilder();
-        for (AvelGpuTier tier : AvelGpuTier.values()) {
-            names.append(names.isEmpty() ? "" : ", ").append(tier.name());
-        }
+        for (AvelGpuTier tier : AvelGpuTier.values()) names.append(names.isEmpty() ? "" : ", ").append(tier.name());
         return names.toString();
     }
 }

@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.api.decal;
 
-import java.util.Objects;
 import dev.elifian.chaoslib.common.api.ChaosApi;
+import java.util.Objects;
 import net.minecraft.resources.ResourceLocation;
 
 /** Where a decal takes its picture from. */

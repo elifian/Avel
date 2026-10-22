@@ -35,21 +35,13 @@ public record AvelAlphaTest(Function function, float reference) {
     }
 
     public static AvelAlphaTest parse(String value) {
-        if (value == null) {
-            return null;
-        }
+        if (value == null) return null;
         String text = value.trim();
-        if (isDisablingValue(text)) {
-            return OFF;
-        }
+        if (isDisablingValue(text)) return OFF;
         String[] words = text.split(WORD_SEPARATOR);
-        if (words.length != DIRECTIVE_WORDS) {
-            return null;
-        }
+        if (words.length != DIRECTIVE_WORDS) return null;
         Function function = AvelLiterals.parseGlConstant(Function.class, words[FUNCTION_WORD]);
-        if (function == null || !isGlComparison(function)) {
-            return null;
-        }
+        if (function == null || !isGlComparison(function)) return null;
         return parseWithReference(function, words[REFERENCE_WORD]);
     }
 

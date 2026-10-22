@@ -83,7 +83,8 @@ public final class AvelExampleGlowingOres implements AvelExample {
     }
 
     private String isAnyOf(Block... ores) {
-        return AvelExampleBlockIds.glslCondition(this.materials, Stream.of(ores).flatMap(ore -> ore.getStateDefinition().getPossibleStates().stream()));
+        return AvelExampleBlockIds.glslCondition(this.materials,
+                Stream.of(ores).flatMap(ore -> ore.getStateDefinition().getPossibleStates().stream()));
     }
 
     private final class OreGlow implements AvelInjectionProvider {

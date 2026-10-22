@@ -43,10 +43,8 @@ abstract class PageListWidgetMixin {
         this.avel$firstIntegration = null;
     }
 
-    @WrapOperation(method = "rebuild",
-            at = @At(value = "INVOKE", target = "Ljava/util/Iterator;next()Ljava/lang/Object;", ordinal = 1))
-    private Object avel$leaveRoomForIntegrationDivider(Iterator<?> pages, Operation<Object> next,
-            @Local(name = "listHeight") LocalIntRef listHeight) {
+    @WrapOperation(method = "rebuild", at = @At(value = "INVOKE", target = "Ljava/util/Iterator;next()Ljava/lang/Object;", ordinal = 1))
+    private Object avel$leaveRoomForIntegrationDivider(Iterator<?> pages, Operation<Object> next, @Local(name = "listHeight") LocalIntRef listHeight) {
         Object page = next.call(pages);
         if (this.avel$firstIntegration == null && page instanceof Page sodiumPage && AvelSodiumConfigEntryPoint.isIntegrationPage(sodiumPage.name())) {
             this.avel$firstIntegration = sodiumPage;

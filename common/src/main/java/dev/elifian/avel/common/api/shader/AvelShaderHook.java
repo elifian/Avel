@@ -1,9 +1,9 @@
 package dev.elifian.avel.common.api.shader;
 
-import dev.elifian.chaoslib.common.api.ChaosApi;
 import dev.elifian.avel.common.api.material.AvelMaterialRegistry;
 import dev.elifian.avel.common.api.surface.AvelGbufferLayout;
 import dev.elifian.avel.common.api.surface.AvelSurfaceField;
+import dev.elifian.chaoslib.common.api.ChaosApi;
 
 /**
  * Injection points around pack shader code. Hook files contain function-body statements and can access AvelFrame,

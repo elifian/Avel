@@ -68,21 +68,15 @@ final class AvelComputeChainAssembler {
 
         static ComputeStageFile of(AvelProgramFileSet files) {
             String path = files.pathOf(AvelShaderStage.COMPUTE);
-            if (path == null) {
-                return null;
-            }
+            if (path == null) return null;
             AvelProgramId id = AvelProgramId.parse(files.stem());
             if (id != null) {
                 return isDispatched(id) ? new ComputeStageFile(id, files.stem(), files.stem(), MAIN_STAGE_ORDER, path) : null;
             }
-            if (!files.hasStageSuffix() || !isLetterSuffix(files.stageSuffix())) {
-                return null;
-            }
+            if (!files.hasStageSuffix() || !isLetterSuffix(files.stageSuffix())) return null;
             String programStem = files.stemWithoutStageSuffix();
             AvelProgramId programId = AvelProgramId.parse(programStem);
-            if (programId == null || !isDispatched(programId)) {
-                return null;
-            }
+            if (programId == null || !isDispatched(programId)) return null;
             return new ComputeStageFile(programId, programStem, files.stem(), suffixOrder(files.stageSuffix()), path);
         }
 

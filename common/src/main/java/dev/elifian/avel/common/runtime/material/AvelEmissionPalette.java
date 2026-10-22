@@ -12,9 +12,7 @@ public final class AvelEmissionPalette {
     public static final int CAPACITY = 15;
     static final AvelEmissionPalette EMPTY = new AvelEmissionPalette(List.of());
 
-    private static final Comparator<AvelEmission> STABLE_ORDER = Comparator
-            .comparingDouble(AvelEmission::strength)
-            .thenComparingDouble(AvelEmission::brightnessThreshold);
+    private static final Comparator<AvelEmission> STABLE_ORDER = Comparator.comparingDouble(AvelEmission::strength).thenComparingDouble(AvelEmission::brightnessThreshold);
 
     private final List<AvelEmission> entries;
 
@@ -30,9 +28,7 @@ public final class AvelEmissionPalette {
     }
 
     public int indexOf(AvelEmission emission) {
-        if (!emission.isEmissive() || this.entries.isEmpty()) {
-            return NOT_EMISSIVE;
-        }
+        if (!emission.isEmissive() || this.entries.isEmpty()) return NOT_EMISSIVE;
         int closest = 0;
         float closestDistance = Float.MAX_VALUE;
         for (int i = 0; i < this.entries.size(); i++) {
@@ -51,14 +47,10 @@ public final class AvelEmissionPalette {
     }
 
     private static List<AvelEmission> keepEvenlySpread(List<AvelEmission> sorted) {
-        if (sorted.size() <= CAPACITY) {
-            return sorted;
-        }
+        if (sorted.size() <= CAPACITY) return sorted;
         List<AvelEmission> kept = new ArrayList<>(CAPACITY);
         float step = (sorted.size() - 1) / (float) (CAPACITY - 1);
-        for (int i = 0; i < CAPACITY; i++) {
-            kept.add(sorted.get(Math.round(i * step)));
-        }
+        for (int i = 0; i < CAPACITY; i++) kept.add(sorted.get(Math.round(i * step)));
         return kept;
     }
 

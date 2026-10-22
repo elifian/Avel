@@ -235,19 +235,13 @@ public final class AvelPostStack {
 
     private void drawBelow(BlendProgram blendProgram, ChaosGpuRenderState state) {
         AvelProgram program = blendProgram(blendProgram);
-        if (program == null) {
-            return;
-        }
+        if (program == null) return;
         AvelProgram.Variant variant = program.drawVariant(AvelVertexLayouts.fullscreen());
-        if (!variant.isFailed()) {
-            this.fullscreenPass.renderToMainTarget(program, variant, state, BLEND_LABEL);
-        }
+        if (!variant.isFailed()) this.fullscreenPass.renderToMainTarget(program, variant, state, BLEND_LABEL);
     }
 
     private AvelProgram blendProgram(BlendProgram blendProgram) {
-        if (!this.library.hasDimension()) {
-            return null;
-        }
+        if (!this.library.hasDimension()) return null;
         AvelProgram program = this.blendPrograms.get(blendProgram);
         if (program == null) {
             Map<AvelShaderStage, String> stages = new EnumMap<>(AvelShaderStage.class);

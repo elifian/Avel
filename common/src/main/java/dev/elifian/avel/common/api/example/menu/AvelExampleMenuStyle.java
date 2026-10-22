@@ -31,10 +31,8 @@ public final class AvelExampleMenuStyle implements AvelExample {
             .color(AvelMenuColor.ACCENT_LIGHT, 0xFFFFE9B0)
             .color(AvelMenuColor.ACCENT_DARK, 0xFFB08A3A)
             .layer(AvelMenuLayer.texture(TILES).fitting(AvelMenuLayer.Fit.TILE).withOpacity(0.3f))
-            .layer(AvelMenuLayer.shader(Avel.id("shaders/example/menu_glow.fsh"))
-                    .blending(AvelMenuLayer.Blend.ADD))
-            .layer(AvelMenuLayer.custom("gold line", AvelExampleMenuStyle::drawLine)
-                    .placed(AvelMenuLayer.Placement.OVERLAY));
+            .layer(AvelMenuLayer.shader(Avel.id("shaders/example/menu_glow.fsh")).blending(AvelMenuLayer.Blend.ADD))
+            .layer(AvelMenuLayer.custom("gold line", AvelExampleMenuStyle::drawLine).placed(AvelMenuLayer.Placement.OVERLAY));
 
     @Override
     public String id() {

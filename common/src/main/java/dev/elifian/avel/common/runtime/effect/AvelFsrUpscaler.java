@@ -1,5 +1,12 @@
 package dev.elifian.avel.common.runtime.effect;
 
+import dev.elifian.avel.common.Avel;
+import dev.elifian.avel.common.config.AvelConfig;
+import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
+import dev.elifian.avel.common.runtime.AvelRuntimeManager;
+import dev.elifian.avel.common.runtime.pass.AvelAttachments;
+import dev.elifian.avel.common.runtime.pass.AvelPassStates;
+import dev.elifian.avel.common.runtime.texture.target.AvelTargets;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBindings;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBlend;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
@@ -11,13 +18,6 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderTarget;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuShaderSource;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
-import dev.elifian.avel.common.Avel;
-import dev.elifian.avel.common.config.AvelConfig;
-import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
-import dev.elifian.avel.common.runtime.AvelRuntimeManager;
-import dev.elifian.avel.common.runtime.pass.AvelAttachments;
-import dev.elifian.avel.common.runtime.pass.AvelPassStates;
-import dev.elifian.avel.common.runtime.texture.target.AvelTargets;
 import java.util.function.Consumer;
 
 public final class AvelFsrUpscaler {
@@ -60,9 +60,7 @@ public final class AvelFsrUpscaler {
     }
 
     public boolean isAvailable() {
-        if (this.easu == null && !this.hasFailed) {
-            createPipelines();
-        }
+        if (this.easu == null && !this.hasFailed) createPipelines();
         return !this.hasFailed;
     }
 
@@ -133,9 +131,7 @@ public final class AvelFsrUpscaler {
     }
 
     public void close() {
-        if (this.temporal != null) {
-            this.temporal.close();
-        }
+        if (this.temporal != null) this.temporal.close();
         closeTarget(this.inputTarget, this.input);
         closeTarget(this.upscaledTarget, this.upscaled);
         this.input = null;
@@ -172,17 +168,11 @@ public final class AvelFsrUpscaler {
     }
 
     private ChaosGpuPipeline createPipeline(String label, String vertex, String fragment) {
-        return this.executor.createPipeline(ChaosGpuPipelineDescriptor.draw(label,
-                ChaosGpuShaderSource.raw(label + " vertex", vertex),
-                ChaosGpuShaderSource.raw(label + " fragment", fragment)).fragmentOutput(OUTPUT_NAME, OUTPUT_LOCATION));
+        return this.executor.createPipeline(ChaosGpuPipelineDescriptor.draw(label, ChaosGpuShaderSource.raw(label + " vertex", vertex), ChaosGpuShaderSource.raw(label + " fragment", fragment)).fragmentOutput(OUTPUT_NAME, OUTPUT_LOCATION));
     }
 
     private static void closeTarget(ChaosGpuRenderTarget target, ChaosGpuTexture texture) {
-        if (target != null) {
-            target.close();
-        }
-        if (texture != null) {
-            texture.close();
-        }
+        if (target != null) target.close();
+        if (texture != null) texture.close();
     }
 }

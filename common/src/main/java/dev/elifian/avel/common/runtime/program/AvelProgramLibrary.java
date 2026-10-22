@@ -59,9 +59,7 @@ public final class AvelProgramLibrary {
     private boolean isShadowPassKnown;
     private boolean hasShadowPass;
 
-    public AvelProgramLibrary(AvelPack pack, AvelProgramCompiler compiler, AvelGbufferBinding gbufferBinding,
-            AvelFamilyInjections familyInjections, Consumer<String> problemReporter,
-            AvelElementVariantSelector variantSelector) {
+    public AvelProgramLibrary(AvelPack pack, AvelProgramCompiler compiler, AvelGbufferBinding gbufferBinding, AvelFamilyInjections familyInjections, Consumer<String> problemReporter, AvelElementVariantSelector variantSelector) {
         this.pack = pack;
         this.compiler = compiler;
         this.gbufferBinding = gbufferBinding;
@@ -95,9 +93,7 @@ public final class AvelProgramLibrary {
         this.dimensionId = levelDimension;
         this.referenceDimensionId = referenceDimension;
         AvelDimension packDimension = this.pack.dimensionFor(levelDimension.toString(), referenceDimension == null ? null : referenceDimension.toString(), dimensionEffects.toString());
-        if (packDimension.equals(this.dimension)) {
-            return false;
-        }
+        if (packDimension.equals(this.dimension)) return false;
         this.dimension = packDimension;
         this.resolvedPrograms.clear();
         this.terrainPrograms.clear();
@@ -122,24 +118,16 @@ public final class AvelProgramLibrary {
     }
 
     public AvelProgram resolve(AvelProgramKind kind) {
-        if (this.dimension == null) {
-            return null;
-        }
-        if (this.resolvedPrograms.containsKey(kind)) {
-            return this.resolvedPrograms.get(kind);
-        }
+        if (this.dimension == null) return null;
+        if (this.resolvedPrograms.containsKey(kind)) return this.resolvedPrograms.get(kind);
         AvelProgram program = drawProgram(this.pack.resolve(this.dimension, kind), List.of());
         this.resolvedPrograms.put(kind, program);
         return program;
     }
 
     public AvelProgram program(AvelProgramKind kind, List<AvelShaderInjection> injections) {
-        if (injections.isEmpty()) {
-            return resolve(kind);
-        }
-        if (this.dimension == null) {
-            return null;
-        }
+        if (injections.isEmpty()) return resolve(kind);
+        if (this.dimension == null) return null;
         return drawProgram(this.pack.resolve(this.dimension, kind), injections);
     }
 
@@ -150,31 +138,23 @@ public final class AvelProgramLibrary {
     public void collectTerrainCompilations(AvelShaderWarmup.Builder warmup, AvelVertexLayout layout) {
         for (TerrainLayer layer : TerrainLayer.values()) {
             addTerrainDraws(warmup, layout, terrainProgramKind(layer, false), layer);
-            if (hasShadowPass()) {
-                addTerrainDraws(warmup, layout, terrainProgramKind(layer, true), layer);
-            }
+            if (hasShadowPass()) addTerrainDraws(warmup, layout, terrainProgramKind(layer, true), layer);
         }
     }
 
     public static AvelAlphaTest terrainAlphaTest(AvelProgram program, TerrainLayer layer) {
         AvelAlphaTest packAlphaTest = program.alphaTest();
-        if (packAlphaTest != null) {
-            return packAlphaTest;
-        }
+        if (packAlphaTest != null) return packAlphaTest;
         boolean isCutoutLayer = layer == TerrainLayer.CUTOUT || layer == TerrainLayer.CUTOUT_MIPPED;
         return isCutoutLayer ? AvelAlphaTest.CUTOUT : AvelAlphaTest.OFF;
     }
 
     private void addTerrainDraws(AvelShaderWarmup.Builder warmup, AvelVertexLayout layout, AvelProgramKind kind, TerrainLayer layer) {
-        if (this.dimension == null) {
-            return;
-        }
+        if (this.dimension == null) return;
         AvelProgramFamily family = AvelVanillaShaderMap.family(kind);
         for (List<AvelShaderInjection> injections : this.familyInjections.selections(family, kind.isShadow())) {
             AvelProgram program = program(kind, injections);
-            if (program != null) {
-                warmup.addDraw(program, layout, terrainAlphaTest(program, layer).canDiscard());
-            }
+            if (program != null) warmup.addDraw(program, layout, terrainAlphaTest(program, layer).canDiscard());
         }
     }
 
@@ -191,13 +171,9 @@ public final class AvelProgramLibrary {
     }
 
     private boolean findShadowPass() {
-        if (!this.pack.properties().flag("shadow.enabled", true)) {
-            return false;
-        }
+        if (!this.pack.properties().flag("shadow.enabled", true)) return false;
         for (AvelProgramKind kind : SHADOW_KINDS) {
-            if (resolve(kind) != null) {
-                return true;
-            }
+            if (resolve(kind) != null) return true;
         }
         return false;
     }
@@ -212,9 +188,7 @@ public final class AvelProgramLibrary {
     }
 
     public List<AvelProgram> shadowComputePrograms() {
-        if (this.shadowComputePrograms == null) {
-            this.shadowComputePrograms = collectShadowComputePrograms();
-        }
+        if (this.shadowComputePrograms == null) this.shadowComputePrograms = collectShadowComputePrograms();
         return this.shadowComputePrograms;
     }
 
@@ -235,15 +209,11 @@ public final class AvelProgramLibrary {
                 step.computePrograms().forEach(warmup::addCompute);
             }
         }
-        if (hasShadowPass()) {
-            shadowComputePrograms().forEach(warmup::addCompute);
-        }
+        if (hasShadowPass()) shadowComputePrograms().forEach(warmup::addCompute);
     }
 
     public void close() {
-        for (AvelProgram program : this.createdPrograms) {
-            program.close();
-        }
+        for (AvelProgram program : this.createdPrograms) program.close();
         this.createdPrograms.clear();
         this.plainPrograms.clear();
         this.injectedPrograms.clear();
@@ -255,9 +225,7 @@ public final class AvelProgramLibrary {
     }
 
     private AvelProgram drawProgram(AvelProgramSource source, List<AvelShaderInjection> injections) {
-        if (source == null || source.isCompute()) {
-            return null;
-        }
+        if (source == null || source.isCompute()) return null;
         return programFor(source, injections);
     }
 
@@ -276,9 +244,7 @@ public final class AvelProgramLibrary {
 
     private AvelProgram createProgram(AvelProgramSource source, List<AvelShaderInjection> injections) {
         String stem = source.name();
-        AvelProgram.DrawDirectives directives = new AvelProgram.DrawDirectives(alphaTestDirective(stem),
-                AvelPassStates.toGpuBlend(this.pack.passes().programBlend(stem, source.id().kind())),
-                this.pack.passes().scale(stem));
+        AvelProgram.DrawDirectives directives = new AvelProgram.DrawDirectives(alphaTestDirective(stem), AvelPassStates.toGpuBlend(this.pack.passes().programBlend(stem, source.id().kind())), this.pack.passes().scale(stem));
         AvelProgram program = new AvelProgram(source, injections, directives, this.compiler, this.gbufferBinding, this.variantSelector);
         this.createdPrograms.add(program);
         return program;
@@ -286,13 +252,9 @@ public final class AvelProgramLibrary {
 
     private AvelAlphaTest alphaTestDirective(String stem) {
         String directive = this.pack.properties().renderTargets().get("alphaTest." + stem);
-        if (directive == null) {
-            return null;
-        }
+        if (directive == null) return null;
         AvelAlphaTest test = AvelAlphaTest.parse(directive);
-        if (test == null) {
-            this.problemReporter.accept("Invalid alphaTest." + stem + " directive: " + directive);
-        }
+        if (test == null) this.problemReporter.accept("Invalid alphaTest." + stem + " directive: " + directive);
         return test;
     }
 
@@ -301,9 +263,7 @@ public final class AvelProgramLibrary {
         int lastIndex = kind == AvelProgramKind.FINAL ? 0 : AvelProgramId.MAX_INDEX;
         for (int index = 0; index <= lastIndex; index++) {
             AvelPassStep step = stepAt(new AvelProgramId(kind, index));
-            if (step != null) {
-                steps.add(step);
-            }
+            if (step != null) steps.add(step);
         }
         return steps;
     }
@@ -318,28 +278,20 @@ public final class AvelProgramLibrary {
         }
         AvelProgramSource fullscreenSource = this.pack.program(this.dimension, id);
         AvelProgram fullscreenProgram = drawProgram(fullscreenSource, List.of());
-        if (fullscreenProgram == null && computePrograms.isEmpty()) {
-            return null;
-        }
+        if (fullscreenProgram == null && computePrograms.isEmpty()) return null;
         return new AvelPassStep(stepName(id, fullscreenSource, chain), fullscreenProgram, computePrograms);
     }
 
     private static String stepName(AvelProgramId id, AvelProgramSource fullscreenSource, AvelComputeChain chain) {
-        if (fullscreenSource != null) {
-            return fullscreenSource.name();
-        }
+        if (fullscreenSource != null) return fullscreenSource.name();
         return chain != null && chain.stages().size() == 1 ? chain.stages().get(0).name() : id.fileStem();
     }
 
     private List<AvelProgram> collectShadowComputePrograms() {
         AvelComputeChain chain = this.dimension == null ? null : this.pack.computeChain(this.dimension, new AvelProgramId(AvelProgramKind.SHADOW, 0));
-        if (chain == null) {
-            return List.of();
-        }
+        if (chain == null) return List.of();
         List<AvelProgram> programs = new ArrayList<>();
-        for (AvelProgramSource computeStage : chain.stages()) {
-            programs.add(programFor(computeStage, List.of()));
-        }
+        for (AvelProgramSource computeStage : chain.stages()) programs.add(programFor(computeStage, List.of()));
         return programs;
     }
 
@@ -347,31 +299,21 @@ public final class AvelProgramLibrary {
         for (int index = 0; index <= AvelProgramId.MAX_INDEX; index++) {
             AvelProgramId id = new AvelProgramId(AvelProgramKind.DEFERRED, index);
             AvelProgramSource source = this.pack.program(this.dimension, id);
-            if (source != null && !source.isCompute()) {
-                return true;
-            }
+            if (source != null && !source.isCompute()) return true;
         }
         return false;
     }
 
     private void addPasses(Map<String, AvelStage> passes, AvelProgramKind kind, AvelStage stage) {
         for (AvelPassStep step : steps(kind)) {
-            for (AvelProgram compute : step.computePrograms()) {
-                passes.put(compute.stem(), stage);
-            }
-            if (step.hasFullscreenProgram()) {
-                passes.put(step.name(), stage);
-            }
+            for (AvelProgram compute : step.computePrograms()) passes.put(compute.stem(), stage);
+            if (step.hasFullscreenProgram()) passes.put(step.name(), stage);
         }
     }
 
     private AvelProgram terrainProgram(AvelProgramKind kind) {
-        if (this.dimension == null) {
-            return null;
-        }
-        if (this.terrainPrograms.containsKey(kind)) {
-            return this.terrainPrograms.get(kind);
-        }
+        if (this.dimension == null) return null;
+        if (this.terrainPrograms.containsKey(kind)) return this.terrainPrograms.get(kind);
         List<AvelShaderInjection> familyInjected = this.familyInjections.get(AvelVanillaShaderMap.family(kind), kind.isShadow());
         AvelProgram program = program(kind, familyInjected);
         this.terrainPrograms.put(kind, program);
@@ -379,20 +321,14 @@ public final class AvelProgramLibrary {
     }
 
     public AvelProgram addonProgram(String name) {
-        if (this.dimension == null) {
-            return null;
-        }
-        if (this.addonPrograms.containsKey(name)) {
-            return this.addonPrograms.get(name);
-        }
+        if (this.dimension == null) return null;
+        if (this.addonPrograms.containsKey(name)) return this.addonPrograms.get(name);
         AvelProgramId id = AvelProgramId.addon(name);
         AvelProgram program = null;
         if (id != null) {
             AvelProgramKind kind = id.kind();
             AvelProgramSource source = this.pack.program(this.dimension, id);
-            if (source == null) {
-                source = this.pack.resolve(this.dimension, kind);
-            }
+            if (source == null) source = this.pack.resolve(this.dimension, kind);
             program = drawProgram(source, this.familyInjections.get(AvelVanillaShaderMap.family(kind), kind.isShadow()));
         }
         this.addonPrograms.put(name, program);

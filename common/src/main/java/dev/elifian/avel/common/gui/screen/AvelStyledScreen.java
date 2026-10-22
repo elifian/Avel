@@ -121,9 +121,7 @@ public abstract class AvelStyledScreen extends Screen {
 //#endif
         super.render(graphics, mouseX, mouseY, partialTick);
         this.renderContents(graphics, mouseX, mouseY, partialTick);
-        if (!this.showsWorld()) {
-            painter.paint(graphics, AvelMenuLayer.Placement.OVERLAY, mouseX, mouseY);
-        }
+        if (!this.showsWorld()) painter.paint(graphics, AvelMenuLayer.Placement.OVERLAY, mouseX, mouseY);
     }
 
 //#if MC >= 1.21.1
@@ -524,9 +522,7 @@ public abstract class AvelStyledScreen extends Screen {
     }
 
     FormattedCharSequence fitToWidth(Component text, int width) {
-        if (this.font.width(text) <= width) {
-            return text.getVisualOrderText();
-        }
+        if (this.font.width(text) <= width) return text.getVisualOrderText();
         FormattedText head = this.font.substrByWidth(text, Math.max(0, width - this.font.width(ELLIPSIS)));
         return Language.getInstance().getVisualOrder(FormattedText.composite(head, ELLIPSIS));
     }

@@ -53,27 +53,16 @@ public final class AvelStagePrelude {
         for (int index : this.legacyVaryings.allTexCoords()) {
             declare(texCoordsRead.contains(index) ? OUTPUT_QUALIFIER : NO_QUALIFIER, "vec4", texCoordName(index));
         }
-        if (this.stage.writesBackColor()) {
-            declare(NO_QUALIFIER, "vec4", "avel_backColor");
-        }
-        if (this.stage.writesSecondaryColor()) {
-            declare(NO_QUALIFIER, "vec4", "avel_secondaryColor");
-        }
-        if (this.program.forwardsVertexAlpha()) {
-            declare(OUTPUT_QUALIFIER, "float", "avel_vertexAlpha");
-        }
-        if (this.program.forwardsEntityColor()) {
-            declare(FLAT_QUALIFIER + OUTPUT_QUALIFIER, "vec4", ENTITY_COLOR);
-        }
+        if (this.stage.writesBackColor()) declare(NO_QUALIFIER, "vec4", "avel_backColor");
+        if (this.stage.writesSecondaryColor()) declare(NO_QUALIFIER, "vec4", "avel_secondaryColor");
+        if (this.program.forwardsVertexAlpha()) declare(OUTPUT_QUALIFIER, "float", "avel_vertexAlpha");
+        if (this.program.forwardsEntityColor()) declare(FLAT_QUALIFIER + OUTPUT_QUALIFIER, "vec4", ENTITY_COLOR);
     }
 
     private void appendLayoutPrelude(String layoutPrelude) {
         for (String line : layoutPrelude.split("\n", -1)) {
-            if (!line.startsWith(EXTENSION_DIRECTIVE)) {
-                this.prelude.append(line).append('\n');
-            } else if (!this.stage.extensions().contains(line)) {
-                this.stage.extensions().add(line);
-            }
+            if (!line.startsWith(EXTENSION_DIRECTIVE)) this.prelude.append(line).append('\n');
+            else if (!this.stage.extensions().contains(line)) this.stage.extensions().add(line);
         }
     }
 
@@ -83,33 +72,25 @@ public final class AvelStagePrelude {
     }
 
     private void declareFragmentVariables() {
-        this.prelude.append("const bool ").append(ALPHA_TESTED_CONSTANT).append(" = ").append(this.program.isAlphaTested()).append(";\n");
-        if (this.program.testsDepthEarly()) {
-            this.prelude.append("layout(early_fragment_tests) in;\n");
-        }
+        this.prelude.append("const bool ")
+                .append(ALPHA_TESTED_CONSTANT)
+                .append(" = ")
+                .append(this.program.isAlphaTested())
+                .append(";\n");
+        if (this.program.testsDepthEarly()) this.prelude.append("layout(early_fragment_tests) in;\n");
         if (this.program.drawsForeignTranslucentGeometry()) {
             declare("uniform ", "sampler2D", MAIN_DEPTH_SAMPLER);
             this.program.samplerTypes().put(MAIN_DEPTH_SAMPLER, "sampler2D");
         }
-        if (this.legacyVaryings.fragmentUsesColor()) {
-            declare(INPUT_QUALIFIER, "vec4", "avel_frontColor");
-        }
-        if (this.legacyVaryings.fragmentUsesFog()) {
-            declare(INPUT_QUALIFIER, "float", "avel_fogFragCoord");
-        }
-        for (int index : this.legacyVaryings.fragmentTexCoords()) {
-            declare(INPUT_QUALIFIER, "vec4", texCoordName(index));
-        }
+        if (this.legacyVaryings.fragmentUsesColor()) declare(INPUT_QUALIFIER, "vec4", "avel_frontColor");
+        if (this.legacyVaryings.fragmentUsesFog()) declare(INPUT_QUALIFIER, "float", "avel_fogFragCoord");
+        for (int index : this.legacyVaryings.fragmentTexCoords()) declare(INPUT_QUALIFIER, "vec4", texCoordName(index));
         declareFragDataOutputs();
-        if (this.program.replacesAlbedo()) {
-            declare(NO_QUALIFIER, "vec4", "avel_albedo");
-        }
+        if (this.program.replacesAlbedo()) declare(NO_QUALIFIER, "vec4", "avel_albedo");
         if (this.stage.appliesFixedFunctionAlphaTest() && this.program.forwardsVertexAlpha()) {
             declare(INPUT_QUALIFIER, "float", "avel_vertexAlpha");
         }
-        if (this.program.forwardsEntityColor()) {
-            declare(FLAT_QUALIFIER + INPUT_QUALIFIER, "vec4", ENTITY_COLOR);
-        }
+        if (this.program.forwardsEntityColor()) declare(FLAT_QUALIFIER + INPUT_QUALIFIER, "vec4", ENTITY_COLOR);
         if (this.program.choosesAlbedoMipmapsPerVertex()) {
             this.prelude.append(AvelShaderResources.load(ALBEDO_MIPMAP_LOOKUPS_GLSL));
         }
@@ -131,7 +112,11 @@ public final class AvelStagePrelude {
     }
 
     private void declare(String qualifiers, String type, String name) {
-        this.prelude.append(qualifiers).append(type).append(' ').append(name).append(";\n");
+        this.prelude.append(qualifiers)
+                .append(type)
+                .append(' ')
+                .append(name)
+                .append(";\n");
     }
 
     public static String texCoordName(int index) {

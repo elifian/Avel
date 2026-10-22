@@ -58,9 +58,7 @@ public final class AvelProgramResources {
     private int nextImageUnit;
     private int colorBuffersWrittenInChain;
 
-    public AvelProgramResources(ChaosGpuExecutor executor, AvelTargets targets, AvelPbrTextures pbrTextures,
-            AvelCustomUniforms customUniforms, AvelStorageBuffers storageBuffers, AvelUniformBlocks uniformBlocks,
-            AvelFrameState frameState, AvelSkyOverride skyOverride, AvelScreenCopy screenCopy) {
+    public AvelProgramResources(ChaosGpuExecutor executor, AvelTargets targets, AvelPbrTextures pbrTextures, AvelCustomUniforms customUniforms, AvelStorageBuffers storageBuffers, AvelUniformBlocks uniformBlocks, AvelFrameState frameState, AvelSkyOverride skyOverride, AvelScreenCopy screenCopy) {
         this.executor = executor;
         this.targets = targets;
         this.pbrTextures = pbrTextures;
@@ -105,16 +103,12 @@ public final class AvelProgramResources {
                 continue;
             }
             int unit = bindSampler(source, sampler.binding());
-            if (variant.replaceSamplerUnit(i, unit)) {
-                pass.uniformInt(sampler.location(), unit);
-            }
+            if (variant.replaceSamplerUnit(i, unit)) pass.uniformInt(sampler.location(), unit);
         }
     }
 
     private int bindSampler(AvelSamplerSource source, int binding) {
-        if (source instanceof WritableImage writable) {
-            return bindWritableImage(writable.image(), binding);
-        }
+        if (source instanceof WritableImage writable) return bindWritableImage(writable.image(), binding);
         if (source instanceof ProviderBuffer providerBuffer) {
             return bindProviderBuffer(providerBuffer.samplerName(), binding);
         }

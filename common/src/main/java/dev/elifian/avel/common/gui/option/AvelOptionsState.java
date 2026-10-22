@@ -44,9 +44,7 @@ public final class AvelOptionsState {
     public AvelOptionsState(AvelPack pack) {
         this.pack = pack;
         AvelOptionSet options = pack.options();
-        for (String name : options.options().keySet()) {
-            this.pendingValues.put(name, options.value(name));
-        }
+        for (String name : options.options().keySet()) this.pendingValues.put(name, options.value(name));
         this.appliedValues.putAll(this.pendingValues);
         this.profile = this.storedOrMatchingProfile(options);
         this.appliedProfile = this.profile;
@@ -55,9 +53,7 @@ public final class AvelOptionsState {
 
     public boolean refreshLanguage() {
         AvelPackLang current = AvelPackLang.of(this.pack);
-        if (current == this.lang) {
-            return false;
-        }
+        if (current == this.lang) return false;
         this.lang = current;
         return true;
     }
@@ -106,19 +102,13 @@ public final class AvelOptionsState {
     }
 
     public void set(String name, String value) {
-        if (value.equals(this.pendingValues.put(name, value))) {
-            return;
-        }
-        if (this.profile == null || !this.isMatchingProfile(this.profile)) {
-            this.profile = this.findMatchingProfile();
-        }
+        if (value.equals(this.pendingValues.put(name, value))) return;
+        if (this.profile == null || !this.isMatchingProfile(this.profile)) this.profile = this.findMatchingProfile();
     }
 
     public void selectProfile(String name) {
         Map<String, String> profileOverrides = this.pack.properties().profiles().get(name);
-        if (profileOverrides == null) {
-            return;
-        }
+        if (profileOverrides == null) return;
         for (Map.Entry<String, String> override : profileOverrides.entrySet()) {
             if (this.pendingValues.containsKey(override.getKey())) {
                 this.pendingValues.put(override.getKey(), override.getValue());
@@ -157,9 +147,7 @@ public final class AvelOptionsState {
 
     public Component valueName(AvelOptionSet.AvelOption option, String value) {
         String label = this.translatedText(valueKey(option.name(), value));
-        if (label != null) {
-            return Component.literal(label);
-        }
+        if (label != null) return Component.literal(label);
         if (option.kind() == AvelOptionSet.Kind.TOGGLE) {
             return TOGGLE_ON_VALUE.equals(value) ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF;
         }
@@ -173,21 +161,15 @@ public final class AvelOptionsState {
     }
 
     public Component profileName(String name) {
-        if (name == null) {
-            return Component.translatable(CUSTOM_PROFILE_KEY);
-        }
+        if (name == null) return Component.translatable(CUSTOM_PROFILE_KEY);
         Set<String> profiles = this.pack.properties().profiles().keySet();
         int rank = 0;
         for (String profile : profiles) {
-            if (profile.equals(name)) {
-                break;
-            }
+            if (profile.equals(name)) break;
             rank++;
         }
         Component label = this.labelOrFallback(PROFILE_KEY_PREFIX + name, name);
-        if (rank == profiles.size()) {
-            return label;
-        }
+        if (rank == profiles.size()) return label;
         float quality = profiles.size() > 1 ? rank / (float) (profiles.size() - 1) : 1.0f;
         int rgb = profileColor(quality);
         boolean isBold = quality >= BOLD_QUALITY;
@@ -197,9 +179,7 @@ public final class AvelOptionsState {
 
     private static int profileColor(float quality) {
         int stop = 1;
-        while (stop < PROFILE_QUALITY_STOPS.length - 1 && quality > PROFILE_QUALITY_STOPS[stop]) {
-            stop++;
-        }
+        while (stop < PROFILE_QUALITY_STOPS.length - 1 && quality > PROFILE_QUALITY_STOPS[stop]) stop++;
         float from = PROFILE_QUALITY_STOPS[stop - 1];
         float blend = (quality - from) / (PROFILE_QUALITY_STOPS[stop] - from);
         int low = PROFILE_COLOR_STOPS[stop - 1];
@@ -245,23 +225,17 @@ public final class AvelOptionsState {
 
     private String findMatchingProfile() {
         for (String name : this.pack.properties().profiles().keySet()) {
-            if (this.isMatchingProfile(name)) {
-                return name;
-            }
+            if (this.isMatchingProfile(name)) return name;
         }
         return null;
     }
 
     private boolean isMatchingProfile(String profileName) {
         Map<String, String> profileOverrides = this.pack.properties().profiles().get(profileName);
-        if (profileOverrides == null) {
-            return false;
-        }
+        if (profileOverrides == null) return false;
         for (Map.Entry<String, String> override : profileOverrides.entrySet()) {
             String current = this.pendingValues.get(override.getKey());
-            if (current != null && !current.equals(override.getValue())) {
-                return false;
-            }
+            if (current != null && !current.equals(override.getValue())) return false;
         }
         return true;
     }
@@ -270,9 +244,7 @@ public final class AvelOptionsState {
         Map<String, String> nonDefaultValues = new LinkedHashMap<>();
         for (AvelOptionSet.AvelOption option : this.pack.options().options().values()) {
             String value = this.pendingValues.get(option.name());
-            if (value != null && !value.equals(option.defaultValue())) {
-                nonDefaultValues.put(option.name(), value);
-            }
+            if (value != null && !value.equals(option.defaultValue())) nonDefaultValues.put(option.name(), value);
         }
         return nonDefaultValues;
     }

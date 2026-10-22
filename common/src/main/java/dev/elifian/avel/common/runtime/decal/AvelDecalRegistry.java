@@ -60,9 +60,7 @@ public final class AvelDecalRegistry implements AvelDecals {
     public AvelDecalHandle add(String owner, AvelDecal decal) {
         Objects.requireNonNull(owner, "owner");
         LiveDecal live = new LiveDecal(owner, Objects.requireNonNull(decal, "decal"), this.clockMillis.getAsLong());
-        if (this.decals.size() >= MAX_DECALS) {
-            this.decals.pollFirst().isRemoved = true;
-        }
+        if (this.decals.size() >= MAX_DECALS) this.decals.pollFirst().isRemoved = true;
         this.decals.addLast(live);
         this.hasChanged = true;
         registerInjectionOnFirstUse();
@@ -73,9 +71,7 @@ public final class AvelDecalRegistry implements AvelDecals {
     public void clear(String owner) {
         long nowMillis = this.clockMillis.getAsLong();
         for (LiveDecal live : this.decals) {
-            if (live.owner.equals(owner)) {
-                live.startFadeOut(nowMillis);
-            }
+            if (live.owner.equals(owner)) live.startFadeOut(nowMillis);
         }
         this.hasChanged = true;
     }
@@ -159,9 +155,7 @@ public final class AvelDecalRegistry implements AvelDecals {
         int cellX = Mth.floor(camera.x / AvelDecalGrid.CELL_SIZE) - AvelDecalGrid.GRID_WIDTH / 2;
         int cellY = Mth.floor(camera.y / AvelDecalGrid.CELL_SIZE) - AvelDecalGrid.GRID_HEIGHT / 2;
         int cellZ = Mth.floor(camera.z / AvelDecalGrid.CELL_SIZE) - AvelDecalGrid.GRID_WIDTH / 2;
-        this.gridOriginFromCamera.set((float) (cellX * (double) AvelDecalGrid.CELL_SIZE - camera.x),
-                (float) (cellY * (double) AvelDecalGrid.CELL_SIZE - camera.y),
-                (float) (cellZ * (double) AvelDecalGrid.CELL_SIZE - camera.z));
+        this.gridOriginFromCamera.set((float) (cellX * (double) AvelDecalGrid.CELL_SIZE - camera.x), (float) (cellY * (double) AvelDecalGrid.CELL_SIZE - camera.y), (float) (cellZ * (double) AvelDecalGrid.CELL_SIZE - camera.z));
         boolean hasMoved = cellX != this.gridOriginCellX || cellY != this.gridOriginCellY || cellZ != this.gridOriginCellZ;
         this.gridOriginCellX = cellX;
         this.gridOriginCellY = cellY;
@@ -174,9 +168,7 @@ public final class AvelDecalRegistry implements AvelDecals {
         List<AvelDecalGrid.GridDecal> placed = new ArrayList<>();
         for (LiveDecal live : this.decals) {
             AvelDecalGrid.GridDecal gridDecal = toGridDecal(live, atlas, live.weight(nowMillis));
-            if (gridDecal.opacity() > 0.0f && gridDecal.overlapsGrid()) {
-                placed.add(gridDecal);
-            }
+            if (gridDecal.opacity() > 0.0f && gridDecal.overlapsGrid()) placed.add(gridDecal);
         }
         if (placed.size() > MAX_VISIBLE_DECALS) {
             placed.sort(Comparator.comparingDouble(gridDecal -> distanceSquaredToCamera(gridDecal, camera)));
@@ -216,16 +208,7 @@ public final class AvelDecalRegistry implements AvelDecals {
             textureSource = ATLAS_SOURCE;
         }
         int argb = decal.argb();
-        return new AvelDecalGrid.GridDecal(
-                (float) (decal.center().x - this.gridOriginCellX * (double) AvelDecalGrid.CELL_SIZE),
-                (float) (decal.center().y - this.gridOriginCellY * (double) AvelDecalGrid.CELL_SIZE),
-                (float) (decal.center().z - this.gridOriginCellZ * (double) AvelDecalGrid.CELL_SIZE),
-                right.x, right.y, right.z, decal.up().x(), decal.up().y(), decal.up().z(),
-                decal.normal().x(), decal.normal().y(), decal.normal().z(),
-                decal.width() / 2.0f, decal.height() / 2.0f, decal.depth() / 2.0f,
-                minU, minV, maxU, maxV,
-                channel(argb, RED_SHIFT), channel(argb, GREEN_SHIFT), channel(argb, 0),
-                channel(argb, ALPHA_SHIFT) * weight, Mth.clamp(decal.emission(), 0.0f, 1.0f), textureSource);
+        return new AvelDecalGrid.GridDecal((float) (decal.center().x - this.gridOriginCellX * (double) AvelDecalGrid.CELL_SIZE), (float) (decal.center().y - this.gridOriginCellY * (double) AvelDecalGrid.CELL_SIZE), (float) (decal.center().z - this.gridOriginCellZ * (double) AvelDecalGrid.CELL_SIZE), right.x, right.y, right.z, decal.up().x(), decal.up().y(), decal.up().z(), decal.normal().x(), decal.normal().y(), decal.normal().z(), decal.width() / 2.0f, decal.height() / 2.0f, decal.depth() / 2.0f, minU, minV, maxU, maxV, channel(argb, RED_SHIFT), channel(argb, GREEN_SHIFT), channel(argb, 0), channel(argb, ALPHA_SHIFT) * weight, Mth.clamp(decal.emission(), 0.0f, 1.0f), textureSource);
     }
 
     private static float channel(int argb, int shift) {
@@ -279,13 +262,9 @@ public final class AvelDecalRegistry implements AvelDecals {
         }
 
         private float weight(long nowMillis) {
-            if (!hasStartedFading(nowMillis)) {
-                return 1.0f;
-            }
+            if (!hasStartedFading(nowMillis)) return 1.0f;
             long fadeOutMillis = this.decal.fadeOutMillis();
-            if (fadeOutMillis <= 0L) {
-                return 0.0f;
-            }
+            if (fadeOutMillis <= 0L) return 0.0f;
             return Mth.clamp(1.0f - (float) (nowMillis - this.fadeStartMillis) / fadeOutMillis, 0.0f, 1.0f);
         }
     }

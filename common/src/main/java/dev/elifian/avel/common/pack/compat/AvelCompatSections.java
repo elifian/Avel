@@ -3,8 +3,8 @@ package dev.elifian.avel.common.pack.compat;
 import dev.elifian.avel.common.api.control.AvelSkyElement;
 import dev.elifian.avel.common.api.surface.AvelGbufferLayout;
 import dev.elifian.avel.common.pack.compat.AvelPackCompatMapping.ElementMapping;
-import dev.elifian.avel.common.pack.option.AvelOptionSet;
 import dev.elifian.avel.common.pack.option.AvelOptionSet.AvelOption;
+import dev.elifian.avel.common.pack.option.AvelOptionSet;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -50,9 +50,7 @@ public final class AvelCompatSections {
         for (ElementMapping mapping : elements) {
             for (Map<String, String> options : mapping.optionsByMode().values()) {
                 String problem = firstUnacceptedOption(options, packOptions);
-                if (problem != null) {
-                    return problem;
-                }
+                if (problem != null) return problem;
             }
         }
         return firstConflictBetweenElements(elements);
@@ -67,9 +65,7 @@ public final class AvelCompatSections {
                 continue;
             }
             AvelOption declared = packOptions.options().get(option.getKey());
-            if (declared == null) {
-                return "option " + option.getKey() + " is not declared by the pack";
-            }
+            if (declared == null) return "option " + option.getKey() + " is not declared by the pack";
             if (!declared.accepts(option.getValue())) {
                 return "option " + option.getKey() + " does not accept '" + option.getValue() + "'";
             }
@@ -82,9 +78,7 @@ public final class AvelCompatSections {
         for (ElementMapping mapping : elements) {
             for (Map<String, String> options : mapping.optionsByMode().values()) {
                 String conflict = firstConflict(mapping.element(), options, settingsByOption);
-                if (conflict != null) {
-                    return conflict;
-                }
+                if (conflict != null) return conflict;
             }
         }
         return null;
@@ -107,9 +101,7 @@ public final class AvelCompatSections {
         OptionSetting firstConflictIn(List<OptionSetting> settings) {
             for (OptionSetting other : settings) {
                 boolean canBeActiveTogether = other.element != this.element;
-                if (canBeActiveTogether && !other.value.equals(this.value)) {
-                    return other;
-                }
+                if (canBeActiveTogether && !other.value.equals(this.value)) return other;
             }
             return null;
         }

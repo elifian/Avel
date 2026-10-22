@@ -16,14 +16,10 @@ public record AvelOptionSelection(Map<String, AvelOption> options, String profil
     private static final String FALSE = "false";
     private static final String ENABLED_MACRO_VALUE = "1";
 
-    public static AvelOptionSelection select(Map<String, AvelOption> options,
-            Map<String, Map<String, String>> profiles, String requestedProfile, Map<String, String> defaults,
-            Map<String, String> userValues) {
+    public static AvelOptionSelection select(Map<String, AvelOption> options, Map<String, Map<String, String>> profiles, String requestedProfile, Map<String, String> defaults, Map<String, String> userValues) {
         String profile = requestedProfile != null && profiles.containsKey(requestedProfile) ? requestedProfile : null;
         AvelOptionSelection selection = new AvelOptionSelection(withDefaults(options, defaults), profile, new LinkedHashMap<>(), new LinkedHashSet<>());
-        if (profile != null) {
-            selection.applyProfile(profiles.get(profile));
-        }
+        if (profile != null) selection.applyProfile(profiles.get(profile));
         for (Map.Entry<String, String> entry : new TreeMap<>(userValues).entrySet()) {
             if (entry.getKey().startsWith(PROGRAM_PREFIX)) {
                 if (FALSE.equals(entry.getValue())) {
@@ -40,11 +36,8 @@ public record AvelOptionSelection(Map<String, AvelOption> options, String profil
         Map<String, String> macros = new LinkedHashMap<>(environment);
         for (AvelOption option : this.options.values()) {
             String value = this.values.getOrDefault(option.name(), option.defaultValue());
-            if (!option.isBoolean()) {
-                macros.put(option.name(), value);
-            } else if (value.equals(TRUE)) {
-                macros.put(option.name(), ENABLED_MACRO_VALUE);
-            }
+            if (!option.isBoolean()) macros.put(option.name(), value);
+            else if (value.equals(TRUE)) macros.put(option.name(), ENABLED_MACRO_VALUE);
         }
         return macros;
     }
@@ -54,9 +47,7 @@ public record AvelOptionSelection(Map<String, AvelOption> options, String profil
     }
 
     private static Map<String, AvelOption> withDefaults(Map<String, AvelOption> options, Map<String, String> defaults) {
-        if (defaults.isEmpty()) {
-            return options;
-        }
+        if (defaults.isEmpty()) return options;
         Map<String, AvelOption> rebased = new LinkedHashMap<>(options);
         for (Map.Entry<String, String> entry : defaults.entrySet()) {
             AvelOption option = options.get(entry.getKey());
@@ -70,11 +61,8 @@ public record AvelOptionSelection(Map<String, AvelOption> options, String profil
     private void applyProfile(Map<String, String> profileEntries) {
         for (Map.Entry<String, String> entry : profileEntries.entrySet()) {
             String key = entry.getKey();
-            if (key.startsWith(PROGRAM_PREFIX)) {
-                this.disabledPrograms.add(key.substring(PROGRAM_PREFIX.length()));
-            } else {
-                assignIfWellFormed(key, entry.getValue());
-            }
+            if (key.startsWith(PROGRAM_PREFIX)) this.disabledPrograms.add(key.substring(PROGRAM_PREFIX.length()));
+            else assignIfWellFormed(key, entry.getValue());
         }
     }
 
@@ -85,9 +73,7 @@ public record AvelOptionSelection(Map<String, AvelOption> options, String profil
         }
         String trimmed = value.trim();
         boolean isWellFormed = option.isBoolean() ? isBooleanLiteral(trimmed) : isSingleValueToken(trimmed);
-        if (isWellFormed) {
-            this.values.put(name, trimmed);
-        }
+        if (isWellFormed) this.values.put(name, trimmed);
     }
 
     private static boolean isBooleanLiteral(String value) {
@@ -95,13 +81,9 @@ public record AvelOptionSelection(Map<String, AvelOption> options, String profil
     }
 
     private static boolean isSingleValueToken(String value) {
-        if (value.isEmpty()) {
-            return false;
-        }
+        if (value.isEmpty()) return false;
         for (int i = 0; i < value.length(); i++) {
-            if (!isValueCharacter(value.charAt(i))) {
-                return false;
-            }
+            if (!isValueCharacter(value.charAt(i))) return false;
         }
         return true;
     }

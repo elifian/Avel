@@ -166,12 +166,8 @@ public final class AvelFullscreenPass {
 
     private void generateRequestedMipmaps(AvelProgram program) {
         int[] mipmappedBuffers = program.source().directives().mipmappedBuffers();
-        if (mipmappedBuffers == null) {
-            return;
-        }
-        for (int buffer : mipmappedBuffers) {
-            this.targets.generateColorMipmaps(buffer);
-        }
+        if (mipmappedBuffers == null) return;
+        for (int buffer : mipmappedBuffers) this.targets.generateColorMipmaps(buffer);
     }
 
     private void retainTargetAndInputUntilChainEnd(ChaosGpuRenderPass pass) {
@@ -187,9 +183,7 @@ public final class AvelFullscreenPass {
         int[] drawBuffers = variant.drawBuffers();
         ChaosGpuTexture[] colors = writeTextures(drawBuffers, isShadowComposite);
         ChaosGpuRenderPass pass = this.executor.beginRenderPass(program.stem());
-        if (this.isInChain) {
-            retainTargetAndInputUntilChainEnd(pass);
-        }
+        if (this.isInChain) retainTargetAndInputUntilChainEnd(pass);
         try {
             pass.setPipeline(variant.pipeline());
             pass.setRenderTarget(this.targets.framebuffer(colors, null));

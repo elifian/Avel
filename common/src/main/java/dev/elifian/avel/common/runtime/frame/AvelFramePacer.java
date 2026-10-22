@@ -39,9 +39,7 @@ public final class AvelFramePacer {
     public int limitFramerate(Minecraft minecraft, int vanillaLimit) {
         AvelConfig settings = this.config.get();
         this.capFramerate = vanillaLimit;
-        if (minecraft.getOverlay() == null) {
-            throttleWhenIdle(minecraft, settings);
-        }
+        if (minecraft.getOverlay() == null) throttleWhenIdle(minecraft, settings);
         if (settings.get(AvelConfig.ADAPTIVE_FRAME_PACING) && this.isPackActive.getAsBoolean()) {
             paceToTarget(minecraft.getWindow(), settings.get(AvelConfig.FRAME_PACING_TARGET_FPS));
         }
@@ -53,9 +51,7 @@ public final class AvelFramePacer {
     }
 
     public long pacedFrameNanos() {
-        if (this.capFramerate >= VANILLA_UNLIMITED_FRAMERATE) {
-            return UNPACED;
-        }
+        if (this.capFramerate >= VANILLA_UNLIMITED_FRAMERATE) return UNPACED;
         return NANOS_PER_SECOND / this.capFramerate;
     }
 
@@ -87,9 +83,7 @@ public final class AvelFramePacer {
     }
 
     private void lowerCapTo(int framerate) {
-        if (framerate < this.capFramerate) {
-            this.capFramerate = framerate;
-        }
+        if (framerate < this.capFramerate) this.capFramerate = framerate;
     }
 
     private int monitorRefreshRate(Window window) {

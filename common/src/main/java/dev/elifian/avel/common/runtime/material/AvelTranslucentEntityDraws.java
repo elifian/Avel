@@ -16,11 +16,6 @@ import dev.elifian.avel.common.world.AvelWorld;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.renderer.RenderType;
-//#if MC >= 1.21.1
-import com.mojang.blaze3d.vertex.MeshData;
-//#else
-//$$ import com.mojang.blaze3d.vertex.BufferBuilder;
-//#endif
 
 public final class AvelTranslucentEntityDraws {
     private static final List<HeldDraw> HELD_DRAWS = new ArrayList<>();
@@ -39,12 +34,8 @@ public final class AvelTranslucentEntityDraws {
 //#else
     //$$ public static boolean hold(RenderType type, BufferBuilder.RenderedBuffer mesh) {
 //#endif
-        if (!isCapturing || AvelWorld.runtime().isRenderingShadow()) {
-            return false;
-        }
-        if (heldCount == HELD_DRAWS.size()) {
-            HELD_DRAWS.add(new HeldDraw());
-        }
+        if (!isCapturing || AvelWorld.runtime().isRenderingShadow()) return false;
+        if (heldCount == HELD_DRAWS.size()) HELD_DRAWS.add(new HeldDraw());
         HeldDraw held = HELD_DRAWS.get(heldCount++);
         held.type = type;
         held.ids.copyFrom(AvelMaterialIds.batchIds());

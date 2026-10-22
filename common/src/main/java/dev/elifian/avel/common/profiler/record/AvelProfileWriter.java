@@ -39,9 +39,7 @@ final class AvelProfileWriter {
                     fail(exception);
                 }
             }
-            if (!this.hasFailed) {
-                afterWrite.run();
-            }
+            if (!this.hasFailed) afterWrite.run();
         });
         this.io.shutdown();
     }
@@ -56,9 +54,7 @@ final class AvelProfileWriter {
     }
 
     private void write(byte[] chunk) {
-        if (this.output == null) {
-            return;
-        }
+        if (this.output == null) return;
         try {
             this.output.write(chunk);
             this.output.flush();

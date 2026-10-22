@@ -161,9 +161,7 @@ public final class AvelPipelineRuntime implements AvelRuntime {
     private final AvelCenterDepth centerDepth;
     private final ChaosGpuExecutor executor;
 
-    public AvelPipelineRuntime(AvelRuntimeManager manager, AvelPack pack, AvelElementVariantPacks elementVariants,
-            AvelGbufferLayout gbufferLayout, boolean appliesSkyColor, AvelPackTextures packTextures,
-            float renderScale, int shadowCadence, AvelShadowLimits shadowLimits, boolean temporalUpscale) {
+    public AvelPipelineRuntime(AvelRuntimeManager manager, AvelPack pack, AvelElementVariantPacks elementVariants, AvelGbufferLayout gbufferLayout, boolean appliesSkyColor, AvelPackTextures packTextures, float renderScale, int shadowCadence, AvelShadowLimits shadowLimits, boolean temporalUpscale) {
         Consumer<String> problemReporter = message -> manager.runtimeProblem(this, message);
         ChaosGpuExecutor executor = ChaosGpu.executor();
         this.executor = executor;
@@ -276,12 +274,8 @@ public final class AvelPipelineRuntime implements AvelRuntime {
         this.screenCopy.close();
         this.upscaler.close();
         this.sceneDepthMerge.close();
-        if (this.centerDepth != null) {
-            this.centerDepth.close();
-        }
-        if (this.storageBuffers != null) {
-            this.storageBuffers.close();
-        }
+        if (this.centerDepth != null) this.centerDepth.close();
+        if (this.storageBuffers != null) this.storageBuffers.close();
         this.pbrTextures.close();
         this.targets.close();
         this.uniformBlocks.close();
@@ -647,9 +641,7 @@ public final class AvelPipelineRuntime implements AvelRuntime {
             return null;
         }
         AvelProgram program = this.library.addonProgram(name);
-        if (program == null) {
-            return null;
-        }
+        if (program == null) return null;
         AvelAlphaTest alphaTest = AvelProgramLibrary.terrainAlphaTest(program, layer);
         writeTerrainDrawUniforms(layer, alphaTest);
         return program.terrainDraw(alphaTest);
@@ -668,9 +660,7 @@ public final class AvelPipelineRuntime implements AvelRuntime {
     }
 
     public void markGeometryInScene(String source, String programName) {
-        if (!this.library.isPackAddonProgram(programName)) {
-            this.targets.markGeometryInScene(source);
-        }
+        if (!this.library.isPackAddonProgram(programName)) this.targets.markGeometryInScene(source);
     }
 
     public void setBindingForeignGeometry(boolean isBindingForeignGeometry, boolean isForeignSurfaceDetail) {
@@ -740,9 +730,7 @@ public final class AvelPipelineRuntime implements AvelRuntime {
     }
 
     private static AvelShaderDump shaderDump(AvelRuntimeManager manager, AvelPack pack) {
-        if (!manager.setting(AvelConfig.DUMP_SHADERS)) {
-            return null;
-        }
+        if (!manager.setting(AvelConfig.DUMP_SHADERS)) return null;
         return AvelShaderDump.open(Minecraft.getInstance().gameDirectory.toPath(), pack.name());
     }
 
@@ -753,9 +741,7 @@ public final class AvelPipelineRuntime implements AvelRuntime {
                 continue;
             }
             AvelImage image = targets.image(flag.substring(IMAGE_FLAG_PREFIX.length()));
-            if (image != null && image.shouldClear()) {
-                images.add(image);
-            }
+            if (image != null && image.shouldClear()) images.add(image);
         }
         return images;
     }
@@ -767,9 +753,7 @@ public final class AvelPipelineRuntime implements AvelRuntime {
     }
 
     private static AvelStorageBuffers createStorageBuffers(ChaosGpuExecutor executor, AvelPassDirectives passDirectives, Consumer<String> problemReporter) {
-        if (passDirectives.bufferObjects().isEmpty()) {
-            return null;
-        }
+        if (passDirectives.bufferObjects().isEmpty()) return null;
         if (!AvelGpuCapabilities.hasStorageBuffers(executor)) {
             problemReporter.accept("bufferObject.* storage buffers are unavailable: the GPU has no shader storage buffers");
             return null;
@@ -804,9 +788,7 @@ public final class AvelPipelineRuntime implements AvelRuntime {
     }
 
     private static AvelSkyElement skyElementOf(SkyObject object) {
-        if (object == null) {
-            return null;
-        }
+        if (object == null) return null;
         return switch (object) {
             case SUN -> AvelSkyElement.SUN;
             case MOON -> AvelSkyElement.MOON;
@@ -817,9 +799,7 @@ public final class AvelPipelineRuntime implements AvelRuntime {
     }
 
     private static int skyObjectUniformOf(SkyObject object) {
-        if (object == null) {
-            return AvelFrameLayout.SKY_OBJECT_NONE;
-        }
+        if (object == null) return AvelFrameLayout.SKY_OBJECT_NONE;
         return switch (object) {
             case SUN -> AvelFrameLayout.SKY_OBJECT_SUN;
             case MOON -> AvelFrameLayout.SKY_OBJECT_MOON;

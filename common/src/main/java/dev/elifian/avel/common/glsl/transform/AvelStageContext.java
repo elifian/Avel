@@ -93,9 +93,7 @@ public final class AvelStageContext {
 
     public void warn(String message) {
         String warning = qualified(message);
-        if (!this.program.warnings().contains(warning)) {
-            this.program.warnings().add(warning);
-        }
+        if (!this.program.warnings().contains(warning)) this.program.warnings().add(warning);
     }
 
     public int failAt(int tokenIndex, String message) {

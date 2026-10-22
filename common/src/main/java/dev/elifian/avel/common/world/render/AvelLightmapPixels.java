@@ -112,9 +112,7 @@ public final class AvelLightmapPixels {
     public static void applyGenerators(NativeImage lightPixels, float partialTick, float blockLightFlicker) {
         AvelLightmapImpl lightmap = AvelRuntimeManager.get().lightmap();
         ClientLevel level = Minecraft.getInstance().level;
-        if (level == null || !lightmap.isOverridden()) {
-            return;
-        }
+        if (level == null || !lightmap.isOverridden()) return;
         LightmapContext context = new LightmapContext(level, partialTick, level.getSkyDarken(partialTick), blockLightFlicker);
         for (int skyLight = 0; skyLight < LIGHT_LEVELS; skyLight++) {
             for (int blockLight = 0; blockLight < LIGHT_LEVELS; blockLight++) {

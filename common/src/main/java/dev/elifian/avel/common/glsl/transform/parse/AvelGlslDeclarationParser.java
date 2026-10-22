@@ -13,9 +13,7 @@ import java.util.List;
 import java.util.Set;
 
 final class AvelGlslDeclarationParser {
-    private static final Set<String> QUALIFIERS = Set.of("uniform", "in", "out", "inout", "attribute", "varying",
-            "const", "flat", "smooth", "noperspective", "centroid", "invariant", "precise", "highp", "mediump", "lowp",
-            "readonly", "writeonly", "coherent", "volatile", "restrict", "buffer", "shared", "patch", "sample");
+    private static final Set<String> QUALIFIERS = Set.of("uniform", "in", "out", "inout", "attribute", "varying", "const", "flat", "smooth", "noperspective", "centroid", "invariant", "precise", "highp", "mediump", "lowp", "readonly", "writeonly", "coherent", "volatile", "restrict", "buffer", "shared", "patch", "sample");
     private static final Set<String> KEYWORDS_THAT_ARE_NOT_TYPES = Set.of("struct", "precision");
     private static final String LAYOUT_KEYWORD = "layout";
     private static final String WHITESPACE = "\\s+";
@@ -40,19 +38,13 @@ final class AvelGlslDeclarationParser {
 
     private ParsedStatement parseStatement() {
         readQualifiersAndLayouts();
-        if (!isAtTypeName()) {
-            return otherStatement();
-        }
+        if (!isAtTypeName()) return otherStatement();
         String baseType = currentToken().text();
         this.position++;
-        if (isAtEnd() || isAtPunctuation("{")) {
-            return otherStatement();
-        }
+        if (isAtEnd() || isAtPunctuation("{")) return otherStatement();
         String type = baseType + readArraySuffixes();
         int prefixEnd = this.significantIndices.get(this.position - 1);
-        if (!isAtIdentifier()) {
-            return otherStatement();
-        }
+        if (!isAtIdentifier()) return otherStatement();
         if (isNextPunctuation("(")) {
             return functionStatement(type, prefixEnd);
         }
@@ -78,9 +70,7 @@ final class AvelGlslDeclarationParser {
 
     private void readLayoutQualifier() {
         int closingParenthesis = closingBracketPosition(this.position + 1);
-        if (this.layoutFrom == NO_TOKEN) {
-            this.layoutFrom = currentIndex();
-        }
+        if (this.layoutFrom == NO_TOKEN) this.layoutFrom = currentIndex();
         this.layoutTo = this.significantIndices.get(closingParenthesis);
         this.position = closingParenthesis + 1;
     }
@@ -161,9 +151,7 @@ final class AvelGlslDeclarationParser {
                 depth++;
             } else if (isClosingBracket(token)) {
                 depth--;
-                if (depth == 0) {
-                    return candidate;
-                }
+                if (depth == 0) return candidate;
             }
         }
         return this.significantIndices.size() - 1;

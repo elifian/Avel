@@ -56,18 +56,14 @@ final class AvelOptionRowList {
 
     Row findRowAt(double contentY) {
         for (Row row : this.rows) {
-            if (contentY >= row.contentTop && contentY < row.contentTop + ROW_HEIGHT) {
-                return row;
-            }
+            if (contentY >= row.contentTop && contentY < row.contentTop + ROW_HEIGHT) return row;
         }
         return null;
     }
 
     Row findOptionRow(String optionName) {
         for (Row row : this.rows) {
-            if (optionName.equals(row.optionName())) {
-                return row;
-            }
+            if (optionName.equals(row.optionName())) return row;
         }
         return null;
     }
@@ -89,9 +85,7 @@ final class AvelOptionRowList {
                 continue;
             }
             Row row = this.createRow(pageTree, entry);
-            if (row == null) {
-                continue;
-            }
+            if (row == null) continue;
             if (isGroupGapPending) {
                 contentTop += GROUP_GAP;
                 isGroupGapPending = false;
@@ -109,9 +103,7 @@ final class AvelOptionRowList {
         int resultCount = 0;
         for (AvelOptionSearchIndex.Entry match : pageTree.searchIndex().findMatches(words)) {
             Row row = this.createRow(pageTree, match.optionName());
-            if (row == null) {
-                continue;
-            }
+            if (row == null) continue;
             if (match.page() != currentSectionPage) {
                 currentSectionPage = match.page();
                 SectionRow section = SectionRow.searchResultHeader(this.screen, currentSectionPage, match.optionName());
@@ -144,9 +136,7 @@ final class AvelOptionRowList {
             return this.hasProfiles() ? new ProfileRow(this.screen, this.state) : null;
         }
         String linkedScreenKey = pageTree.linkedScreenKey(entry);
-        if (linkedScreenKey != null) {
-            return new LinkRow(this.screen, this.state, linkedScreenKey);
-        }
+        if (linkedScreenKey != null) return new LinkRow(this.screen, this.state, linkedScreenKey);
         AvelOptionSet.AvelOption option = this.state.pack.options().options().get(entry);
         return option == null ? null : OptionRow.create(this.screen, this.state, option);
     }

@@ -1,8 +1,8 @@
 package dev.elifian.avel.common.runtime.control;
 
-import dev.elifian.chaoslib.common.api.tick.ChaosTicks;
 import dev.elifian.avel.common.api.event.AvelDayPhase;
 import dev.elifian.avel.common.api.event.AvelWeather;
+import dev.elifian.chaoslib.common.api.tick.ChaosTicks;
 import net.minecraft.client.multiplayer.ClientLevel;
 
 public final class AvelWorldStateEvents {
@@ -55,9 +55,7 @@ public final class AvelWorldStateEvents {
     }
 
     private static AvelWeather weatherOf(ClientLevel level) {
-        if (level.isThundering()) {
-            return AvelWeather.THUNDER;
-        }
+        if (level.isThundering()) return AvelWeather.THUNDER;
         return level.isRaining() ? AvelWeather.RAIN : AvelWeather.CLEAR;
     }
 }

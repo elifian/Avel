@@ -3,8 +3,8 @@ package dev.elifian.avel.common.runtime.uniform.world;
 import dev.elifian.avel.common.api.light.AvelLight;
 import dev.elifian.avel.common.api.light.AvelLightShape;
 import dev.elifian.avel.common.api.light.AvelLights;
-import dev.elifian.avel.common.runtime.light.AvelLightRegistry.VisibleLight;
 import dev.elifian.avel.common.runtime.light.AvelLightRegistry;
+import dev.elifian.avel.common.runtime.light.AvelLightRegistry.VisibleLight;
 import dev.elifian.avel.common.runtime.uniform.AvelFrameLayout;
 import dev.elifian.avel.common.runtime.uniform.AvelFrameWriter;
 import java.util.ArrayList;
@@ -45,9 +45,7 @@ public final class AvelDynamicLightUniforms {
     private static int writeLights(AvelFrameWriter frame, List<VisibleLight> lights, boolean occluded, int index) {
         for (int i = 0; i < lights.size(); i++) {
             VisibleLight light = lights.get(i);
-            if (light.light().occluded() == occluded) {
-                writeLight(frame, index++, light);
-            }
+            if (light.light().occluded() == occluded) writeLight(frame, index++, light);
         }
         return index;
     }

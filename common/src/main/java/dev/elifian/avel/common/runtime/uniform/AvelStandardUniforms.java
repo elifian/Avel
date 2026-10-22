@@ -132,9 +132,7 @@ public final class AvelStandardUniforms {
     }
 
     private void resetHistoryOnLevelChange(ClientLevel currentLevel) {
-        if (currentLevel == this.level) {
-            return;
-        }
+        if (currentLevel == this.level) return;
         this.level = currentLevel;
         this.mainViewHistory.reset();
         this.extraViewHistories.clear();
@@ -159,8 +157,6 @@ public final class AvelStandardUniforms {
             this.view.writeDrawDefaults(frame);
             this.areDrawDefaultsWritten = true;
         }
-        if (!this.isFogWritten) {
-            writeFogUniforms(frame);
-        }
+        if (!this.isFogWritten) writeFogUniforms(frame);
     }
 }

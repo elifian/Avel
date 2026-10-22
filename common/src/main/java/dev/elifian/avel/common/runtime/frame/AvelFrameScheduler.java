@@ -147,9 +147,7 @@ public final class AvelFrameScheduler {
     public void enterPhase(AvelWorldPhase phase, AvelFrameInput frameInput) {
         this.profiler.beforeWorldPhase(phase);
         runPhaseIfFrameActive(phase, frameInput);
-        if (this.profiler.isProfiling()) {
-            this.profiler.afterWorldPhase(phase, hasEnteredGbuffersPhase(phase));
-        }
+        if (this.profiler.isProfiling()) this.profiler.afterWorldPhase(phase, hasEnteredGbuffersPhase(phase));
     }
 
     public boolean prepareProgramsForCurrentLevel() {
@@ -159,9 +157,7 @@ public final class AvelFrameScheduler {
 
     public void prepareProgramsForLevelBeingLoaded() {
         AvelWorldLoading.JoiningDimension joining = AvelWorldLoading.singleplayerJoiningDimension();
-        if (joining != null) {
-            preparePrograms(joining.dimension(), joining.effects());
-        }
+        if (joining != null) preparePrograms(joining.dimension(), joining.effects());
     }
 
     public AvelLoadingStatus loadingStatus() {
@@ -229,9 +225,7 @@ public final class AvelFrameScheduler {
 
     private void beginFrame(AvelFrameInput frameInput) {
         ClientLevel level = Minecraft.getInstance().level;
-        if (frameInput == null || level == null || !preparePrograms(level)) {
-            return;
-        }
+        if (frameInput == null || level == null || !preparePrograms(level)) return;
         ResourceLocation dimension = level.dimension().location();
         if (!dimension.equals(this.reportedDimension)) {
             this.reportedDimension = dimension;
@@ -382,9 +376,7 @@ public final class AvelFrameScheduler {
 
     private float[] fogClearColor() {
         float[] fogColor = this.frame.read("fogColor");
-        if (fogColor == null) {
-            return null;
-        }
+        if (fogColor == null) return null;
         this.fogClearColor[0] = fogColor[0];
         this.fogClearColor[1] = fogColor[1];
         this.fogClearColor[2] = fogColor[2];

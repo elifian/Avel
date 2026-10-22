@@ -18,13 +18,9 @@ abstract class ItemBlockRenderTypesMixin {
     @Inject(method = "getRenderLayer", at = @At("HEAD"), cancellable = true)
     private static void avel$drawFluidInReferenceLayer(FluidState fluidState, CallbackInfoReturnable<RenderType> cir) {
         AvelMaterialRegistryImpl materials = AvelRuntimeManager.get().materials();
-        if (!materials.hasFluidReferences() || !AvelWorld.isActive()) {
-            return;
-        }
+        if (!materials.hasFluidReferences() || !AvelWorld.isActive()) return;
         Fluid fluid = fluidState.getType();
         Fluid reference = materials.fluidFamily(fluid);
-        if (reference != fluid) {
-            cir.setReturnValue(ItemBlockRenderTypes.getRenderLayer(reference.defaultFluidState()));
-        }
+        if (reference != fluid) cir.setReturnValue(ItemBlockRenderTypes.getRenderLayer(reference.defaultFluidState()));
     }
 }

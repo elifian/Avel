@@ -1,26 +1,15 @@
 package dev.elifian.avel.common.runtime.program;
 
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.avel.common.runtime.texture.AvelImage;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 
 sealed interface AvelSamplerSource {
     enum Fixed implements AvelSamplerSource {
-        BLACK,
-        ALBEDO,
-        LIGHTMAP,
-        NORMALS,
-        SPECULAR,
-        NOISE,
-        SKY_OVERRIDE,
-        SCREEN,
-        GEOMETRY_DEPTH,
-        GEOMETRY_OPAQUE_DEPTH
+        BLACK, ALBEDO, LIGHTMAP, NORMALS, SPECULAR, NOISE, SKY_OVERRIDE, SCREEN, GEOMETRY_DEPTH, GEOMETRY_OPAQUE_DEPTH
     }
 
     enum TextureShape {
-        ONE_DIMENSIONAL,
-        TWO_DIMENSIONAL,
-        THREE_DIMENSIONAL
+        ONE_DIMENSIONAL, TWO_DIMENSIONAL, THREE_DIMENSIONAL
     }
 
     record ColorBuffer(int index) implements AvelSamplerSource {

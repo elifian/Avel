@@ -32,9 +32,7 @@ public final class AvelPackKey {
 
     private static String lowercaseWithoutExtension(String packFileName) {
         String name = packFileName.toLowerCase(Locale.ROOT);
-        if (name.endsWith(ZIP_EXTENSION)) {
-            name = name.substring(0, name.length() - ZIP_EXTENSION.length());
-        }
+        if (name.endsWith(ZIP_EXTENSION)) name = name.substring(0, name.length() - ZIP_EXTENSION.length());
         return name;
     }
 }

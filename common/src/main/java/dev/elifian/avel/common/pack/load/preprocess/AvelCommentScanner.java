@@ -14,9 +14,7 @@ final class AvelCommentScanner {
 
     static int findCommentStart(String line, int from) {
         for (int i = from; i + 1 < line.length(); i++) {
-            if (line.charAt(i) == SLASH && isCommentIntroducer(line.charAt(i + 1))) {
-                return i;
-            }
+            if (line.charAt(i) == SLASH && isCommentIntroducer(line.charAt(i + 1))) return i;
         }
         return NOT_FOUND;
     }
@@ -47,13 +45,9 @@ final class AvelCommentScanner {
         int position = from;
         while (true) {
             int commentStart = findCommentStart(line, position);
-            if (commentStart == NOT_FOUND || isLineCommentAt(line, commentStart)) {
-                return false;
-            }
+            if (commentStart == NOT_FOUND || isLineCommentAt(line, commentStart)) return false;
             int commentEnd = findEndOfOpenedBlockComment(line, commentStart);
-            if (commentEnd == NOT_FOUND) {
-                return true;
-            }
+            if (commentEnd == NOT_FOUND) return true;
             position = commentEnd;
         }
     }
@@ -69,14 +63,10 @@ final class AvelCommentScanner {
             if (isLineCommentAt(line, commentStart)) {
                 return closedLine(finishSegment(withoutBlockComments, line, segmentStart, commentStart));
             }
-            if (withoutBlockComments == null) {
-                withoutBlockComments = new StringBuilder(line.length());
-            }
+            if (withoutBlockComments == null) withoutBlockComments = new StringBuilder(line.length());
             withoutBlockComments.append(line, segmentStart, commentStart).append(BLOCK_COMMENT_REPLACEMENT);
             int commentEnd = findEndOfOpenedBlockComment(line, commentStart);
-            if (commentEnd == NOT_FOUND) {
-                return new AvelScannedLine(withoutBlockComments.toString(), true);
-            }
+            if (commentEnd == NOT_FOUND) return new AvelScannedLine(withoutBlockComments.toString(), true);
             segmentStart = commentEnd;
         }
     }

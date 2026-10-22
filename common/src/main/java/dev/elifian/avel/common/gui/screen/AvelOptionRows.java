@@ -159,9 +159,7 @@ final class AvelOptionRows {
 
         @Override
         boolean click(double mouseX, int right, int button) {
-            if (!this.isSearchResultHeader() || !isPrimaryClick(button)) {
-                return false;
-            }
+            if (!this.isSearchResultHeader() || !isPrimaryClick(button)) return false;
             this.screen.playClickSound();
             this.screen.revealOption(this.page, this.firstResultOptionName);
             return true;
@@ -186,9 +184,7 @@ final class AvelOptionRows {
         final void render(GuiGraphics graphics, int x, int y, int width, boolean isHovered) {
             renderRowBackground(graphics, x, y, width, ROW_HEIGHT, isHovered);
             this.screen.renderRevealHighlight(graphics, this.optionName(), x, y, width);
-            if (this.isNonDefault()) {
-                renderRowMarker(graphics, x, y, ROW_HEIGHT);
-            }
+            if (this.isNonDefault()) renderRowMarker(graphics, x, y, ROW_HEIGHT);
             int maxValueWidth = width / 2;
             int controlWidth = this.renderControl(graphics, x + width, y, maxValueWidth, isHovered);
             Component shownLabel = this.isModified() ? this.editedLabel : this.label;
@@ -222,12 +218,8 @@ final class AvelOptionRows {
 
         static OptionRow create(AvelOptionsScreen screen, AvelOptionsState state, AvelOptionSet.AvelOption option) {
             List<String> candidates = state.candidates(option);
-            if (!hasChoice(candidates)) {
-                return new OptionRow(screen, state, option, candidates);
-            }
-            if (option.kind() == AvelOptionSet.Kind.TOGGLE) {
-                return new ToggleRow(screen, state, option, candidates);
-            }
+            if (!hasChoice(candidates)) return new OptionRow(screen, state, option, candidates);
+            if (option.kind() == AvelOptionSet.Kind.TOGGLE) return new ToggleRow(screen, state, option, candidates);
             if (state.pack.properties().sliders().contains(option.name())) {
                 return new SliderRow(screen, state, option, candidates);
             }
@@ -264,9 +256,7 @@ final class AvelOptionRows {
 
         @Override
         Component footer() {
-            if (!hasChoice(this.candidates)) {
-                return null;
-            }
+            if (!hasChoice(this.candidates)) return null;
             Component defaultValueName = this.state.valueName(this.option, this.option.defaultValue());
             return Component.translatable(DEFAULT_VALUE_KEY, defaultValueName);
         }
@@ -291,9 +281,7 @@ final class AvelOptionRows {
 
         @Override
         boolean click(double mouseX, int right, int button) {
-            if (!isPrimaryClick(button)) {
-                return false;
-            }
+            if (!isPrimaryClick(button)) return false;
             this.screen.playClickSound();
             String toggledValue = this.isOn() ? AvelOptionsState.TOGGLE_OFF_VALUE : AvelOptionsState.TOGGLE_ON_VALUE;
             this.screen.setOptionValue(this.option.name(), toggledValue);
@@ -317,9 +305,7 @@ final class AvelOptionRows {
 
         @Override
         boolean click(double mouseX, int right, int button) {
-            if (!isCycleClick(button)) {
-                return false;
-            }
+            if (!isCycleClick(button)) return false;
             this.screen.playClickSound();
             this.stepWrappingAround(cycleDirection(button));
             return true;
@@ -396,9 +382,7 @@ final class AvelOptionRows {
 
         @Override
         boolean click(double mouseX, int right, int button) {
-            if (!isCycleClick(button)) {
-                return false;
-            }
+            if (!isCycleClick(button)) return false;
             String nextProfile = this.neighbourProfile(cycleDirection(button));
             this.screen.playClickSound();
             this.screen.selectProfile(nextProfile);
@@ -407,9 +391,7 @@ final class AvelOptionRows {
 
         private String neighbourProfile(int direction) {
             int index = this.profileNames.indexOf(this.state.profile());
-            if (index < 0) {
-                return this.profileEnteredFromCustom(direction);
-            }
+            if (index < 0) return this.profileEnteredFromCustom(direction);
             return this.profileNames.get(Math.floorMod(index + direction, this.profileNames.size()));
         }
 
@@ -441,9 +423,7 @@ final class AvelOptionRows {
 
         @Override
         boolean click(double mouseX, int right, int button) {
-            if (!isPrimaryClick(button)) {
-                return false;
-            }
+            if (!isPrimaryClick(button)) return false;
             this.screen.playClickSound();
             this.screen.openLinkedPage(this.screenKey);
             return true;

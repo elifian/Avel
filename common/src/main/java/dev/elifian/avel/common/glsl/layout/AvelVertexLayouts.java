@@ -1,9 +1,9 @@
 package dev.elifian.avel.common.glsl.layout;
 
-import dev.elifian.chaoslib.common.ChaosLib;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuLayout;
 import dev.elifian.avel.common.compat.chaoslib.AvelChaosLib;
 import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
+import dev.elifian.chaoslib.common.ChaosLib;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuLayout;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -136,9 +136,7 @@ public final class AvelVertexLayouts {
 
     public static AvelVertexLayout byName(String name) {
         for (AvelVertexLayout layout : all()) {
-            if (layout.name().equals(name)) {
-                return layout;
-            }
+            if (layout.name().equals(name)) return layout;
         }
         AvelVertexLayout addon = ADDON_LAYOUTS.get(name);
         return addon != null ? addon : DYNAMIC_VANILLA_LAYOUTS.get(name);
@@ -150,11 +148,18 @@ public final class AvelVertexLayouts {
         for (int location = 0; location < attributes.size(); location++) {
             String attribute = attributes.get(location).trim();
             attributeNames.add(attribute.substring(attribute.lastIndexOf(' ') + 1));
-            prelude.append("AVEL_ATTRIBUTE_LOCATION(").append(location).append(") in ").append(attribute).append(";\n");
+            prelude.append("AVEL_ATTRIBUTE_LOCATION(")
+                    .append(location)
+                    .append(") in ")
+                    .append(attribute)
+                    .append(";\n");
         }
-        prelude.append(declarations).append('\n')
+        prelude.append(declarations)
+                .append('\n')
                 .append(AvelShaderResources.load(VERTEX_STATE_GLSL))
-                .append(AvelShaderResources.load(ADDON_INIT_DEFAULTS_GLSL)).append(init).append("\n}\n");
+                .append(AvelShaderResources.load(ADDON_INIT_DEFAULTS_GLSL))
+                .append(init)
+                .append("\n}\n");
         AvelVertexLayout layout = new AvelVertexLayout(name, List.copyOf(attributeNames), prelude.toString(), NOT_SODIUM_TERRAIN);
         ADDON_LAYOUTS.put(name, layout);
         return layout;
@@ -213,24 +218,12 @@ public final class AvelVertexLayouts {
 
     private static List<AvelVertexLayout> builtIn() {
         List<AvelVertexLayout> layouts = new ArrayList<>(List.of(BLOCK, NEW_ENTITY, PARTICLE, POSITION_COLOR, POSITION_TEX, POSITION_TEX_COLOR, POSITION_COLOR_TEX, FULLSCREEN, SODIUM_08, SODIUM_05, EMBEDDIUM_03));
-        if (CHAOS_ENGINE != null) {
-            layouts.add(CHAOS_ENGINE);
-        }
+        if (CHAOS_ENGINE != null) layouts.add(CHAOS_ENGINE);
         return List.copyOf(layouts);
     }
 
     private static AvelVertexLayout chaosEngineLayout() {
-        Map<Integer, String> located = Map.of(
-                ChaosGpuLayout.ATTRIBUTE_PACK_POSITION, "Position",
-                ChaosGpuLayout.ATTRIBUTE_PACK_COLOR, "Color",
-                ChaosGpuLayout.ATTRIBUTE_PACK_UV0, "UV0",
-                ChaosGpuLayout.ATTRIBUTE_PACK_OVERLAY, "UV1",
-                ChaosGpuLayout.ATTRIBUTE_PACK_LIGHTMAP, "UV2",
-                ChaosGpuLayout.ATTRIBUTE_PACK_NORMAL, "Normal",
-                ChaosGpuLayout.ATTRIBUTE_PACK_ENTITY_ID, ATTR_ENTITY,
-                ChaosGpuLayout.ATTRIBUTE_PACK_MID_TEX_COORD, ATTR_MID_TEX,
-                ChaosGpuLayout.ATTRIBUTE_PACK_TANGENT, ATTR_TANGENT,
-                ChaosGpuLayout.ATTRIBUTE_PACK_TANGENT + 1, ATTR_MID_BLOCK);
+        Map<Integer, String> located = Map.of(ChaosGpuLayout.ATTRIBUTE_PACK_POSITION, "Position", ChaosGpuLayout.ATTRIBUTE_PACK_COLOR, "Color", ChaosGpuLayout.ATTRIBUTE_PACK_UV0, "UV0", ChaosGpuLayout.ATTRIBUTE_PACK_OVERLAY, "UV1", ChaosGpuLayout.ATTRIBUTE_PACK_LIGHTMAP, "UV2", ChaosGpuLayout.ATTRIBUTE_PACK_NORMAL, "Normal", ChaosGpuLayout.ATTRIBUTE_PACK_ENTITY_ID, ATTR_ENTITY, ChaosGpuLayout.ATTRIBUTE_PACK_MID_TEX_COORD, ATTR_MID_TEX, ChaosGpuLayout.ATTRIBUTE_PACK_TANGENT, ATTR_TANGENT, ChaosGpuLayout.ATTRIBUTE_PACK_TANGENT + 1, ATTR_MID_BLOCK);
         List<String> attributes = new ArrayList<>();
         Map<String, String> defines = new LinkedHashMap<>();
         for (int location = 0; location <= ChaosGpuLayout.ATTRIBUTE_PACK_TANGENT + 1; location++) {
@@ -240,17 +233,13 @@ public final class AvelVertexLayouts {
                 defines.put(ATTRIBUTE_LOCATION_DEFINE_PREFIX + attribute, Integer.toString(location));
             }
         }
-        String prelude = composePrelude(defines, ATTRIBUTE_LOCATION_GLSL, VANILLA_ATTRIBUTES_GLSL, VERTEX_STATE_GLSL)
-                + AvelShaderResources.load(ChaosLib.id(CHAOS_ENGINE_GLSL))
-                + AvelShaderResources.load(CHAOS_ENGINE_INIT_GLSL);
+        String prelude = composePrelude(defines, ATTRIBUTE_LOCATION_GLSL, VANILLA_ATTRIBUTES_GLSL, VERTEX_STATE_GLSL) + AvelShaderResources.load(ChaosLib.id(CHAOS_ENGINE_GLSL)) + AvelShaderResources.load(CHAOS_ENGINE_INIT_GLSL);
         return new AvelVertexLayout(CHAOS_ENGINE_LAYOUT_NAME, List.copyOf(attributes), prelude, NOT_SODIUM_TERRAIN);
     }
 
     private static String composePrelude(Map<String, String> defines, String... resourceNames) {
         StringBuilder prelude = new StringBuilder();
-        for (String resourceName : resourceNames) {
-            prelude.append(AvelShaderResources.load(resourceName));
-        }
+        for (String resourceName : resourceNames) prelude.append(AvelShaderResources.load(resourceName));
         return AvelShaderResources.withDefines(prelude.toString(), defines);
     }
 }

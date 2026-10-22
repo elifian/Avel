@@ -186,9 +186,7 @@ public final class AvelMaterialIds {
     public static void bind(AvelPipelineRuntime pipeline) {
         boolean isDrawingQueuedGeometry = queuedDrawDepth > 0;
         BOUND_IDS.copyFrom(isDrawingQueuedGeometry ? QUEUED_IDS : NO_DRAW_IDS);
-        if (renderTypeEmission.isEmissive()) {
-            BOUND_IDS.emission = renderTypeEmission;
-        }
+        if (renderTypeEmission.isEmissive()) BOUND_IDS.emission = renderTypeEmission;
         uploadIfChanged(pipeline, BOUND_IDS);
     }
 
@@ -425,9 +423,7 @@ public final class AvelMaterialIds {
         if (isAssigned(packOnlyIds.convertingVillager()) && isConvertingZombieVillager(rendered)) {
             return packOnlyIds.convertingVillager();
         }
-        if (isAssigned(packOnlyIds.currentPlayer()) && isCameraPlayer(rendered)) {
-            return packOnlyIds.currentPlayer();
-        }
+        if (isAssigned(packOnlyIds.currentPlayer()) && isCameraPlayer(rendered)) return packOnlyIds.currentPlayer();
         return materials().entityId(rendered.getType());
     }
 
@@ -441,9 +437,7 @@ public final class AvelMaterialIds {
 
     private static void beginSpecialEntityPart(int packId) {
         entityIdBeforeSpecialPart = EMITTING_IDS.entityId;
-        if (AvelWorld.isActive() && isAssigned(packId)) {
-            EMITTING_IDS.entityId = packId;
-        }
+        if (AvelWorld.isActive() && isAssigned(packId)) EMITTING_IDS.entityId = packId;
     }
 
     private static AvelMaterialRegistryImpl materials() {

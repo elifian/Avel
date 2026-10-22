@@ -31,11 +31,8 @@ public final class AvelBufferMotion {
         Map<Object, Matrix4d> drawnLastFrame = this.current;
         this.current = this.previous;
         this.previous = drawnLastFrame;
-        if (this.hasCamera) {
-            this.previousCamera.set(this.camera);
-        } else {
-            this.previousCamera.set(cameraX, cameraY, cameraZ);
-        }
+        if (this.hasCamera) this.previousCamera.set(this.camera);
+        else this.previousCamera.set(cameraX, cameraY, cameraZ);
         this.camera.set(cameraX, cameraY, cameraZ);
         this.hasCamera = true;
         this.cameraView.set(cameraView);
@@ -45,21 +42,13 @@ public final class AvelBufferMotion {
     public Matrix4fc motionOf(Object buffer, Matrix4fc modelView, FloatBuffer chunkOffset) {
         Matrix4d model = this.spareModels.isEmpty() ? new Matrix4d() : this.spareModels.pop();
         model.translation(this.camera).mul(this.cameraViewInverse).mul(this.drawModelView.set(modelView));
-        if (chunkOffset != null) {
-            model.translate(chunkOffset.get(0), chunkOffset.get(1), chunkOffset.get(2));
-        }
+        if (chunkOffset != null) model.translate(chunkOffset.get(0), chunkOffset.get(1), chunkOffset.get(2));
         Matrix4d replaced = this.current.put(buffer, model);
-        if (replaced != null) {
-            this.spareModels.push(replaced);
-        }
+        if (replaced != null) this.spareModels.push(replaced);
         Matrix4d last = this.previous.get(buffer);
-        if (last == null) {
-            last = model;
-        }
+        if (last == null) last = model;
         boolean isInCameraSpace = this.cameraView.equals(modelView, SAME_VIEW_EPSILON);
-        if (isInCameraSpace && last.equals(model, STILL_EPSILON)) {
-            return null;
-        }
+        if (isInCameraSpace && last.equals(model, STILL_EPSILON)) return null;
         this.composition.translation(-this.previousCamera.x, -this.previousCamera.y, -this.previousCamera.z)
                 .mul(last)
                 .mul(model.invert(this.drawModelView))

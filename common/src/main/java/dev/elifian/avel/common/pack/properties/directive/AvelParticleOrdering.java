@@ -12,28 +12,18 @@ public enum AvelParticleOrdering {
 
     public static AvelParticleOrdering resolve(Map<String, String> flags, boolean hasDeferredDrawPrograms) {
         AvelParticleOrdering explicitOrdering = parseOrdering(flags.get(ORDERING_FLAG));
-        if (explicitOrdering != null) {
-            return explicitOrdering;
-        }
-        if (flags.containsKey(SEPARATE_ENTITY_DRAWS_FLAG)) {
-            return MIXED;
-        }
+        if (explicitOrdering != null) return explicitOrdering;
+        if (flags.containsKey(SEPARATE_ENTITY_DRAWS_FLAG)) return MIXED;
         String beforeDeferred = flags.get(BEFORE_DEFERRED_FLAG);
-        if (beforeDeferred != null && AvelLiterals.isTrue(beforeDeferred)) {
-            return BEFORE;
-        }
+        if (beforeDeferred != null && AvelLiterals.isTrue(beforeDeferred)) return BEFORE;
         return hasDeferredDrawPrograms ? AFTER : MIXED;
     }
 
     private static AvelParticleOrdering parseOrdering(String ordering) {
-        if (ordering == null) {
-            return null;
-        }
+        if (ordering == null) return null;
         String name = ordering.trim();
         for (AvelParticleOrdering candidate : values()) {
-            if (candidate.name().equalsIgnoreCase(name)) {
-                return candidate;
-            }
+            if (candidate.name().equalsIgnoreCase(name)) return candidate;
         }
         return null;
     }

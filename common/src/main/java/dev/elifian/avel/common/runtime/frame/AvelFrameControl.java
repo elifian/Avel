@@ -40,9 +40,7 @@ public final class AvelFrameControl implements AvelWorldControl {
         this.manager.programs().beginFrame();
         this.manager.postEffects().beginFrame();
         this.manager.phaseRenderers().beginFrame();
-        if (!events.isEmpty()) {
-            events.frameBegin(partialTick);
-        }
+        if (!events.isEmpty()) events.frameBegin(partialTick);
         this.worldStateEvents.update(minecraft.level, events);
         boolean needsSurfaceEffects = this.manager.materials().hasEmissions() || this.manager.objects().hasEverApplied();
         if (needsSurfaceEffects && this.surfaceEffects.activate()) {
@@ -116,9 +114,7 @@ public final class AvelFrameControl implements AvelWorldControl {
 
     @Override
     public boolean overrideSceneVec3(AvelSceneValue value, float[] rgb) {
-        if (!this.manager.scene().isOverridden(value)) {
-            return false;
-        }
+        if (!this.manager.scene().isOverridden(value)) return false;
         this.manager.scene().applyVec3(value, rgb);
         return true;
     }

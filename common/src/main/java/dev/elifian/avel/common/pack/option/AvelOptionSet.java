@@ -7,9 +7,7 @@ import java.util.Set;
 public record AvelOptionSet(Map<String, AvelOption> options, Map<String, String> values, String profile) {
 
     public enum Kind {
-        TOGGLE,
-        DEFINE,
-        CONSTANT
+        TOGGLE, DEFINE, CONSTANT
     }
 
     public record AvelOption(String name, Kind kind, String type, String defaultValue, List<String> allowed, String sourcePath) {
@@ -21,18 +19,14 @@ public record AvelOptionSet(Map<String, AvelOption> options, Map<String, String>
         }
 
         public boolean accepts(String value) {
-            if (isBoolean()) {
-                return BOOLEAN_LITERALS.contains(value);
-            }
+            if (isBoolean()) return BOOLEAN_LITERALS.contains(value);
             return this.allowed.isEmpty() || this.allowed.contains(value);
         }
     }
 
     public String value(String name) {
         String value = this.values.get(name);
-        if (value != null) {
-            return value;
-        }
+        if (value != null) return value;
         AvelOption option = this.options.get(name);
         return option == null ? null : option.defaultValue();
     }

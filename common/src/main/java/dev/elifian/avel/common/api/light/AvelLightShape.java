@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.api.light;
 
-import java.util.Objects;
 import dev.elifian.chaoslib.common.api.ChaosApi;
+import java.util.Objects;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
@@ -35,9 +35,7 @@ public sealed interface AvelLightShape permits AvelLightShape.Point, AvelLightSh
 
         public Spot {
             Objects.requireNonNull(direction, "direction");
-            if (!(direction.lengthSquared() > 0.0f)) {
-                throw new IllegalArgumentException("direction must not be zero");
-            }
+            if (!(direction.lengthSquared() > 0.0f)) throw new IllegalArgumentException("direction must not be zero");
             if (!(outerAngleDegrees > 0.0f && outerAngleDegrees <= MAX_ANGLE)) {
                 throw new IllegalArgumentException("outer angle must be in (0, 180], was " + outerAngleDegrees);
             }

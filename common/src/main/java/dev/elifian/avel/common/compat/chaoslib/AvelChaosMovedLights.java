@@ -1,16 +1,17 @@
 package dev.elifian.avel.common.compat.chaoslib;
 
-import dev.elifian.chaoslib.common.api.render.ChaosRenderSpaces;
 import dev.elifian.avel.common.api.light.AvelLight;
 import dev.elifian.avel.common.api.light.AvelLightHandle;
 import dev.elifian.avel.common.api.light.AvelLights;
 import dev.elifian.avel.common.runtime.light.AvelLightRegistry;
+import dev.elifian.chaoslib.common.api.render.ChaosRenderSpaces;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 final class AvelChaosMovedLights implements AvelLightRegistry.FrameRefresh {
@@ -49,7 +50,7 @@ final class AvelChaosMovedLights implements AvelLightRegistry.FrameRefresh {
 
     private static boolean isAt(AvelLight light, double x, double y, double z, int rgb, int lightLevel) {
         Vec3 position = light.position();
-        float level = Math.max(0, Math.min(AvelLights.MAX_LIGHT_LEVEL, lightLevel));
+        float level = Mth.clamp(lightLevel, 0, AvelLights.MAX_LIGHT_LEVEL);
         return position.x == x && position.y == y && position.z == z && light.color() == rgb && light.intensity() == level / AvelLights.MAX_LIGHT_LEVEL;
     }
 }

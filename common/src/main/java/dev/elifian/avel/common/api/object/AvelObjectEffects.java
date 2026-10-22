@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.api.object;
 
-import dev.elifian.chaoslib.common.api.ChaosApi;
 import dev.elifian.avel.common.api.control.AvelOverride;
+import dev.elifian.chaoslib.common.api.ChaosApi;
 
 /**
  * Applies pack-compatible glow, outline, and dissolve effects to entities and block entities. The first effect

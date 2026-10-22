@@ -50,9 +50,7 @@ public abstract class ShaderInstanceMixin implements AvelVanillaShader.Holder {
     //#if MC >= 1.21.1
     @Inject(method = "setDefaultUniforms", at = @At("HEAD"))
     private void avel$bindDefaultSamplersWithoutGarbage(CallbackInfo ci) {
-        if (AvelShaderHooks.syncDefaultSamplers((ShaderInstance) (Object) this, this.samplerMap)) {
-            this.markDirty();
-        }
+        if (AvelShaderHooks.syncDefaultSamplers((ShaderInstance) (Object) this, this.samplerMap)) this.markDirty();
     }
 
     @Inject(method = "setDefaultUniforms", at = @At("TAIL"))

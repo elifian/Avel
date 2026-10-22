@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.api.lightmap;
 
-import dev.elifian.chaoslib.common.api.ChaosApi;
 import dev.elifian.avel.common.api.control.AvelOverride;
+import dev.elifian.chaoslib.common.api.ChaosApi;
 
 /**
  * Blends custom generators over vanilla lightmap texels by override precedence and weight. Generators work with or

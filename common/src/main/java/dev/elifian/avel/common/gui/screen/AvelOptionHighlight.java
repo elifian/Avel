@@ -20,9 +20,7 @@ final class AvelOptionHighlight {
     }
 
     void render(GuiGraphics graphics, String optionName, int x, int y, int width, int height) {
-        if (this.highlightedOptionName == null || !this.highlightedOptionName.equals(optionName)) {
-            return;
-        }
+        if (this.highlightedOptionName == null || !this.highlightedOptionName.equals(optionName)) return;
         long ageMillis = Util.getMillis() - this.startMillis;
         if (ageMillis >= FADE_DURATION_MILLIS) {
             this.highlightedOptionName = null;

@@ -33,14 +33,10 @@ public final class AvelPackLoader {
 
     public static List<String> discover(Path shaderpacksDir) {
         List<String> packNames = new ArrayList<>();
-        if (!Files.isDirectory(shaderpacksDir)) {
-            return packNames;
-        }
+        if (!Files.isDirectory(shaderpacksDir)) return packNames;
         try (DirectoryStream<Path> entries = Files.newDirectoryStream(shaderpacksDir)) {
             for (Path entry : entries) {
-                if (isPack(entry)) {
-                    packNames.add(entry.getFileName().toString());
-                }
+                if (isPack(entry)) packNames.add(entry.getFileName().toString());
             }
         } catch (IOException exception) {
             return packNames;
@@ -50,12 +46,8 @@ public final class AvelPackLoader {
     }
 
     public static AvelPackSource open(Path packPath) throws IOException {
-        if (Files.isDirectory(packPath)) {
-            return new AvelDirectoryPackSource(packPath);
-        }
-        if (Files.isRegularFile(packPath)) {
-            return new AvelZipPackSource(packPath);
-        }
+        if (Files.isDirectory(packPath)) return new AvelDirectoryPackSource(packPath);
+        if (Files.isRegularFile(packPath)) return new AvelZipPackSource(packPath);
         throw new NoSuchFileException(packPath.toString());
     }
 
@@ -63,9 +55,7 @@ public final class AvelPackLoader {
         return load(source, Map.of(), optionValues, profile, Map.of(), AvelPackFeature.all());
     }
 
-    public static AvelPack load(AvelPackSource source, Map<String, String> optionDefaults,
-            Map<String, String> optionValues, String profile, Map<String, String> environmentMacros,
-            Set<AvelPackFeature> supportedFeatures) throws AvelPackException {
+    public static AvelPack load(AvelPackSource source, Map<String, String> optionDefaults, Map<String, String> optionValues, String profile, Map<String, String> environmentMacros, Set<AvelPackFeature> supportedFeatures) throws AvelPackException {
         Map<String, String> environment = AvelEnvironmentMacros.standardWithOverrides(environmentMacros, supportedFeatures);
         try {
             if (AvelManifestLoading.isManifestPack(source)) {
@@ -82,9 +72,7 @@ public final class AvelPackLoader {
     }
 
     private static boolean isPack(Path entry) {
-        if (Files.isDirectory(entry)) {
-            return AvelDirectoryPackSource.isPack(entry);
-        }
+        if (Files.isDirectory(entry)) return AvelDirectoryPackSource.isPack(entry);
         return isZipFileName(entry) && AvelZipPackSource.isPack(entry);
     }
 

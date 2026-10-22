@@ -27,28 +27,18 @@ public record AvelProgramId(AvelProgramKind kind, int index, String addonName) {
 
     public static AvelProgramId parse(String fileStem) {
         AvelProgramId addon = addon(fileStem);
-        if (addon != null) {
-            return addon;
-        }
+        if (addon != null) return addon;
         int indexStart = trailingDigitsStart(fileStem);
         AvelProgramKind kind = AvelProgramKind.byFileName(fileStem.substring(0, indexStart));
-        if (kind == null) {
-            return null;
-        }
-        if (indexStart == fileStem.length()) {
-            return of(kind);
-        }
+        if (kind == null) return null;
+        if (indexStart == fileStem.length()) return of(kind);
         String indexDigits = fileStem.substring(indexStart);
-        if (!kind.group().isNumbered() || !isPassIndex(indexDigits)) {
-            return null;
-        }
+        if (!kind.group().isNumbered() || !isPassIndex(indexDigits)) return null;
         return new AvelProgramId(kind, Integer.parseInt(indexDigits));
     }
 
     public String fileStem() {
-        if (this.addonName != null) {
-            return this.addonName;
-        }
+        if (this.addonName != null) return this.addonName;
         return this.index == UNNUMBERED ? this.kind.fileName() : this.kind.fileName() + this.index;
     }
 
@@ -59,9 +49,7 @@ public record AvelProgramId(AvelProgramKind kind, int index, String addonName) {
 
     private static int trailingDigitsStart(String text) {
         int start = text.length();
-        while (start > 0 && Character.isDigit(text.charAt(start - 1))) {
-            start--;
-        }
+        while (start > 0 && Character.isDigit(text.charAt(start - 1))) start--;
         return start;
     }
 

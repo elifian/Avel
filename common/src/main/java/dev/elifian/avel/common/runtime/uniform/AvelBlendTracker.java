@@ -97,15 +97,10 @@ public final class AvelBlendTracker {
     }
 
     public static void restore(SavedBlend saved, boolean hasPerAttachmentBlending) {
-        if (hasPerAttachmentBlending) {
-            invalidateGlStateManagerCache();
-        }
+        if (hasPerAttachmentBlending) invalidateGlStateManagerCache();
         RenderSystem.blendFuncSeparate(saved.sourceRgb, saved.destinationRgb, saved.sourceAlpha, saved.destinationAlpha);
-        if (saved.isEnabled) {
-            RenderSystem.enableBlend();
-        } else {
-            RenderSystem.disableBlend();
-        }
+        if (saved.isEnabled) RenderSystem.enableBlend();
+        else RenderSystem.disableBlend();
     }
 
     public static void resync() {

@@ -1,12 +1,12 @@
 package dev.elifian.avel.common.profiler;
 
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
 import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.profiler.record.AvelProfileFormat;
 import dev.elifian.avel.common.profiler.record.AvelProfileReport;
 import dev.elifian.avel.common.profiler.record.AvelRecording;
 import dev.elifian.avel.common.profiler.record.AvelTraceExport;
 import dev.elifian.avel.common.world.AvelWorldPhase;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
@@ -52,9 +52,7 @@ public final class AvelProfiler {
         }
         Path file = this.profilesDirectory.get().resolve(LocalDateTime.now().format(FILE_TIME) + AvelProfileFormat.EXTENSION);
         this.recording = new AvelRecording(file, metadata());
-        if (this.session != null) {
-            this.session.setRecording(this.recording);
-        }
+        if (this.session != null) this.session.setRecording(this.recording);
         Avel.LOGGER.info("Avel profiler recording frame lags to {}", file);
         return file;
     }
@@ -65,9 +63,7 @@ public final class AvelProfiler {
 
     public int begin(AvelProfileKind kind, String name) {
         AvelProfileSession current = this.session;
-        if (current == null) {
-            return NO_SCOPE;
-        }
+        if (current == null) return NO_SCOPE;
         int scope = current.scope(kind, name);
         current.begin(scope);
         return scope;
@@ -75,9 +71,7 @@ public final class AvelProfiler {
 
     public int beginCpu(AvelCpuWork work) {
         AvelProfileSession current = this.session;
-        if (current == null) {
-            return NO_SCOPE;
-        }
+        if (current == null) return NO_SCOPE;
         int scope = current.cpuWorkScope(work);
         current.begin(scope);
         return scope;
@@ -85,48 +79,33 @@ public final class AvelProfiler {
 
     public void end(int scope) {
         AvelProfileSession current = this.session;
-        if (current != null && scope != NO_SCOPE) {
-            current.end(scope);
-        }
+        if (current != null && scope != NO_SCOPE) current.end(scope);
     }
 
     public void countDraw() {
         AvelProfileSession current = this.session;
-        if (current != null) {
-            current.countDraw();
-        }
+        if (current != null) current.countDraw();
     }
 
     public void beforeWorldPhase(AvelWorldPhase phase) {
-        if (phase == AvelWorldPhase.FRAME_BEGIN) {
-            startFrame();
-        }
+        if (phase == AvelWorldPhase.FRAME_BEGIN) startFrame();
         AvelProfileSession current = this.session;
-        if (current == null) {
-            return;
-        }
+        if (current == null) return;
         current.endPhaseSpan();
         current.begin(current.cpuWorkScope(AvelCpuWork.FRAME_SCHEDULER));
     }
 
     public void afterWorldPhase(AvelWorldPhase phase, boolean isGbuffersPhase) {
         AvelProfileSession current = this.session;
-        if (current == null) {
-            return;
-        }
+        if (current == null) return;
         current.end(current.cpuWorkScope(AvelCpuWork.FRAME_SCHEDULER));
-        if (phase == AvelWorldPhase.FRAME_END) {
-            finishFrame(current);
-        } else if (isGbuffersPhase) {
-            current.beginPhaseSpan(phase);
-        }
+        if (phase == AvelWorldPhase.FRAME_END) finishFrame(current);
+        else if (isGbuffersPhase) current.beginPhaseSpan(phase);
     }
 
     public void continuePhaseAs(AvelCpuWork work) {
         AvelProfileSession current = this.session;
-        if (current == null) {
-            return;
-        }
+        if (current == null) return;
         current.endPhaseSpan();
         current.beginWorkSpan(work);
     }
@@ -138,9 +117,7 @@ public final class AvelProfiler {
 
     public void restart() {
         if (this.session != null) {
-            if (this.recording != null) {
-                this.recording.discontinue(this.session.scopes());
-            }
+            if (this.recording != null) this.recording.discontinue(this.session.scopes());
             this.session.close();
             this.session = null;
         }
@@ -150,27 +127,21 @@ public final class AvelProfiler {
     private void stopRecordingToFile() {
         AvelRecording stopped = this.recording;
         this.recording = null;
-        if (this.session != null) {
-            this.session.setRecording(null);
-        }
+        if (this.session != null) this.session.setRecording(null);
         stopped.close(this.session == null ? null : this.session.scopes(), () -> exportTrace(stopped));
     }
 
     private static void exportTrace(AvelRecording stopped) {
         try {
             Path trace = AvelTraceExport.export(stopped.file());
-            Avel.LOGGER.info("Avel profile saved: {} ({} lags), Perfetto trace {} (open in "
-                    + "ui.perfetto.dev)",
-                    stopped.file(), stopped.lagCount(), trace);
+            Avel.LOGGER.info("Avel profile saved: {} ({} lags), Perfetto trace {} (open in " + "ui.perfetto.dev)", stopped.file(), stopped.lagCount(), trace);
         } catch (IOException exception) {
             Avel.LOGGER.error("Cannot export Avel profile {}", stopped.file(), exception);
         }
     }
 
     private void startFrame() {
-        if (this.session != null && this.session.isFrameOpen()) {
-            finishFrame(this.session);
-        }
+        if (this.session != null && this.session.isFrameOpen()) finishFrame(this.session);
         boolean shouldProfile = this.recording != null || this.isOverlayEnabled.getAsBoolean();
         if (shouldProfile && this.session == null) {
             this.session = new AvelProfileSession(ChaosGpu.executor(), System.nanoTime());
@@ -179,9 +150,7 @@ public final class AvelProfiler {
         } else if (!shouldProfile && this.session != null) {
             restart();
         }
-        if (this.session != null) {
-            this.session.beginFrame();
-        }
+        if (this.session != null) this.session.beginFrame();
     }
 
     private void finishFrame(AvelProfileSession current) {
@@ -189,9 +158,7 @@ public final class AvelProfiler {
         current.endFrame(nowNanos, this.pacedFrameNanos.getAsLong());
         this.lastFrameEndNanos = nowNanos;
         AvelProfileReport overlay = current.finishOverlayWindow(nowNanos);
-        if (overlay != null) {
-            this.overlayReport = overlay;
-        }
+        if (overlay != null) this.overlayReport = overlay;
     }
 
     private Map<String, String> metadata() {

@@ -63,9 +63,7 @@ public final class AvelSpriteAnimation {
     }
 
     public void ticked(int frame, int subFrame) {
-        if (frame == this.mirroredFrame && subFrame == this.mirroredSubFrame) {
-            return;
-        }
+        if (frame == this.mirroredFrame && subFrame == this.mirroredSubFrame) return;
         this.mirroredFrame = Math.floorMod(frame, this.frames.length);
         this.mirroredSubFrame = subFrame;
         animationGeneration++;
@@ -73,9 +71,7 @@ public final class AvelSpriteAnimation {
 
     int elapsedTicksInCycle() {
         int ticks = this.mirroredSubFrame;
-        for (int entry = 0; entry < this.mirroredFrame; entry++) {
-            ticks += this.frames[entry].durationTicks();
-        }
+        for (int entry = 0; entry < this.mirroredFrame; entry++) ticks += this.frames[entry].durationTicks();
         return ticks;
     }
 

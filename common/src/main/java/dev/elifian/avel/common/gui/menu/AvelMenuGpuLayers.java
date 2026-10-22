@@ -1,6 +1,10 @@
 package dev.elifian.avel.common.gui.menu;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import dev.elifian.avel.common.Avel;
+import dev.elifian.avel.common.api.menu.AvelMenuLayer;
+import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
+import dev.elifian.avel.common.runtime.texture.AvelPackTextures;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBindings;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBlend;
@@ -16,17 +20,13 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuSampler;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuShaderSource;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
-import dev.elifian.avel.common.Avel;
-import dev.elifian.avel.common.api.menu.AvelMenuLayer;
-import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
-import dev.elifian.avel.common.runtime.texture.AvelPackTextures;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -54,7 +54,12 @@ final class AvelMenuGpuLayers {
 
     private final ChaosGpuBindings bindings = new ChaosGpuBindings();
     private final ChaosGpuHostState hostState = new ChaosGpuHostState();
-    private final ChaosGpuRenderState state = ChaosGpuRenderState.create().depthWrite(false).colorWrite(true).depthTest(ChaosGpuCompare.ALWAYS).cullMode(ChaosGpuRenderState.CullMode.NONE).noScissor();
+    private final ChaosGpuRenderState state = ChaosGpuRenderState.create()
+            .depthWrite(false)
+            .colorWrite(true)
+            .depthTest(ChaosGpuCompare.ALWAYS)
+            .cullMode(ChaosGpuRenderState.CullMode.NONE)
+            .noScissor();
     private final Map<String, Used<ShaderLayer>> shaders = new HashMap<>();
     private final Map<AvelMenuLayer, Used<Image>> images = new IdentityHashMap<>();
     private final Set<String> failedShaders = new HashSet<>();
@@ -66,9 +71,7 @@ final class AvelMenuGpuLayers {
     private ChaosGpuRenderTarget shaderTarget;
 
     void draw(AvelMenuLayer layer, float opacity, AvelMenuFrame frame) {
-        if (!this.prepare()) {
-            return;
-        }
+        if (!this.prepare()) return;
         switch (layer.kind()) {
             case COLOR -> this.composite(layer, opacity, frame, null, 0.0f, 0.0f, 0.0f, 0.0f);
             case TEXTURE -> this.drawTexture(layer, opacity, frame);
@@ -115,9 +118,7 @@ final class AvelMenuGpuLayers {
 
     private void drawTexture(AvelMenuLayer layer, float opacity, AvelMenuFrame frame) {
         Image image = this.image(layer, frame.nowMillis());
-        if (image == null) {
-            return;
-        }
+        if (image == null) return;
         float scaleX;
         float scaleY;
         switch (layer.fit()) {
@@ -143,16 +144,10 @@ final class AvelMenuGpuLayers {
     private void drawShader(AvelMenuLayer layer, float opacity, AvelMenuFrame frame) {
         Used<ShaderLayer> used = this.shaders.get(layer.shaderSource());
         if (used == null) {
-            if (this.failedShaders.contains(layer.shaderSource())) {
-                return;
-            }
+            if (this.failedShaders.contains(layer.shaderSource())) return;
             ChaosGpuPipeline pipeline = this.compile(layer.label(), layer.shaderSource(), layer.shaderSource());
-            if (pipeline == null) {
-                return;
-            }
-            used = new Used<>(new ShaderLayer(pipeline,
-                    optionUniforms(pipeline, layer.shaderSource(), OPTION_UNIFORM_PREFIX),
-                    optionUniforms(pipeline, layer.shaderSource(), HOVER_UNIFORM_PREFIX)));
+            if (pipeline == null) return;
+            used = new Used<>(new ShaderLayer(pipeline, optionUniforms(pipeline, layer.shaderSource(), OPTION_UNIFORM_PREFIX), optionUniforms(pipeline, layer.shaderSource(), HOVER_UNIFORM_PREFIX)));
             this.shaders.put(layer.shaderSource(), used);
         }
         used.lastUsedMillis = frame.nowMillis();
@@ -213,13 +208,9 @@ final class AvelMenuGpuLayers {
     private Image image(AvelMenuLayer layer, long nowMillis) {
         Used<Image> used = this.images.get(layer);
         if (used == null) {
-            if (this.failedImages.contains(layer)) {
-                return null;
-            }
+            if (this.failedImages.contains(layer)) return null;
             Image image = this.upload(layer);
-            if (image == null) {
-                return null;
-            }
+            if (image == null) return null;
             used = new Used<>(image);
             this.images.put(layer, used);
         }
@@ -229,8 +220,10 @@ final class AvelMenuGpuLayers {
 
     private Image upload(AvelMenuLayer layer) {
         try (InputStream stream = this.open(layer); NativeImage decoded = NativeImage.read(stream)) {
-            ChaosGpuTexture texture = this.executor.createTexture2D("avel menu " + layer.label(), ChaosGpuTextureFormat.RGBA8, decoded.getWidth(), decoded.getHeight(), SINGLE_LEVEL);
-            this.executor.writeTexture2D(texture, 0, 0, decoded.getWidth(), decoded.getHeight(), ChaosGpuTextureFormat.RGBA8, AvelPackTextures.rgbaPixels(decoded));
+            int width = decoded.getWidth();
+            int height = decoded.getHeight();
+            ChaosGpuTexture texture = this.executor.createTexture2D("avel menu " + layer.label(), ChaosGpuTextureFormat.RGBA8, width, height, SINGLE_LEVEL);
+            this.executor.writeTexture2D(texture, 0, 0, width, height, ChaosGpuTextureFormat.RGBA8, AvelPackTextures.rgbaPixels(decoded));
             boolean isTiled = layer.fit() == AvelMenuLayer.Fit.TILE;
             this.executor.setSampler(texture, isTiled ? ChaosGpuSampler.NEAREST_REPEAT : ChaosGpuSampler.LINEAR_CLAMP);
             return new Image(texture, decoded.getWidth(), decoded.getHeight());
@@ -242,21 +235,15 @@ final class AvelMenuGpuLayers {
     }
 
     private InputStream open(AvelMenuLayer layer) throws IOException {
-        if (layer.texture() == null) {
-            return new ByteArrayInputStream(layer.image());
-        }
+        if (layer.texture() == null) return new ByteArrayInputStream(layer.image());
         Optional<Resource> resource = Minecraft.getInstance().getResourceManager().getResource(layer.texture());
-        if (resource.isEmpty()) {
-            throw new IOException("missing resource " + layer.texture());
-        }
+        if (resource.isEmpty()) throw new IOException("missing resource " + layer.texture());
         return resource.get().open();
     }
 
     private ChaosGpuPipeline compile(String label, String fragmentSource, String failureKey) {
         try {
-            return this.executor.createPipeline(ChaosGpuPipelineDescriptor.draw("avel menu " + label,
-                    ChaosGpuShaderSource.raw("avel menu vertex", this.vertexSource),
-                    ChaosGpuShaderSource.raw(label, fragmentSource)));
+            return this.executor.createPipeline(ChaosGpuPipelineDescriptor.draw("avel menu " + label, ChaosGpuShaderSource.raw("avel menu vertex", this.vertexSource), ChaosGpuShaderSource.raw(label, fragmentSource)));
         } catch (RuntimeException exception) {
             this.failedShaders.add(failureKey);
             Avel.LOGGER.error("Cannot compile menu shader {}", label, exception);
@@ -299,9 +286,7 @@ final class AvelMenuGpuLayers {
         Matcher matcher = Pattern.compile("\\b" + prefix + "(\\w+)").matcher(source);
         while (matcher.find()) {
             String name = matcher.group(1);
-            if (seen.add(name)) {
-                options.add(new OptionUniform(name, pipeline.uniform(prefix + name)));
-            }
+            if (seen.add(name)) options.add(new OptionUniform(name, pipeline.uniform(prefix + name)));
         }
         return options;
     }

@@ -2,8 +2,8 @@ package dev.elifian.avel.common.pack.option;
 
 import dev.elifian.avel.common.pack.load.preprocess.AvelTextCursor;
 import dev.elifian.avel.common.pack.load.preprocess.AvelTextLines;
-import dev.elifian.avel.common.pack.option.AvelOptionSet.Kind;
 import dev.elifian.avel.common.pack.option.AvelOptionSet.AvelOption;
+import dev.elifian.avel.common.pack.option.AvelOptionSet.Kind;
 import dev.elifian.avel.common.pack.source.AvelPackSource;
 import java.io.IOException;
 import java.util.Collections;
@@ -30,27 +30,19 @@ public final class AvelOptionScanner {
         Set<String> testedMacros = new HashSet<>();
         for (String file : files) {
             String text = source.read(file);
-            if (text != null) {
-                scanFile(text, file, options, testedMacros);
-            }
+            if (text != null) scanFile(text, file, options, testedMacros);
         }
         options.values().removeIf(option -> isUntestedToggle(option, testedMacros));
         return Collections.unmodifiableMap(options);
     }
 
     public static String apply(String line, Map<String, AvelOption> options, Map<String, String> values) {
-        if (values.isEmpty() || !AvelOptionDeclarationParser.mayDeclareOption(line)) {
-            return line;
-        }
+        if (values.isEmpty() || !AvelOptionDeclarationParser.mayDeclareOption(line)) return line;
         AvelOptionDeclaration declaration = AvelOptionDeclarationParser.parse(line, NO_SOURCE_PATH);
-        if (declaration == null) {
-            return line;
-        }
+        if (declaration == null) return line;
         AvelOption declared = declaration.option();
         String value = values.get(declared.name());
-        if (value == null || !isKnownOption(declared, options)) {
-            return line;
-        }
+        if (value == null || !isKnownOption(declared, options)) return line;
         if (declared.kind() == Kind.TOGGLE) {
             return applyToggle(line, declaration, AvelOptionDeclarationParser.TRUE_LITERAL.equals(value));
         }
@@ -60,11 +52,8 @@ public final class AvelOptionScanner {
     private static void scanFile(String text, String file, Map<String, AvelOption> options, Set<String> testedMacros) {
         for (String line : AvelTextLines.split(text)) {
             AvelOptionDeclaration declaration = AvelOptionDeclarationParser.parse(line, file);
-            if (declaration != null) {
-                options.putIfAbsent(declaration.option().name(), declaration.option());
-            } else {
-                collectTestedMacros(line, testedMacros);
-            }
+            if (declaration != null) options.putIfAbsent(declaration.option().name(), declaration.option());
+            else collectTestedMacros(line, testedMacros);
         }
     }
 
@@ -107,9 +96,7 @@ public final class AvelOptionScanner {
 
     private static void collectDefinedOperand(AvelTextCursor line, Set<String> testedMacros) {
         line.skipSpaces();
-        if (line.consume(OPERAND_PARENTHESIS)) {
-            line.skipSpaces();
-        }
+        if (line.consume(OPERAND_PARENTHESIS)) line.skipSpaces();
         collectTestedMacro(line, testedMacros);
     }
 
@@ -124,13 +111,9 @@ public final class AvelOptionScanner {
 
     private static String applyToggle(String line, AvelOptionDeclaration declaration, boolean shouldBeDefined) {
         boolean isDefined = !declaration.isCommentedOut();
-        if (shouldBeDefined == isDefined) {
-            return line;
-        }
+        if (shouldBeDefined == isDefined) return line;
         int declarationStart = declaration.declarationStart();
-        if (shouldBeDefined) {
-            return uncommentDeclaration(line, declarationStart);
-        }
+        if (shouldBeDefined) return uncommentDeclaration(line, declarationStart);
         return commentOutDeclaration(line, declarationStart);
     }
 
@@ -145,9 +128,7 @@ public final class AvelOptionScanner {
     }
 
     private static String applyValue(String line, AvelOptionDeclaration declaration, String value) {
-        if (value.equals(declaration.option().defaultValue())) {
-            return line;
-        }
+        if (value.equals(declaration.option().defaultValue())) return line;
         return line.substring(0, declaration.valueStart()) + value + line.substring(declaration.valueEnd());
     }
 }

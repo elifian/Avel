@@ -30,17 +30,13 @@ final class AvelInjectionUniforms implements AvelUniformProvider {
 
     @Override
     public void declare(Declarations declarations) {
-        for (Uniform uniform : this.uniforms) {
-            uniform.declare(declarations);
-        }
+        for (Uniform uniform : this.uniforms) uniform.declare(declarations);
     }
 
     @Override
     public void update(Writer writer, float partialTick) {
         this.beforeUpdate.run();
-        for (Uniform uniform : this.uniforms) {
-            uniform.write(writer);
-        }
+        for (Uniform uniform : this.uniforms) uniform.write(writer);
     }
 
     String samplerDeclarations() {
@@ -48,7 +44,11 @@ final class AvelInjectionUniforms implements AvelUniformProvider {
         for (Uniform uniform : this.uniforms) {
             if (uniform instanceof Sampler sampler) {
                 String glslName = this.modId + "_" + sampler.name();
-                declarations.append("uniform ").append(sampler.glslType()).append(' ').append(glslName).append(";\n");
+                declarations.append("uniform ")
+                        .append(sampler.glslType())
+                        .append(' ')
+                        .append(glslName)
+                        .append(";\n");
             }
         }
         return declarations.toString();

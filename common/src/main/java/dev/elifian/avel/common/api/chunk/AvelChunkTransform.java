@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.api.chunk;
 
-import java.util.Objects;
 import dev.elifian.chaoslib.common.api.ChaosApi;
+import java.util.Objects;
 import org.joml.Matrix4d;
 import org.joml.Matrix4dc;
 import org.joml.Vector3d;

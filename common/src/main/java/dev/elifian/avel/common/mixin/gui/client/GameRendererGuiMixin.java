@@ -14,9 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(GameRenderer.class)
 abstract class GameRendererGuiMixin {
 //#if MC >= 1.21.1
-    private static final String GUI_RENDER =
-            "Lnet/minecraft/client/gui/Gui;render(Lnet/minecraft/client/gui/GuiGraphics;"
-            + "Lnet/minecraft/client/DeltaTracker;)V";
+    private static final String GUI_RENDER = "Lnet/minecraft/client/gui/Gui;render(Lnet/minecraft/client/gui/GuiGraphics;" + "Lnet/minecraft/client/DeltaTracker;)V";
 //#else
     //$$ private static final String GUI_RENDER = "Lnet/minecraft/client/gui/Gui;" + "render(Lnet/minecraft/client/gui/GuiGraphics;F)V";
 //#endif

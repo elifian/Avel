@@ -51,9 +51,7 @@ public final class AvelFrameMaterialUniforms {
         HeldItem mainHand = player == null ? HeldItem.EMPTY_HAND : HeldItem.of(player.getMainHandItem(), materials);
         HeldItem offHand = player == null ? HeldItem.EMPTY_HAND : HeldItem.of(player.getOffhandItem(), materials);
         int mainHandLight = mainHand.blockLightValue();
-        if (mainHandCarriesBrighterLight) {
-            mainHandLight = Math.max(mainHandLight, offHand.blockLightValue());
-        }
+        if (mainHandCarriesBrighterLight) mainHandLight = Math.max(mainHandLight, offHand.blockLightValue());
         frame.integer("heldItemId", mainHand.itemId());
         frame.integer("heldItemId2", offHand.itemId());
         frame.integer("heldBlockLightValue", mainHandLight);
@@ -70,28 +68,19 @@ public final class AvelFrameMaterialUniforms {
         }
         Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
         frame.integer("currentSelectedBlockId", selectedBlockId(minecraft.level, outlinedBlock, materials));
-        frame.vec3("currentSelectedBlockPos",
-                (float) (outlinedBlock.getX() + BLOCK_CENTER_OFFSET - camera.x),
-                (float) (outlinedBlock.getY() + BLOCK_CENTER_OFFSET - camera.y),
-                (float) (outlinedBlock.getZ() + BLOCK_CENTER_OFFSET - camera.z));
+        frame.vec3("currentSelectedBlockPos", (float) (outlinedBlock.getX() + BLOCK_CENTER_OFFSET - camera.x), (float) (outlinedBlock.getY() + BLOCK_CENTER_OFFSET - camera.y), (float) (outlinedBlock.getZ() + BLOCK_CENTER_OFFSET - camera.z));
     }
 
     private static BlockPos outlinedBlockPosition(Minecraft minecraft) {
-        if (minecraft.level == null) {
-            return null;
-        }
-        if (!(minecraft.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
-            return null;
-        }
+        if (minecraft.level == null) return null;
+        if (!(minecraft.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return null;
         boolean isOutlineShown = ((GameRendererAccessor) minecraft.gameRenderer).avel$shouldRenderBlockOutline();
         return isOutlineShown ? hit.getBlockPos() : null;
     }
 
     private static int selectedBlockId(ClientLevel level, BlockPos position, AvelMaterialRegistryImpl materials) {
         BlockState state = level.getBlockState(position);
-        if (state.isAir() || !level.getWorldBorder().isWithinBounds(position)) {
-            return NO_SELECTED_BLOCK_ID;
-        }
+        if (state.isAir() || !level.getWorldBorder().isWithinBounds(position)) return NO_SELECTED_BLOCK_ID;
         return materials.blockStateId(state);
     }
 

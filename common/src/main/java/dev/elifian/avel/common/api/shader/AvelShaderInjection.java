@@ -40,9 +40,7 @@ public final class AvelShaderInjection {
     private AvelShaderInjection(Builder builder) {
         this.uniformProvider = new AvelInjectionUniforms(builder.modId, builder.beforeUniformUpdate, List.copyOf(builder.uniforms));
         this.hookSources = Collections.unmodifiableMap(loadHookSources(builder.hookFiles));
-        this.declarationSource = AvelShaderResources.withDefines(
-                this.uniformProvider.samplerDeclarations() + joinDeclarations(builder.declarationSources),
-                builder.defines);
+        this.declarationSource = AvelShaderResources.withDefines(this.uniformProvider.samplerDeclarations() + joinDeclarations(builder.declarationSources), builder.defines);
         this.varyings = Collections.unmodifiableMap(new LinkedHashMap<>(builder.varyings));
         this.replacesAlbedo = builder.replacesAlbedo;
         this.activeCondition = builder.activeCondition;
@@ -109,10 +107,7 @@ public final class AvelShaderInjection {
 
     @Override
     public boolean equals(Object other) {
-        return other instanceof AvelShaderInjection injection && this.replacesAlbedo == injection.replacesAlbedo
-                && this.hookSources.equals(injection.hookSources)
-                && this.declarationSource.equals(injection.declarationSource)
-                && this.varyings.equals(injection.varyings);
+        return other instanceof AvelShaderInjection injection && this.replacesAlbedo == injection.replacesAlbedo && this.hookSources.equals(injection.hookSources) && this.declarationSource.equals(injection.declarationSource) && this.varyings.equals(injection.varyings);
     }
 
     @Override
@@ -124,9 +119,7 @@ public final class AvelShaderInjection {
         Map<AvelShaderHook, String> sources = new EnumMap<>(AvelShaderHook.class);
         hookFiles.forEach((hook, file) -> {
             String source = AvelShaderResources.load(file);
-            if (!source.isBlank()) {
-                sources.put(hook, source);
-            }
+            if (!source.isBlank()) sources.put(hook, source);
         });
         return sources;
     }
@@ -134,9 +127,7 @@ public final class AvelShaderInjection {
     private static String joinDeclarations(List<Supplier<String>> declarationSources) {
         StringBuilder declarations = new StringBuilder();
         for (Supplier<String> source : declarationSources) {
-            if (!isAtLineStart(declarations)) {
-                declarations.append('\n');
-            }
+            if (!isAtLineStart(declarations)) declarations.append('\n');
             declarations.append(source.get());
         }
         return declarations.toString();
@@ -168,9 +159,7 @@ public final class AvelShaderInjection {
         private BooleanSupplier activeCondition = ALWAYS_ACTIVE;
 
         private Builder(String modId) {
-            if (modId == null || modId.isBlank()) {
-                throw new IllegalArgumentException("modId must not be blank");
-            }
+            if (modId == null || modId.isBlank()) throw new IllegalArgumentException("modId must not be blank");
             this.modId = modId;
         }
 

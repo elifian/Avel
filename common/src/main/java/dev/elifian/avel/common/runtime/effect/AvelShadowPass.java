@@ -284,9 +284,7 @@ public final class AvelShadowPass {
     }
 
     private boolean beginTerrain(ShadowView view) {
-        if (!shouldDrawOpaqueTerrain() && !shouldDrawTranslucentTerrain()) {
-            return false;
-        }
+        if (!shouldDrawOpaqueTerrain() && !shouldDrawTranslucentTerrain()) return false;
         Vec3 camera = view.cameraPosition();
         boolean isSodiumDrawingTerrain = AvelSodiumCompat.beginShadowTerrain(view.modelView(), view.projection(), camera.x, camera.y, camera.z, this.terrainCasterBounds);
         if (!isSodiumDrawingTerrain) {
@@ -439,9 +437,7 @@ public final class AvelShadowPass {
 
     private static double terrainShadowDistance(AvelPack pack) {
         float renderDistanceMultiplier = pack.constants().number("shadowDistanceRenderMul", UNSET_RENDER_DISTANCE_MULTIPLIER);
-        if (renderDistanceMultiplier < 0.0f) {
-            return Double.POSITIVE_INFINITY;
-        }
+        if (renderDistanceMultiplier < 0.0f) return Double.POSITIVE_INFINITY;
         return pack.constants().number("shadowDistance", DEFAULT_SHADOW_DISTANCE) * renderDistanceMultiplier;
     }
 

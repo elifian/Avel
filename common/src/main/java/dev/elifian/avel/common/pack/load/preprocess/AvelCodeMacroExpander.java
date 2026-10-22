@@ -60,9 +60,7 @@ final class AvelCodeMacroExpander {
     }
 
     private static void appendIfExpanding(StringBuilder expanded, String line, int start, int end) {
-        if (expanded != null) {
-            expanded.append(line, start, end);
-        }
+        if (expanded != null) expanded.append(line, start, end);
     }
 
     private static String finish(StringBuilder expanded, String line, int from) {

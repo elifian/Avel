@@ -23,14 +23,10 @@ public final class AvelPackWatcher {
     private long lastSeen;
 
     public void setEnabled(boolean enabled) {
-        if (enabled == this.isEnabled) {
-            return;
-        }
+        if (enabled == this.isEnabled) return;
         this.isEnabled = enabled;
         this.hasChanged = false;
-        if (!enabled) {
-            return;
-        }
+        if (!enabled) return;
         if (this.poller == null) {
             this.poller = Executors.newSingleThreadScheduledExecutor(task -> {
                 Thread thread = new Thread(task, "Avel pack watcher");
@@ -46,9 +42,7 @@ public final class AvelPackWatcher {
         this.pack = pack;
         this.optionsFile = optionsFile;
         this.hasChanged = false;
-        if (this.poller != null) {
-            this.poller.execute(this::takeBaseline);
-        }
+        if (this.poller != null) this.poller.execute(this::takeBaseline);
     }
 
     public boolean consumeChange() {
@@ -63,9 +57,7 @@ public final class AvelPackWatcher {
     }
 
     private void poll() {
-        if (!this.isEnabled || this.pack == null) {
-            return;
-        }
+        if (!this.isEnabled || this.pack == null) return;
         long current = fingerprint();
         if (current != this.baseline && current == this.lastSeen) {
             this.baseline = current;
@@ -76,9 +68,7 @@ public final class AvelPackWatcher {
 
     private long fingerprint() {
         Path watchedPack = this.pack;
-        if (watchedPack == null) {
-            return MISSING;
-        }
+        if (watchedPack == null) return MISSING;
         long fingerprint = fileStamp(this.optionsFile);
         try (Stream<Path> files = Files.walk(watchedPack)) {
             for (Path file : (Iterable<Path>) files::iterator) {

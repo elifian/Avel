@@ -54,23 +54,15 @@ abstract class DefaultChunkRendererMixin {
     }
 
 //#if MC >= 1.21.1
-    @WrapOperation(method = "render", at = @At(value = "INVOKE",
-            target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/region/RenderRegion;"
-            + "getCachedBatch(Lnet/caffeinemc/mods/sodium/client/render/chunk/terrain/TerrainRenderPass;"
-            + ")Lnet/caffeinemc/mods/sodium/client/gl/device/MultiDrawBatch;"),
-            require = 0, remap = false)
-    private MultiDrawBatch avel$keepCameraBatchCacheOutOfShadowDraw(RenderRegion region, TerrainRenderPass pass,
-            Operation<MultiDrawBatch> getCachedBatch) {
-        if (!AvelSodiumShadow.isDrawingShadow()) {
-            return getCachedBatch.call(region, pass);
-        }
+    @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/region/RenderRegion;" + "getCachedBatch(Lnet/caffeinemc/mods/sodium/client/render/chunk/terrain/TerrainRenderPass;" + ")Lnet/caffeinemc/mods/sodium/client/gl/device/MultiDrawBatch;"), require = 0, remap = false)
+    private MultiDrawBatch avel$keepCameraBatchCacheOutOfShadowDraw(RenderRegion region, TerrainRenderPass pass, Operation<MultiDrawBatch> getCachedBatch) {
+        if (!AvelSodiumShadow.isDrawingShadow()) return getCachedBatch.call(region, pass);
         return AvelSodiumShadow.clearedShadowCommandBatch();
     }
 //#endif
 
     @Inject(method = "fillCommandBuffer", at = @At("HEAD"), require = 0, remap = false)
-    private static void avel$forgetSectionStarts(CallbackInfo ci,
-            @Local(argsOnly = true) MultiDrawBatch batch) {
+    private static void avel$forgetSectionStarts(CallbackInfo ci, @Local(argsOnly = true) MultiDrawBatch batch) {
         AvelSodiumSectionDraws.beginFill(batch);
     }
 
@@ -102,17 +94,13 @@ abstract class DefaultChunkRendererMixin {
             run.size = count;
             executeDrawBatch.call(commandList, tessellation, run);
         });
-        if (!isDrawn) {
-            executeDrawBatch.call(commandList, tessellation, batch);
-        }
+        if (!isDrawn) executeDrawBatch.call(commandList, tessellation, batch);
     }
 
     @Unique
     private MultiDrawBatch avel$sectionRunBatch(int capacity) {
         if (this.avel$sectionRunBatch == null || this.avel$sectionRunCapacity < capacity) {
-            if (this.avel$sectionRunBatch != null) {
-                this.avel$sectionRunBatch.delete();
-            }
+            if (this.avel$sectionRunBatch != null) this.avel$sectionRunBatch.delete();
             this.avel$sectionRunBatch = new MultiDrawBatch(capacity);
             this.avel$sectionRunCapacity = capacity;
         }

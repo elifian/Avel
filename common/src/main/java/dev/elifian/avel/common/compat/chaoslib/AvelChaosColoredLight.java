@@ -23,9 +23,7 @@ public final class AvelChaosColoredLight implements AvelInjectionProvider {
 //#else
             //$$ new ResourceLocation("shaders/include/chaos_colored_light.glsl");
 //#endif
-    private static final Set<AvelProgramFamily> LIT_FAMILIES = Set.of(AvelProgramFamily.TERRAIN,
-            AvelProgramFamily.WATER, AvelProgramFamily.BLOCK, AvelProgramFamily.BLOCK_TRANSLUCENT,
-            AvelProgramFamily.ENTITIES, AvelProgramFamily.ENTITIES_TRANSLUCENT);
+    private static final Set<AvelProgramFamily> LIT_FAMILIES = Set.of(AvelProgramFamily.TERRAIN, AvelProgramFamily.WATER, AvelProgramFamily.BLOCK, AvelProgramFamily.BLOCK_TRANSLUCENT, AvelProgramFamily.ENTITIES, AvelProgramFamily.ENTITIES_TRANSLUCENT);
 
     private final AvelShaderInjection blockLightTint;
     private final BooleanSupplier isColorVolumeSupported;
@@ -36,7 +34,8 @@ public final class AvelChaosColoredLight implements AvelInjectionProvider {
     }
 
     public static void register(AvelApi api) {
-        AvelChaosColoredLight coloredLight = new AvelChaosColoredLight(new AvelChaosColorVolume(), AvelChaosColorVolume::isSupported, () -> api.lights().count() > 0);
+        AvelChaosColoredLight coloredLight = new AvelChaosColoredLight(new AvelChaosColorVolume(), AvelChaosColorVolume::isSupported,
+                () -> api.lights().count() > 0);
         api.registerUniformProvider(coloredLight.blockLightTint.uniformProvider());
         api.registerInjectionProvider(coloredLight);
         AvelRuntimeManager.get().lights().addFrameRefresh(new AvelChaosMovedLights());

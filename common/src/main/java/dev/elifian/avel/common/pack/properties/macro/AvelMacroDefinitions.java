@@ -51,17 +51,13 @@ final class AvelMacroDefinitions {
     }
 
     boolean isAnyUsedIn(String text, int from, int to) {
-        if (this.definitionsByName.isEmpty()) {
-            return false;
-        }
+        if (this.definitionsByName.isEmpty()) return false;
         int position = from;
         while (position < to) {
             char character = text.charAt(position);
             if (AvelTextLines.isIdentifierStart(character)) {
                 int identifierEnd = Math.min(AvelTextLines.skipIdentifier(text, position), to);
-                if (isDefined(text.substring(position, identifierEnd))) {
-                    return true;
-                }
+                if (isDefined(text.substring(position, identifierEnd))) return true;
                 position = identifierEnd;
             } else if (AvelMacroLexer.isDigit(character)) {
                 position = skipNumber(text, position);
@@ -91,9 +87,7 @@ final class AvelMacroDefinitions {
         List<String> names = new ArrayList<>();
         for (String parameter : parameterList.split(PARAMETER_SEPARATOR)) {
             String name = parameter.trim();
-            if (!name.isEmpty()) {
-                names.add(name);
-            }
+            if (!name.isEmpty()) names.add(name);
         }
         return names;
     }

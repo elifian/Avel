@@ -72,9 +72,7 @@ public final class AvelShadowControlImpl implements AvelShadowControl {
     public boolean castsShadow(Entity entity, boolean packDefault) {
         for (int i = 0; i < this.filtersNewestFirst.size(); i++) {
             EntityDecision decision = decide(this.filtersNewestFirst.get(i), entity);
-            if (decision != EntityDecision.FOLLOW_TYPE) {
-                return decision == EntityDecision.CAST;
-            }
+            if (decision != EntityDecision.FOLLOW_TYPE) return decision == EntityDecision.CAST;
         }
         Decision typeDecision = this.entityTypeDecisions.get(entity.getType());
         return typeDecision != null ? typeDecision.castsShadow() : packDefault;
@@ -130,9 +128,7 @@ public final class AvelShadowControlImpl implements AvelShadowControl {
 
     private static boolean containsCastingDecision(Map<?, Decision> decisions) {
         for (Decision decision : decisions.values()) {
-            if (decision.castsShadow()) {
-                return true;
-            }
+            if (decision.castsShadow()) return true;
         }
         return false;
     }

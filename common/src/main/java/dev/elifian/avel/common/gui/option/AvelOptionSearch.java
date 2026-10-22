@@ -17,18 +17,14 @@ public final class AvelOptionSearch {
     public static List<String> splitIntoWords(String query) {
         List<String> words = new ArrayList<>();
         for (String word : toPlainLowerCase(query).split(WHITESPACE_RUN)) {
-            if (!word.isEmpty()) {
-                words.add(word);
-            }
+            if (!word.isEmpty()) words.add(word);
         }
         return words;
     }
 
     public static boolean containsAllWords(String searchText, List<String> words) {
         for (String word : words) {
-            if (!searchText.contains(word)) {
-                return false;
-            }
+            if (!searchText.contains(word)) return false;
         }
         return true;
     }
@@ -47,13 +43,9 @@ public final class AvelOptionSearch {
 
     private static void appendClientAndEnglishText(StringBuilder searchText, AvelPackLang lang, String key) {
         String translated = lang.text(key);
-        if (translated != null) {
-            appendPart(searchText, translated);
-        }
+        if (translated != null) appendPart(searchText, translated);
         String english = lang.english(key);
-        if (english != null && !english.equals(translated)) {
-            appendPart(searchText, english);
-        }
+        if (english != null && !english.equals(translated)) appendPart(searchText, english);
     }
 
     private static void appendPart(StringBuilder searchText, String part) {
@@ -62,9 +54,7 @@ public final class AvelOptionSearch {
 
     static String toPlainLowerCase(String text) {
         String lowerCase = text.toLowerCase(Locale.ROOT);
-        if (lowerCase.indexOf(FORMATTING_CODE_MARKER) < 0) {
-            return lowerCase;
-        }
+        if (lowerCase.indexOf(FORMATTING_CODE_MARKER) < 0) return lowerCase;
         return stripFormattingCodes(lowerCase);
     }
 
@@ -73,13 +63,9 @@ public final class AvelOptionSearch {
         boolean isFormattingCodeNext = false;
         for (int i = 0; i < text.length(); i++) {
             char character = text.charAt(i);
-            if (isFormattingCodeNext) {
-                isFormattingCodeNext = false;
-            } else if (character == FORMATTING_CODE_MARKER) {
-                isFormattingCodeNext = true;
-            } else {
-                plain.append(character);
-            }
+            if (isFormattingCodeNext) isFormattingCodeNext = false;
+            else if (character == FORMATTING_CODE_MARKER) isFormattingCodeNext = true;
+            else plain.append(character);
         }
         return plain.toString();
     }

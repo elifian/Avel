@@ -30,12 +30,8 @@ public final class AvelFragmentOutputs {
 
     public Output outputFor(int colorTarget) {
         int location = locationOf(colorTarget);
-        if (location == NO_LOCATION) {
-            return null;
-        }
-        if (this.stage.writtenFragData().contains(location)) {
-            return new Output(outputName(location), FRAG_DATA_TYPE);
-        }
+        if (location == NO_LOCATION) return null;
+        if (this.stage.writtenFragData().contains(location)) return new Output(outputName(location), FRAG_DATA_TYPE);
         for (String name : this.stage.declaredOutputs()) {
             Integer declaredLocation = this.stage.program().outputs().get(name);
             if (declaredLocation != null && declaredLocation == location) {
@@ -49,39 +45,29 @@ public final class AvelFragmentOutputs {
         Map<String, String> aliases = new LinkedHashMap<>();
         for (String name : this.stage.declaredOutputs()) {
             Integer location = this.stage.program().outputs().get(name);
-            if (location == null || this.stage.writtenFragData().contains(location)) {
-                continue;
-            }
+            if (location == null || this.stage.writtenFragData().contains(location)) continue;
             String alias = outputName(location);
             String target = this.stage.renames().getOrDefault(name, name);
-            if (!alias.equals(target)) {
-                aliases.put(alias, target);
-            }
+            if (!alias.equals(target)) aliases.put(alias, target);
         }
         return aliases;
     }
 
     String firstMissingOutput(String hookSource) {
         for (Token token : AvelGlslLexer.tokenize(hookSource)) {
-            if (token.kind() == Kind.IDENTIFIER && isMissingOutput(token.text())) {
-                return token.text();
-            }
+            if (token.kind() == Kind.IDENTIFIER && isMissingOutput(token.text())) return token.text();
         }
         return null;
     }
 
     private boolean isMissingOutput(String identifier) {
-        if (identifier.equals(AvelGlslTransformer.COLOR_ALIAS)) {
-            return gcolorOutput() == null;
-        }
+        if (identifier.equals(AvelGlslTransformer.COLOR_ALIAS)) return gcolorOutput() == null;
         int location = outputLocationOf(identifier);
         return location != NO_LOCATION && !this.stage.writtenFragData().contains(location) && !this.stage.program().outputs().containsValue(location);
     }
 
     private static int outputLocationOf(String identifier) {
-        if (!identifier.startsWith(AvelGlslTransformer.OUTPUT_PREFIX)) {
-            return NO_LOCATION;
-        }
+        if (!identifier.startsWith(AvelGlslTransformer.OUTPUT_PREFIX)) return NO_LOCATION;
         try {
             return Integer.parseInt(identifier.substring(AvelGlslTransformer.OUTPUT_PREFIX.length()));
         } catch (NumberFormatException notAnOutputName) {
@@ -91,13 +77,9 @@ public final class AvelFragmentOutputs {
 
     private int locationOf(int colorTarget) {
         int[] drawBuffers = this.stage.program().context().drawBuffers();
-        if (drawBuffers == null) {
-            return colorTarget;
-        }
+        if (drawBuffers == null) return colorTarget;
         for (int location = 0; location < drawBuffers.length; location++) {
-            if (drawBuffers[location] == colorTarget) {
-                return location;
-            }
+            if (drawBuffers[location] == colorTarget) return location;
         }
         return NO_LOCATION;
     }

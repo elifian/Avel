@@ -69,10 +69,7 @@ public final class AvelEyeUniforms {
     }
 
     private void interpolateEyePosition(Entity cameraEntity, float partialTick) {
-        this.eyePosition.set(
-                Mth.lerp(partialTick, cameraEntity.xo, cameraEntity.getX()),
-                Mth.lerp(partialTick, cameraEntity.yo, cameraEntity.getY()) + cameraEntity.getEyeHeight(),
-                Mth.lerp(partialTick, cameraEntity.zo, cameraEntity.getZ()));
+        this.eyePosition.set(Mth.lerp(partialTick, cameraEntity.xo, cameraEntity.getX()), Mth.lerp(partialTick, cameraEntity.yo, cameraEntity.getY()) + cameraEntity.getEyeHeight(), Mth.lerp(partialTick, cameraEntity.zo, cameraEntity.getZ()));
     }
 
     private void writeEyePosition(AvelFrameWriter frame, Vector3dc cameraPosition) {

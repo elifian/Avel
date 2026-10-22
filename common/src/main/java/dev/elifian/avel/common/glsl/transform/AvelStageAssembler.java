@@ -46,9 +46,7 @@ final class AvelStageAssembler {
                 usesCustomBlock |= this.program.customUniforms().containsKey(token.text());
             }
         }
-        if (this.program.declaresBindings()) {
-            code = AvelSamplerBindings.bind(this.stage, tokens);
-        }
+        if (this.program.declaresBindings()) code = AvelSamplerBindings.bind(this.stage, tokens);
         String source = header(version) + code;
         return new AssembledStage(source, usesFrameBlock, usesCustomBlock);
     }
@@ -80,18 +78,12 @@ final class AvelStageAssembler {
     private String header(String version) {
         StringBuilder header = new StringBuilder(AvelFrameLayout.glsl().length() + HEADER_CAPACITY);
         header.append("#version ").append(version).append('\n');
-        for (String extension : this.stage.extensions()) {
-            header.append(extension).append('\n');
-        }
-        for (String error : this.stage.errors()) {
-            header.append("#error avel: ").append(error).append('\n');
-        }
+        for (String extension : this.stage.extensions()) header.append(extension).append('\n');
+        for (String error : this.stage.errors()) header.append("#error avel: ").append(error).append('\n');
         boolean declaresBindings = this.program.declaresBindings();
         header.append(declaresBindings ? AvelFrameLayout.boundGlsl() : AvelFrameLayout.glsl());
         appendCustomUniformBlock(header, declaresBindings);
-        if (declaresBindings) {
-            appendBoundResources(header);
-        }
+        if (declaresBindings) appendBoundResources(header);
         return header.toString();
     }
 
@@ -100,7 +92,11 @@ final class AvelStageAssembler {
         if (customUniforms.isEmpty()) {
             return;
         }
-        header.append(declaresBinding ? "layout(std140, binding = " + AvelGlslTransformer.CUSTOM_BLOCK_BINDING + ")" : "layout(std140)").append(" uniform ").append(AvelGlslTransformer.CUSTOM_BLOCK_NAME).append(" {\n");
+        String blockLayout = declaresBinding ? "layout(std140, binding = " + AvelGlslTransformer.CUSTOM_BLOCK_BINDING + ")" : "layout(std140)";
+        header.append(blockLayout)
+                .append(" uniform ")
+                .append(AvelGlslTransformer.CUSTOM_BLOCK_NAME)
+                .append(" {\n");
         customUniforms.forEach((name, type) -> header.append("    ").append(type).append(' ').append(name).append(";\n"));
         header.append("};\n");
     }
@@ -108,17 +104,21 @@ final class AvelStageAssembler {
     private void appendBoundResources(StringBuilder header) {
         this.program.source().directives().boundResources().forEach((name, resource) -> {
             header.append("layout(binding = ").append(this.program.binding(resource.uniform(), resource.type()));
-            if (resource.isImage()) {
-                header.append(", ").append(resource.imageFormat());
-            }
-            header.append(") uniform ").append(resource.type()).append(' ').append(resource.uniform()).append(";\n#define ").append(name).append(' ').append(resource.uniform()).append('\n');
+            if (resource.isImage()) header.append(", ").append(resource.imageFormat());
+            header.append(") uniform ")
+                    .append(resource.type())
+                    .append(' ')
+                    .append(resource.uniform())
+                    .append(";\n#define ")
+                    .append(name)
+                    .append(' ')
+                    .append(resource.uniform())
+                    .append('\n');
         });
     }
 
     private String selectVersion() {
-        if (this.program.declaresBindings()) {
-            return nativeVersion();
-        }
+        if (this.program.declaresBindings()) return nativeVersion();
         String requested = requestedVersion();
         int requestedNumber = AvelDirectiveScanner.leadingNumber(requested);
         int version = requestedNumber;
@@ -126,12 +126,8 @@ final class AvelStageAssembler {
             this.stage.warn("pack requests #version " + this.stage.packVersion() + "; used instead of " + requested);
             version = this.stage.packVersion();
         }
-        if (this.stage.isTessellation() && version < TESSELLATION_GLSL_VERSION) {
-            version = TESSELLATION_GLSL_VERSION;
-        }
-        if (this.stage.needsVersion430() || this.stage.isCompute()) {
-            version = raiseToVersion430(version, requested);
-        }
+        if (this.stage.isTessellation() && version < TESSELLATION_GLSL_VERSION) version = TESSELLATION_GLSL_VERSION;
+        if (this.stage.needsVersion430() || this.stage.isCompute()) version = raiseToVersion430(version, requested);
         int maxVersion = this.program.maxGlslVersion();
         if (version > maxVersion) {
             this.stage.warn("#version " + version + " lowered to " + maxVersion + ", the highest this GPU supports");
@@ -154,21 +150,15 @@ final class AvelStageAssembler {
             this.stage.fail("uses " + feature + ", which need GLSL 430; this GPU supports GLSL " + this.program.maxGlslVersion());
             return version;
         }
-        if (version >= AvelProgramState.COMPUTE_AND_STORAGE_GLSL_VERSION) {
-            return version;
-        }
+        if (version >= AvelProgramState.COMPUTE_AND_STORAGE_GLSL_VERSION) return version;
         this.stage.warn("uses " + feature + "; #version raised from " + requested + " to 430 core");
         return AvelProgramState.COMPUTE_AND_STORAGE_GLSL_VERSION;
     }
 
     private String requestedVersion() {
         String requested = this.program.context().glslVersion();
-        if (requested != null && !requested.isBlank()) {
-            return requested.trim();
-        }
-        if (this.program.source().isCompute()) {
-            return COMPUTE_VERSION;
-        }
+        if (requested != null && !requested.isBlank()) return requested.trim();
+        if (this.program.source().isCompute()) return COMPUTE_VERSION;
         return AvelGlslTransformer.graphicsGlslVersion(this.program.maxGlslVersion()) + CORE_PROFILE_SUFFIX;
     }
 

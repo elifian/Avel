@@ -18,25 +18,17 @@ public final class AvelIncludePaths {
     }
 
     public static Optional<String> parseIncludeTarget(String arguments) {
-        if (arguments.length() < SHORTEST_DELIMITED_TARGET_LENGTH) {
-            return Optional.empty();
-        }
+        if (arguments.length() < SHORTEST_DELIMITED_TARGET_LENGTH) return Optional.empty();
         char openingDelimiter = arguments.charAt(0);
-        if (openingDelimiter != QUOTE && openingDelimiter != ANGLE_BRACKET_OPEN) {
-            return Optional.empty();
-        }
+        if (openingDelimiter != QUOTE && openingDelimiter != ANGLE_BRACKET_OPEN) return Optional.empty();
         char closingDelimiter = openingDelimiter == ANGLE_BRACKET_OPEN ? ANGLE_BRACKET_CLOSE : QUOTE;
         int closingIndex = arguments.indexOf(closingDelimiter, 1);
-        if (closingIndex < 0) {
-            return Optional.empty();
-        }
+        if (closingIndex < 0) return Optional.empty();
         return Optional.of(arguments.substring(1, closingIndex));
     }
 
     public static String resolveIncludeTarget(String includingFile, String target) {
-        String unnormalizedPath = isAbsolute(target)
-                ? SHADERS_DIRECTORY + target.substring(SEPARATOR.length())
-                : directoryOf(includingFile) + target;
+        String unnormalizedPath = isAbsolute(target) ? SHADERS_DIRECTORY + target.substring(SEPARATOR.length()) : directoryOf(includingFile) + target;
         return normalize(unnormalizedPath);
     }
 
@@ -56,11 +48,8 @@ public final class AvelIncludePaths {
     private static String normalize(String path) {
         Deque<String> segments = new ArrayDeque<>();
         for (String segment : path.split(SEPARATOR)) {
-            if (segment.equals(PARENT_DIRECTORY)) {
-                segments.pollLast();
-            } else if (!segment.isEmpty() && !segment.equals(CURRENT_DIRECTORY)) {
-                segments.addLast(segment);
-            }
+            if (segment.equals(PARENT_DIRECTORY)) segments.pollLast();
+            else if (!segment.isEmpty() && !segment.equals(CURRENT_DIRECTORY)) segments.addLast(segment);
         }
         return String.join(SEPARATOR, segments);
     }

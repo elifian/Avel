@@ -26,12 +26,8 @@ public enum AvelDayPhase {
     /** Phase of a day time in ticks (any value; taken modulo one day). */
     public static AvelDayPhase of(long dayTime) {
         long timeOfDay = Math.floorMod(dayTime, TICKS_PER_DAY);
-        if (timeOfDay < DAY_START || timeOfDay >= SUNRISE_START) {
-            return SUNRISE;
-        }
-        if (timeOfDay < SUNSET_START) {
-            return DAY;
-        }
+        if (timeOfDay < DAY_START || timeOfDay >= SUNRISE_START) return SUNRISE;
+        if (timeOfDay < SUNSET_START) return DAY;
         return timeOfDay < NIGHT_START ? SUNSET : NIGHT;
     }
 }

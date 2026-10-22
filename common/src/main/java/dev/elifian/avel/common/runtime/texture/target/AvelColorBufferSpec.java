@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.runtime.texture.target;
 
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
 import dev.elifian.avel.common.pack.properties.AvelPackConstants;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
 
 record AvelColorBufferSpec(int index, ChaosGpuTextureFormat format, boolean shouldClear, float[] clearColor, boolean hasExplicitClearColor) {
     private static final int SCENE_COLOR_INDEX = 0;
@@ -22,16 +22,12 @@ record AvelColorBufferSpec(int index, ChaosGpuTextureFormat format, boolean shou
         boolean shouldClear = constants.flag(prefix + "Clear", true);
         String clearColorText = constants.raw(prefix + "ClearColor");
         float[] clearColor = parseVec4(clearColorText);
-        if (clearColor == null) {
-            clearColor = defaultClearColor(index);
-        }
+        if (clearColor == null) clearColor = defaultClearColor(index);
         return new AvelColorBufferSpec(index, format, shouldClear, clearColor, clearColorText != null);
     }
 
     static float[] parseVec4(String text) {
-        if (text == null) {
-            return null;
-        }
+        if (text == null) return null;
         String[] components = withoutParentheses(text.trim()).split(",");
         float[] values = new float[VEC4_COMPONENTS];
         try {

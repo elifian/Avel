@@ -122,17 +122,13 @@ public final class AvelMenuPainter {
         }
         for (AvelMenuLayer layer : style.layers()) {
             float opacity = layer.opacity() * weight;
-            if (opacity > 0.0f && layer.showsOn(this.page)) {
-                this.layers.add(new PlacedLayer(layer, opacity));
-            }
+            if (opacity > 0.0f && layer.showsOn(this.page)) this.layers.add(new PlacedLayer(layer, opacity));
         }
     }
 
     private void paintCustom(GuiGraphics graphics, PlacedLayer placed, AvelMenuFrame frame, int mouseX, int mouseY) {
         AvelMenuLayer layer = placed.layer();
-        if (this.failedRenderers.contains(layer)) {
-            return;
-        }
+        if (this.failedRenderers.contains(layer)) return;
         AvelMenuContext context = new AvelMenuContext(this.screen, this.page, graphics.guiWidth(), graphics.guiHeight(), mouseX, mouseY, frame.seconds(), placed.opacity());
         try {
             layer.renderer().render(graphics, context);
@@ -148,17 +144,13 @@ public final class AvelMenuPainter {
         float guiScale = (float) minecraft.getWindow().getGuiScale();
         long nowMillis = Util.getMillis();
         this.updateHoverLevels(nowMillis);
-        return new AvelMenuFrame(target.width, target.height, guiScale, mouseX * guiScale,
-                target.height - mouseY * guiScale, (nowMillis - this.startMillis) / MILLIS_PER_SECOND,
-                this.color(AvelMenuColor.ACCENT), nowMillis, this.optionNumbers, this.optionHovers);
+        return new AvelMenuFrame(target.width, target.height, guiScale, mouseX * guiScale, target.height - mouseY * guiScale, (nowMillis - this.startMillis) / MILLIS_PER_SECOND, this.color(AvelMenuColor.ACCENT), nowMillis, this.optionNumbers, this.optionHovers);
     }
 
     private void updateHoverLevels(long nowMillis) {
         float step = Math.min((nowMillis - this.hoverUpdatedMillis) / MILLIS_PER_SECOND / HOVER_FADE_SECONDS, FULL_WEIGHT);
         this.hoverUpdatedMillis = nowMillis;
-        if (this.hoveredOption != null) {
-            this.hoverLevels.putIfAbsent(this.hoveredOption, 0.0f);
-        }
+        if (this.hoveredOption != null) this.hoverLevels.putIfAbsent(this.hoveredOption, 0.0f);
         this.hoverLevels.replaceAll((name, level) -> name.equals(this.hoveredOption) ? Math.min(level + step, FULL_WEIGHT) : Math.max(level - step, 0.0f));
         this.hoverLevels.values().removeIf(level -> level <= 0.0f);
     }
@@ -166,33 +158,21 @@ public final class AvelMenuPainter {
     private double optionNumber(String name) {
         AvelPack pack = AvelRuntimeManager.get().loadedPack();
         String value = this.screenOptionValues.apply(name);
-        if (value == null && pack != null) {
-            value = pack.options().value(name);
-        }
-        if (value == null || value.equals("false")) {
-            return OPTION_OFF;
-        }
-        if (value.equals("true")) {
-            return OPTION_ON;
-        }
+        if (value == null && pack != null) value = pack.options().value(name);
+        if (value == null || value.equals("false")) return OPTION_OFF;
+        if (value.equals("true")) return OPTION_ON;
         Double number = Doubles.tryParse(value);
-        if (number != null) {
-            return number;
-        }
+        if (number != null) return number;
         AvelOptionSet.AvelOption option = pack == null ? null : pack.options().options().get(name);
         return option == null ? OPTION_OFF : Math.max(option.allowed().indexOf(value), 0);
     }
 
     private void resetColors() {
-        for (AvelMenuColor color : COLORS) {
-            this.colors[color.ordinal()] = color.defaultArgb();
-        }
+        for (AvelMenuColor color : COLORS) this.colors[color.ordinal()] = color.defaultArgb();
     }
 
     private static int mix(int fromArgb, int toArgb, float weight) {
-        if (weight >= FULL_WEIGHT) {
-            return toArgb;
-        }
+        if (weight >= FULL_WEIGHT) return toArgb;
         int mixed = 0;
         for (int shift = 0; shift < Integer.SIZE; shift += Byte.SIZE) {
             int from = fromArgb >>> shift & 0xFF;

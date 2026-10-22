@@ -42,13 +42,9 @@ final class AvelStackSampler {
 
     synchronized Samples samplesBetween(long fromNanos, long toNanos) {
         long first = this.count;
-        while (first > 0 && first > this.count - CAPACITY && this.times[slot(first - 1)] >= fromNanos) {
-            first--;
-        }
+        while (first > 0 && first > this.count - CAPACITY && this.times[slot(first - 1)] >= fromNanos) first--;
         long last = first;
-        while (last < this.count && this.times[slot(last)] <= toNanos) {
-            last++;
-        }
+        while (last < this.count && this.times[slot(last)] <= toNanos) last++;
         int size = (int) (last - first);
         long[] sampleTimes = new long[size];
         int[] sampleStacks = new int[size];
@@ -64,18 +60,14 @@ final class AvelStackSampler {
             LockSupport.parkNanos(INTERVAL_NANOS);
             StackTraceElement[] trace = this.target.getStackTrace();
             long nowNanos = System.nanoTime();
-            if (trace.length > 0) {
-                record(trace, nowNanos);
-            }
+            if (trace.length > 0) record(trace, nowNanos);
         }
     }
 
     private synchronized void record(StackTraceElement[] trace, long nowNanos) {
         int depth = Math.min(trace.length, MAX_DEPTH);
         int[] frames = new int[depth];
-        for (int i = 0; i < depth; i++) {
-            frames[i] = frameId(trace[trace.length - 1 - i]);
-        }
+        for (int i = 0; i < depth; i++) frames[i] = frameId(trace[trace.length - 1 - i]);
         Stack stack = new Stack(frames);
         int id = this.stackIdsByStack.getInt(stack);
         if (id == UNKNOWN) {
@@ -90,9 +82,7 @@ final class AvelStackSampler {
 
     private int frameId(StackTraceElement element) {
         int id = this.frameIdsByElement.getInt(element);
-        if (id != UNKNOWN) {
-            return id;
-        }
+        if (id != UNKNOWN) return id;
         String name = element.getClassName() + '.' + element.getMethodName();
         id = this.frameIdsByName.getInt(name);
         if (id == UNKNOWN) {

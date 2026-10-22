@@ -41,22 +41,16 @@ final class AvelLayoutAdapter {
             return;
         }
         Set<String> droppedKeys = new HashSet<>();
-        if (layoutContains(parsed, BINDING_KEY)) {
-            adaptBinding(parsed, droppedKeys);
-        }
+        if (layoutContains(parsed, BINDING_KEY)) adaptBinding(parsed, droppedKeys);
         if (layoutContains(parsed, LOCATION_KEY) && !this.program.supportsExplicitLocations()) {
             droppedKeys.add(LOCATION_KEY);
             warnAboutDroppedLocation(parsed);
         }
-        if (!droppedKeys.isEmpty()) {
-            removeLayoutKeys(parsed, droppedKeys);
-        }
+        if (!droppedKeys.isEmpty()) removeLayoutKeys(parsed, droppedKeys);
     }
 
     private boolean needsVersion430(ParsedStatement parsed) {
-        if (parsed.hasQualifier("buffer") || parsed.hasQualifier("shared")) {
-            return true;
-        }
+        if (parsed.hasQualifier("buffer") || parsed.hasQualifier("shared")) return true;
         return parsed.hasLayout() && layoutContains(parsed, STORAGE_BUFFER_LAYOUT);
     }
 
@@ -84,13 +78,9 @@ final class AvelLayoutAdapter {
     }
 
     private static String declaredNames(ParsedStatement parsed) {
-        if (parsed.declarators().isEmpty()) {
-            return parsed.type().isEmpty() ? "a declaration" : parsed.type();
-        }
+        if (parsed.declarators().isEmpty()) return parsed.type().isEmpty() ? "a declaration" : parsed.type();
         StringJoiner names = new StringJoiner(", ");
-        for (Declarator declarator : parsed.declarators()) {
-            names.add(declarator.name());
-        }
+        for (Declarator declarator : parsed.declarators()) names.add(declarator.name());
         return names.toString();
     }
 

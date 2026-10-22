@@ -29,9 +29,7 @@ public final class AvelEvents {
     }
 
     public void add(AvelListener listener) {
-        if (!this.listeners.contains(listener)) {
-            this.listeners.add(listener);
-        }
+        if (!this.listeners.contains(listener)) this.listeners.add(listener);
     }
 
     public void remove(AvelListener listener) {
@@ -43,9 +41,7 @@ public final class AvelEvents {
     }
 
     public void frameBegin(float partialTick) {
-        if (!isEmpty()) {
-            notifyEveryListener("frameBegin", listener -> listener.frameBegin(partialTick));
-        }
+        if (!isEmpty()) notifyEveryListener("frameBegin", listener -> listener.frameBegin(partialTick));
     }
 
     public void frameEnd() {
@@ -53,15 +49,11 @@ public final class AvelEvents {
     }
 
     public void phaseBegin(AvelPhase phase) {
-        if (!isEmpty()) {
-            notifyEveryListener("phaseBegin", listener -> listener.phaseBegin(phase));
-        }
+        if (!isEmpty()) notifyEveryListener("phaseBegin", listener -> listener.phaseBegin(phase));
     }
 
     public void phaseEnd(AvelPhase phase) {
-        if (!isEmpty()) {
-            notifyEveryListener("phaseEnd", listener -> listener.phaseEnd(phase));
-        }
+        if (!isEmpty()) notifyEveryListener("phaseEnd", listener -> listener.phaseEnd(phase));
     }
 
     public boolean beforePass(String pass, AvelStage stage) {
@@ -69,9 +61,7 @@ public final class AvelEvents {
     }
 
     public void afterPass(String pass, AvelStage stage) {
-        if (!isEmpty()) {
-            notifyEveryListener("afterPass", listener -> listener.afterPass(pass, stage));
-        }
+        if (!isEmpty()) notifyEveryListener("afterPass", listener -> listener.afterPass(pass, stage));
     }
 
     public void packLoaded(AvelPackInfo pack, boolean isReload) {
@@ -117,9 +107,7 @@ public final class AvelEvents {
     }
 
     public void passSkipped(String pass, AvelStage stage, AvelPassSkipReason reason) {
-        if (!isEmpty()) {
-            notifyEveryListener("passSkipped", listener -> listener.passSkipped(pass, stage, reason));
-        }
+        if (!isEmpty()) notifyEveryListener("passSkipped", listener -> listener.passSkipped(pass, stage, reason));
     }
 
     public void skyElementModeChanged(AvelSkyElement element, AvelElementMode previous, AvelElementMode current) {
@@ -139,9 +127,7 @@ public final class AvelEvents {
     }
 
     public void levelTicked(ClientLevel level) {
-        if (!isEmpty()) {
-            notifyEveryListener("levelTicked", listener -> listener.levelTicked(level));
-        }
+        if (!isEmpty()) notifyEveryListener("levelTicked", listener -> listener.levelTicked(level));
     }
 
     public boolean rainSplash(ClientLevel level, ParticleOptions particle, double x, double y, double z) {

@@ -251,9 +251,7 @@ public final class AvelVanillaTerrain {
     //$$ private static MethodHandle findRenderChunkInfoConstructorBySignature() {
         //$$ for (Class<?> type : LevelRenderer.class.getDeclaredClasses()) {
             //$$ for (Constructor<?> constructor : type.getDeclaredConstructors()) {
-                //$$ if (isRenderChunkInfoConstructor(constructor)) {
-                    //$$ return unreflectOrWarn(constructor);
-                //$$ }
+                //$$ if (isRenderChunkInfoConstructor(constructor)) return unreflectOrWarn(constructor);
             //$$ }
         //$$ }
         //$$ Avel.LOGGER.warn("Vanilla shadow terrain falls back to the camera's sections: no RenderChunkInfo");

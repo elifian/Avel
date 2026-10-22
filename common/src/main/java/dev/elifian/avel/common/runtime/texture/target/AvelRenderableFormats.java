@@ -61,16 +61,14 @@ final class AvelRenderableFormats {
     }
 
     ChaosGpuTextureFormat resolve(String settingName, ChaosGpuTextureFormat requested) {
-        if (isUsable(requested)) {
-            return requested;
-        }
+        if (isUsable(requested)) return requested;
         for (ChaosGpuTextureFormat candidate : FALLBACKS.getOrDefault(requested, List.of())) {
             if (isUsable(candidate)) {
                 reportSubstitution(settingName, requested, candidate);
                 return candidate;
             }
         }
-        throw new IllegalStateException(settingName + " " + requested + " is not renderable on this GPU" + " and has no renderable fallback");
+        throw new IllegalStateException(settingName + " " + requested + " is not renderable on this GPU and has no renderable fallback");
     }
 
     private boolean isUsable(ChaosGpuTextureFormat format) {
@@ -80,9 +78,7 @@ final class AvelRenderableFormats {
 
     private void reportSubstitution(String settingName, ChaosGpuTextureFormat requested, ChaosGpuTextureFormat substitute) {
         String message = settingName + " " + requested + " is not renderable on this GPU, using " + substitute;
-        if (this.reportedSubstitutions.add(message)) {
-            this.problemReporter.accept(message);
-        }
+        if (this.reportedSubstitutions.add(message)) this.problemReporter.accept(message);
     }
 
     private static Map<ChaosGpuTextureFormat, List<ChaosGpuTextureFormat>> fallbackChains() {

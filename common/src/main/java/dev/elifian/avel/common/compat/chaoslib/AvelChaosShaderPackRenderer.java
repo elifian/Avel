@@ -38,9 +38,7 @@ public final class AvelChaosShaderPackRenderer implements ChaosShaderPackRendere
     @Override
     public ChaosGpuPipeline bindRetainedProgram(ChaosGpuRenderPass pass, @Nullable ChaosShaderEffect effect) {
         ShaderInstance shader = RenderSystem.getShader();
-        if (shader == null) {
-            return null;
-        }
+        if (shader == null) return null;
         AvelRuntime runtime = AvelWorld.runtime();
         return bound(runtime, runtime.bindRetainedGeometry(pass, shader, this.shaderEffects.engineInjections(effect, this.gbuffer.describe())));
     }
@@ -48,9 +46,7 @@ public final class AvelChaosShaderPackRenderer implements ChaosShaderPackRendere
     @Override
     public ChaosGpuPipeline bindEffectProgram(ChaosGpuRenderPass pass, ChaosShaderEffect effect) {
         ShaderInstance shader = RenderSystem.getShader();
-        if (shader == null) {
-            return null;
-        }
+        if (shader == null) return null;
         AvelRuntime runtime = AvelWorld.runtime();
         return bound(runtime, runtime.bindEffectGeometry(pass, shader, this.shaderEffects.instanceInjections(effect, this.gbuffer.describe())));
     }
@@ -65,9 +61,7 @@ public final class AvelChaosShaderPackRenderer implements ChaosShaderPackRendere
     }
 
     private ChaosGpuPipeline bound(AvelRuntime runtime, ChaosGpuPipeline pipeline) {
-        if (pipeline != null) {
-            this.boundRuntime = runtime;
-        }
+        if (pipeline != null) this.boundRuntime = runtime;
         return pipeline;
     }
 }

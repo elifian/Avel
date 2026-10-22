@@ -50,8 +50,12 @@ final class AvelInferredCompatTest {
     }
 
     private static Map<String, String> cloudOverrides(AvelPackCompatMapping mapping) {
-        return mapping.section(AvelCompatSections.ELEMENTS).stream()
-                .filter(element -> element.element() == AvelSkyElement.CLOUDS).findFirst().orElseThrow()
-                .optionsByMode().get(AvelElementMode.HIDDEN);
+        return mapping.section(AvelCompatSections.ELEMENTS)
+                .stream()
+                .filter(element -> element.element() == AvelSkyElement.CLOUDS)
+                .findFirst()
+                .orElseThrow()
+                .optionsByMode()
+                .get(AvelElementMode.HIDDEN);
     }
 }

@@ -201,9 +201,7 @@ public class AvelOptionsScreen extends AvelStyledScreen {
 
     @Override
     String menuPage() {
-        if (this.openPage == null) {
-            return null;
-        }
+        if (this.openPage == null) return null;
         String screenKey = this.openPage.screenKey();
         return screenKey.equals(AvelOptionPageTree.MAIN_SCREEN_KEY) ? MAIN_PAGE : screenKey;
     }
@@ -299,25 +297,19 @@ public class AvelOptionsScreen extends AvelStyledScreen {
     @Override
     public void onClose() {
         KeyMapping.releaseAll();
-        if (this.hasPack() && this.state.hasPendingChanges()) {
-            this.state.apply();
-        }
+        if (this.hasPack() && this.state.hasPendingChanges()) this.state.apply();
         super.onClose();
     }
 
     @Override
     protected void init() {
-        if (this.hasPack() && this.state.refreshLanguage()) {
-            this.loadPageTreeKeepingOpenPage();
-        }
+        if (this.hasPack() && this.state.refreshLanguage()) this.loadPageTreeKeepingOpenPage();
         this.pageListWidth = this.measurePageListWidth();
         this.panelRight = this.isLivePreview ? Math.min(this.width, this.pageListWidth + this.previewRowsWidth()) : this.width;
         this.rowArea = new ListArea(this.pageListWidth, CONTENT_TOP, this.panelRight - MARGIN - SCROLLBAR_SPACE, this.listBottom());
         int buttonWidth = this.bottomButtonWidth();
         this.addBottomButton(DONE_BUTTON_SLOT, buttonWidth, CommonComponents.GUI_DONE, this::onClose);
-        if (!this.hasPack()) {
-            return;
-        }
+        if (!this.hasPack()) return;
         this.addUnrenderedSearchBox();
         this.applyButton = this.addBottomButton(APPLY_BUTTON_SLOT, buttonWidth, Component.translatable(APPLY_KEY), this::applyPendingChanges);
         this.undoButton = this.addBottomButton(UNDO_BUTTON_SLOT, buttonWidth, Component.translatable(UNDO_KEY), this::undoPendingChanges);
@@ -347,18 +339,14 @@ public class AvelOptionsScreen extends AvelStyledScreen {
 
     void openLinkedPage(String screenKey) {
         AvelOptionPage page = this.pageTree.findPage(screenKey);
-        if (page != null) {
-            this.openPage(page);
-        }
+        if (page != null) this.openPage(page);
     }
 
     void revealOption(AvelOptionPage page, String optionName) {
         this.openPage(page);
         this.revealHighlight.start(optionName);
         Row row = this.rowList.findOptionRow(optionName);
-        if (row != null) {
-            this.centerRowInView(row);
-        }
+        if (row != null) this.centerRowInView(row);
     }
 
     private boolean hasPack() {
@@ -409,9 +397,7 @@ public class AvelOptionsScreen extends AvelStyledScreen {
     }
 
     private int widestPageEntryWidth() {
-        if (this.pageTree == null) {
-            return 0;
-        }
+        if (this.pageTree == null) return 0;
         int widest = 0;
         for (AvelOptionPage page : this.pageTree.pages()) {
             int entryWidth = pageTitleIndent(page) + this.font.width(page.title()) + PAGE_END_PADDING;
@@ -468,9 +454,7 @@ public class AvelOptionsScreen extends AvelStyledScreen {
     private void updateSearch(String text) {
         this.query = text;
         List<String> words = AvelOptionSearch.splitIntoWords(text);
-        if (words.equals(this.queryWords)) {
-            return;
-        }
+        if (words.equals(this.queryWords)) return;
         this.queryWords = words;
         this.rowScroll = 0.0;
         this.rebuildRows();
@@ -486,11 +470,8 @@ public class AvelOptionsScreen extends AvelStyledScreen {
 
     private void rebuildRows() {
         this.draggedSlider = null;
-        if (this.isSearching()) {
-            this.rowList.showSearchResults(this.pageTree, this.queryWords);
-        } else {
-            this.rowList.showPage(this.pageTree, this.openPage);
-        }
+        if (this.isSearching()) this.rowList.showSearchResults(this.pageTree, this.queryWords);
+        else this.rowList.showPage(this.pageTree, this.openPage);
         this.rowScroll = Mth.clamp(this.rowScroll, 0.0, this.maxRowScroll());
     }
 
@@ -502,9 +483,7 @@ public class AvelOptionsScreen extends AvelStyledScreen {
     }
 
     private void openPage(AvelOptionPage page) {
-        if (page == this.openPage && !this.isSearching()) {
-            return;
-        }
+        if (page == this.openPage && !this.isSearching()) return;
         this.endSearch();
         this.openPage = page;
         this.rowScroll = 0.0;
@@ -513,9 +492,7 @@ public class AvelOptionsScreen extends AvelStyledScreen {
     }
 
     private void endSearch() {
-        if (this.query.isEmpty()) {
-            return;
-        }
+        if (this.query.isEmpty()) return;
         this.query = "";
         this.queryWords = List.of();
         this.searchBox.setValue("");
@@ -615,9 +592,7 @@ public class AvelOptionsScreen extends AvelStyledScreen {
         this.renderPageListHeader(graphics, headerTop);
         int entryTop = headerTop + PAGE_HEADER_HEIGHT;
         for (AvelOptionPage page : this.pageTree.pages()) {
-            if (this.isPageEntryVisible(entryTop)) {
-                this.renderPageEntry(graphics, page, entryTop, mouseX, mouseY);
-            }
+            if (this.isPageEntryVisible(entryTop)) this.renderPageEntry(graphics, page, entryTop, mouseX, mouseY);
             entryTop += ROW_HEIGHT;
         }
         graphics.disableScissor();
@@ -665,14 +640,10 @@ public class AvelOptionsScreen extends AvelStyledScreen {
         graphics.enableScissor(this.rowArea.left(), this.rowArea.top(), this.rowArea.right(), this.rowArea.bottom());
         for (Row row : this.rowList.rows()) {
             int rowTop = this.rowArea.top() + row.contentTop - (int) this.rowScroll;
-            if (!this.rowArea.isRowVisible(rowTop)) {
-                continue;
-            }
+            if (!this.rowArea.isRowVisible(rowTop)) continue;
             int rowLeft = this.rowArea.left() + row.leftInset();
             boolean isHovered = this.isRowHovered(row, rowLeft, rowTop, mouseX, mouseY);
-            if (isHovered) {
-                hoveredRow = new HoveredRow(row, rowTop);
-            }
+            if (isHovered) hoveredRow = new HoveredRow(row, rowTop);
             row.render(graphics, rowLeft, rowTop, this.rowArea.right() - rowLeft, isHovered);
         }
         graphics.disableScissor();
@@ -718,40 +689,30 @@ public class AvelOptionsScreen extends AvelStyledScreen {
     }
 
     private void stopTypingIntoSearch() {
-        if (this.getFocused() == this.searchBox) {
-            this.setFocused(null);
-        }
+        if (this.getFocused() == this.searchBox) this.setFocused(null);
     }
 
     private boolean clickPageList(double mouseY) {
         double offsetIntoPages = mouseY - CONTENT_TOP + this.pageListScroll - PAGES_TOP;
         int pageIndex = (int) (offsetIntoPages / ROW_HEIGHT);
         List<AvelOptionPage> pages = this.pageTree.pages();
-        if (offsetIntoPages < 0.0 || pageIndex >= pages.size()) {
-            return false;
-        }
+        if (offsetIntoPages < 0.0 || pageIndex >= pages.size()) return false;
         this.playClickSound();
         this.openPage(pages.get(pageIndex));
         return true;
     }
 
     private boolean clickRowList(double mouseX, double mouseY, int button) {
-        if (mouseY >= this.rowArea.bottom() || mouseX >= this.rowArea.right()) {
-            return false;
-        }
+        if (mouseY >= this.rowArea.bottom() || mouseX >= this.rowArea.right()) return false;
         double contentY = mouseY - this.rowArea.top() + this.rowScroll;
         Row row = this.rowList.findRowAt(contentY);
-        if (row == null) {
-            return false;
-        }
+        if (row == null) return false;
         boolean isRightOfInset = mouseX >= this.rowArea.left() + row.leftInset();
         return isRightOfInset && row.click(mouseX, this.rowArea.right(), button);
     }
 
     private boolean scrollListUnderMouse(double mouseX, double amount) {
-        if (!this.hasPack()) {
-            return false;
-        }
+        if (!this.hasPack()) return false;
         if (mouseX < this.pageListWidth) {
             this.pageListScroll = Mth.clamp(this.pageListScroll - amount * SCROLL_STEP, 0.0, this.maxPageListScroll());
         } else {

@@ -46,12 +46,8 @@ record AvelComputeLayout(int[] workGroups, float[] workGroupsRender, int[] local
         int[] localSize = null;
         for (int axis = 0; axis < LOCAL_SIZE_AXES.length; axis++) {
             String declaredSize = readDeclaredAxisSize(computeSource, LOCAL_SIZE_AXES[axis]);
-            if (declaredSize == null) {
-                continue;
-            }
-            if (localSize == null) {
-                localSize = defaultLocalSize();
-            }
+            if (declaredSize == null) continue;
+            if (localSize == null) localSize = defaultLocalSize();
             localSize[axis] = Integer.parseInt(declaredSize);
         }
         return localSize;
@@ -59,19 +55,13 @@ record AvelComputeLayout(int[] workGroups, float[] workGroupsRender, int[] local
 
     private static String readDeclaredAxisSize(String computeSource, String axisName) {
         int axisStart = computeSource.indexOf(axisName);
-        if (axisStart < 0) {
-            return null;
-        }
+        if (axisStart < 0) return null;
         AvelTextCursor cursor = new AvelTextCursor(computeSource, axisStart + axisName.length());
         cursor.skipSpaces();
-        if (!cursor.consume(ASSIGNMENT)) {
-            return null;
-        }
+        if (!cursor.consume(ASSIGNMENT)) return null;
         cursor.skipSpaces();
         int digitsStart = cursor.position();
-        while (!cursor.isAtEnd() && Character.isDigit(cursor.current())) {
-            cursor.advance();
-        }
+        while (!cursor.isAtEnd() && Character.isDigit(cursor.current())) cursor.advance();
         String digits = cursor.textSince(digitsStart);
         return digits.isEmpty() ? null : digits;
     }
@@ -83,20 +73,12 @@ record AvelComputeLayout(int[] workGroups, float[] workGroupsRender, int[] local
     }
 
     private static String[] vectorComponents(String value, int componentCount) {
-        if (value == null) {
-            return null;
-        }
+        if (value == null) return null;
         int open = value.indexOf(ARGUMENTS_OPEN);
-        if (open < 0 || !value.endsWith(ARGUMENTS_CLOSE)) {
-            return null;
-        }
+        if (open < 0 || !value.endsWith(ARGUMENTS_CLOSE)) return null;
         String[] arguments = value.substring(open + 1, value.length() - ARGUMENTS_CLOSE.length()).split(ARGUMENT_SEPARATOR);
-        for (int i = 0; i < arguments.length; i++) {
-            arguments[i] = arguments[i].trim();
-        }
-        if (arguments.length == 1) {
-            return repeated(arguments[0], componentCount);
-        }
+        for (int i = 0; i < arguments.length; i++) arguments[i] = arguments[i].trim();
+        if (arguments.length == 1) return repeated(arguments[0], componentCount);
         return arguments.length == componentCount ? arguments : null;
     }
 
@@ -109,9 +91,7 @@ record AvelComputeLayout(int[] workGroups, float[] workGroupsRender, int[] local
     private static int[] parseIntegers(String[] components) {
         int[] values = new int[components.length];
         try {
-            for (int i = 0; i < components.length; i++) {
-                values[i] = Integer.parseInt(components[i]);
-            }
+            for (int i = 0; i < components.length; i++) values[i] = Integer.parseInt(components[i]);
         } catch (NumberFormatException exception) {
             return null;
         }
@@ -121,9 +101,7 @@ record AvelComputeLayout(int[] workGroups, float[] workGroupsRender, int[] local
     private static float[] parseFloats(String[] components) {
         float[] values = new float[components.length];
         try {
-            for (int i = 0; i < components.length; i++) {
-                values[i] = AvelLiterals.parseGlslFloat(components[i]);
-            }
+            for (int i = 0; i < components.length; i++) values[i] = AvelLiterals.parseGlslFloat(components[i]);
         } catch (NumberFormatException exception) {
             return null;
         }

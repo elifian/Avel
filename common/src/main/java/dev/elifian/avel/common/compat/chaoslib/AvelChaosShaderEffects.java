@@ -1,14 +1,14 @@
 package dev.elifian.avel.common.compat.chaoslib;
 
-import dev.elifian.chaoslib.common.ChaosLib;
-import dev.elifian.chaoslib.common.api.shader.ChaosShaderEffect;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuLayout;
 import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.api.shader.AvelShaderHook;
 import dev.elifian.avel.common.api.shader.AvelShaderInjection;
 import dev.elifian.avel.common.api.shader.AvelVaryingType;
 import dev.elifian.avel.common.api.surface.AvelGbufferLayout;
 import dev.elifian.avel.common.api.surface.AvelSurfaceField;
+import dev.elifian.chaoslib.common.ChaosLib;
+import dev.elifian.chaoslib.common.api.shader.ChaosShaderEffect;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuLayout;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,18 +23,14 @@ final class AvelChaosShaderEffects {
     private static final String VERTEX_HOOK_STUB = "void chaosEffectVertex(inout ChaosEffectVertex v, vec4 params, float time) {}\n";
     private static final String MASK_SAMPLER = "avel_shaderTexture" + ChaosGpuLayout.UNIT_ENGINE_EFFECT_MASK;
 
-    private final AvelShaderInjection engineInputs = varyings(AvelShaderInjection.builder(CHAOSLIB_ID))
-            .hook(AvelShaderHook.VERTEX_BEFORE, shaderFile("engine_vertex_before.glsl"))
-            .build();
+    private final AvelShaderInjection engineInputs = varyings(AvelShaderInjection.builder(CHAOSLIB_ID)).hook(AvelShaderHook.VERTEX_BEFORE, shaderFile("engine_vertex_before.glsl")).build();
     private final Map<ChaosShaderEffect, List<AvelShaderInjection>> engineInjections = new IdentityHashMap<>();
     private final Map<ChaosShaderEffect, List<AvelShaderInjection>> instanceInjections = new IdentityHashMap<>();
     private final Map<ChaosShaderEffect, AvelShaderInjection> fragmentInjections = new IdentityHashMap<>();
     private boolean doInjectionsStoreEmission;
 
     List<AvelShaderInjection> engineInjections(@Nullable ChaosShaderEffect effect, AvelGbufferLayout layout) {
-        if (effect == null || effect.fragmentSource() == null) {
-            return List.of();
-        }
+        if (effect == null || effect.fragmentSource() == null) return List.of();
         forgetOnLayoutChange(layout);
         return this.engineInjections.computeIfAbsent(effect, key -> List.of(this.engineInputs, fragmentHook(key)));
     }
@@ -63,16 +59,17 @@ final class AvelChaosShaderEffects {
     }
 
     private AvelShaderInjection fragmentHook(ChaosShaderEffect effect) {
-        return this.fragmentInjections.computeIfAbsent(effect, key -> AvelShaderInjection.builder(CHAOSLIB_ID)
-                .define("chaoslib_effectHasMask", Boolean.toString(key.maskTexture() != null))
-                .define("chaoslib_effectStoresEmission", Boolean.toString(this.doInjectionsStoreEmission))
-                .define("chaoslib_effectMask", MASK_SAMPLER)
-                .declarationSource("uniform sampler2D " + MASK_SAMPLER + ";\n")
-                .declarations(EFFECT_API)
-                .declarations(shaderFile("declarations.glsl"))
-                .declarationSource(key.fragmentSource())
-                .hook(AvelShaderHook.SURFACE, shaderFile("surface.glsl"))
-                .build());
+        return this.fragmentInjections.computeIfAbsent(effect,
+                key -> AvelShaderInjection.builder(CHAOSLIB_ID)
+                        .define("chaoslib_effectHasMask", Boolean.toString(key.maskTexture() != null))
+                        .define("chaoslib_effectStoresEmission", Boolean.toString(this.doInjectionsStoreEmission))
+                        .define("chaoslib_effectMask", MASK_SAMPLER)
+                        .declarationSource("uniform sampler2D " + MASK_SAMPLER + ";\n")
+                        .declarations(EFFECT_API)
+                        .declarations(shaderFile("declarations.glsl"))
+                        .declarationSource(key.fragmentSource())
+                        .hook(AvelShaderHook.SURFACE, shaderFile("surface.glsl"))
+                        .build());
     }
 
     private static AvelShaderInjection.Builder varyings(AvelShaderInjection.Builder builder) {

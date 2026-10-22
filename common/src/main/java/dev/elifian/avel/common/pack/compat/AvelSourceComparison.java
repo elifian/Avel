@@ -14,13 +14,9 @@ final class AvelSourceComparison {
     static boolean isSameCode(AvelProgramSource first, AvelProgramSource second) {
         Map<AvelShaderStage, String> firstStages = first.stages();
         Map<AvelShaderStage, String> secondStages = second.stages();
-        if (!firstStages.keySet().equals(secondStages.keySet())) {
-            return false;
-        }
+        if (!firstStages.keySet().equals(secondStages.keySet())) return false;
         for (Map.Entry<AvelShaderStage, String> stage : firstStages.entrySet()) {
-            if (!isSameIgnoringLineDirectives(stage.getValue(), secondStages.get(stage.getKey()))) {
-                return false;
-            }
+            if (!isSameIgnoringLineDirectives(stage.getValue(), secondStages.get(stage.getKey()))) return false;
         }
         return true;
     }
@@ -33,9 +29,7 @@ final class AvelSourceComparison {
             int secondEnd = lineEnd(second, secondLine);
             boolean areBothLineDirectives = isLineDirective(first, firstLine) && isLineDirective(second, secondLine);
             boolean isSameLine = firstEnd - firstLine == secondEnd - secondLine && first.regionMatches(firstLine, second, secondLine, firstEnd - firstLine);
-            if (!areBothLineDirectives && !isSameLine) {
-                return false;
-            }
+            if (!areBothLineDirectives && !isSameLine) return false;
             firstLine = firstEnd + 1;
             secondLine = secondEnd + 1;
         }

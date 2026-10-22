@@ -1,10 +1,10 @@
 package dev.elifian.avel.common.compat.chaoslib;
 
+import dev.elifian.avel.common.runtime.material.id.AvelHeldBlocks;
+import dev.elifian.avel.common.world.AvelWorld;
 import dev.elifian.chaoslib.common.api.block.ChaosRetainedBlock;
 import dev.elifian.chaoslib.common.api.light.ChaosLightEmitter;
 import dev.elifian.chaoslib.common.api.light.ChaosLightRegistry;
-import dev.elifian.avel.common.runtime.material.id.AvelHeldBlocks;
-import dev.elifian.avel.common.world.AvelWorld;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -59,9 +59,7 @@ final class AvelChaosHeldLight {
 
     private static int emittedColor(BlockState state) {
         int color = ChaosLightRegistry.emittedColor(state);
-        if (color != ChaosLightEmitter.NONE || !(state.getBlock() instanceof ChaosRetainedBlock retained)) {
-            return color;
-        }
+        if (color != ChaosLightEmitter.NONE || !(state.getBlock() instanceof ChaosRetainedBlock retained)) return color;
         int ownColor = retained.getLightColor(state);
         return ownColor == ChaosRetainedBlock.NO_LIGHT_COLOR ? ChaosLightEmitter.NONE : ownColor;
     }

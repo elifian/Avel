@@ -1,10 +1,10 @@
 package dev.elifian.avel.common.runtime.texture;
 
+import dev.elifian.avel.common.pack.properties.directive.AvelPassDirectives;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBindings;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBuffer;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBufferUsage;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
-import dev.elifian.avel.common.pack.properties.directive.AvelPassDirectives;
 import java.util.Collection;
 import java.util.List;
 
@@ -36,25 +36,19 @@ public final class AvelStorageBuffers {
 
     public void bind(ChaosGpuBindings bindings) {
         for (DeclaredBuffer declared : this.declaredBuffers) {
-            if (declared.buffer != null) {
-                bindings.storage(declared.declaration.index(), declared.buffer);
-            }
+            if (declared.buffer != null) bindings.storage(declared.declaration.index(), declared.buffer);
         }
     }
 
     public ChaosGpuBuffer buffer(int index) {
         for (DeclaredBuffer declared : this.declaredBuffers) {
-            if (declared.declaration.index() == index) {
-                return declared.buffer;
-            }
+            if (declared.declaration.index() == index) return declared.buffer;
         }
         return null;
     }
 
     public void close() {
-        for (DeclaredBuffer declared : this.declaredBuffers) {
-            declared.release();
-        }
+        for (DeclaredBuffer declared : this.declaredBuffers) declared.release();
     }
 
     private static boolean needsAllocation(DeclaredBuffer declared, boolean hasRenderSizeChanged) {

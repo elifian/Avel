@@ -49,17 +49,13 @@ public final class AvelCustomTextures {
                 loadMinecraftTexture(key, path);
             } else {
                 AvelPackTextures.Decoded decoded = files.texture(key);
-                if (decoded != null) {
-                    upload(key, decoded);
-                }
+                if (decoded != null) upload(key, decoded);
             }
         }
     }
 
     public ChaosGpuTexture noiseTexture() {
-        if (this.noise != null) {
-            return this.noise;
-        }
+        if (this.noise != null) return this.noise;
         ChaosGpuTexture packNoise = this.texturesByKey.get(PACK_NOISE_KEY);
         if (packNoise != null) {
             this.noise = packNoise;
@@ -113,12 +109,8 @@ public final class AvelCustomTextures {
 
     private static String colorBufferAlias(String sampler) {
         int legacyIndex = AvelTargets.legacyColorBufferIndex(sampler);
-        if (legacyIndex >= 0) {
-            return "colortex" + legacyIndex;
-        }
-        if (!sampler.startsWith("colortex")) {
-            return null;
-        }
+        if (legacyIndex >= 0) return "colortex" + legacyIndex;
+        if (!sampler.startsWith("colortex")) return null;
         int index = AvelTargets.parseBufferIndex(sampler.substring("colortex".length()));
         return index >= 0 ? AvelTargets.legacyColorBufferName(index) : null;
     }
@@ -129,7 +121,10 @@ public final class AvelCustomTextures {
         try {
             Random random = new Random(NOISE_SEED);
             for (int i = 0; i < size * size; i++) {
-                pixels.put((byte) random.nextInt(BYTE_VALUES)).put((byte) random.nextInt(BYTE_VALUES)).put((byte) random.nextInt(BYTE_VALUES)).put(OPAQUE_ALPHA);
+                pixels.put((byte) random.nextInt(BYTE_VALUES))
+                        .put((byte) random.nextInt(BYTE_VALUES))
+                        .put((byte) random.nextInt(BYTE_VALUES))
+                        .put(OPAQUE_ALPHA);
             }
             pixels.flip();
             ChaosGpuTexture texture = this.executor.createTexture2D("avel noisetex", ChaosGpuTextureFormat.RGBA8, size, size, 1);

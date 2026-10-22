@@ -1,9 +1,9 @@
 package dev.elifian.avel.common.runtime.material.id;
 
+import static dev.elifian.avel.common.runtime.material.AvelMaterialRegistryImpl.UNASSIGNED;
+
 import dev.elifian.avel.common.runtime.material.AvelMaterialRegistryImpl;
 import net.minecraft.resources.ResourceLocation;
-
-import static dev.elifian.avel.common.runtime.material.AvelMaterialRegistryImpl.UNASSIGNED;
 
 record AvelPackOnlyMaterialIds(int currentPlayer, int convertingVillager, int entityShadow, int entityFlame, int nameTag, int endCrystalBeam, int playerCape, int elytraWithCape) {
     static final AvelPackOnlyMaterialIds UNRESOLVED = new AvelPackOnlyMaterialIds(UNASSIGNED, UNASSIGNED, UNASSIGNED, UNASSIGNED, UNASSIGNED, UNASSIGNED, UNASSIGNED, UNASSIGNED);
@@ -18,15 +18,7 @@ record AvelPackOnlyMaterialIds(int currentPlayer, int convertingVillager, int en
     private static final ResourceLocation ELYTRA_WITH_CAPE = ResourceLocation.tryParse("minecraft:elytra_with_cape");
 
     static AvelPackOnlyMaterialIds resolve(AvelMaterialRegistryImpl materials) {
-        return new AvelPackOnlyMaterialIds(
-                materials.specialEntityId(CURRENT_PLAYER),
-                materials.specialEntityId(CONVERTING_VILLAGER),
-                materials.specialEntityId(ENTITY_SHADOW),
-                materials.specialEntityId(ENTITY_FLAME),
-                materials.specialEntityId(NAME_TAG),
-                materials.specialEntityId(END_CRYSTAL_BEAM),
-                materials.specialItemId(PLAYER_CAPE),
-                materials.specialItemId(ELYTRA_WITH_CAPE));
+        return new AvelPackOnlyMaterialIds(materials.specialEntityId(CURRENT_PLAYER), materials.specialEntityId(CONVERTING_VILLAGER), materials.specialEntityId(ENTITY_SHADOW), materials.specialEntityId(ENTITY_FLAME), materials.specialEntityId(NAME_TAG), materials.specialEntityId(END_CRYSTAL_BEAM), materials.specialItemId(PLAYER_CAPE), materials.specialItemId(ELYTRA_WITH_CAPE));
     }
 
     static boolean isAssigned(int packId) {

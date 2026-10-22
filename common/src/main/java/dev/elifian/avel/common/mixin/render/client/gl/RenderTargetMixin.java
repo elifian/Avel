@@ -19,8 +19,6 @@ public abstract class RenderTargetMixin {
     @Inject(method = "getDepthTextureId", at = @At("HEAD"), cancellable = true)
     private void avel$exposePackSceneDepth(CallbackInfoReturnable<Integer> cir) {
         int sceneDepth = AvelShaderHooks.sceneDepthFor((RenderTarget) (Object) this);
-        if (sceneDepth != AvelShaderHooks.NO_SCENE_DEPTH) {
-            cir.setReturnValue(sceneDepth);
-        }
+        if (sceneDepth != AvelShaderHooks.NO_SCENE_DEPTH) cir.setReturnValue(sceneDepth);
     }
 }

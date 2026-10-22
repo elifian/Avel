@@ -64,7 +64,10 @@ class AvelRawTextureTest {
     @Test
     void floatToHalf() {
         AvelRawTexture raw = AvelRawTexture.parse("a.bin TEXTURE_2D RG16F 1 1 RG FLOAT");
-        ByteBuffer source = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putFloat(1.0f).putFloat(-2.5f);
+        ByteBuffer source = ByteBuffer.allocate(8)
+                .order(ByteOrder.LITTLE_ENDIAN)
+                .putFloat(1.0f)
+                .putFloat(-2.5f);
         ByteBuffer converted = raw.convert(source.array()).order(ByteOrder.nativeOrder());
         assertEquals((short) 0x3C00, converted.getShort(0));
         assertEquals((short) 0xC100, converted.getShort(2));

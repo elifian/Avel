@@ -18,8 +18,6 @@ public record AvelObjectDrawEffects(Vector4fc glow, Vector4fc outline, Vector4fc
             return new AvelObjectDrawEffects(this.glow, new Vector4f(outline.red(), outline.green(), outline.blue(), outline.width() * weight), this.dissolve, this.dissolveEdge);
         }
         AvelObjectEffect.Dissolve dissolve = (AvelObjectEffect.Dissolve) effect;
-        return new AvelObjectDrawEffects(this.glow, this.outline,
-                new Vector4f(dissolve.progress() * weight, dissolve.edgeWidth(), UNUSED, UNUSED),
-                new Vector4f(dissolve.edgeRed(), dissolve.edgeGreen(), dissolve.edgeBlue(), FULL_EDGE_GLOW));
+        return new AvelObjectDrawEffects(this.glow, this.outline, new Vector4f(dissolve.progress() * weight, dissolve.edgeWidth(), UNUSED, UNUSED), new Vector4f(dissolve.edgeRed(), dissolve.edgeGreen(), dissolve.edgeBlue(), FULL_EDGE_GLOW));
     }
 }

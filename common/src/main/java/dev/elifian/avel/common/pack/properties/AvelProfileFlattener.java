@@ -58,9 +58,7 @@ final class AvelProfileFlattener {
         if (isReferenceCycle) {
             return;
         }
-        for (String entry : this.entriesByProfile.get(name)) {
-            applyEntry(entry, settings);
-        }
+        for (String entry : this.entriesByProfile.get(name)) applyEntry(entry, settings);
         this.profilesBeingApplied.remove(name);
     }
 
@@ -75,30 +73,21 @@ final class AvelProfileFlattener {
     }
 
     private void applyReferencedProfile(String name, Map<String, String> settings) {
-        if (this.entriesByProfile.containsKey(name)) {
-            applyProfile(name, settings);
-        }
+        if (this.entriesByProfile.containsKey(name)) applyProfile(name, settings);
     }
 
     private static void applyAssignment(String entry, Map<String, String> settings) {
         int separator = indexOfAssignment(entry);
         boolean hasAssignedValue = separator > 0;
-        if (hasAssignedValue) {
-            settings.put(entry.substring(0, separator), entry.substring(separator + 1));
-        } else {
-            settings.put(entry, ENABLED_VALUE);
-        }
+        if (hasAssignedValue) settings.put(entry.substring(0, separator), entry.substring(separator + 1));
+        else settings.put(entry, ENABLED_VALUE);
     }
 
     private static int indexOfAssignment(String entry) {
         int equals = entry.indexOf(EQUALS_ASSIGNMENT);
         int colon = entry.indexOf(COLON_ASSIGNMENT);
-        if (equals == NOT_FOUND) {
-            return colon;
-        }
-        if (colon == NOT_FOUND) {
-            return equals;
-        }
+        if (equals == NOT_FOUND) return colon;
+        if (colon == NOT_FOUND) return equals;
         return Math.min(equals, colon);
     }
 }

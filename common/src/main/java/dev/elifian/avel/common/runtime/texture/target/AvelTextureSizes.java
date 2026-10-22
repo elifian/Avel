@@ -17,20 +17,14 @@ public final class AvelTextureSizes {
 
     public static void bound(int activeTexture, int id) {
         int unit = textureUnitOf(activeTexture);
-        if (isTrackedUnit(unit)) {
-            BOUND_TEXTURE_BY_UNIT[unit] = id;
-        }
+        if (isTrackedUnit(unit)) BOUND_TEXTURE_BY_UNIT[unit] = id;
     }
 
     public static void allocated(int target, int activeTexture, int width, int height) {
         int unit = textureUnitOf(activeTexture);
-        if (target != GL_TEXTURE_2D || !isTrackedUnit(unit)) {
-            return;
-        }
+        if (target != GL_TEXTURE_2D || !isTrackedUnit(unit)) return;
         int boundTexture = BOUND_TEXTURE_BY_UNIT[unit];
-        if (boundTexture > NO_TEXTURE) {
-            PACKED_SIZE_BY_TEXTURE.put(boundTexture, packSize(width, height));
-        }
+        if (boundTexture > NO_TEXTURE) PACKED_SIZE_BY_TEXTURE.put(boundTexture, packSize(width, height));
     }
 
     public static void deleted(int id) {

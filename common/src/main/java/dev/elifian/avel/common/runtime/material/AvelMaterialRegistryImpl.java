@@ -55,9 +55,7 @@ public final class AvelMaterialRegistryImpl implements AvelMaterialRegistry {
     }
 
     synchronized void installDefaults(AvelMaterialDefaults defaults) {
-        if (defaults.equals(this.defaults)) {
-            return;
-        }
+        if (defaults.equals(this.defaults)) return;
         this.defaults = defaults;
         this.emissions.setDefaults(defaults);
         markChanged();
@@ -119,9 +117,7 @@ public final class AvelMaterialRegistryImpl implements AvelMaterialRegistry {
         boolean hadReference = this.blockLikeReferences.remove(block) != null;
         boolean hadBlockId = this.blockIdOverrides.remove(block) != null;
         boolean hadStateIds = this.stateIdOverrides.keySet().removeIf(state -> state.getBlock() == block);
-        if (hadReference || hadBlockId || hadStateIds) {
-            markChanged();
-        }
+        if (hadReference || hadBlockId || hadStateIds) markChanged();
     }
 
     @Override
@@ -151,9 +147,7 @@ public final class AvelMaterialRegistryImpl implements AvelMaterialRegistry {
         FluidState current = state;
         for (int hop = LIKE_CHAIN_START; hop < MAX_LIKE_CHAIN_LENGTH; hop++) {
             Integer pinned = fluidPin(current.getType());
-            if (pinned != null) {
-                return pinned;
-            }
+            if (pinned != null) return pinned;
             Fluid reference = fluidReference(current.getType());
             if (reference == null) {
                 break;
@@ -167,9 +161,7 @@ public final class AvelMaterialRegistryImpl implements AvelMaterialRegistry {
         Fluid current = fluid;
         for (int hop = LIKE_CHAIN_START; hop < MAX_LIKE_CHAIN_LENGTH; hop++) {
             Fluid reference = fluidReference(current);
-            if (reference == null) {
-                return current;
-            }
+            if (reference == null) return current;
             current = reference;
         }
         return current;
@@ -197,35 +189,27 @@ public final class AvelMaterialRegistryImpl implements AvelMaterialRegistry {
     @Override
     public int blockStateId(BlockState state) {
         Reference2IntOpenHashMap<BlockState> blockStates = resolvedIds().blockStates();
-        if (blockStates.containsKey(state)) {
-            return blockStates.getInt(state);
-        }
+        if (blockStates.containsKey(state)) return blockStates.getInt(state);
         return resolveStateOutsideRegistry(state);
     }
 
     @Override
     public int itemId(Item item) {
         Reference2IntOpenHashMap<Item> items = resolvedIds().items();
-        if (items.containsKey(item)) {
-            return items.getInt(item);
-        }
+        if (items.containsKey(item)) return items.getInt(item);
         return resolveUncachedItem(item);
     }
 
     @Override
     public int entityId(EntityType<?> type) {
         Reference2IntOpenHashMap<EntityType<?>> entities = resolvedIds().entities();
-        if (entities.containsKey(type)) {
-            return entities.getInt(type);
-        }
+        if (entities.containsKey(type)) return entities.getInt(type);
         return resolveUncachedEntity(type);
     }
 
     @Override
     public synchronized void setEmission(Block block, AvelEmission emission) {
-        if (this.emissions.setBlock(block, emission)) {
-            markChanged();
-        }
+        if (this.emissions.setBlock(block, emission)) markChanged();
     }
 
     @Override
@@ -280,15 +264,11 @@ public final class AvelMaterialRegistryImpl implements AvelMaterialRegistry {
     }
 
     private <K, V> void putAndMarkIfChanged(Map<K, V> overrides, K key, V value) {
-        if (!Objects.equals(overrides.put(key, value), value)) {
-            markChanged();
-        }
+        if (!Objects.equals(overrides.put(key, value), value)) markChanged();
     }
 
     private <K, V> Map<K, V> withEntry(Map<K, V> current, K key, V value) {
-        if (Objects.equals(current.get(key), value)) {
-            return current;
-        }
+        if (Objects.equals(current.get(key), value)) return current;
         Map<K, V> copy = new IdentityHashMap<>(current);
         copy.put(key, value);
         markChanged();
@@ -296,22 +276,16 @@ public final class AvelMaterialRegistryImpl implements AvelMaterialRegistry {
     }
 
     private static <K, V> Map<K, V> withoutEntry(Map<K, V> current, K key) {
-        if (!current.containsKey(key)) {
-            return current;
-        }
+        if (!current.containsKey(key)) return current;
         Map<K, V> copy = new IdentityHashMap<>(current);
         copy.remove(key);
         return Collections.unmodifiableMap(copy);
     }
 
     private static FluidState equivalentState(FluidState state, Fluid reference) {
-        if (!(reference instanceof FlowingFluid flowingReference)) {
-            return reference.defaultFluidState();
-        }
+        if (!(reference instanceof FlowingFluid flowingReference)) return reference.defaultFluidState();
         boolean isFalling = state.hasProperty(FlowingFluid.FALLING) && state.getValue(FlowingFluid.FALLING);
-        if (state.isSource()) {
-            return flowingReference.getSource(isFalling);
-        }
+        if (state.isSource()) return flowingReference.getSource(isFalling);
         return flowingReference.getFlowing(state.getAmount(), isFalling);
     }
 
@@ -322,13 +296,9 @@ public final class AvelMaterialRegistryImpl implements AvelMaterialRegistry {
 
     private ResolvedIds resolvedIds() {
         ResolvedIds current = this.resolvedIds;
-        if (current != null) {
-            return current;
-        }
+        if (current != null) return current;
         synchronized (this) {
-            if (this.resolvedIds == null) {
-                this.resolvedIds = resolveAllRegisteredIds();
-            }
+            if (this.resolvedIds == null) this.resolvedIds = resolveAllRegisteredIds();
             return this.resolvedIds;
         }
     }
@@ -339,9 +309,7 @@ public final class AvelMaterialRegistryImpl implements AvelMaterialRegistry {
             blockStates.put(state, resolveState(state, LIKE_CHAIN_START));
         }
         Reference2IntOpenHashMap<Item> items = createIdMap();
-        for (Item item : BuiltInRegistries.ITEM) {
-            items.put(item, resolveItem(item, LIKE_CHAIN_START));
-        }
+        for (Item item : BuiltInRegistries.ITEM) items.put(item, resolveItem(item, LIKE_CHAIN_START));
         Reference2IntOpenHashMap<EntityType<?>> entities = createIdMap();
         for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) {
             entities.put(type, resolveEntity(type, LIKE_CHAIN_START));
@@ -369,20 +337,14 @@ public final class AvelMaterialRegistryImpl implements AvelMaterialRegistry {
 
     private int resolveState(BlockState state, int likeChainLength) {
         Integer overrideId = this.stateIdOverrides.get(state);
-        if (overrideId != null) {
-            return overrideId;
-        }
+        if (overrideId != null) return overrideId;
         Block block = state.getBlock();
         overrideId = this.blockIdOverrides.get(block);
-        if (overrideId != null) {
-            return overrideId;
-        }
+        if (overrideId != null) return overrideId;
         Block reference = this.blockLikeReferences.get(block);
         if (reference == null) {
             overrideId = this.defaults.blockIds().get(block);
-            if (overrideId != null) {
-                return overrideId;
-            }
+            if (overrideId != null) return overrideId;
             reference = this.defaults.blockLike().get(block);
         }
         if (shouldFollowLike(block, reference, likeChainLength)) {
@@ -393,39 +355,27 @@ public final class AvelMaterialRegistryImpl implements AvelMaterialRegistry {
 
     private int resolveItem(Item item, int likeChainLength) {
         Integer overrideId = this.itemIdOverrides.get(item);
-        if (overrideId != null) {
-            return overrideId;
-        }
+        if (overrideId != null) return overrideId;
         Item reference = this.itemLikeReferences.get(item);
         if (reference == null) {
             overrideId = this.defaults.itemIds().get(item);
-            if (overrideId != null) {
-                return overrideId;
-            }
+            if (overrideId != null) return overrideId;
             reference = this.defaults.itemLike().get(item);
         }
-        if (shouldFollowLike(item, reference, likeChainLength)) {
-            return resolveItem(reference, likeChainLength + 1);
-        }
+        if (shouldFollowLike(item, reference, likeChainLength)) return resolveItem(reference, likeChainLength + 1);
         return this.packMatchers.itemId(item);
     }
 
     private int resolveEntity(EntityType<?> type, int likeChainLength) {
         Integer overrideId = this.entityIdOverrides.get(type);
-        if (overrideId != null) {
-            return overrideId;
-        }
+        if (overrideId != null) return overrideId;
         EntityType<?> reference = this.entityLikeReferences.get(type);
         if (reference == null) {
             overrideId = this.defaults.entityIds().get(type);
-            if (overrideId != null) {
-                return overrideId;
-            }
+            if (overrideId != null) return overrideId;
             reference = this.defaults.entityLike().get(type);
         }
-        if (shouldFollowLike(type, reference, likeChainLength)) {
-            return resolveEntity(reference, likeChainLength + 1);
-        }
+        if (shouldFollowLike(type, reference, likeChainLength)) return resolveEntity(reference, likeChainLength + 1);
         return this.packMatchers.entityId(type);
     }
 

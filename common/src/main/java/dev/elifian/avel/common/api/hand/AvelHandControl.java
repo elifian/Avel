@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.api.hand;
 
-import dev.elifian.chaoslib.common.api.ChaosApi;
 import dev.elifian.avel.common.api.control.AvelOverride;
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 

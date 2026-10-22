@@ -22,15 +22,14 @@ public record AvelGbufferChannel(AvelSurfaceField field, int colorTarget, String
         if (colorTarget < 0 || colorTarget > MAX_COLOR_TARGET) {
             throw new IllegalArgumentException("target " + colorTarget + " is not a colortex index 0.." + MAX_COLOR_TARGET);
         }
-        if (!encoding.canStore(field)) {
-            throw new IllegalArgumentException(encoding + " cannot store " + field);
-        }
+        if (!encoding.canStore(field)) throw new IllegalArgumentException(encoding + " cannot store " + field);
         validateComponents(field, components, encoding);
     }
 
     private static void validateComponents(AvelSurfaceField field, String components, AvelSurfaceEncoding encoding) {
         Objects.requireNonNull(components, "components");
-        if (components.chars().anyMatch(component -> COMPONENT_NAMES.indexOf(component) < 0) || components.chars().distinct().count() != components.length()) {
+        boolean isInvalid = components.chars().anyMatch(component -> COMPONENT_NAMES.indexOf(component) < 0) || components.chars().distinct().count() != components.length();
+        if (isInvalid) {
             throw new IllegalArgumentException("components '" + components + "' must be distinct letters of " + COMPONENT_NAMES);
         }
         int count = components.length();

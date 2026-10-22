@@ -27,9 +27,7 @@ public final class AvelSceneUniforms {
 
     public float skyTintCoverage() {
         Arrays.fill(this.skyTint, 0.0f);
-        if (!this.scene.isOverridden(AvelSceneValue.SKY_COLOR)) {
-            return 0.0f;
-        }
+        if (!this.scene.isOverridden(AvelSceneValue.SKY_COLOR)) return 0.0f;
         Arrays.fill(this.skyTintUnderWhite, 1.0f);
         this.scene.applyVec3(AvelSceneValue.SKY_COLOR, this.skyTint);
         this.scene.applyVec3(AvelSceneValue.SKY_COLOR, this.skyTintUnderWhite);

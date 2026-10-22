@@ -78,9 +78,7 @@ public final class AvelFogUniforms {
 
     private static float waterFogDensity(Minecraft minecraft, Camera camera) {
         float density = BASE_WATER_FOG_DENSITY;
-        if (!(camera.getEntity() instanceof LocalPlayer player)) {
-            return density;
-        }
+        if (!(camera.getEntity() instanceof LocalPlayer player)) return density;
         float waterVision = player.getWaterVision();
         density -= waterVision * waterVision * WATER_VISION_DENSITY_REDUCTION;
         ClientLevel level = minecraft.level;

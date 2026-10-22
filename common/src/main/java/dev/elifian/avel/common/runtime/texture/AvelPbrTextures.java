@@ -216,22 +216,16 @@ public final class AvelPbrTextures implements AutoCloseable {
     private void advanceAnimatedCompanions(PbrEntry entry) {
         int animationGeneration = AvelSpriteAnimation.animationGeneration();
         int levelTick = levelTick();
-        if (animationGeneration == entry.lastAnimationGeneration && levelTick == entry.lastLevelTick) {
-            return;
-        }
+        if (animationGeneration == entry.lastAnimationGeneration && levelTick == entry.lastLevelTick) return;
         entry.lastAnimationGeneration = animationGeneration;
         entry.lastLevelTick = levelTick;
-        for (SpriteCompanion companion : entry.animatedCompanions) {
-            uploadIfFrameChanged(companion, levelTick);
-        }
+        for (SpriteCompanion companion : entry.animatedCompanions) uploadIfFrameChanged(companion, levelTick);
     }
 
     private void uploadIfFrameChanged(SpriteCompanion companion, int levelTick) {
         long position = companion.animationPosition(levelTick);
         long shownFrameKey = companion.frames.shownFrameKey(position);
-        if (shownFrameKey == companion.shownFrameKey) {
-            return;
-        }
+        if (shownFrameKey == companion.shownFrameKey) return;
         companion.shownFrameKey = shownFrameKey;
         uploadPixels(companion.atlasTexture, companion.atlasX, companion.atlasY, companion.spritePixels(position), companion.spriteWidth, companion.spriteHeight);
     }
@@ -242,14 +236,10 @@ public final class AvelPbrTextures implements AutoCloseable {
     }
 
     private ChaosGpuTexture buildCompanionAtlas(PbrEntry entry, Collection<TextureAtlasSprite> sprites, String suffix, int backgroundPixel, List<SpriteCompanion> animated) {
-        if (entry.width <= 0 || entry.height <= 0) {
-            return null;
-        }
+        if (entry.width <= 0 || entry.height <= 0) return null;
         int firstNewAnimated = animated.size();
         int[] atlasPixels = drawCompanions(entry, sprites, suffix, backgroundPixel, animated);
-        if (atlasPixels == null) {
-            return null;
-        }
+        if (atlasPixels == null) return null;
         ChaosGpuTexture texture = createNearestTexture(LABEL_PREFIX + entry.location + suffix, atlasPixels, entry.width, entry.height);
         for (SpriteCompanion companion : animated.subList(firstNewAnimated, animated.size())) {
             companion.atlasTexture = texture;
@@ -282,9 +272,7 @@ public final class AvelPbrTextures implements AutoCloseable {
     }
 
     private static long startAnimation(SpriteCompanion companion, int levelTick, List<SpriteCompanion> animated) {
-        if (!companion.isAnimated()) {
-            return STILL_POSITION;
-        }
+        if (!companion.isAnimated()) return STILL_POSITION;
         long position = companion.animationPosition(levelTick);
         companion.shownFrameKey = companion.frames.shownFrameKey(position);
         animated.add(companion);
@@ -369,9 +357,7 @@ public final class AvelPbrTextures implements AutoCloseable {
     private void uploadPixels(ChaosGpuTexture texture, int x, int y, int[] abgrPixels, int width, int height) {
         ByteBuffer rgbaBytes = MemoryUtil.memAlloc(abgrPixels.length * BYTES_PER_PIXEL);
         try {
-            for (int pixel : abgrPixels) {
-                putAsRgbaBytes(rgbaBytes, pixel);
-            }
+            for (int pixel : abgrPixels) putAsRgbaBytes(rgbaBytes, pixel);
             rgbaBytes.flip();
             this.executor.writeTexture2D(texture, x, y, width, height, ChaosGpuTextureFormat.RGBA8, rgbaBytes);
         } finally {
@@ -445,9 +431,7 @@ public final class AvelPbrTextures implements AutoCloseable {
 
         private static FrameLayout ownFrames(AnimationMetadataSection metadata, int imageWidth, int imageHeight, FrameLayout topFrame) {
             FrameSize frameSize = metadata.calculateFrameSize(imageWidth, imageHeight);
-            if (!tilesImage(frameSize, imageWidth, imageHeight)) {
-                return topFrame;
-            }
+            if (!tilesImage(frameSize, imageWidth, imageHeight)) return topFrame;
             AvelSpriteAnimation frames = AvelSpriteAnimation.of(metadata, frameSize.width(), frameSize.height(), imageWidth, imageHeight);
             return frames == null ? topFrame : new FrameLayout(frames, frameSize.width(), frameSize.height());
         }

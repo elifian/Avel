@@ -6,14 +6,7 @@ import java.util.function.IntPredicate;
 
 public final class AvelGlslLexer {
     public enum Kind {
-        IDENTIFIER,
-        NUMBER,
-        STRING,
-        COMMENT,
-        PREPROCESSOR,
-        WHITESPACE,
-        PUNCTUATION,
-        END_OF_SOURCE
+        IDENTIFIER, NUMBER, STRING, COMMENT, PREPROCESSOR, WHITESPACE, PUNCTUATION, END_OF_SOURCE
     }
 
     public record Token(Kind kind, String text) {
@@ -30,9 +23,7 @@ public final class AvelGlslLexer {
         }
     }
 
-    private static final List<String> MULTI_CHARACTER_OPERATORS_LONGEST_FIRST = List.of(
-            "<<=", ">>=", "<<", ">>", "<=", ">=", "==", "!=", "&&", "||", "^^", "++", "--", "+=", "-=", "*=", "/=",
-            "%=", "&=", "|=", "^=");
+    private static final List<String> MULTI_CHARACTER_OPERATORS_LONGEST_FIRST = List.of("<<=", ">>=", "<<", ">>", "<=", ">=", "==", "!=", "&&", "||", "^^", "++", "--", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=");
     private static final int SINGLE_CHARACTER_OPERATOR_LENGTH = 1;
     private static final char PREPROCESSOR_MARK = '#';
     private static final String LINE_COMMENT_START = "//";
@@ -67,9 +58,7 @@ public final class AvelGlslLexer {
     public static int nextSignificant(List<Token> tokens, int from) {
         int endOfSource = tokens.size() - 1;
         int index = from;
-        while (index < endOfSource && tokens.get(index).isTrivia()) {
-            index++;
-        }
+        while (index < endOfSource && tokens.get(index).isTrivia()) index++;
         return index;
     }
 
@@ -84,9 +73,7 @@ public final class AvelGlslLexer {
                 depth++;
             } else if (token.isPunctuation(closer)) {
                 depth--;
-                if (depth == 0) {
-                    return i;
-                }
+                if (depth == 0) return i;
             }
         }
         return endOfSource;
@@ -94,9 +81,7 @@ public final class AvelGlslLexer {
 
     public static String text(List<Token> tokens, int from, int to) {
         StringBuilder text = new StringBuilder();
-        for (int i = from; i < to; i++) {
-            text.append(tokens.get(i).text());
-        }
+        for (int i = from; i < to; i++) text.append(tokens.get(i).text());
         return text.toString();
     }
 
@@ -152,12 +137,8 @@ public final class AvelGlslLexer {
     private boolean isFirstOnItsLine(int index) {
         for (int i = index - 1; i >= 0; i--) {
             char previous = this.source.charAt(i);
-            if (previous == NEWLINE) {
-                return true;
-            }
-            if (!isIndentation(previous)) {
-                return false;
-            }
+            if (previous == NEWLINE) return true;
+            if (!isIndentation(previous)) return false;
         }
         return true;
     }
@@ -166,9 +147,7 @@ public final class AvelGlslLexer {
         int index = directiveStart;
         while (index < this.source.length()) {
             if (this.source.charAt(index) == NEWLINE) {
-                if (!isContinuedOnNextLine(index)) {
-                    return index;
-                }
+                if (!isContinuedOnNextLine(index)) return index;
                 index++;
             } else if (this.source.startsWith(BLOCK_COMMENT_START, index)) {
                 index = blockCommentEnd(index);
@@ -183,9 +162,7 @@ public final class AvelGlslLexer {
 
     private boolean isContinuedOnNextLine(int newlineIndex) {
         int lastCharacter = newlineIndex - 1;
-        if (isCharacterAt(lastCharacter, CARRIAGE_RETURN)) {
-            lastCharacter--;
-        }
+        if (isCharacterAt(lastCharacter, CARRIAGE_RETURN)) lastCharacter--;
         return isCharacterAt(lastCharacter, LINE_CONTINUATION);
     }
 
@@ -194,29 +171,21 @@ public final class AvelGlslLexer {
     }
 
     private int commentEnd(int commentStart) {
-        if (this.source.startsWith(LINE_COMMENT_START, commentStart)) {
-            return lineEnd(commentStart);
-        }
+        if (this.source.startsWith(LINE_COMMENT_START, commentStart)) return lineEnd(commentStart);
         return blockCommentEnd(commentStart);
     }
 
     private int lineEnd(int from) {
         int newline = this.source.indexOf(NEWLINE, from);
-        if (newline < 0) {
-            return this.source.length();
-        }
+        if (newline < 0) return this.source.length();
         boolean endsWithCarriageReturn = newline > from && this.source.charAt(newline - 1) == CARRIAGE_RETURN;
-        if (endsWithCarriageReturn) {
-            return newline - 1;
-        }
+        if (endsWithCarriageReturn) return newline - 1;
         return newline;
     }
 
     private int blockCommentEnd(int commentStart) {
         int terminator = this.source.indexOf(BLOCK_COMMENT_END, commentStart + BLOCK_COMMENT_START.length());
-        if (terminator < 0) {
-            return this.source.length();
-        }
+        if (terminator < 0) return this.source.length();
         return terminator + BLOCK_COMMENT_END.length();
     }
 
@@ -224,15 +193,10 @@ public final class AvelGlslLexer {
         int index = openingQuote + 1;
         while (index < this.source.length()) {
             char current = this.source.charAt(index);
-            if (current == ESCAPE_CHARACTER) {
-                index += ESCAPE_SEQUENCE_LENGTH;
-            } else if (current == STRING_QUOTE) {
-                return index + 1;
-            } else if (current == NEWLINE) {
-                return index;
-            } else {
-                index++;
-            }
+            if (current == ESCAPE_CHARACTER) index += ESCAPE_SEQUENCE_LENGTH;
+            else if (current == STRING_QUOTE) return index + 1;
+            else if (current == NEWLINE) return index;
+            else index++;
         }
         return this.source.length();
     }
@@ -263,9 +227,7 @@ public final class AvelGlslLexer {
             return;
         }
         int exponentDigits = this.position + 1;
-        if (isCharacterAt(exponentDigits, '+') || isCharacterAt(exponentDigits, '-')) {
-            exponentDigits++;
-        }
+        if (isCharacterAt(exponentDigits, '+') || isCharacterAt(exponentDigits, '-')) exponentDigits++;
         if (!isDigitAt(exponentDigits)) {
             return;
         }
@@ -275,9 +237,7 @@ public final class AvelGlslLexer {
 
     private int operatorLength() {
         for (String operator : MULTI_CHARACTER_OPERATORS_LONGEST_FIRST) {
-            if (this.source.startsWith(operator, this.position)) {
-                return operator.length();
-            }
+            if (this.source.startsWith(operator, this.position)) return operator.length();
         }
         return SINGLE_CHARACTER_OPERATOR_LENGTH;
     }

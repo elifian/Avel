@@ -1,8 +1,8 @@
 package dev.elifian.avel.common.runtime;
 
+import dev.elifian.avel.common.pack.properties.AvelPackFeature;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuFeature;
-import dev.elifian.avel.common.pack.properties.AvelPackFeature;
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -72,8 +72,6 @@ public final class AvelGpuCapabilities {
     }
 
     private static void addIf(Set<AvelPackFeature> features, AvelPackFeature feature, boolean isSupported) {
-        if (isSupported) {
-            features.add(feature);
-        }
+        if (isSupported) features.add(feature);
     }
 }

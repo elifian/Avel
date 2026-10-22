@@ -47,17 +47,13 @@ public final class AvelPostEffectsImpl implements AvelPostEffects {
     @Override
     public void remove(String owner, String effectId) {
         AvelOverrideStack<AvelPostEffect> stack = this.effectsByKey.get(new EffectKey(owner, effectId));
-        if (stack != null) {
-            stack.release(owner, this.clock.liveMillis());
-        }
+        if (stack != null) stack.release(owner, this.clock.liveMillis());
     }
 
     @Override
     public boolean isApplied(String owner, String effectId) {
         for (AppliedPostEffect effect : this.applied) {
-            if (effect.owner().equals(owner) && effect.effect().id().equals(effectId)) {
-                return true;
-            }
+            if (effect.owner().equals(owner) && effect.effect().id().equals(effectId)) return true;
         }
         return false;
     }
@@ -103,9 +99,7 @@ public final class AvelPostEffectsImpl implements AvelPostEffects {
         for (AvelOverrideStack<AvelPostEffect> stack : this.effectsByKey.values()) {
             for (AvelOverrideStack.Entry<AvelPostEffect> entry : stack.entriesInBlendOrder()) {
                 boolean isEffective = this.clock.isAccepted(entry.owner(), stack.target()) && entry.isVisible(nowMillis);
-                into.add(new AvelOverrideInfo(entry.owner(), AvelOverrideInfo.Kind.POST, entry.value.id(),
-                        describe(entry.value), entry.priority(), entry.weight(nowMillis),
-                        entry.remainingMillis(nowMillis), isEffective));
+                into.add(new AvelOverrideInfo(entry.owner(), AvelOverrideInfo.Kind.POST, entry.value.id(), describe(entry.value), entry.priority(), entry.weight(nowMillis), entry.remainingMillis(nowMillis), isEffective));
             }
         }
     }
@@ -115,9 +109,7 @@ public final class AvelPostEffectsImpl implements AvelPostEffects {
         while (stacks.hasNext()) {
             AvelOverrideStack<AvelPostEffect> stack = stacks.next();
             stack.pruneExpired(nowMillis);
-            if (stack.isEmpty()) {
-                stacks.remove();
-            }
+            if (stack.isEmpty()) stacks.remove();
         }
     }
 

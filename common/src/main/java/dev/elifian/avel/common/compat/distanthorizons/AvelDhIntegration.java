@@ -25,13 +25,13 @@ import com.seibel.distanthorizons.core.util.math.DhMat4f;
 import com.seibel.distanthorizons.core.wrapperInterfaces.modAccessor.IIrisAccessor;
 import dev.elifian.avel.common.api.AvelApi;
 import dev.elifian.avel.common.api.event.AvelListener;
-import dev.elifian.avel.common.api.pack.AvelPackInfo;
 import dev.elifian.avel.common.api.geometry.AvelGeometry;
 import dev.elifian.avel.common.api.geometry.AvelGeometryDraw;
 import dev.elifian.avel.common.api.geometry.AvelGeometryLayer;
 import dev.elifian.avel.common.api.geometry.AvelGeometryShadow;
 import dev.elifian.avel.common.api.geometry.AvelGeometrySource;
 import dev.elifian.avel.common.api.geometry.AvelVertexFormat;
+import dev.elifian.avel.common.api.pack.AvelPackInfo;
 import dev.elifian.avel.common.api.shader.AvelUniformProvider;
 import dev.elifian.avel.common.config.AvelConfig;
 import dev.elifian.avel.common.config.AvelSetting;
@@ -50,24 +50,10 @@ public final class AvelDhIntegration {
     private static final String MODEL_OFFSET = "avel_dhModelOffset";
     private static final int BLOCKS_PER_CHUNK = 16;
 
-    private static final AvelVertexFormat FORMAT = new AvelVertexFormat("distant_horizons",
-            List.of("uvec4 avel_dhPosition", "vec4 avel_dhColor", "uvec4 avel_dhData"),
-            AvelShaderResources.load("compat/distant_horizons/vertex_declarations.glsl"),
-            AvelShaderResources.load("compat/distant_horizons/vertex_init.glsl"), true);
-    private static final List<Block> MATERIAL_BLOCKS = List.of(Blocks.STONE, Blocks.OAK_LEAVES, Blocks.STONE,
-            Blocks.OAK_LOG, Blocks.IRON_BLOCK, Blocks.DIRT, Blocks.LAVA, Blocks.DEEPSLATE, Blocks.SNOW_BLOCK,
-            Blocks.SAND,
-            Blocks.TERRACOTTA, Blocks.NETHERRACK, Blocks.WATER, Blocks.GRASS_BLOCK, Blocks.AIR, Blocks.GLOWSTONE);
+    private static final AvelVertexFormat FORMAT = new AvelVertexFormat("distant_horizons", List.of("uvec4 avel_dhPosition", "vec4 avel_dhColor", "uvec4 avel_dhData"), AvelShaderResources.load("compat/distant_horizons/vertex_declarations.glsl"), AvelShaderResources.load("compat/distant_horizons/vertex_init.glsl"), true);
+    private static final List<Block> MATERIAL_BLOCKS = List.of(Blocks.STONE, Blocks.OAK_LEAVES, Blocks.STONE, Blocks.OAK_LOG, Blocks.IRON_BLOCK, Blocks.DIRT, Blocks.LAVA, Blocks.DEEPSLATE, Blocks.SNOW_BLOCK, Blocks.SAND, Blocks.TERRACOTTA, Blocks.NETHERRACK, Blocks.WATER, Blocks.GRASS_BLOCK, Blocks.AIR, Blocks.GLOWSTONE);
     private static final String[] MATERIAL_BLOCK_UNIFORMS = IntStream.range(0, MATERIAL_BLOCKS.size()).mapToObj("avel_dhMaterialBlocks[%d]"::formatted).toArray(String[]::new);
-    private static final Map<String, String> MACROS = Map.ofEntries(
-            Map.entry("DISTANT_HORIZONS", ""),
-            Map.entry("DH_BLOCK_UNKNOWN", "0"), Map.entry("DH_BLOCK_LEAVES", "1"),
-            Map.entry("DH_BLOCK_STONE", "2"), Map.entry("DH_BLOCK_WOOD", "3"), Map.entry("DH_BLOCK_METAL", "4"),
-            Map.entry("DH_BLOCK_DIRT", "5"), Map.entry("DH_BLOCK_LAVA", "6"), Map.entry("DH_BLOCK_DEEPSLATE", "7"),
-            Map.entry("DH_BLOCK_SNOW", "8"), Map.entry("DH_BLOCK_SAND", "9"), Map.entry("DH_BLOCK_TERRACOTTA", "10"),
-            Map.entry("DH_BLOCK_NETHER_STONE", "11"), Map.entry("DH_BLOCK_WATER", "12"),
-            Map.entry("DH_BLOCK_GRASS", "13"), Map.entry("DH_BLOCK_AIR", "14"),
-            Map.entry("DH_BLOCK_ILLUMINATED", "15"));
+    private static final Map<String, String> MACROS = Map.ofEntries(Map.entry("DISTANT_HORIZONS", ""), Map.entry("DH_BLOCK_UNKNOWN", "0"), Map.entry("DH_BLOCK_LEAVES", "1"), Map.entry("DH_BLOCK_STONE", "2"), Map.entry("DH_BLOCK_WOOD", "3"), Map.entry("DH_BLOCK_METAL", "4"), Map.entry("DH_BLOCK_DIRT", "5"), Map.entry("DH_BLOCK_LAVA", "6"), Map.entry("DH_BLOCK_DEEPSLATE", "7"), Map.entry("DH_BLOCK_SNOW", "8"), Map.entry("DH_BLOCK_SAND", "9"), Map.entry("DH_BLOCK_TERRACOTTA", "10"), Map.entry("DH_BLOCK_NETHER_STONE", "11"), Map.entry("DH_BLOCK_WATER", "12"), Map.entry("DH_BLOCK_GRASS", "13"), Map.entry("DH_BLOCK_AIR", "14"), Map.entry("DH_BLOCK_ILLUMINATED", "15"));
     private static final float AUTO_OVERDRAW_PREVENTION = -1.0f;
 
     private final AvelApi api;
@@ -100,10 +86,7 @@ public final class AvelDhIntegration {
     public static void register(AvelApi api) {
         AvelDhIntegration integration = new AvelDhIntegration(api);
         instance = integration;
-        api.geometry().register(new AvelGeometrySource(SOURCE_ID, FORMAT, "dh_terrain", "dh_water",
-                "dhProjection", AvelDhIntegration::renderDistance,
-                new AvelGeometryShadow("dh_shadow", "dhShadow.enabled", integration::drawShadow,
-                AvelDhIntegration::shadowRenderDistance), MACROS));
+        api.geometry().register(new AvelGeometrySource(SOURCE_ID, FORMAT, "dh_terrain", "dh_water", "dhProjection", AvelDhIntegration::renderDistance, new AvelGeometryShadow("dh_shadow", "dhShadow.enabled", integration::drawShadow, AvelDhIntegration::shadowRenderDistance), MACROS));
         api.registerUniformProvider(integration.new Uniforms());
         ModAccessorInjector.INSTANCE.bind(IIrisAccessor.class, integration.new ShaderPackAccessor());
         DhApi.events.bind(DhApiAfterDhInitEvent.class, new DhApiAfterDhInitEvent() {
@@ -131,9 +114,7 @@ public final class AvelDhIntegration {
     }
 
     public static void renderListBuilt() {
-        if (instance != null) {
-            instance.isRenderListFromShadow = instance.isDrawingShadow;
-        }
+        if (instance != null) instance.isRenderListFromShadow = instance.isDrawingShadow;
     }
 
     public static void beforeDeferredPass(RenderParams params) {
@@ -204,9 +185,7 @@ public final class AvelDhIntegration {
         DhApi.events.bind(DhApiBeforeDeferredRenderEvent.class, new DhApiBeforeDeferredRenderEvent() {
             @Override
             public void beforeRender(DhApiCancelableEventParam<DhApiRenderParam> event) {
-                if (isPackActive && !setting(AvelConfig.DISTANT_HORIZONS_TRANSLUCENT)) {
-                    event.cancelEvent();
-                }
+                if (isPackActive && !setting(AvelConfig.DISTANT_HORIZONS_TRANSLUCENT)) event.cancelEvent();
             }
         });
     }
@@ -220,9 +199,7 @@ public final class AvelDhIntegration {
     private void syncPackState() {
         boolean isActive = this.api.isActive();
         syncOverdrawPrevention(isActive && this.isNativePack);
-        if (isActive == this.isPackActive) {
-            return;
-        }
+        if (isActive == this.isPackActive) return;
         this.isPackActive = isActive;
         DhApi.Delayed.renderProxy.setDeferTransparentRendering(isActive);
         if (isActive) {
@@ -236,38 +213,23 @@ public final class AvelDhIntegration {
 
     private void syncOverdrawPrevention(boolean drawsNativePack) {
         IDhApiConfigValue<Float> config = DhApi.Delayed.configs.graphics().overdrawPreventionRadius();
-        float wanted = drawsNativePack && config.getTrueValue() < 0.0f
-                ? vanillaOverdrawPrevention(Minecraft.getInstance().options.getEffectiveRenderDistance())
-                : AUTO_OVERDRAW_PREVENTION;
-        if (wanted == this.overdrawPrevention) {
-            return;
-        }
+        float wanted = drawsNativePack && config.getTrueValue() < 0.0f ? vanillaOverdrawPrevention(Minecraft.getInstance().options.getEffectiveRenderDistance()) : AUTO_OVERDRAW_PREVENTION;
+        if (wanted == this.overdrawPrevention) return;
         this.overdrawPrevention = wanted;
-        if (wanted == AUTO_OVERDRAW_PREVENTION) {
-            config.clearValue();
-        } else {
-            config.setValue(wanted);
-        }
+        if (wanted == AUTO_OVERDRAW_PREVENTION) config.clearValue();
+        else config.setValue(wanted);
     }
 
     private static float vanillaOverdrawPrevention(int renderDistance) {
-        if (renderDistance <= 2) {
-            return 0.2f;
-        }
-        if (renderDistance <= 4) {
-            return 0.3f;
-        }
-        if (renderDistance <= 6) {
-            return 0.6f;
-        }
+        if (renderDistance <= 2) return 0.2f;
+        if (renderDistance <= 4) return 0.3f;
+        if (renderDistance <= 6) return 0.6f;
         return renderDistance <= 10 ? 0.8f : 0.9f;
     }
 
     private void beginPass(EDhApiRenderPass pass) {
         endPass();
-        if (!this.isPackActive || pass == EDhApiRenderPass.OPAQUE_AND_TRANSPARENT) {
-            return;
-        }
+        if (!this.isPackActive || pass == EDhApiRenderPass.OPAQUE_AND_TRANSPARENT) return;
         if (this.isDrawingShadow) {
             if (pass == EDhApiRenderPass.OPAQUE && this.geometry.shadowView(this.shadowModelView, this.shadowProjection)) {
                 open(AvelGeometryLayer.SHADOW, this.shadowModelView, this.shadowProjection);
@@ -275,7 +237,8 @@ public final class AvelDhIntegration {
             return;
         }
         if (this.geometry.modelView(this.modelView) && this.geometry.projection(this.nearPlane, this.farPlane, this.projection)) {
-            open(pass == EDhApiRenderPass.OPAQUE ? AvelGeometryLayer.OPAQUE : AvelGeometryLayer.TRANSLUCENT, this.modelView, this.projection);
+            AvelGeometryLayer layer = pass == EDhApiRenderPass.OPAQUE ? AvelGeometryLayer.OPAQUE : AvelGeometryLayer.TRANSLUCENT;
+            open(layer, this.modelView, this.projection);
         }
     }
 
@@ -292,9 +255,7 @@ public final class AvelDhIntegration {
 
     private void drawShadow() {
         DhRenderState state = ClientApi.RENDER_STATE;
-        if (!this.isPackActive || !setting(AvelConfig.DISTANT_HORIZONS_SHADOWS)
-                || state.unableToRenderBecause() != null
-                || !this.geometry.shadowView(this.shadowModelView, this.shadowProjection)) {
+        if (!this.isPackActive || !setting(AvelConfig.DISTANT_HORIZONS_SHADOWS) || state.unableToRenderBecause() != null || !this.geometry.shadowView(this.shadowModelView, this.shadowProjection)) {
             return;
         }
         DhMat4f cameraModelView = state.mcModelViewMatrix;
@@ -302,9 +263,7 @@ public final class AvelDhIntegration {
         this.dhShadowModelView.set(this.shadowModelView);
         this.dhShadowProjection.set(this.shadowProjection);
         Minecraft minecraft = Minecraft.getInstance();
-        this.shadowFrustum.set(this.shadowModelView, this.shadowProjection,
-                minecraft.gameRenderer.getMainCamera().getPosition(),
-                minecraft.options.getEffectiveRenderDistance() * BLOCKS_PER_CHUNK);
+        this.shadowFrustum.set(this.shadowModelView, this.shadowProjection, minecraft.gameRenderer.getMainCamera().getPosition(), minecraft.options.getEffectiveRenderDistance() * BLOCKS_PER_CHUNK);
         state.mcModelViewMatrix = this.dhShadowModelView;
         state.mcProjectionMatrix = this.dhShadowProjection;
         DhApi.overrides.bind(IDhApiCullingFrustum.class, this.shadowFrustum);
@@ -321,9 +280,7 @@ public final class AvelDhIntegration {
     }
 
     private void beforeBuffer(DhApiVec3f modelPos) {
-        if (this.draw != null) {
-            this.draw.uniform3f(this.modelOffset, modelPos.x, modelPos.y, modelPos.z);
-        }
+        if (this.draw != null) this.draw.uniform3f(this.modelOffset, modelPos.x, modelPos.y, modelPos.z);
     }
 
     private void endPass() {
@@ -334,9 +291,7 @@ public final class AvelDhIntegration {
     }
 
     private void cancelWhilePackActive(DhApiCancelableEventParam<?> event) {
-        if (this.isPackActive) {
-            event.cancelEvent();
-        }
+        if (this.isPackActive) event.cancelEvent();
     }
 
     private final class ShaderPackAccessor implements IIrisAccessor {
@@ -394,16 +349,14 @@ public final class AvelDhIntegration {
         public void update(Writer writer, float partialTick) {
             Matrix4f current = AvelDhIntegration.this.projection;
             AvelDhIntegration.this.previousProjection.set(current);
-            if (DhApi.Delayed.configs == null || !geometry.projection(nearPlane, farPlane, current)) {
-                return;
-            }
+            if (DhApi.Delayed.configs == null || !geometry.projection(nearPlane, farPlane, current)) return;
             writer.mat4("dhProjection", current);
             writer.mat4("dhProjectionInverse", projectionInverse.set(current).invert());
             writer.mat4("dhPreviousProjection", previousProjection);
             writer.floatValue("dhNearPlane", nearPlane);
             writer.floatValue("dhFarPlane", farPlane);
             writer.intValue("dhRenderDistance", DhApi.Delayed.configs.graphics().chunkRenderDistance().getValue() * BLOCKS_PER_CHUNK);
-            int depth = geometry.depthTexture(SOURCE_ID, false);
+            var depth = geometry.depthTexture(SOURCE_ID, false);
             writer.sampler("dhDepthTex", depth);
             writer.sampler("dhDepthTex0", depth);
             writer.sampler("dhDepthTex1", geometry.depthTexture(SOURCE_ID, true));

@@ -2,8 +2,8 @@ package dev.elifian.avel.common.pack.option;
 
 import dev.elifian.avel.common.pack.load.preprocess.AvelTextCursor;
 import dev.elifian.avel.common.pack.load.preprocess.AvelTextLines;
-import dev.elifian.avel.common.pack.option.AvelOptionSet.Kind;
 import dev.elifian.avel.common.pack.option.AvelOptionSet.AvelOption;
+import dev.elifian.avel.common.pack.option.AvelOptionSet.Kind;
 import dev.elifian.avel.common.pack.properties.AvelPropertiesParser;
 import java.util.List;
 import java.util.Set;
@@ -75,21 +75,15 @@ final class AvelOptionDeclarationParser {
         int valueEnd = line.position();
         String value = line.textSince(valueStart);
         line.skipSpaces();
-        if (!isAtEndOrComment(line)) {
-            return null;
-        }
+        if (!isAtEndOrComment(line)) return null;
         List<String> allowedValues = parseAllowedValues(readCommentText(line), value);
-        if (allowedValues == null) {
-            return null;
-        }
+        if (allowedValues == null) return null;
         AvelOption option = new AvelOption(name, Kind.DEFINE, UNTYPED, value, allowedValues, sourcePath);
         return AvelOptionDeclaration.valued(option, declarationStart, valueStart, valueEnd);
     }
 
     private static void skipDefineValue(AvelTextCursor line) {
-        while (!line.isAtEnd() && !line.isAtSpace() && !line.isAt(COMMENT_MARKER)) {
-            line.advance();
-        }
+        while (!line.isAtEnd() && !line.isAtSpace() && !line.isAt(COMMENT_MARKER)) line.advance();
     }
 
     private static String readCommentText(AvelTextCursor line) {
@@ -114,38 +108,26 @@ final class AvelOptionDeclarationParser {
     private static AvelOptionDeclaration parseConstValue(AvelTextCursor line, String type, String name, int declarationStart, String sourcePath) {
         int valueStart = line.position();
         int statementEnd = line.text().indexOf(STATEMENT_END, valueStart);
-        if (statementEnd == NOT_FOUND) {
-            return null;
-        }
+        if (statementEnd == NOT_FOUND) return null;
         int valueEnd = trimTrailingSpaces(line.text(), valueStart, statementEnd);
-        if (valueEnd == valueStart) {
-            return null;
-        }
+        if (valueEnd == valueStart) return null;
         String value = line.text().substring(valueStart, valueEnd);
         line.moveTo(statementEnd + 1);
         line.skipSpaces();
-        if (!isAtEndOrComment(line)) {
-            return null;
-        }
+        if (!isAtEndOrComment(line)) return null;
         List<String> allowedValues = allowedConstantValues(type, value, readCommentText(line));
-        if (allowedValues == null) {
-            return null;
-        }
+        if (allowedValues == null) return null;
         AvelOption option = new AvelOption(name, Kind.CONSTANT, type, value, allowedValues, sourcePath);
         return AvelOptionDeclaration.valued(option, declarationStart, valueStart, valueEnd);
     }
 
     private static int trimTrailingSpaces(String text, int start, int end) {
-        while (end > start && AvelTextLines.isSpace(text.charAt(end - 1))) {
-            end--;
-        }
+        while (end > start && AvelTextLines.isSpace(text.charAt(end - 1))) end--;
         return end;
     }
 
     private static List<String> allowedConstantValues(String type, String value, String comment) {
-        if (!type.equals(BOOL_TYPE)) {
-            return parseAllowedValues(comment, value);
-        }
+        if (!type.equals(BOOL_TYPE)) return parseAllowedValues(comment, value);
         boolean isBooleanLiteral = BOOLEAN_VALUES.contains(value);
         return isBooleanLiteral ? BOOLEAN_VALUES : null;
     }
@@ -153,13 +135,9 @@ final class AvelOptionDeclarationParser {
     private static List<String> parseAllowedValues(String comment, String defaultValue) {
         int open = comment.indexOf(ALLOWED_VALUES_OPEN);
         int close = comment.indexOf(ALLOWED_VALUES_CLOSE, open + 1);
-        if (open == NOT_FOUND || close == NOT_FOUND) {
-            return null;
-        }
+        if (open == NOT_FOUND || close == NOT_FOUND) return null;
         List<String> allowedValues = AvelPropertiesParser.splitWords(comment.substring(open + 1, close));
-        if (!allowedValues.contains(defaultValue)) {
-            allowedValues.add(defaultValue);
-        }
+        if (!allowedValues.contains(defaultValue)) allowedValues.add(defaultValue);
         return List.copyOf(allowedValues);
     }
 }

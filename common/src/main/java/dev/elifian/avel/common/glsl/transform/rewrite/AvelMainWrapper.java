@@ -114,7 +114,12 @@ public final class AvelMainWrapper {
         String direction = this.stage.isVertex() ? "out " : "in ";
         injection.varyings().forEach((name, type) -> {
             String interpolation = type.isInteger() ? "flat " : "";
-            this.footer.append(interpolation).append(direction).append(type.glslName()).append(' ').append(name).append(";\n");
+            this.footer.append(interpolation)
+                    .append(direction)
+                    .append(type.glslName())
+                    .append(' ')
+                    .append(name)
+                    .append(";\n");
         });
     }
 
@@ -126,9 +131,7 @@ public final class AvelMainWrapper {
 
     private static boolean hasHookIn(AvelShaderInjection injection, boolean isVertexStage) {
         for (AvelShaderHook hook : AvelShaderHook.values()) {
-            if (hook.isVertexStage() == isVertexStage && injection.hasHook(hook)) {
-                return true;
-            }
+            if (hook.isVertexStage() == isVertexStage && injection.hasHook(hook)) return true;
         }
         return false;
     }
@@ -136,9 +139,7 @@ public final class AvelMainWrapper {
     private void collectSamplers(String declarations) {
         for (ParsedStatement parsed : AvelGlslDeclarations.parse(AvelGlslLexer.tokenize(declarations))) {
             boolean isOpaqueUniform = parsed.kind() == StatementKind.DECLARATION && parsed.hasQualifier("uniform") && AvelGlslTypes.isOpaque(parsed.type());
-            if (!isOpaqueUniform) {
-                continue;
-            }
+            if (!isOpaqueUniform) continue;
             for (Declarator declarator : parsed.declarators()) {
                 this.program.samplerTypes().put(declarator.name(), parsed.type());
             }
@@ -229,9 +230,7 @@ public final class AvelMainWrapper {
         if (!gcolorOutput.equals(AvelGlslTransformer.COLOR_ALIAS)) {
             appendDefine(AvelGlslTransformer.COLOR_ALIAS, gcolorOutput);
         }
-        if (this.program.gbuffer() == AvelGbufferLayout.avelStandard()) {
-            appendDefine(LINEAR_GCOLOR_DEFINE, "");
-        }
+        if (this.program.gbuffer() == AvelGbufferLayout.avelStandard()) appendDefine(LINEAR_GCOLOR_DEFINE, "");
     }
 
     private static Map<String, String> sunAndMoonDefines(String gcolorOutput) {
@@ -254,9 +253,7 @@ public final class AvelMainWrapper {
 
     private void runHooks(AvelShaderHook hook) {
         for (AvelShaderInjection injection : this.program.injections()) {
-            if (!injection.hasHook(hook)) {
-                continue;
-            }
+            if (!injection.hasHook(hook)) continue;
             String hookSource = injection.hookSource(hook);
             String missingOutput = hook == AvelShaderHook.FRAGMENT_AFTER ? this.outputs.firstMissingOutput(hookSource) : null;
             if (missingOutput != null) {
@@ -270,9 +267,7 @@ public final class AvelMainWrapper {
     }
 
     private void callPackMain() {
-        if (this.stage.hasMainDefinition()) {
-            appendStatement(AvelGlslTransformer.PACK_MAIN + "()");
-        }
+        if (this.stage.hasMainDefinition()) appendStatement(AvelGlslTransformer.PACK_MAIN + "()");
     }
 
     private void appendStatement(String statement) {
@@ -301,8 +296,6 @@ public final class AvelMainWrapper {
 
     private void appendEndingWithNewline(String text) {
         this.footer.append(text);
-        if (!text.endsWith("\n")) {
-            this.footer.append('\n');
-        }
+        if (!text.endsWith("\n")) this.footer.append('\n');
     }
 }

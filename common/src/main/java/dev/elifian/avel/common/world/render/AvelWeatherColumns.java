@@ -131,17 +131,13 @@ public final class AvelWeatherColumns {
 
     private static Column column(int x, int z) {
         Column column = COLUMNS[(x & AREA_MASK) | (z & AREA_MASK) << AREA_BITS];
-        if (column.generation != generation || column.x != x || column.z != z) {
-            column.reset(x, z, generation);
-        }
+        if (column.generation != generation || column.x != x || column.z != z) column.reset(x, z, generation);
         return column;
     }
 
     private static Column[] createColumns() {
         Column[] columns = new Column[AREA_SIZE * AREA_SIZE];
-        for (int i = 0; i < columns.length; i++) {
-            columns[i] = new Column();
-        }
+        for (int i = 0; i < columns.length; i++) columns[i] = new Column();
         return columns;
     }
 

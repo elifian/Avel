@@ -35,11 +35,8 @@ final class AvelPlayerUniforms {
         LocalPlayer player = minecraft.player;
         frame.integer("isEyeInWater", eyeInFluidId(minecraft, camera));
         writeSettings(frame, minecraft);
-        if (isSurvivalPlayer(minecraft, player)) {
-            writeVitals(frame, player);
-        } else {
-            writeUnavailableVitals(frame);
-        }
+        if (isSurvivalPlayer(minecraft, player)) writeVitals(frame, player);
+        else writeUnavailableVitals(frame);
         writeStatus(frame, player);
         frame.vec3("heldBlockLightColor", 1.0f, 1.0f, 1.0f);
         frame.vec3("heldBlockLightColor2", 1.0f, 1.0f, 1.0f);
@@ -50,9 +47,7 @@ final class AvelPlayerUniforms {
 
     private static int eyeInFluidId(Minecraft minecraft, Camera camera) {
         int vanillaId = eyeInFluidId(camera.getFluidInCamera());
-        if (vanillaId != EYE_IN_AIR || minecraft.level == null) {
-            return vanillaId;
-        }
+        if (vanillaId != EYE_IN_AIR || minecraft.level == null) return vanillaId;
         return eyeInReferencedFluidId(minecraft.level, camera);
     }
 

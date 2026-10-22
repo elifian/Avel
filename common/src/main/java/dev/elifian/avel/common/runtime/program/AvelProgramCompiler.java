@@ -157,9 +157,7 @@ public final class AvelProgramCompiler {
 
     private static boolean isTerrain(AvelProgramKind kind) {
         for (AvelProgramKind current = kind; current != null; current = current.fallback()) {
-            if (current == AvelProgramKind.GBUFFERS_TERRAIN) {
-                return true;
-            }
+            if (current == AvelProgramKind.GBUFFERS_TERRAIN) return true;
         }
         return false;
     }
@@ -174,9 +172,7 @@ public final class AvelProgramCompiler {
     }
 
     private static int[] drawBuffers(int[] declaredDrawBuffers, int highestOutputLocation) {
-        if (declaredDrawBuffers != null && declaredDrawBuffers.length > 0) {
-            return declaredDrawBuffers;
-        }
+        if (declaredDrawBuffers != null && declaredDrawBuffers.length > 0) return declaredDrawBuffers;
         int[] outputLocationBuffers = new int[Math.max(1, highestOutputLocation + 1)];
         for (int location = 0; location < outputLocationBuffers.length; location++) {
             outputLocationBuffers[location] = location;
@@ -281,9 +277,7 @@ public final class AvelProgramCompiler {
         int version = minimumVersion;
         for (String stageSource : source.stages().values()) {
             Matcher matcher = VERSION_DIRECTIVE.matcher(stageSource);
-            if (matcher.find()) {
-                version = Math.max(version, Integer.parseInt(matcher.group(1)));
-            }
+            if (matcher.find()) version = Math.max(version, Integer.parseInt(matcher.group(1)));
         }
         return version + " core";
     }

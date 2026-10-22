@@ -200,9 +200,7 @@ public final class AvelHandRenderer {
 
     public static boolean isVisible() {
         Minecraft minecraft = Minecraft.getInstance();
-        return isPlayerInGame(minecraft) && isHandRenderingEnabled(minecraft.gameRenderer)
-                && isFirstPersonWithGui(minecraft) && !isCameraEntitySleeping(minecraft)
-                && minecraft.gameMode.getPlayerMode() != GameType.SPECTATOR;
+        return isPlayerInGame(minecraft) && isHandRenderingEnabled(minecraft.gameRenderer) && isFirstPersonWithGui(minecraft) && !isCameraEntitySleeping(minecraft) && minecraft.gameMode.getPlayerMode() != GameType.SPECTATOR;
     }
 
     public static void render(boolean translucent, Camera camera, float partialTick) {
@@ -277,9 +275,7 @@ public final class AvelHandRenderer {
         GameRendererAccessor gameRenderer = (GameRendererAccessor) minecraft.gameRenderer;
         PoseStack viewBobbing = reset(VIEW_BOBBING);
         gameRenderer.avel$bobHurt(viewBobbing, partialTick);
-        if (minecraft.options.bobView().get()) {
-            gameRenderer.avel$bobView(viewBobbing, partialTick);
-        }
+        if (minecraft.options.bobView().get()) gameRenderer.avel$bobView(viewBobbing, partialTick);
         float handScale = Math.max(AvelRuntimeManager.get().hands().current(AvelHandValue.SCALE, 1.0f), MIN_SCALE);
         viewBobbing.scale(handScale, handScale, handScale);
         return viewBobbing;

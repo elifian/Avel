@@ -12,9 +12,7 @@ public final class AvelFrameInput {
     public int width;
     public int height;
 
-    public AvelFrameInput set(Matrix4f modelView, Matrix4f projection, Camera camera, float partialTick,
-            long frameNanos,
-            int width, int height) {
+    public AvelFrameInput set(Matrix4f modelView, Matrix4f projection, Camera camera, float partialTick, long frameNanos, int width, int height) {
         this.modelView.set(modelView);
         this.projection.set(projection);
         this.camera = camera;

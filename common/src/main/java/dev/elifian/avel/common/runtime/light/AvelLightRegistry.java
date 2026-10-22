@@ -32,9 +32,7 @@ public final class AvelLightRegistry implements AvelLights {
     public void removeAll(String owner) {
         this.lights.removeIf(light -> {
             boolean isOwned = light.owner.equals(owner);
-            if (isOwned) {
-                light.isRemoved = true;
-            }
+            if (isOwned) light.isRemoved = true;
             return isOwned;
         });
     }
@@ -50,23 +48,17 @@ public final class AvelLightRegistry implements AvelLights {
 
     public List<VisibleLight> nearestLights(Vec3 camera, float partialTick, int maxLights, List<VisibleLight> out) {
         out.clear();
-        for (FrameRefresh refresh : this.frameRefreshes) {
-            refresh.refresh(this, partialTick);
-        }
+        for (FrameRefresh refresh : this.frameRefreshes) refresh.refresh(this, partialTick);
         this.lights.removeIf(RegisteredLight::shouldBeDropped);
         List<RegisteredLight> candidates = this.nearestLights;
         candidates.clear();
         for (RegisteredLight light : this.lights) {
             light.locate(camera, partialTick);
-            if (light.reachesCameraSurroundings()) {
-                candidates.add(light);
-            }
+            if (light.reachesCameraSurroundings()) candidates.add(light);
         }
         candidates.sort(this.byCameraDistance);
         int visibleCount = Math.min(maxLights, candidates.size());
-        for (int i = 0; i < visibleCount; i++) {
-            out.add(candidates.get(i));
-        }
+        for (int i = 0; i < visibleCount; i++) out.add(candidates.get(i));
         return out;
     }
 
@@ -152,9 +144,7 @@ public final class AvelLightRegistry implements AvelLights {
         }
 
         private static double shapeReach(AvelLightShape shape) {
-            return shape instanceof AvelLightShape.Box box
-                    ? Math.sqrt(box.halfX() * box.halfX() + box.halfY() * box.halfY() + box.halfZ() * box.halfZ())
-                    : 0.0;
+            return shape instanceof AvelLightShape.Box box ? Math.sqrt(box.halfX() * box.halfX() + box.halfY() * box.halfY() + box.halfZ() * box.halfZ()) : 0.0;
         }
 
         double cameraDistanceSquared() {

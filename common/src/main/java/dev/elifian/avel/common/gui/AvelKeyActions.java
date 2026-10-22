@@ -83,9 +83,7 @@ public final class AvelKeyActions {
 
     private static boolean consumePresses(KeyMapping key) {
         boolean wasPressed = false;
-        while (key.consumeClick()) {
-            wasPressed = true;
-        }
+        while (key.consumeClick()) wasPressed = true;
         return wasPressed;
     }
 }

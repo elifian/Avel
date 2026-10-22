@@ -11,9 +11,7 @@ public record AvelOverridePolicy(boolean areModOverridesEnabled, Set<String> blo
         blockedOwners = Set.copyOf(blockedOwners);
         Map<String, Set<AvelOverrideTarget>> nonEmptyTargets = new TreeMap<>();
         blockedTargetsByOwner.forEach((owner, targets) -> {
-            if (!targets.isEmpty()) {
-                nonEmptyTargets.put(owner, Set.copyOf(targets));
-            }
+            if (!targets.isEmpty()) nonEmptyTargets.put(owner, Set.copyOf(targets));
         });
         blockedTargetsByOwner = Map.copyOf(nonEmptyTargets);
     }
@@ -24,15 +22,11 @@ public record AvelOverridePolicy(boolean areModOverridesEnabled, Set<String> blo
             Set<AvelOverrideTarget> targets = new TreeSet<>();
             for (String targetKey : targetKeys) {
                 AvelOverrideTarget target = AvelOverrideTarget.parseKey(targetKey);
-                if (target != null) {
-                    targets.add(target);
-                }
+                if (target != null) targets.add(target);
             }
             blockedTargets.put(owner, targets);
         });
-        return new AvelOverridePolicy(config.get(AvelConfig.MOD_OVERRIDES_ENABLED),
-                config.get(AvelConfig.BLOCKED_OWNERS),
-                blockedTargets);
+        return new AvelOverridePolicy(config.get(AvelConfig.MOD_OVERRIDES_ENABLED), config.get(AvelConfig.BLOCKED_OWNERS), blockedTargets);
     }
 
     public void writeTo(AvelConfig config) {
@@ -53,9 +47,7 @@ public record AvelOverridePolicy(boolean areModOverridesEnabled, Set<String> blo
 
     public AvelOverrideFilter toFilter() {
         boolean isEverythingAccepted = this.areModOverridesEnabled && this.blockedOwners.isEmpty() && this.blockedTargetsByOwner.isEmpty();
-        if (isEverythingAccepted) {
-            return AvelOverrideFilter.ACCEPT_ALL;
-        }
+        if (isEverythingAccepted) return AvelOverrideFilter.ACCEPT_ALL;
         return this::accepts;
     }
 

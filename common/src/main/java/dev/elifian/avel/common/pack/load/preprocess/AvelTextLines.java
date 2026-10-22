@@ -13,19 +13,13 @@ public final class AvelTextLines {
         int length = text.length();
         for (int i = 0; i < length; i++) {
             char c = text.charAt(i);
-            if (c != '\n' && c != '\r') {
-                continue;
-            }
+            if (c != '\n' && c != '\r') continue;
             lines.add(text.substring(lineStart, i));
             boolean isWindowsLineEnd = c == '\r' && i + 1 < length && text.charAt(i + 1) == '\n';
-            if (isWindowsLineEnd) {
-                i++;
-            }
+            if (isWindowsLineEnd) i++;
             lineStart = i + 1;
         }
-        if (lineStart < length) {
-            lines.add(text.substring(lineStart));
-        }
+        if (lineStart < length) lines.add(text.substring(lineStart));
         return lines;
     }
 
@@ -42,16 +36,12 @@ public final class AvelTextLines {
     }
 
     public static int skipSpaces(String text, int index) {
-        while (index < text.length() && isSpace(text.charAt(index))) {
-            index++;
-        }
+        while (index < text.length() && isSpace(text.charAt(index))) index++;
         return index;
     }
 
     public static int skipIdentifier(String text, int index) {
-        while (index < text.length() && isIdentifierPart(text.charAt(index))) {
-            index++;
-        }
+        while (index < text.length() && isIdentifierPart(text.charAt(index))) index++;
         return index;
     }
 }

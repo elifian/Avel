@@ -55,42 +55,30 @@ final class AvelMacroExpander {
                 continue;
             }
             int closingIndex = closingParenthesisIndex(tokens, index + 1);
-            if (closingIndex == NO_CLOSING_PARENTHESIS) {
-                return true;
-            }
+            if (closingIndex == NO_CLOSING_PARENTHESIS) return true;
             index = closingIndex + 1;
         }
         return false;
     }
 
     private AvelMacroDefinition expandableDefinition(Token token) {
-        if (!token.isIdentifier() || token.isHiddenFrom(token.text)) {
-            return null;
-        }
+        if (!token.isIdentifier() || token.isHiddenFrom(token.text)) return null;
         return this.definitions.find(token.text);
     }
 
     private boolean replaceInvocation(Token name, AvelMacroDefinition definition, ArrayDeque<Token> pending) {
-        if (definition.isFunctionLike()) {
-            return replaceFunctionLikeInvocation(name, definition, pending);
-        }
+        if (definition.isFunctionLike()) return replaceFunctionLikeInvocation(name, definition, pending);
         Set<String> hideSet = withMacro(name.hideSet, definition.name());
         prepend(pending, generatedCopies(definition.body(), hideSet));
         return true;
     }
 
     private boolean replaceFunctionLikeInvocation(Token name, AvelMacroDefinition definition, ArrayDeque<Token> pending) {
-        if (pending.isEmpty() || !pending.peekFirst().isPunctuator(OPEN_PARENTHESIS)) {
-            return false;
-        }
+        if (pending.isEmpty() || !pending.peekFirst().isPunctuator(OPEN_PARENTHESIS)) return false;
         List<List<Token>> arguments = takeArgumentsBeforeClosingParenthesis(pending);
-        if (arguments == null) {
-            return false;
-        }
+        if (arguments == null) return false;
         Token closingParenthesis = pending.pollFirst();
-        if (isEmptyCallOfParameterlessMacro(arguments, definition)) {
-            arguments = List.of();
-        }
+        if (isEmptyCallOfParameterlessMacro(arguments, definition)) arguments = List.of();
         if (arguments.size() != definition.parameterCount()) {
             reportArgumentCountMismatch(definition, arguments.size());
             return false;
@@ -155,9 +143,7 @@ final class AvelMacroExpander {
     }
 
     private static List<Token> pasteTokens(List<Token> tokens) {
-        if (!containsPaste(tokens)) {
-            return tokens;
-        }
+        if (!containsPaste(tokens)) return tokens;
         List<Token> pasted = new ArrayList<>(tokens.size());
         int index = 0;
         while (index < tokens.size()) {
@@ -178,9 +164,7 @@ final class AvelMacroExpander {
 
     private static boolean containsPaste(List<Token> tokens) {
         for (Token token : tokens) {
-            if (token.isPunctuator(TOKEN_PASTE)) {
-                return true;
-            }
+            if (token.isPunctuator(TOKEN_PASTE)) return true;
         }
         return false;
     }
@@ -193,9 +177,7 @@ final class AvelMacroExpander {
 
     private boolean isFunctionLikeInvocationAt(List<Token> tokens, int index) {
         Token token = tokens.get(index);
-        if (!token.isIdentifier() || !tokens.get(index + 1).isPunctuator(OPEN_PARENTHESIS)) {
-            return false;
-        }
+        if (!token.isIdentifier() || !tokens.get(index + 1).isPunctuator(OPEN_PARENTHESIS)) return false;
         AvelMacroDefinition definition = this.definitions.find(token.text);
         return definition != null && definition.isFunctionLike();
     }
@@ -208,59 +190,43 @@ final class AvelMacroExpander {
                 depth++;
             } else if (token.isPunctuator(CLOSE_PARENTHESIS)) {
                 depth--;
-                if (depth == 0) {
-                    return index;
-                }
+                if (depth == 0) return index;
             }
         }
         return NO_CLOSING_PARENTHESIS;
     }
 
     private static void prepend(ArrayDeque<Token> pending, List<Token> tokens) {
-        for (int i = tokens.size() - 1; i >= 0; i--) {
-            pending.addFirst(tokens.get(i));
-        }
+        for (int i = tokens.size() - 1; i >= 0; i--) pending.addFirst(tokens.get(i));
     }
 
     private static void discardFirst(ArrayDeque<Token> pending, int count) {
-        for (int i = 0; i < count; i++) {
-            pending.pollFirst();
-        }
+        for (int i = 0; i < count; i++) pending.pollFirst();
     }
 
     private static List<Token> generatedCopies(List<Token> tokens, Set<String> hideSet) {
         List<Token> copies = new ArrayList<>(tokens.size());
-        for (Token token : tokens) {
-            copies.add(token.generatedWithHideSet(hideSet));
-        }
+        for (Token token : tokens) copies.add(token.generatedWithHideSet(hideSet));
         return copies;
     }
 
     private static Set<String> withMacro(Set<String> hideSet, String macroName) {
-        if (hideSet.contains(macroName)) {
-            return hideSet;
-        }
+        if (hideSet.contains(macroName)) return hideSet;
         Set<String> extended = hideSet.isEmpty() ? new HashSet<>(TYPICAL_HIDE_SET_CAPACITY) : new HashSet<>(hideSet);
         extended.add(macroName);
         return extended;
     }
 
     private static Set<String> union(Set<String> first, Set<String> second) {
-        if (first.isEmpty()) {
-            return second;
-        }
-        if (second.isEmpty()) {
-            return first;
-        }
+        if (first.isEmpty()) return second;
+        if (second.isEmpty()) return first;
         Set<String> union = new HashSet<>(first);
         union.addAll(second);
         return union;
     }
 
     private static Set<String> intersection(Set<String> first, Set<String> second) {
-        if (first.isEmpty() || second.isEmpty()) {
-            return Set.of();
-        }
+        if (first.isEmpty() || second.isEmpty()) return Set.of();
         Set<String> intersection = new HashSet<>(first);
         intersection.retainAll(second);
         return intersection;
@@ -275,15 +241,10 @@ final class AvelMacroExpander {
         private boolean isClosed;
 
         void add(Token token) {
-            if (token.isPunctuator(OPEN_PARENTHESIS)) {
-                openParenthesis(token);
-            } else if (token.isPunctuator(CLOSE_PARENTHESIS)) {
-                closeParenthesis(token);
-            } else if (token.isPunctuator(ARGUMENT_SEPARATOR) && isAtInvocationDepth()) {
-                startNextArgument();
-            } else {
-                this.currentArgument.add(token);
-            }
+            if (token.isPunctuator(OPEN_PARENTHESIS)) openParenthesis(token);
+            else if (token.isPunctuator(CLOSE_PARENTHESIS)) closeParenthesis(token);
+            else if (token.isPunctuator(ARGUMENT_SEPARATOR) && isAtInvocationDepth()) startNextArgument();
+            else this.currentArgument.add(token);
         }
 
         boolean isClosed() {
@@ -296,9 +257,7 @@ final class AvelMacroExpander {
 
         private void openParenthesis(Token token) {
             this.parenthesisDepth++;
-            if (!isAtInvocationDepth()) {
-                this.currentArgument.add(token);
-            }
+            if (!isAtInvocationDepth()) this.currentArgument.add(token);
         }
 
         private void closeParenthesis(Token token) {

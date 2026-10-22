@@ -10,8 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(GlDebug.class)
 public abstract class GlDebugMixin {
-    @WrapWithCondition(method = "printDebugLog", at = @At(value = "INVOKE",
-            target = "Lorg/slf4j/Logger;info(Ljava/lang/String;Ljava/lang/Object;)V", remap = false))
+    @WrapWithCondition(method = "printDebugLog", at = @At(value = "INVOKE", target = "Lorg/slf4j/Logger;info(Ljava/lang/String;Ljava/lang/Object;)V", remap = false))
     private static boolean avel$deduplicate(Logger logger, String format, Object entry) {
         return AvelGlDebug.shouldLog(entry);
     }

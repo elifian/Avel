@@ -30,9 +30,7 @@ public final class AvelGlDebug {
         synchronized (REPEATS) {
             Repeat repeat = REPEATS.get(key);
             if (repeat == null) {
-                if (REPEATS.size() >= MAX_TRACKED_MESSAGES) {
-                    REPEATS.clear();
-                }
+                if (REPEATS.size() >= MAX_TRACKED_MESSAGES) REPEATS.clear();
                 REPEATS.put(key, new Repeat(now));
                 logFirst(key);
                 return false;
@@ -62,8 +60,7 @@ public final class AvelGlDebug {
     }
 
     private static StackWalker.StackFrame caller() {
-        return StackWalker.getInstance().walk(frames -> frames
-                .dropWhile(frame -> !frame.getClassName().startsWith(DEBUG_CALLBACK))
+        return StackWalker.getInstance().walk(frames -> frames.dropWhile(frame -> !frame.getClassName().startsWith(DEBUG_CALLBACK))
                 .skip(1)
                 .filter(frame -> isOwn(frame) || !isGlWrapper(frame.getClassName()))
                 .findFirst()
@@ -81,19 +78,12 @@ public final class AvelGlDebug {
 
     private static String context() {
         StringBuilder builder = new StringBuilder();
-        if (AvelFrameHooks.isInFrame()) {
-            builder.append("world frame, phase=").append(phase);
-        } else {
-            builder.append("outside world frame");
-        }
+        if (AvelFrameHooks.isInFrame()) builder.append("world frame, phase=").append(phase);
+        else builder.append("outside world frame");
         String shader = AvelShaderHooks.replacedShaderName();
-        if (shader != null) {
-            builder.append(", vanilla shader replaced by pack program: ").append(shader);
-        }
+        if (shader != null) builder.append(", vanilla shader replaced by pack program: ").append(shader);
         ShaderInstance active = RenderSystem.isOnRenderThread() ? RenderSystem.getShader() : null;
-        if (active != null) {
-            builder.append(", RenderSystem shader=").append(active.getName());
-        }
+        if (active != null) builder.append(", RenderSystem shader=").append(active.getName());
         builder.append(", thread=").append(Thread.currentThread().getName());
         return builder.toString();
     }

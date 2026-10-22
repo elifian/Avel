@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.api.view;
 
-import java.util.Objects;
 import dev.elifian.chaoslib.common.api.ChaosApi;
+import java.util.Objects;
 import net.minecraft.world.phys.Vec3;
 
 /**

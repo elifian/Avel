@@ -31,9 +31,7 @@ public final class AvelHandControlImpl implements AvelHandControl {
         for (AvelHandValue value : AvelHandValue.values()) {
             this.stacks.put(value, new AvelOverrideStack<>(new AvelOverrideTarget(AvelOverrideInfo.Kind.HAND, value.name())));
         }
-        for (InteractionHand hand : InteractionHand.values()) {
-            this.hidingOwnersByHand.put(hand, new HashSet<>());
-        }
+        for (InteractionHand hand : InteractionHand.values()) this.hidingOwnersByHand.put(hand, new HashSet<>());
     }
 
     @Override
@@ -51,11 +49,8 @@ public final class AvelHandControlImpl implements AvelHandControl {
     @Override
     public void setHidden(String owner, InteractionHand hand, boolean isHidden) {
         Set<String> hidingOwners = this.hidingOwnersByHand.get(Objects.requireNonNull(hand, "hand"));
-        if (isHidden) {
-            hidingOwners.add(Objects.requireNonNull(owner, "owner"));
-        } else {
-            hidingOwners.remove(owner);
-        }
+        if (isHidden) hidingOwners.add(Objects.requireNonNull(owner, "owner"));
+        else hidingOwners.remove(owner);
     }
 
     @Override
@@ -75,13 +70,9 @@ public final class AvelHandControlImpl implements AvelHandControl {
     @Override
     public void removeItemRenderer(String owner, Item item) {
         List<OwnedItemRenderer> renderers = this.itemRenderersByItem.get(item);
-        if (renderers == null) {
-            return;
-        }
+        if (renderers == null) return;
         renderers.removeIf(existing -> existing.owner().equals(owner));
-        if (renderers.isEmpty()) {
-            this.itemRenderersByItem.remove(item);
-        }
+        if (renderers.isEmpty()) this.itemRenderersByItem.remove(item);
     }
 
     @Override
@@ -121,9 +112,7 @@ public final class AvelHandControlImpl implements AvelHandControl {
         for (AvelOverrideStack<Float> stack : this.stacks.values()) {
             for (AvelOverrideStack.Entry<Float> entry : stack.entriesInBlendOrder()) {
                 boolean isEffective = this.clock.isAccepted(entry.owner(), stack.target()) && entry.isVisible(nowMillis);
-                into.add(new AvelOverrideInfo(entry.owner(), AvelOverrideInfo.Kind.HAND, stack.target().name(),
-                        Component.literal(String.valueOf(entry.value)), entry.priority(), entry.weight(nowMillis),
-                        entry.remainingMillis(nowMillis), isEffective));
+                into.add(new AvelOverrideInfo(entry.owner(), AvelOverrideInfo.Kind.HAND, stack.target().name(), Component.literal(String.valueOf(entry.value)), entry.priority(), entry.weight(nowMillis), entry.remainingMillis(nowMillis), isEffective));
             }
         }
     }

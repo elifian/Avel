@@ -13,6 +13,7 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
+import net.minecraft.util.Mth;
 
 public final class AvelSetting<T> {
     private final String key;
@@ -40,7 +41,7 @@ public final class AvelSetting<T> {
     }
 
     public static AvelSetting<Integer> integer(String key, int defaultValue, int min, int max, String comment) {
-        return integer(key, defaultValue, comment).normalizedBy(value -> Math.max(min, Math.min(max, value)));
+        return integer(key, defaultValue, comment).normalizedBy(value -> Mth.clamp(value, min, max));
     }
 
     public static AvelSetting<Float> decimal(String key, float defaultValue, String comment) {
@@ -60,7 +61,8 @@ public final class AvelSetting<T> {
     }
 
     public AvelSetting<T> normalizedBy(UnaryOperator<T> normalizer) {
-        return new AvelSetting<>(this.key, this.comment, this.defaultValue, this.reader, this.writer, value -> normalizer.apply(this.normalizer.apply(value)));
+        return new AvelSetting<>(this.key, this.comment, this.defaultValue, this.reader, this.writer,
+                value -> normalizer.apply(this.normalizer.apply(value)));
     }
 
     public String key() {
@@ -94,9 +96,7 @@ public final class AvelSetting<T> {
 
     private static Set<String> readNames(JsonElement json) {
         Set<String> names = new TreeSet<>();
-        for (JsonElement element : json.getAsJsonArray()) {
-            names.add(element.getAsString());
-        }
+        for (JsonElement element : json.getAsJsonArray()) names.add(element.getAsString());
         return names;
     }
 
@@ -127,9 +127,7 @@ public final class AvelSetting<T> {
     private static Map<String, Set<String>> sortedNamesByOwner(Map<String, Set<String>> namesByOwner) {
         Map<String, Set<String>> sorted = new TreeMap<>();
         namesByOwner.forEach((owner, names) -> {
-            if (!names.isEmpty()) {
-                sorted.put(owner, sortedNames(names));
-            }
+            if (!names.isEmpty()) sorted.put(owner, sortedNames(names));
         });
         return Collections.unmodifiableMap(sorted);
     }

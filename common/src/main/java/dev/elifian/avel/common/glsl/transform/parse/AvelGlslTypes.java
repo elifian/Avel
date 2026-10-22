@@ -29,9 +29,7 @@ public final class AvelGlslTypes {
 
     public static String frameMemberType(String name) {
         AvelFrameLayout.Member member = AvelFrameLayout.member(name);
-        if (member == null) {
-            return null;
-        }
+        if (member == null) return null;
         String type = member.type().glsl();
         return member.isArray() ? type + "[" + member.arrayLength() + "]" : type;
     }
@@ -45,14 +43,10 @@ public final class AvelGlslTypes {
     }
 
     private static String convert(String fromType, String toType, String expression, boolean padsLikeVertexFetch) {
-        if (fromType.equals(toType)) {
-            return expression;
-        }
+        if (fromType.equals(toType)) return expression;
         int fromSize = componentCount(fromType);
         int toSize = componentCount(toType);
-        if (fromSize == NOT_A_VALUE_TYPE || toSize == NOT_A_VALUE_TYPE) {
-            return null;
-        }
+        if (fromSize == NOT_A_VALUE_TYPE || toSize == NOT_A_VALUE_TYPE) return null;
         if (fromType.startsWith(MATRIX_PREFIX) || toType.startsWith(MATRIX_PREFIX)) {
             return convertMatrix(fromType, toType, expression);
         }
@@ -60,9 +54,7 @@ public final class AvelGlslTypes {
             return fromSize == SCALAR_COMPONENTS ? construct(toType, expression) : construct(toType, firstComponent(expression));
         }
         boolean isScalarSplat = fromSize == SCALAR_COMPONENTS && !padsLikeVertexFetch;
-        if (isScalarSplat || toSize <= fromSize) {
-            return construct(toType, expression);
-        }
+        if (isScalarSplat || toSize <= fromSize) return construct(toType, expression);
         return constructPadded(toType, expression, fromSize, toSize, padsLikeVertexFetch);
     }
 
@@ -89,23 +81,15 @@ public final class AvelGlslTypes {
     }
 
     public static int componentCount(String type) {
-        if (SCALAR_TYPES.contains(type)) {
-            return SCALAR_COMPONENTS;
-        }
-        if (MATRIX_TYPES.contains(type)) {
-            return MATRIX_COMPONENTS;
-        }
+        if (SCALAR_TYPES.contains(type)) return SCALAR_COMPONENTS;
+        if (MATRIX_TYPES.contains(type)) return MATRIX_COMPONENTS;
         String floatName = hasNonFloatVectorPrefix(type) ? type.substring(1) : type;
-        if (isVectorName(floatName)) {
-            return floatName.charAt(VECTOR_SIZE_POSITION) - '0';
-        }
+        if (isVectorName(floatName)) return floatName.charAt(VECTOR_SIZE_POSITION) - '0';
         return NOT_A_VALUE_TYPE;
     }
 
     private static boolean isVectorName(String name) {
-        if (name.length() != VECTOR_NAME_LENGTH || !name.startsWith(VECTOR_PREFIX)) {
-            return false;
-        }
+        if (name.length() != VECTOR_NAME_LENGTH || !name.startsWith(VECTOR_PREFIX)) return false;
         char size = name.charAt(VECTOR_SIZE_POSITION);
         return size >= '2' && size <= '4';
     }

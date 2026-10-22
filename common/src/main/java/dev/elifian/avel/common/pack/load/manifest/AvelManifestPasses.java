@@ -2,7 +2,6 @@ package dev.elifian.avel.common.pack.load.manifest;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
 import dev.elifian.avel.common.pack.load.include.AvelStageSourceReader;
 import dev.elifian.avel.common.pack.load.manifest.AvelManifestImages.Image;
 import dev.elifian.avel.common.pack.load.program.AvelDimensionProgramAssembler;
@@ -17,6 +16,7 @@ import dev.elifian.avel.common.pack.properties.directive.AvelDirectiveParser;
 import dev.elifian.avel.common.pack.properties.directive.AvelProgramDirectives.BoundResource;
 import dev.elifian.avel.common.pack.properties.directive.AvelProgramDirectives;
 import dev.elifian.avel.common.pack.properties.macro.AvelMacroTable;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -94,17 +94,13 @@ final class AvelManifestPasses {
         String folderPrefix = SHADERS_FOLDER + folder + "/";
         boolean hasFiles = false;
         for (String path : this.shaderPaths) {
-            if (!path.startsWith(folderPrefix)) {
-                continue;
-            }
+            if (!path.startsWith(folderPrefix)) continue;
             hasFiles = true;
             if (isStageFile(path) && !usedFiles.contains(path) && !isRootPassFile(path)) {
                 section.problem(folder, path + " is not the shader of any pass");
             }
         }
-        if (!hasFiles) {
-            section.problem(folder, "has no files in " + folderPrefix);
-        }
+        if (!hasFiles) section.problem(folder, "has no files in " + folderPrefix);
         return new FolderPrograms(Collections.unmodifiableMap(draws), Collections.unmodifiableMap(computes));
     }
 
@@ -120,9 +116,7 @@ final class AvelManifestPasses {
                 isReplaced = true;
             }
         }
-        if (!isReplaced) {
-            return program;
-        }
+        if (!isReplaced) return program;
         AvelProgramDirectives directives = program.directives();
         if (stages.containsKey(AvelShaderStage.COMPUTE)) {
             directives = directives.withLocalSize(AvelDirectiveParser.parse(stages).localSize());
@@ -132,18 +126,14 @@ final class AvelManifestPasses {
 
     private static boolean isStageFile(String path) {
         for (AvelShaderStage stage : AvelShaderStage.values()) {
-            if (path.endsWith("." + stage.extension())) {
-                return true;
-            }
+            if (path.endsWith("." + stage.extension())) return true;
         }
         return false;
     }
 
     private boolean isRootPassFile(String path) {
         for (PassFiles files : this.passFiles.values()) {
-            if (files.paths().containsValue(path)) {
-                return true;
-            }
+            if (files.paths().containsValue(path)) return true;
         }
         return false;
     }
@@ -153,9 +143,7 @@ final class AvelManifestPasses {
         this.images = AvelManifestImages.read(this.root.object("images"), this::isFreeName, entries);
         this.buffers = AvelManifestBuffers.read(this.root.object("buffers"), this::isFreeName, entries);
         this.textures = AvelManifestTextures.read(this.root.object("textures"), this::isFreeName, this.shaderPaths, entries);
-        for (AvelManifestObject pass : this.root.objectList("passes")) {
-            readPass(pass, entries);
-        }
+        for (AvelManifestObject pass : this.root.objectList("passes")) readPass(pass, entries);
     }
 
     private void readTargets(AvelManifestObject section, Map<String, String> constants) {
@@ -185,28 +173,20 @@ final class AvelManifestPasses {
     }
 
     private boolean isFreeName(String name) {
-        return AvelManifestOptions.isName(name) && !isReservedTargetName(name) && !this.targets.containsKey(name)
-                && !this.images.containsKey(name) && !this.buffers.containsKey(name)
-                && !this.textures.containsKey(name);
+        return AvelManifestOptions.isName(name) && !isReservedTargetName(name) && !this.targets.containsKey(name) && !this.images.containsKey(name) && !this.buffers.containsKey(name) && !this.textures.containsKey(name);
     }
 
     private static boolean isReservedTargetName(String name) {
-        if (RESERVED_TARGET_NAMES.contains(name)) {
-            return true;
-        }
+        if (RESERVED_TARGET_NAMES.contains(name)) return true;
         for (String prefix : RESERVED_TARGET_PREFIXES) {
-            if (name.startsWith(prefix)) {
-                return true;
-            }
+            if (name.startsWith(prefix)) return true;
         }
         return false;
     }
 
     private static String samplerType(ChaosGpuTextureFormat format) {
         String name = format.name();
-        if (name.endsWith("UI")) {
-            return "usampler2D";
-        }
+        if (name.endsWith("UI")) return "usampler2D";
         return name.endsWith("I") ? "isampler2D" : "sampler2D";
     }
 
@@ -229,9 +209,7 @@ final class AvelManifestPasses {
 
     private static boolean areNumbers(JsonArray array) {
         for (JsonElement element : array) {
-            if (!AvelManifestObject.isNumber(element)) {
-                return false;
-            }
+            if (!AvelManifestObject.isNumber(element)) return false;
         }
         return true;
     }
@@ -279,11 +257,8 @@ final class AvelManifestPasses {
         this.passFiles.put(id, new PassFiles(shader, stagePaths));
         AvelProgramDirectives directives = directives(pass, id, isCompute, stages);
         AvelProgramSource program = new AvelProgramSource(AvelDimension.ROOT, id, name, Collections.unmodifiableMap(stages), directives);
-        if (isCompute) {
-            this.computeChains.put(id, new AvelComputeChain(id, List.of(program)));
-        } else {
-            this.drawPrograms.put(id, program);
-        }
+        if (isCompute) this.computeChains.put(id, new AvelComputeChain(id, List.of(program)));
+        else this.drawPrograms.put(id, program);
         readBlend(pass, name, entries);
     }
 
@@ -295,9 +270,7 @@ final class AvelManifestPasses {
             return isStage ? kind : null;
         }
         String stage = type.substring(0, separator);
-        if (!stage.equals("gbuffers") && !stage.equals("shadow")) {
-            return null;
-        }
+        if (!stage.equals("gbuffers") && !stage.equals("shadow")) return null;
         return AvelProgramKind.byFileName(stage + "_" + type.substring(separator + 1));
     }
 
@@ -322,9 +295,7 @@ final class AvelManifestPasses {
         Map<AvelShaderStage, String> paths = new EnumMap<>(AvelShaderStage.class);
         for (AvelShaderStage stage : AvelShaderStage.values()) {
             String path = SHADERS_FOLDER + shader + "." + stage.extension();
-            if (this.shaderPaths.contains(path)) {
-                paths.put(stage, path);
-            }
+            if (this.shaderPaths.contains(path)) paths.put(stage, path);
         }
         boolean isCompute = paths.containsKey(AvelShaderStage.COMPUTE);
         boolean hasFragment = paths.containsKey(AvelShaderStage.FRAGMENT);
@@ -377,9 +348,7 @@ final class AvelManifestPasses {
         List<Integer> mipmapped = new ArrayList<>();
         for (String name : pass.strings("mipmaps")) {
             Target target = target(pass, "mipmaps", name);
-            if (target != null) {
-                mipmapped.add(target.index());
-            }
+            if (target != null) mipmapped.add(target.index());
         }
         int[] mipmappedBuffers = mipmapped.isEmpty() ? null : mipmapped.stream().mapToInt(Integer::intValue).toArray();
         AvelProgramDirectives directives;
@@ -401,13 +370,9 @@ final class AvelManifestPasses {
     private void readComputeWrites(AvelManifestObject pass, Map<String, BoundResource> bound, Map<String, Integer> storage, Set<String> writtenResources) {
         for (String name : pass.strings("writes")) {
             Image image = this.images.get(name);
-            if (writesBuffer(pass, name, storage, writtenResources)) {
-                continue;
-            }
+            if (writesBuffer(pass, name, storage, writtenResources)) continue;
             if (image == null) {
-                pass.problem("writes", "names " + name + (this.targets.containsKey(name)
-                        ? ", a target; compute passes write images and buffers"
-                        : ", which is not an image or a buffer"));
+                pass.problem("writes", "names " + name + (this.targets.containsKey(name) ? ", a target; compute passes write images and buffers" : ", which is not an image or a buffer"));
             } else if (bound.containsKey(name)) {
                 pass.problem("writes", "names " + name + ", which is also in reads; list it only in writes to " + "read it with imageLoad");
             } else {
@@ -419,9 +384,7 @@ final class AvelManifestPasses {
 
     private boolean writesBuffer(AvelManifestObject pass, String name, Map<String, Integer> storage, Set<String> writtenResources) {
         Integer buffer = this.buffers.get(name);
-        if (buffer == null) {
-            return false;
-        }
+        if (buffer == null) return false;
         if (storage.containsKey(name)) {
             pass.problem("writes", "names " + name + ", which is also in reads; writing passes read it too");
         }
@@ -433,9 +396,7 @@ final class AvelManifestPasses {
     private int[] drawBuffers(AvelManifestObject pass, AvelProgramKind kind, Map<String, Integer> storage, Set<String> writtenResources) {
         List<String> writes = new ArrayList<>();
         for (String name : pass.strings("writes")) {
-            if (!writesBuffer(pass, name, storage, writtenResources)) {
-                writes.add(name);
-            }
+            if (!writesBuffer(pass, name, storage, writtenResources)) writes.add(name);
         }
         boolean writesScreenOrDepth = kind == AvelProgramKind.FINAL || kind.isShadow();
         if (writesScreenOrDepth) {
@@ -459,25 +420,17 @@ final class AvelManifestPasses {
     private Target target(AvelManifestObject pass, String key, String name) {
         Target target = this.targets.get(name);
         if (target == null) {
-            pass.problem(key, "names " + name + (this.images.containsKey(name)
-                    ? ", an image; images are read by any pass and written by compute passes"
-                    : this.textures.containsKey(name) ? ", a texture; textures are only read"
-                    : this.buffers.containsKey(name) ? ", a buffer; list buffers in reads or writes"
-                    : ", which is not a target"));
+            pass.problem(key, "names " + name + (this.images.containsKey(name) ? ", an image; images are read by any pass and written by compute passes" : this.textures.containsKey(name) ? ", a texture; textures are only read" : this.buffers.containsKey(name) ? ", a buffer; list buffers in reads or writes" : ", which is not a target"));
         }
         return target;
     }
 
     private static int[] integers(AvelManifestObject dispatch, String key, int count) {
-        if (!dispatch.has(key)) {
-            return null;
-        }
+        if (!dispatch.has(key)) return null;
         List<String> values = dispatch.literals(key);
         try {
             int[] parsed = new int[count];
-            for (int i = 0; i < count; i++) {
-                parsed[i] = i < values.size() ? Integer.parseInt(values.get(i)) : 1;
-            }
+            for (int i = 0; i < count; i++) parsed[i] = i < values.size() ? Integer.parseInt(values.get(i)) : 1;
             return parsed;
         } catch (NumberFormatException malformed) {
             dispatch.problem(key, "must list up to " + count + " whole numbers");

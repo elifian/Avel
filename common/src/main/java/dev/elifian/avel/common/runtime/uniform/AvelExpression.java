@@ -11,6 +11,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
 import java.util.function.IntPredicate;
 import java.util.function.Supplier;
+import net.minecraft.util.Mth;
 
 public final class AvelExpression {
     private static final int MAX_VECTOR_COMPONENTS = 4;
@@ -63,9 +64,7 @@ public final class AvelExpression {
 
     Set<String> referencedNames() {
         Set<String> names = new LinkedHashSet<>();
-        for (IdentifierNode identifier : this.identifiers) {
-            names.add(identifier.name);
-        }
+        for (IdentifierNode identifier : this.identifiers) names.add(identifier.name);
         return names;
     }
 
@@ -83,9 +82,7 @@ public final class AvelExpression {
     private void evaluateTree(Scope scope, float frameTimeSeconds) {
         EvaluationContext context = this.context;
         context.scope = scope;
-        if (frameTimeSeconds > 0.0F) {
-            context.elapsedSeconds += frameTimeSeconds;
-        }
+        if (frameTimeSeconds > 0.0F) context.elapsedSeconds += frameTimeSeconds;
         this.root.evaluate(context);
     }
 
@@ -94,12 +91,8 @@ public final class AvelExpression {
     }
 
     private static int broadcastWidth(int width, Node node) {
-        if (width == node.componentCount || node.componentCount == 1) {
-            return width;
-        }
-        if (width == 1) {
-            return node.componentCount;
-        }
+        if (width == node.componentCount || node.componentCount == 1) return width;
+        if (width == 1) return node.componentCount;
         throw new IllegalStateException("Mismatched vector sizes " + width + " and " + node.componentCount);
     }
 
@@ -107,9 +100,7 @@ public final class AvelExpression {
         int width = broadcastWidth(left.componentCount, right);
         for (int i = 0; i < width; i++) {
             boolean isWithinTolerance = Math.abs(left.componentAt(i) - right.componentAt(i)) <= tolerance;
-            if (!isWithinTolerance) {
-                return false;
-            }
+            if (!isWithinTolerance) return false;
         }
         return true;
     }
@@ -126,9 +117,7 @@ public final class AvelExpression {
         abstract void evaluate(EvaluationContext context);
 
         final float[] resizeResult(int count) {
-            if (this.values.length < count) {
-                this.values = new float[count];
-            }
+            if (this.values.length < count) this.values = new float[count];
             this.componentCount = count;
             return this.values;
         }
@@ -176,9 +165,7 @@ public final class AvelExpression {
         @Override
         void evaluate(EvaluationContext context) {
             float[] value = this.linkedValue;
-            if (value == null && context.scope != null) {
-                value = context.scope.lookup(this.name);
-            }
+            if (value == null && context.scope != null) value = context.scope.lookup(this.name);
             if (value == null || value.length == 0) {
                 throw new IllegalStateException("Unknown identifier '" + this.name + "'");
             }
@@ -229,9 +216,7 @@ public final class AvelExpression {
             Node operand = this.operand;
             operand.evaluate(context);
             float[] result = this.resizeResult(operand.componentCount);
-            for (int i = 0; i < operand.componentCount; i++) {
-                result[i] = -operand.values[i];
-            }
+            for (int i = 0; i < operand.componentCount; i++) result[i] = -operand.values[i];
         }
     }
 
@@ -300,9 +285,7 @@ public final class AvelExpression {
             right.evaluate(context);
             int width = broadcastWidth(left.componentCount, right);
             float[] result = this.resizeResult(width);
-            for (int i = 0; i < width; i++) {
-                result[i] = this.operator.apply(left.componentAt(i), right.componentAt(i));
-            }
+            for (int i = 0; i < width; i++) result[i] = this.operator.apply(left.componentAt(i), right.componentAt(i));
         }
     }
 
@@ -408,27 +391,20 @@ public final class AvelExpression {
             float fadeUp = evaluateFadeSeconds(this.fadeUpSeconds, DEFAULT_SMOOTH_FADE_SECONDS, context);
             float fadeDown = evaluateFadeSeconds(this.fadeDownSeconds, fadeUp, context);
             boolean isFirstEvaluation = this.smoothedValues == null || this.smoothedValues.length != width;
-            if (isFirstEvaluation) {
-                this.smoothedValues = Arrays.copyOf(target.values, width);
-            } else {
-                this.approachTarget(context.elapsedSeconds - this.lastEvaluationSeconds, fadeUp, fadeDown);
-            }
+            if (isFirstEvaluation) this.smoothedValues = Arrays.copyOf(target.values, width);
+            else this.approachTarget(context.elapsedSeconds - this.lastEvaluationSeconds, fadeUp, fadeDown);
             this.lastEvaluationSeconds = context.elapsedSeconds;
             this.setVector(this.smoothedValues, width);
         }
 
         private static float evaluateFadeSeconds(Node fadeSeconds, float fallback, EvaluationContext context) {
-            if (fadeSeconds == null) {
-                return fallback;
-            }
+            if (fadeSeconds == null) return fallback;
             fadeSeconds.evaluate(context);
             return fadeSeconds.values[0];
         }
 
         private void approachTarget(double elapsedSeconds, float fadeUp, float fadeDown) {
-            if (elapsedSeconds <= 0.0) {
-                return;
-            }
+            if (elapsedSeconds <= 0.0) return;
             float[] smoothed = this.smoothedValues;
             for (int i = 0; i < smoothed.length; i++) {
                 float targetValue = this.target.values[i];
@@ -507,9 +483,7 @@ public final class AvelExpression {
         private static final Map<String, BuiltinFunction> BY_SCRIPT_NAME = new HashMap<>();
 
         static {
-            for (BuiltinFunction function : values()) {
-                BY_SCRIPT_NAME.put(function.scriptName, function);
-            }
+            for (BuiltinFunction function : values()) BY_SCRIPT_NAME.put(function.scriptName, function);
         }
 
         final String scriptName;
@@ -651,9 +625,7 @@ public final class AvelExpression {
         private void evaluateDot(EvaluationContext context) {
             int width = this.evaluateArgumentsAndBroadcast(context);
             double sum = 0.0;
-            for (int i = 0; i < width; i++) {
-                sum += this.arguments[0].componentAt(i) * this.arguments[1].componentAt(i);
-            }
+            for (int i = 0; i < width; i++) sum += this.arguments[0].componentAt(i) * this.arguments[1].componentAt(i);
             this.setScalar((float) sum);
         }
 
@@ -668,19 +640,12 @@ public final class AvelExpression {
         }
 
         private void constructVector(EvaluationContext context, int size) {
-            for (Node argument : this.arguments) {
-                argument.evaluate(context);
-            }
+            for (Node argument : this.arguments) argument.evaluate(context);
             float[] result = this.resizeResult(size);
             boolean isSingleScalar = this.arguments.length == 1 && this.arguments[0].componentCount == 1;
-            if (isSingleScalar) {
-                Arrays.fill(result, 0, size, this.firstComponentOf(0));
-            } else {
-                this.concatenateArgumentComponents(result, size);
-            }
-            for (int i = 0; i < size; i++) {
-                result[i] = this.convertVectorElement(result[i]);
-            }
+            if (isSingleScalar) Arrays.fill(result, 0, size, this.firstComponentOf(0));
+            else this.concatenateArgumentComponents(result, size);
+            for (int i = 0; i < size; i++) result[i] = this.convertVectorElement(result[i]);
         }
 
         private void concatenateArgumentComponents(float[] result, int size) {
@@ -706,9 +671,7 @@ public final class AvelExpression {
         private void evaluateComponentWise(EvaluationContext context) {
             int width = this.evaluateArgumentsAndBroadcast(context);
             float[] result = this.resizeResult(width);
-            for (int i = 0; i < width; i++) {
-                result[i] = this.computeComponent(i, this.arguments[0].componentAt(i));
-            }
+            for (int i = 0; i < width; i++) result[i] = this.computeComponent(i, this.arguments[0].componentAt(i));
         }
 
         private float argumentComponent(int argumentIndex, int component) {
@@ -717,13 +680,11 @@ public final class AvelExpression {
 
         private float computeComponent(int component, float first) {
             return switch (this.function) {
-                case SIN, COS, ASIN, ACOS, TAN, ATAN, ATAN2, TORAD, RADIANS, TODEG, DEGREES ->
-                        this.computeAngleFunction(component, first);
+                case SIN, COS, ASIN, ACOS, TAN, ATAN, ATAN2, TORAD, RADIANS, TODEG, DEGREES -> this.computeAngleFunction(component, first);
                 case EXP, EXP2, EXP10, LOG, LOG2, LOG10, SQRT, POW -> this.computeExponentFunction(component, first);
                 case MIN, MAX -> this.computeExtreme(component, first);
                 case CLAMP -> Math.min(Math.max(first, this.argumentComponent(1, component)), this.argumentComponent(2, component));
-                case MIX -> first + (this.argumentComponent(1, component) - first)
-                        * this.argumentComponent(2, component);
+                case MIX -> first + (this.argumentComponent(1, component) - first) * this.argumentComponent(2, component);
                 case STEP, EDGE -> this.argumentComponent(1, component) < first ? 0.0F : 1.0F;
                 case SMOOTHSTEP -> this.computeSmoothstep(component, first);
                 default -> this.computeRoundingFunction(component, first);
@@ -761,9 +722,7 @@ public final class AvelExpression {
 
         private float computeLogarithm(int component, float first) {
             boolean hasExplicitBase = this.arguments.length == 2;
-            if (!hasExplicitBase) {
-                return (float) Math.log(first);
-            }
+            if (!hasExplicitBase) return (float) Math.log(first);
             float base = first;
             float value = this.argumentComponent(1, component);
             return (float) (Math.log(value) / Math.log(base));
@@ -780,7 +739,7 @@ public final class AvelExpression {
 
         private float computeSmoothstep(int component, float first) {
             float progress = (this.argumentComponent(2, component) - first) / (this.argumentComponent(1, component) - first);
-            return hermite(Math.min(Math.max(progress, 0.0F), 1.0F));
+            return hermite(Mth.clamp(progress, 0.0F, 1.0F));
         }
 
         private static float hermite(float progress) {
@@ -837,9 +796,7 @@ public final class AvelExpression {
 
         static OperatorFunction named(String scriptName) {
             for (OperatorFunction function : values()) {
-                if (function.scriptName.equals(scriptName)) {
-                    return function;
-                }
+                if (function.scriptName.equals(scriptName)) return function;
             }
             return null;
         }
@@ -900,22 +857,16 @@ public final class AvelExpression {
 
         private Node parseLogicalAnd() {
             Node left = this.parseEquality();
-            while (this.consumeIfPresent("&&")) {
-                left = new LogicalNode(LogicalOperator.AND, left, this.parseEquality());
-            }
+            while (this.consumeIfPresent("&&")) left = new LogicalNode(LogicalOperator.AND, left, this.parseEquality());
             return left;
         }
 
         private Node parseEquality() {
             Node left = this.parseComparison();
             while (true) {
-                if (this.consumeIfPresent("==")) {
-                    left = new EqualityNode(false, left, this.parseComparison());
-                } else if (this.consumeIfPresent("!=")) {
-                    left = new EqualityNode(true, left, this.parseComparison());
-                } else {
-                    return left;
-                }
+                if (this.consumeIfPresent("==")) left = new EqualityNode(false, left, this.parseComparison());
+                else if (this.consumeIfPresent("!=")) left = new EqualityNode(true, left, this.parseComparison());
+                else return left;
             }
         }
 
@@ -935,20 +886,14 @@ public final class AvelExpression {
             Node left = parseOperand.get();
             while (true) {
                 Operator operator = this.consumeOperator(operators);
-                if (operator == null) {
-                    return left;
-                }
+                if (operator == null) return left;
                 left = new BinaryNode(operator, left, parseOperand.get());
             }
         }
 
         private Node parseUnary() {
-            if (this.consumeIfPresent("-")) {
-                return negate(this.parseUnary());
-            }
-            if (this.consumeIfPresent("+")) {
-                return this.parseUnary();
-            }
+            if (this.consumeIfPresent("-")) return negate(this.parseUnary());
+            if (this.consumeIfPresent("+")) return this.parseUnary();
             boolean isLogicalNot = this.peekCharacter() == '!' && !this.text.startsWith("!=", this.position);
             if (isLogicalNot) {
                 this.position++;
@@ -1001,9 +946,7 @@ public final class AvelExpression {
 
         private static String componentNameSetStartingWith(char firstLetter) {
             for (String componentNames : COMPONENT_NAME_SETS) {
-                if (componentNames.indexOf(firstLetter) >= 0) {
-                    return componentNames;
-                }
+                if (componentNames.indexOf(firstLetter) >= 0) return componentNames;
             }
             return null;
         }
@@ -1013,15 +956,9 @@ public final class AvelExpression {
             if (next == END_OF_INPUT) {
                 throw this.errorHere("Unexpected end of expression");
             }
-            if (next == '(') {
-                return this.parseParenthesized();
-            }
-            if (this.isNumberStart(next)) {
-                return this.parseNumber();
-            }
-            if (Character.isLetter(next) || next == '_') {
-                return this.parseNameOrCall();
-            }
+            if (next == '(') return this.parseParenthesized();
+            if (this.isNumberStart(next)) return this.parseNumber();
+            if (Character.isLetter(next) || next == '_') return this.parseNameOrCall();
             throw this.errorHere("Unexpected '" + next + "'");
         }
 
@@ -1066,9 +1003,7 @@ public final class AvelExpression {
                 throw this.errorAt(nameStart, "Unknown function '" + name + "'");
             }
             List<Node> arguments = this.parseArgumentList();
-            if (builtin != null) {
-                return this.buildBuiltinCall(builtin, arguments, nameStart);
-            }
+            if (builtin != null) return this.buildBuiltinCall(builtin, arguments, nameStart);
             if (arguments.size() != operatorFunction.arity) {
                 throw this.wrongArgumentCount(arguments.size(), name, nameStart);
             }
@@ -1118,9 +1053,7 @@ public final class AvelExpression {
             }
             this.skipExponent();
             int numberEnd = this.position;
-            if (this.hasCharacterAt(this.position, 'f') || this.hasCharacterAt(this.position, 'F')) {
-                this.position++;
-            }
+            if (this.hasCharacterAt(this.position, 'f') || this.hasCharacterAt(this.position, 'F')) this.position++;
             if (this.position < this.text.length() && isIdentifierPart(this.text.charAt(this.position))) {
                 throw this.errorAt(numberStart, "Malformed number");
             }
@@ -1128,9 +1061,7 @@ public final class AvelExpression {
         }
 
         private void skipExponent() {
-            if (!this.hasCharacterAt(this.position, 'e') && !this.hasCharacterAt(this.position, 'E')) {
-                return;
-            }
+            if (!this.hasCharacterAt(this.position, 'e') && !this.hasCharacterAt(this.position, 'E')) return;
             int exponentDigitsStart = this.position + 1;
             if (this.hasCharacterAt(exponentDigitsStart, '+') || this.hasCharacterAt(exponentDigitsStart, '-')) {
                 exponentDigitsStart++;
@@ -1185,9 +1116,7 @@ public final class AvelExpression {
 
         private Operator consumeOperator(Operator[] candidates) {
             for (Operator candidate : candidates) {
-                if (this.consumeIfPresent(candidate.symbol)) {
-                    return candidate;
-                }
+                if (this.consumeIfPresent(candidate.symbol)) return candidate;
             }
             return null;
         }

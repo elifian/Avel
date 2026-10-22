@@ -165,9 +165,7 @@ public final class AvelColorCalibrationScreen extends Screen {
         switch (this.phase) {
             case INTRO -> this.initIntro(bottom);
             case THRESHOLDS, VERIFY -> this.initRing();
-            case EXPRESS -> this.addButton(this.width / 2 - BUTTON_WIDTH / 2, this.expressTop() + this.expressSize()
-                    + PANEL_GAP, BUTTON_WIDTH, text("express.not_sure", this.jumpKeyName()),
-                    () -> this.answerExpress(NOT_VISIBLE));
+            case EXPRESS -> this.addButton(this.width / 2 - BUTTON_WIDTH / 2, this.expressTop() + this.expressSize() + PANEL_GAP, BUTTON_WIDTH, text("express.not_sure", this.jumpKeyName()), () -> this.answerExpress(NOT_VISIBLE));
             case TUNE -> this.initTune(bottom);
             case DOCTOR -> this.initDoctor(bottom);
         }
@@ -303,8 +301,10 @@ public final class AvelColorCalibrationScreen extends Screen {
     private List<FormattedCharSequence> tuneSummary() {
         List<FormattedCharSequence> lines = new ArrayList<>();
         if (this.diagnosis != null) {
-            lines.addAll(this.font.split(this.diagnosis.deficiency() == Deficiency.NONE ? text("result.none") : text("result", this.diagnosisText(this.candidate)), TUNE_WIDTH));
-            lines.addAll(this.font.split(text("cones", percent(this.diagnosis.lSeverity()), percent(this.diagnosis.mSeverity()), percent(this.diagnosis.sSeverity())), TUNE_WIDTH));
+            Component result = this.diagnosis.deficiency() == Deficiency.NONE ? text("result.none") : text("result", this.diagnosisText(this.candidate));
+            lines.addAll(this.font.split(result, TUNE_WIDTH));
+            Component cones = text("cones", percent(this.diagnosis.lSeverity()), percent(this.diagnosis.mSeverity()), percent(this.diagnosis.sSeverity()));
+            lines.addAll(this.font.split(cones, TUNE_WIDTH));
         }
         return lines;
     }
@@ -394,9 +394,7 @@ public final class AvelColorCalibrationScreen extends Screen {
     private void nextRingTrial(List<Axis> pool) {
         List<Axis> open = new ArrayList<>();
         for (Axis axis : pool) {
-            if (!axis.staircase.isFinished()) {
-                open.add(axis);
-            }
+            if (!axis.staircase.isFinished()) open.add(axis);
         }
         if (open.isEmpty()) {
             this.currentAxis = null;
@@ -409,24 +407,18 @@ public final class AvelColorCalibrationScreen extends Screen {
     }
 
     private void answerRing(int gap) {
-        if (this.currentAxis == null || Util.getMillis() < this.blankUntil) {
-            return;
-        }
+        if (this.currentAxis == null || Util.getMillis() < this.blankUntil) return;
         this.currentAxis.staircase.record(gap == this.currentGap);
         this.answeredTrials++;
         List<Axis> pool = this.phase == Phase.VERIFY ? this.verifyAxes : this.axes;
         this.nextRingTrial(pool);
-        if (this.currentAxis != null) {
-            return;
-        }
+        if (this.currentAxis != null) return;
         if (this.phase == Phase.VERIFY) {
             this.finishVerify();
             return;
         }
         this.diagnosis = this.diagnose();
-        if (!this.isRefined && this.refineThresholds()) {
-            return;
-        }
+        if (!this.isRefined && this.refineThresholds()) return;
         boolean isRedGreen = this.diagnosis.deficiency() == Deficiency.PROTAN || this.diagnosis.deficiency() == Deficiency.DEUTAN;
         if (isRedGreen) {
             this.nextExpressTrial();
@@ -439,9 +431,7 @@ public final class AvelColorCalibrationScreen extends Screen {
     private boolean refineThresholds() {
         boolean isRedGreenUnclear = this.diagnosis.isRedGreenBorderline();
         boolean isTritanUnclear = this.diagnosis.isTritanBorderline();
-        if (!isRedGreenUnclear && !isTritanUnclear) {
-            return false;
-        }
+        if (!isRedGreenUnclear && !isTritanUnclear) return false;
         this.isRefined = true;
         for (Axis axis : this.axes) {
             boolean isRedGreenAxis = axis != this.axes.get(AvelColorModel.S_CONE);
@@ -473,9 +463,7 @@ public final class AvelColorCalibrationScreen extends Screen {
     }
 
     private void answerExpress(int position) {
-        if (Util.getMillis() < this.blankUntil) {
-            return;
-        }
+        if (Util.getMillis() < this.blankUntil) return;
         if (position != NOT_VISIBLE) {
             switch (this.expressOrder[position]) {
                 case PROTAN_PANEL -> this.pickedProtanSimulation++;
@@ -506,7 +494,8 @@ public final class AvelColorCalibrationScreen extends Screen {
     private void finishVerify() {
         double without = this.verifyAxes.get(0).staircase.threshold();
         double with = this.verifyAxes.get(1).staircase.threshold();
-        this.verifyResult = text("verify.result", contrastPercent(without), contrastPercent(with), String.format(Locale.ROOT, "%.1f", without / with));
+        String ratio = String.format(Locale.ROOT, "%.1f", without / with);
+        this.verifyResult = text("verify.result", contrastPercent(without), contrastPercent(with), ratio);
         this.setPhase(Phase.TUNE);
     }
 
@@ -972,15 +961,9 @@ public final class AvelColorCalibrationScreen extends Screen {
         int size = this.stimulusSize();
         double dx = mouseX - this.stimulusLeft() - size / 2.0;
         double dy = mouseY - STIMULUS_TOP - size / 2.0;
-        if (Math.abs(dx) > size / 2.0 || Math.abs(dy) > size / 2.0) {
-            return OUTSIDE;
-        }
-        if (Math.hypot(dx, dy) < RING_INNER_RADIUS * size / 2.0) {
-            return NOT_VISIBLE;
-        }
-        if (Math.abs(dx) > Math.abs(dy)) {
-            return dx > 0 ? 1 : 3;
-        }
+        if (Math.abs(dx) > size / 2.0 || Math.abs(dy) > size / 2.0) return OUTSIDE;
+        if (Math.hypot(dx, dy) < RING_INNER_RADIUS * size / 2.0) return NOT_VISIBLE;
+        if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? 1 : 3;
         return dy < 0 ? 0 : 2;
     }
 
@@ -989,9 +972,7 @@ public final class AvelColorCalibrationScreen extends Screen {
         int top = this.expressTop();
         for (int position = 0; position < this.expressOrder.length; position++) {
             int left = this.expressLeft(position);
-            if (mouseX >= left && mouseX < left + size && mouseY >= top && mouseY < top + size) {
-                return position;
-            }
+            if (mouseX >= left && mouseX < left + size && mouseY >= top && mouseY < top + size) return position;
         }
         return OUTSIDE;
     }
@@ -1167,9 +1148,7 @@ public final class AvelColorCalibrationScreen extends Screen {
         static Axis of(int cone, float noise, AvelColorProfile correction) {
             float[] direction = AvelColorModel.coneIsolatingDirection(cone, BACKGROUND);
             float ceiling = Math.min(MAX_CONTRAST, AvelColorModel.maxConeContrast(direction, BACKGROUND, 1.0f / (1.0f + noise)));
-            return new Axis(direction, noise, correction, new AvelStaircase(ceiling * START_FRACTION_OF_CEILING,
-                    NORMAL_THRESHOLDS[cone], ceiling, correction == null && noise == TEST_NOISE ? MAX_TRIALS_PER_AXIS
-                    : MAX_VERIFY_TRIALS));
+            return new Axis(direction, noise, correction, new AvelStaircase(ceiling * START_FRACTION_OF_CEILING, NORMAL_THRESHOLDS[cone], ceiling, correction == null && noise == TEST_NOISE ? MAX_TRIALS_PER_AXIS : MAX_VERIFY_TRIALS));
         }
 
         AvelColorDiagnosis.Measurement measurement() {

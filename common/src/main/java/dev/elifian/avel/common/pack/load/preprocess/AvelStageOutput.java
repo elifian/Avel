@@ -56,13 +56,9 @@ final class AvelStageOutput {
     }
 
     String finish() {
-        if (this.hoistedExtensions.isEmpty()) {
-            return this.text.toString();
-        }
+        if (this.hoistedExtensions.isEmpty()) return this.text.toString();
         StringBuilder hoisted = extensionLines();
-        if (!hasVersion()) {
-            return hoisted.append(this.text).toString();
-        }
+        if (!hasVersion()) return hoisted.append(this.text).toString();
         int afterVersionLine = this.text.indexOf(NEWLINE) + NEWLINE.length();
         if (!hasLineMarkerAt(afterVersionLine)) {
             appendLineMarker(hoisted, this.version.lastPhysicalLine() + 1, this.version.fileIndex());
@@ -80,14 +76,18 @@ final class AvelStageOutput {
 
     private void appendLineMarker(StringBuilder target, int lineNumber, int fileIndex) {
         String displayName = AvelIncludePaths.displayName(this.lineFileIndex.pathOf(fileIndex));
-        target.append(LINE_MARKER).append(lineNumber).append(' ').append(fileIndex).append(FILE_NAME_COMMENT).append(displayName).append(NEWLINE);
+        target.append(LINE_MARKER)
+                .append(lineNumber)
+                .append(' ')
+                .append(fileIndex)
+                .append(FILE_NAME_COMMENT)
+                .append(displayName)
+                .append(NEWLINE);
     }
 
     private StringBuilder extensionLines() {
         StringBuilder lines = new StringBuilder();
-        for (String extension : this.hoistedExtensions) {
-            lines.append(extension).append(NEWLINE);
-        }
+        for (String extension : this.hoistedExtensions) lines.append(extension).append(NEWLINE);
         return lines;
     }
 

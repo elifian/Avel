@@ -16,9 +16,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 final class AvelDrawProgramAssembler {
-    private static final List<AvelShaderStage> DRAW_STAGES = List.of(AvelShaderStage.VERTEX,
-            AvelShaderStage.TESS_CONTROL, AvelShaderStage.TESS_EVALUATION, AvelShaderStage.GEOMETRY,
-            AvelShaderStage.FRAGMENT);
+    private static final List<AvelShaderStage> DRAW_STAGES = List.of(AvelShaderStage.VERTEX, AvelShaderStage.TESS_CONTROL, AvelShaderStage.TESS_EVALUATION, AvelShaderStage.GEOMETRY, AvelShaderStage.FRAGMENT);
 
     private final AvelProgramToggles toggles;
     private final AvelStageSourceReader stageReader;
@@ -33,9 +31,7 @@ final class AvelDrawProgramAssembler {
         Map<String, String> disabledProgramConstants = new HashMap<>();
         for (AvelProgramFileSet files : folder.fileSets()) {
             AvelProgramId id = AvelProgramId.parse(files.stem());
-            if (!isDrawProgram(id, files)) {
-                continue;
-            }
+            if (!isDrawProgram(id, files)) continue;
             if (this.toggles.isEnabled(folder.dimension(), files.stem())) {
                 programs.put(id, assembleProgram(folder.dimension(), id, files, constants));
             } else {
@@ -49,16 +45,12 @@ final class AvelDrawProgramAssembler {
     private void collectConstants(AvelProgramFileSet files, Map<String, String> constants) throws IOException {
         for (AvelShaderStage stage : DRAW_STAGES) {
             String path = files.pathOf(stage);
-            if (path != null) {
-                this.stageReader.collectConstants(path, stage, constants);
-            }
+            if (path != null) this.stageReader.collectConstants(path, stage, constants);
         }
     }
 
     private static boolean isDrawProgram(AvelProgramId id, AvelProgramFileSet files) {
-        if (id == null || id.kind().group().isComputeOnly()) {
-            return false;
-        }
+        if (id == null || id.kind().group().isComputeOnly()) return false;
         return files.has(AvelShaderStage.VERTEX) && files.has(AvelShaderStage.FRAGMENT);
     }
 
@@ -66,9 +58,7 @@ final class AvelDrawProgramAssembler {
         Map<AvelShaderStage, String> stageTexts = new EnumMap<>(AvelShaderStage.class);
         for (AvelShaderStage stage : DRAW_STAGES) {
             String path = files.pathOf(stage);
-            if (path != null) {
-                stageTexts.put(stage, this.stageReader.readCollectingConstants(path, stage, constants));
-            }
+            if (path != null) stageTexts.put(stage, this.stageReader.readCollectingConstants(path, stage, constants));
         }
         return new AvelProgramSource(dimension, id, files.stem(), Collections.unmodifiableMap(stageTexts), AvelDirectiveParser.parse(stageTexts));
     }

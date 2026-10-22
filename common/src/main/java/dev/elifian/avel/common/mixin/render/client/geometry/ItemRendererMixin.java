@@ -16,9 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ItemRenderer.class)
 public abstract class ItemRendererMixin {
     @Inject(method = "render", at = @At("HEAD"))
-    private void avel$tagDrawsWithRenderedItem(ItemStack stack, ItemDisplayContext displayContext,
-            boolean leftHand, PoseStack poseStack, MultiBufferSource buffers, int packedLight, int packedOverlay,
-            BakedModel model, CallbackInfo ci) {
+    private void avel$tagDrawsWithRenderedItem(ItemStack stack, ItemDisplayContext displayContext, boolean leftHand, PoseStack poseStack, MultiBufferSource buffers, int packedLight, int packedOverlay, BakedModel model, CallbackInfo ci) {
         AvelMaterialIds.beginItem(stack);
     }
 

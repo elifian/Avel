@@ -120,11 +120,8 @@ public final class AvelExampleBloodMoon implements AvelExample, AvelListener {
 
     @Override
     public void dayPhaseChanged(AvelDayPhase previous, AvelDayPhase current) {
-        if (current == AvelDayPhase.NIGHT) {
-            rise();
-        } else if (previous == AvelDayPhase.NIGHT) {
-            this.api.clearOverrides(OWNER);
-        }
+        if (current == AvelDayPhase.NIGHT) rise();
+        else if (previous == AvelDayPhase.NIGHT) this.api.clearOverrides(OWNER);
     }
 
     private void rise() {
@@ -197,9 +194,7 @@ public final class AvelExampleBloodMoon implements AvelExample, AvelListener {
 
     private static Matrix4f moonPathPose(AvelElementRenderer.Context context, ClientLevel level) {
         float sunAngleDegrees = level.getTimeOfDay(context.partialTick()) * DEGREES_PER_DAY;
-        return new Matrix4f(context.modelView()).rotateY((float) Math.toRadians(MOON_PATH_YAW_DEGREES))
-                .rotateZ((float) Math.toRadians(context.sunPathRotation()))
-                .rotateX((float) Math.toRadians(sunAngleDegrees));
+        return new Matrix4f(context.modelView()).rotateY((float) Math.toRadians(MOON_PATH_YAW_DEGREES)).rotateZ((float) Math.toRadians(context.sunPathRotation())).rotateX((float) Math.toRadians(sunAngleDegrees));
     }
 
     private static void drawMoonQuad(Matrix4f pose) {

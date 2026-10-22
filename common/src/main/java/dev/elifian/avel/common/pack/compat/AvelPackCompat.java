@@ -49,20 +49,14 @@ public final class AvelPackCompat {
         return List.copyOf(mappings);
     }
 
-    public static AvelElementVariantPacks elementVariants(Path packPath, AvelPack base,
-            List<AvelPackCompatMapping> mappingsInResourcePackOrder, AvelElementVariantPacks.VariantLoader loader,
-            Executor executor) {
+    public static AvelElementVariantPacks elementVariants(Path packPath, AvelPack base, List<AvelPackCompatMapping> mappingsInResourcePackOrder, AvelElementVariantPacks.VariantLoader loader, Executor executor) {
         AvelPackCompatMapping mapping = mergedElements(packPath, base, mappingsInResourcePackOrder);
-        if (mapping == null) {
-            return null;
-        }
+        if (mapping == null) return null;
         AvelElementVariantPlan plan = AvelElementVariantPlan.of(mapping.section(AvelCompatSections.ELEMENTS));
         if (!plan.droppedElements().isEmpty()) {
             Avel.LOGGER.warn("Shader pack compat mapping {} ignores {}: more than {} variant sets", mapping.origin(), plan.droppedElements(), AvelElementVariantPlan.MAX_VARIANT_SETS);
         }
-        if (plan.setCount() == 1) {
-            return null;
-        }
+        if (plan.setCount() == 1) return null;
         return loadVariants(mapping, base, plan, loader, executor);
     }
 
@@ -73,9 +67,7 @@ public final class AvelPackCompat {
             accepted.section(AvelCompatSections.ELEMENTS).forEach(element -> elements.put(element.element(), element));
             origins.add(accepted.origin());
         }
-        if (elements.isEmpty()) {
-            return null;
-        }
+        if (elements.isEmpty()) return null;
         return new AvelPackCompatMapping(String.join(" + ", origins), mappingsInResourcePackOrder.get(0).packKey(), List.of(), List.of(), Map.of(AvelCompatSections.ELEMENTS, List.copyOf(elements.values())));
     }
 
@@ -90,13 +82,9 @@ public final class AvelPackCompat {
         List<AvelPackCompatMapping> accepted = new ArrayList<>();
         for (AvelPackCompatMapping mapping : mappingsInResourcePackOrder) {
             T value = mapping.section(section);
-            if (value == null) {
-                continue;
-            }
+            if (value == null) continue;
             String rejectionReason = mapping.rejectionReason(packFileName, packFileSha256);
-            if (rejectionReason == null) {
-                rejectionReason = section.validator().problem(value, base.options());
-            }
+            if (rejectionReason == null) rejectionReason = section.validator().problem(value, base.options());
             if (rejectionReason == null) {
                 accepted.add(mapping);
             } else {
@@ -120,17 +108,13 @@ public final class AvelPackCompat {
     private static Supplier<String> memoized(Supplier<String> compute) {
         String[] value = new String[1];
         return () -> {
-            if (value[0] == null) {
-                value[0] = compute.get();
-            }
+            if (value[0] == null) value[0] = compute.get();
             return value[0];
         };
     }
 
     private static String sha256(Path packPath) {
-        if (!Files.isRegularFile(packPath)) {
-            return NO_FILE_HASH;
-        }
+        if (!Files.isRegularFile(packPath)) return NO_FILE_HASH;
         try (DigestInputStream input = new DigestInputStream(Files.newInputStream(packPath), digest())) {
             input.transferTo(OutputStream.nullOutputStream());
             return HexFormat.of().formatHex(input.getMessageDigest().digest());

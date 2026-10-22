@@ -134,9 +134,7 @@ public final class AvelStagePreprocessor {
             case "else" -> handleElse(file, directive);
             case "endif" -> handleEndif(file, directive);
             default -> {
-                if (file.isActive()) {
-                    handleActiveDirective(file, directive);
-                }
+                if (file.isActive()) handleActiveDirective(file, directive);
             }
         }
     }
@@ -189,14 +187,9 @@ public final class AvelStagePreprocessor {
             return;
         }
         AvelConditionalBlock block = file.conditionals().innermost();
-        if (block.hasSeenElse()) {
-            reportProblem(file, "#elif after #else");
-        }
-        if (block.canTakeAnotherBranch()) {
-            block.enterElifBranch(this.macros.evaluate(directive.arguments()));
-        } else {
-            block.skipElifBranch();
-        }
+        if (block.hasSeenElse()) reportProblem(file, "#elif after #else");
+        if (block.canTakeAnotherBranch()) block.enterElifBranch(this.macros.evaluate(directive.arguments()));
+        else block.skipElifBranch();
     }
 
     private void handleElse(AvelIncludedFile file, AvelDirectiveLine directive) {
@@ -205,9 +198,7 @@ public final class AvelStagePreprocessor {
             return;
         }
         AvelConditionalBlock block = file.conditionals().innermost();
-        if (block.hasSeenElse()) {
-            reportProblem(file, "duplicate #else");
-        }
+        if (block.hasSeenElse()) reportProblem(file, "duplicate #else");
         block.enterElseBranch();
     }
 
@@ -257,9 +248,7 @@ public final class AvelStagePreprocessor {
     }
 
     private void emitIfActive(AvelIncludedFile file, String text) {
-        if (file.isActive()) {
-            emit(file, text);
-        }
+        if (file.isActive()) emit(file, text);
     }
 
     private void emit(AvelIncludedFile file, String text) {

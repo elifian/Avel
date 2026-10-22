@@ -44,11 +44,8 @@ public final class AvelSamplerBindings {
             return;
         }
         int binding = stage.program().binding(parsed.declarators().get(0).name(), parsed.type());
-        if (parsed.hasLayout()) {
-            edits.insertBefore(parsed.layoutTo(), ", " + BINDING + " = " + binding);
-        } else {
-            edits.insertBefore(parsed.statement().significant().get(0), "layout(" + BINDING + " = " + binding + ") ");
-        }
+        if (parsed.hasLayout()) edits.insertBefore(parsed.layoutTo(), ", " + BINDING + " = " + binding);
+        else edits.insertBefore(parsed.statement().significant().get(0), "layout(" + BINDING + " = " + binding + ") ");
     }
 
     private static void bindStorageBlock(AvelStageContext stage, AvelTokenEdits edits, List<Token> tokens, ParsedStatement parsed, Map<String, Integer> storageBuffers) {
@@ -77,9 +74,7 @@ public final class AvelSamplerBindings {
     private static String blockName(List<Token> tokens, ParsedStatement parsed) {
         List<Integer> significant = parsed.statement().significant();
         for (int i = 1; i < significant.size(); i++) {
-            if (tokens.get(significant.get(i)).isPunctuation("{")) {
-                return tokens.get(significant.get(i - 1)).text();
-            }
+            if (tokens.get(significant.get(i)).isPunctuation("{")) return tokens.get(significant.get(i - 1)).text();
         }
         return null;
     }

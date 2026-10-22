@@ -109,9 +109,7 @@ public final class AvelParticles {
 
     public static void onLoaderSolidParticlesSection() {
         AvelParticleOrdering ordering = AvelWorld.runtime().particleOrdering();
-        if (ordering == null) {
-            return;
-        }
+        if (ordering == null) return;
         didLoaderDrawSolidParticles = true;
         selection = switch (ordering) {
             case BEFORE -> Selection.ALL;
@@ -122,9 +120,7 @@ public final class AvelParticles {
 
     public static boolean selectParticlesBeforeDeferred() {
         AvelParticleOrdering ordering = AvelWorld.runtime().particleOrdering();
-        if (ordering == null || ordering == AvelParticleOrdering.AFTER || didLoaderDrawSolidParticles) {
-            return false;
-        }
+        if (ordering == null || ordering == AvelParticleOrdering.AFTER || didLoaderDrawSolidParticles) return false;
         selection = ordering == AvelParticleOrdering.BEFORE ? Selection.ALL : Selection.OPAQUE;
         return true;
     }
@@ -133,9 +129,7 @@ public final class AvelParticles {
         AvelParticleOrdering ordering = AvelWorld.runtime().particleOrdering();
         boolean didLoaderDrawSolid = didLoaderDrawSolidParticles;
         didLoaderDrawSolidParticles = false;
-        if (ordering == null) {
-            return;
-        }
+        if (ordering == null) return;
         selection = switch (ordering) {
             case BEFORE -> Selection.NONE;
             case MIXED -> didLoaderDrawSolid ? Selection.CALLERS_CHOICE : Selection.TRANSLUCENT;
@@ -152,9 +146,7 @@ public final class AvelParticles {
     }
 
     public static Object beginQueue(Object queueKey, Object queue) {
-        if (!(queueKey instanceof ParticleRenderType renderType)) {
-            return queue;
-        }
+        if (!(queueKey instanceof ParticleRenderType renderType)) return queue;
         drawingRenderType = renderType;
         if (queue instanceof Iterable<?> particles && flagsOf(renderType).isTranslucentSorted()) {
             return sortedBackToFront(particles);
@@ -183,9 +175,7 @@ public final class AvelParticles {
     private static ArrayDeque<Particle> sortedBackToFront(Iterable<?> queue) {
         List<Particle> particles = SORTED_PARTICLES;
         particles.clear();
-        for (Object particle : queue) {
-            particles.add((Particle) particle);
-        }
+        for (Object particle : queue) particles.add((Particle) particle);
         sortingCamera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         particles.sort(FARTHEST_FIRST);
         SORTED_QUEUE.clear();
@@ -213,9 +203,7 @@ public final class AvelParticles {
     }
 
     private static boolean isOpaque(ParticleRenderType type) {
-        if (flagsOf(type).isTranslucentSorted()) {
-            return false;
-        }
+        if (flagsOf(type).isTranslucentSorted()) return false;
         return type == ParticleRenderType.PARTICLE_SHEET_OPAQUE || type == ParticleRenderType.PARTICLE_SHEET_LIT || type == ParticleRenderType.CUSTOM || type == ParticleRenderType.NO_RENDER;
     }
 

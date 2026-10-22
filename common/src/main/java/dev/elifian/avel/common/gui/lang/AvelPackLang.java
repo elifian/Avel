@@ -49,9 +49,7 @@ public final class AvelPackLang {
 
     public String text(String key) {
         String text = this.packClientLanguageTable.getProperty(key);
-        if (text == null) {
-            text = this.overlayTable.getProperty(key);
-        }
+        if (text == null) text = this.overlayTable.getProperty(key);
         return text != null ? text : this.packEnglishTable.getProperty(key);
     }
 
@@ -74,9 +72,7 @@ public final class AvelPackLang {
     private static Properties loadPackTable(String languageCode) {
         Properties table = new Properties();
         String text = AvelRuntimeManager.get().readPackFile(PACK_LANG_DIRECTORY + languageCode + LANG_EXTENSION);
-        if (text == null) {
-            return table;
-        }
+        if (text == null) return table;
         try {
             table.load(new StringReader(text));
         } catch (IOException | IllegalArgumentException exception) {

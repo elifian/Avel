@@ -15,9 +15,7 @@ public final class AvelForge {
     public AvelForge() {
         if (FMLEnvironment.dist == Dist.CLIENT) {
             AvelBootstrap.initClient();
-            if (ModList.get().isLoaded(EMBEDDIUM_MOD_ID)) {
-                AvelEmbeddiumOptions.register();
-            }
+            if (ModList.get().isLoaded(EMBEDDIUM_MOD_ID)) AvelEmbeddiumOptions.register();
         }
     }
 }

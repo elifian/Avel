@@ -22,9 +22,7 @@ public abstract class OptionsKeyMappingsMixin {
     @Inject(method = "load()V", at = @At("HEAD"))
     private void avel$registerKeysBeforeSavedBindingsLoad(CallbackInfo ci) {
         for (KeyMapping key : AvelKeys.ALL) {
-            if (!ArrayUtils.contains(this.keyMappings, key)) {
-                this.keyMappings = ArrayUtils.add(this.keyMappings, key);
-            }
+            if (!ArrayUtils.contains(this.keyMappings, key)) this.keyMappings = ArrayUtils.add(this.keyMappings, key);
         }
     }
 }

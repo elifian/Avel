@@ -48,9 +48,7 @@ public final class AvelPackCompatParser {
         Map<AvelCompatSection<?>, Object> sections = new LinkedHashMap<>();
         for (Map.Entry<String, JsonElement> entry : root.entrySet()) {
             String key = entry.getKey();
-            if (key.equals(VERSIONS_KEY) || key.equals(SHA256_KEY)) {
-                continue;
-            }
+            if (key.equals(VERSIONS_KEY) || key.equals(SHA256_KEY)) continue;
             AvelCompatSection<?> section = AvelCompatSections.byKey(key);
             if (section == null) {
                 throw new IllegalArgumentException("unknown key '" + key + "', expected " + VERSIONS_KEY + ", " + SHA256_KEY + " or one of " + AvelCompatSections.keys());
@@ -70,16 +68,12 @@ public final class AvelPackCompatParser {
 
     private static List<String> lowercaseStrings(JsonObject root, String key) {
         JsonElement value = root.get(key);
-        if (value == null) {
-            return List.of();
-        }
+        if (value == null) return List.of();
         if (!value.isJsonArray()) {
             throw new IllegalArgumentException("'" + key + "' must be a list of strings");
         }
         List<String> strings = new ArrayList<>();
-        for (JsonElement entry : (JsonArray) value) {
-            strings.add(string(key, entry).toLowerCase(Locale.ROOT));
-        }
+        for (JsonElement entry : (JsonArray) value) strings.add(string(key, entry).toLowerCase(Locale.ROOT));
         return List.copyOf(strings);
     }
 
@@ -87,7 +81,8 @@ public final class AvelPackCompatParser {
         Map<AvelSkyElement, AvelPackCompatMapping.ElementMapping> elements = new LinkedHashMap<>();
         for (Map.Entry<String, JsonElement> element : object(ELEMENTS_KEY, value).entrySet()) {
             AvelSkyElement skyElement = skyElement(element.getKey());
-            AvelPackCompatMapping.ElementMapping mapping = new AvelPackCompatMapping.ElementMapping(skyElement, optionsByMode(skyElement, object(element.getKey(), element.getValue())));
+            Map<AvelElementMode, Map<String, String>> optionsByMode = optionsByMode(skyElement, object(element.getKey(), element.getValue()));
+            AvelPackCompatMapping.ElementMapping mapping = new AvelPackCompatMapping.ElementMapping(skyElement, optionsByMode);
             if (elements.put(skyElement, mapping) != null) {
                 throw new IllegalArgumentException("element " + skyElement + " is mapped twice");
             }
@@ -156,10 +151,7 @@ public final class AvelPackCompatParser {
         JsonElement encoding = channel.get(ENCODING_KEY);
         JsonElement space = channel.get(SPACE_KEY);
         try {
-            return new AvelGbufferChannel(field, integer(path + "." + TARGET_KEY, target),
-                    string(path + "." + COMPONENTS_KEY, components).toLowerCase(Locale.ROOT),
-                    encoding == null ? AvelSurfaceEncoding.RAW : encoding(path, string(path, encoding)),
-                    space != null && isViewSpace(path, string(path + "." + SPACE_KEY, space)));
+            return new AvelGbufferChannel(field, integer(path + "." + TARGET_KEY, target), string(path + "." + COMPONENTS_KEY, components).toLowerCase(Locale.ROOT), encoding == null ? AvelSurfaceEncoding.RAW : encoding(path, string(path, encoding)), space != null && isViewSpace(path, string(path + "." + SPACE_KEY, space)));
         } catch (IllegalArgumentException exception) {
             throw new IllegalArgumentException(path + ": " + exception.getMessage(), exception);
         }
@@ -207,9 +199,7 @@ public final class AvelPackCompatParser {
         JsonElement replaced = states.get(REPLACED_STATE);
         if (replaced != null) {
             Map<String, String> options = options(element + "." + REPLACED_STATE, replaced);
-            for (AvelElementMode mode : REPLACED_MODES) {
-                optionsByMode.put(mode, options);
-            }
+            for (AvelElementMode mode : REPLACED_MODES) optionsByMode.put(mode, options);
         }
         for (Map.Entry<String, JsonElement> state : states.entrySet()) {
             if (!state.getKey().equals(REPLACED_STATE)) {
@@ -241,9 +231,7 @@ public final class AvelPackCompatParser {
 
     private static AvelElementMode mode(AvelSkyElement element, String state) {
         for (AvelElementMode mode : REPLACED_MODES) {
-            if (mode.name().equalsIgnoreCase(state)) {
-                return mode;
-            }
+            if (mode.name().equalsIgnoreCase(state)) return mode;
         }
         throw new IllegalArgumentException("unknown state '" + state + "' of " + element + ", expected " + REPLACED_STATE + ", hidden, vanilla or mod");
     }

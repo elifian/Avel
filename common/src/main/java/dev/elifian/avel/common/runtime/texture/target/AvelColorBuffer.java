@@ -70,9 +70,7 @@ public final class AvelColorBuffer {
     }
 
     void restoreSamplerAfterMipmapping(ChaosGpuExecutor executor) {
-        if (!this.hasMipmappedSampler) {
-            return;
-        }
+        if (!this.hasMipmappedSampler) return;
         applySampler(executor, AvelTextureFormats.clampedSampler(format()));
         this.hasMipmappedSampler = false;
     }

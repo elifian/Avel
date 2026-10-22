@@ -35,9 +35,7 @@ final class AvelPackLangTest {
 
     private static Properties properties(String... pairs) {
         Properties properties = new Properties();
-        for (int i = 0; i < pairs.length; i += 2) {
-            properties.setProperty(pairs[i], pairs[i + 1]);
-        }
+        for (int i = 0; i < pairs.length; i += 2) properties.setProperty(pairs[i], pairs[i + 1]);
         return properties;
     }
 }

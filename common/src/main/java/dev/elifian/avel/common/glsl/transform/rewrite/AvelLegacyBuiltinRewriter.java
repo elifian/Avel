@@ -14,7 +14,7 @@ public final class AvelLegacyBuiltinRewriter {
     private static final int NO_TOKEN = -1;
     private static final int MAIN_TEXTURE_UNIT = 0;
     private static final Set<Integer> LIGHTMAP_TEXTURE_UNITS = Set.of(1, 2);
-    private static final String LIGHTMAP_TEXTURE_MATRIX = "mat4(vec4(0.00390625, 0.0, 0.0, 0.0), " + "vec4(0.0, 0.00390625, 0.0, 0.0), vec4(0.0, 0.0, 0.00390625, 0.0), vec4(0.03125, 0.03125, 0.03125, 1.0))";
+    private static final String LIGHTMAP_TEXTURE_MATRIX = "mat4(" + "vec4(0.00390625, 0.0, 0.0, 0.0), " + "vec4(0.0, 0.00390625, 0.0, 0.0), " + "vec4(0.0, 0.0, 0.00390625, 0.0), " + "vec4(0.03125, 0.03125, 0.03125, 1.0))";
     private static final String IDENTITY_MATRIX = "mat4(1.0)";
     private static final String NORMALIZED_LIGHTMAP_INPUT = "vec4(avel_vertex_uv2(), 0.0, 1.0)";
     private static final String FIXED_FUNCTION_POSITION = "(projectionMatrix * modelViewMatrix * avel_vertex_position())";
@@ -22,74 +22,21 @@ public final class AvelLegacyBuiltinRewriter {
     private static final String ALBEDO_VARIABLE = "avel_albedo";
     private static final String MAIN_TEXTURE_SAMPLER = "gtexture";
 
-    private static final Map<String, String> MATRICES = Map.ofEntries(
-            Map.entry("gl_ModelViewMatrix", "modelViewMatrix"),
-            Map.entry("gl_ProjectionMatrix", "projectionMatrix"),
-            Map.entry("gl_ModelViewProjectionMatrix", "(projectionMatrix * modelViewMatrix)"),
-            Map.entry("gl_NormalMatrix", "mat3(normalMatrix)"),
-            Map.entry("gl_ModelViewMatrixInverse", "modelViewMatrixInverse"),
-            Map.entry("gl_ProjectionMatrixInverse", "projectionMatrixInverse"),
-            Map.entry("gl_ModelViewProjectionMatrixInverse", "(modelViewMatrixInverse * projectionMatrixInverse)"),
-            Map.entry("gl_ModelViewMatrixTranspose", "transpose(modelViewMatrix)"),
-            Map.entry("gl_ProjectionMatrixTranspose", "transpose(projectionMatrix)"),
-            Map.entry("gl_ModelViewProjectionMatrixTranspose", "transpose(projectionMatrix * modelViewMatrix)"),
-            Map.entry("gl_ModelViewMatrixInverseTranspose", "transpose(modelViewMatrixInverse)"),
-            Map.entry("gl_ProjectionMatrixInverseTranspose", "transpose(projectionMatrixInverse)"));
+    private static final Map<String, String> MATRICES = Map.ofEntries(Map.entry("gl_ModelViewMatrix", "modelViewMatrix"), Map.entry("gl_ProjectionMatrix", "projectionMatrix"), Map.entry("gl_ModelViewProjectionMatrix", "(projectionMatrix * modelViewMatrix)"), Map.entry("gl_NormalMatrix", "mat3(normalMatrix)"), Map.entry("gl_ModelViewMatrixInverse", "modelViewMatrixInverse"), Map.entry("gl_ProjectionMatrixInverse", "projectionMatrixInverse"), Map.entry("gl_ModelViewProjectionMatrixInverse", "(modelViewMatrixInverse * projectionMatrixInverse)"), Map.entry("gl_ModelViewMatrixTranspose", "transpose(modelViewMatrix)"), Map.entry("gl_ProjectionMatrixTranspose", "transpose(projectionMatrix)"), Map.entry("gl_ModelViewProjectionMatrixTranspose", "transpose(projectionMatrix * modelViewMatrix)"), Map.entry("gl_ModelViewMatrixInverseTranspose", "transpose(modelViewMatrixInverse)"), Map.entry("gl_ProjectionMatrixInverseTranspose", "transpose(projectionMatrixInverse)"));
 
-    private static final Map<String, String> VERTEX_INPUTS = Map.of(
-            "gl_Vertex", "avel_vertex_position()",
-            "gl_Normal", "avel_vertex_normal()",
-            "gl_MultiTexCoord0", "vec4(avel_vertex_uv0(), 0.0, 1.0)",
-            "gl_MultiTexCoord1", "vec4(avel_vertex_uv2() * 256.0 - 8.0, 0.0, 1.0)",
-            "gl_MultiTexCoord2", "vec4(avel_vertex_uv2() * 256.0 - 8.0, 0.0, 1.0)",
-            "gl_MultiTexCoord3", "vec4(avel_vertex_mid_tex(), 0.0, 1.0)");
+    private static final Map<String, String> VERTEX_INPUTS = Map.of("gl_Vertex", "avel_vertex_position()", "gl_Normal", "avel_vertex_normal()", "gl_MultiTexCoord0", "vec4(avel_vertex_uv0(), 0.0, 1.0)", "gl_MultiTexCoord1", "vec4(avel_vertex_uv2() * 256.0 - 8.0, 0.0, 1.0)", "gl_MultiTexCoord2", "vec4(avel_vertex_uv2() * 256.0 - 8.0, 0.0, 1.0)", "gl_MultiTexCoord3", "vec4(avel_vertex_mid_tex(), 0.0, 1.0)");
 
     private static final Set<String> UNSUPPLIED_TEX_COORDS = Set.of("gl_MultiTexCoord4", "gl_MultiTexCoord5", "gl_MultiTexCoord6", "gl_MultiTexCoord7");
 
-    private static final Map<String, String> TEXTURE_FUNCTIONS = Map.ofEntries(
-            Map.entry("texture1D", "texture"),
-            Map.entry("texture2D", "texture"),
-            Map.entry("texture3D", "texture"),
-            Map.entry("textureCube", "texture"),
-            Map.entry("texture2DRect", "texture"),
-            Map.entry("texture1DLod", "textureLod"),
-            Map.entry("texture2DLod", "textureLod"),
-            Map.entry("texture2DLodEXT", "textureLod"),
-            Map.entry("texture3DLod", "textureLod"),
-            Map.entry("textureCubeLod", "textureLod"),
-            Map.entry("texture1DProj", "textureProj"),
-            Map.entry("texture2DProj", "textureProj"),
-            Map.entry("texture3DProj", "textureProj"),
-            Map.entry("texture2DProjLod", "textureProjLod"),
-            Map.entry("texture2DGrad", "textureGrad"),
-            Map.entry("texture2DGradARB", "textureGrad"),
-            Map.entry("texture2DGradEXT", "textureGrad"),
-            Map.entry("texelFetch2D", "texelFetch"),
-            Map.entry("texelFetch3D", "texelFetch"),
-            Map.entry("textureSize2D", "textureSize"),
-            Map.entry("textureSize3D", "textureSize"));
+    private static final Map<String, String> TEXTURE_FUNCTIONS = Map.ofEntries(Map.entry("texture1D", "texture"), Map.entry("texture2D", "texture"), Map.entry("texture3D", "texture"), Map.entry("textureCube", "texture"), Map.entry("texture2DRect", "texture"), Map.entry("texture1DLod", "textureLod"), Map.entry("texture2DLod", "textureLod"), Map.entry("texture2DLodEXT", "textureLod"), Map.entry("texture3DLod", "textureLod"), Map.entry("textureCubeLod", "textureLod"), Map.entry("texture1DProj", "textureProj"), Map.entry("texture2DProj", "textureProj"), Map.entry("texture3DProj", "textureProj"), Map.entry("texture2DProjLod", "textureProjLod"), Map.entry("texture2DGrad", "textureGrad"), Map.entry("texture2DGradARB", "textureGrad"), Map.entry("texture2DGradEXT", "textureGrad"), Map.entry("texelFetch2D", "texelFetch"), Map.entry("texelFetch3D", "texelFetch"), Map.entry("textureSize2D", "textureSize"), Map.entry("textureSize3D", "textureSize"));
 
-    private static final Map<String, String> VEC4_RETURNING_SHADOW_FUNCTIONS = Map.of(
-            "shadow1D", "texture",
-            "shadow2D", "texture",
-            "shadow2DLod", "textureLod",
-            "shadow2DProj", "textureProj",
-            "shadow2DProjLod", "textureProjLod",
-            "shadow2DGradARB", "textureGrad");
+    private static final Map<String, String> VEC4_RETURNING_SHADOW_FUNCTIONS = Map.of("shadow1D", "texture", "shadow2D", "texture", "shadow2DLod", "textureLod", "shadow2DProj", "textureProj", "shadow2DProjLod", "textureProjLod", "shadow2DGradARB", "textureGrad");
 
-    private static final Set<String> FIXED_FUNCTION_STATE = Set.of("gl_LightSource", "gl_FrontMaterial",
-            "gl_BackMaterial", "gl_LightModel", "gl_FrontLightModelProduct", "gl_BackLightModelProduct",
-            "gl_FrontLightProduct", "gl_BackLightProduct", "gl_TextureEnvColor", "gl_EyePlaneS", "gl_EyePlaneT",
-            "gl_EyePlaneR", "gl_EyePlaneQ", "gl_ObjectPlaneS", "gl_ObjectPlaneT", "gl_ObjectPlaneR", "gl_ObjectPlaneQ",
-            "gl_ClipPlane", "gl_Point", "gl_ClipVertex", "gl_PositionIn", "gl_FrontColorIn", "gl_BackColorIn",
-            "gl_TexCoordIn", "gl_FogFragCoordIn", "gl_PointSizeIn");
+    private static final Set<String> FIXED_FUNCTION_STATE = Set.of("gl_LightSource", "gl_FrontMaterial", "gl_BackMaterial", "gl_LightModel", "gl_FrontLightModelProduct", "gl_BackLightModelProduct", "gl_FrontLightProduct", "gl_BackLightProduct", "gl_TextureEnvColor", "gl_EyePlaneS", "gl_EyePlaneT", "gl_EyePlaneR", "gl_EyePlaneQ", "gl_ObjectPlaneS", "gl_ObjectPlaneT", "gl_ObjectPlaneR", "gl_ObjectPlaneQ", "gl_ClipPlane", "gl_Point", "gl_ClipVertex", "gl_PositionIn", "gl_FrontColorIn", "gl_BackColorIn", "gl_TexCoordIn", "gl_FogFragCoordIn", "gl_PointSizeIn");
 
     private static final Set<String> ALBEDO_SAMPLERS = Set.of("tex", "texture", "gtexture");
     private static final String CORE_TEXTURE_FUNCTION = "texture";
-    private static final Map<String, String> ALBEDO_MIPMAP_LOOKUPS = Map.of(
-            CORE_TEXTURE_FUNCTION, "avel_albedoTexture",
-            "textureLod", "avel_albedoTextureLod",
-            "textureGrad", "avel_albedoTextureGrad");
+    private static final Map<String, String> ALBEDO_MIPMAP_LOOKUPS = Map.of(CORE_TEXTURE_FUNCTION, "avel_albedoTexture", "textureLod", "avel_albedoTextureLod", "textureGrad", "avel_albedoTextureGrad");
 
     private final AvelStageContext stage;
     private final AvelTokenEdits edits;
@@ -107,12 +54,8 @@ public final class AvelLegacyBuiltinRewriter {
         int previous = NO_TOKEN;
         int endOfSource = this.edits.size() - 1;
         for (int i = 0; i < endOfSource; i++) {
-            if (this.edits.token(i).isTrivia()) {
-                continue;
-            }
-            if (isRewritableIdentifier(i, previous)) {
-                i = rewriteIdentifier(i);
-            }
+            if (this.edits.token(i).isTrivia()) continue;
+            if (isRewritableIdentifier(i, previous)) i = rewriteIdentifier(i);
             previous = i;
         }
     }
@@ -146,9 +89,7 @@ public final class AvelLegacyBuiltinRewriter {
     }
 
     private int rewriteFragData(int index) {
-        if (!this.stage.isFragment()) {
-            return this.stage.failAt(index, "gl_FragData outside the fragment stage");
-        }
+        if (!this.stage.isFragment()) return this.stage.failAt(index, "gl_FragData outside the fragment stage");
         int location = this.edits.constantSubscript(index);
         if (location == AvelTokenEdits.NO_CONSTANT_SUBSCRIPT) {
             return this.stage.failAt(index, "gl_FragData needs a constant index");
@@ -158,9 +99,7 @@ public final class AvelLegacyBuiltinRewriter {
     }
 
     private int rewriteFragColor(int index) {
-        if (!this.stage.isFragment()) {
-            return this.stage.failAt(index, "gl_FragColor outside the fragment stage");
-        }
+        if (!this.stage.isFragment()) return this.stage.failAt(index, "gl_FragColor outside the fragment stage");
         this.stage.writtenFragData().add(0);
         return this.edits.replaceToken(index, AvelGlslTransformer.OUTPUT_PREFIX + 0);
     }
@@ -175,9 +114,7 @@ public final class AvelLegacyBuiltinRewriter {
     }
 
     private String textureMatrixOf(int textureUnit) {
-        if (textureUnit == MAIN_TEXTURE_UNIT) {
-            return "textureMatrix";
-        }
+        if (textureUnit == MAIN_TEXTURE_UNIT) return "textureMatrix";
         boolean isScaledLightmap = LIGHTMAP_TEXTURE_UNITS.contains(textureUnit) && !readsNormalizedLightmap();
         return isScaledLightmap ? LIGHTMAP_TEXTURE_MATRIX : IDENTITY_MATRIX;
     }
@@ -203,9 +140,7 @@ public final class AvelLegacyBuiltinRewriter {
         }
         String memberName = this.edits.token(member).text();
         String replacement = fogMemberValue(memberName);
-        if (replacement == null) {
-            return this.stage.failAt(index, "gl_Fog." + memberName + " is not supported");
-        }
+        if (replacement == null) return this.stage.failAt(index, "gl_Fog." + memberName + " is not supported");
         this.edits.replaceToken(index, replacement);
         this.edits.blank(index + 1, member);
         return member;
@@ -235,12 +170,8 @@ public final class AvelLegacyBuiltinRewriter {
     }
 
     private int rewriteColor(int index) {
-        if (this.stage.isVertex()) {
-            return this.edits.replaceToken(index, "avel_vertex_color()");
-        }
-        if (this.stage.isFragment()) {
-            return this.edits.replaceToken(index, "avel_frontColor");
-        }
+        if (this.stage.isVertex()) return this.edits.replaceToken(index, "avel_vertex_color()");
+        if (this.stage.isFragment()) return this.edits.replaceToken(index, "avel_frontColor");
         return this.stage.failAt(index, "gl_Color in " + this.stage.stageName());
     }
 
@@ -274,19 +205,13 @@ public final class AvelLegacyBuiltinRewriter {
     }
 
     private int rewriteAttributeQualifier(int index) {
-        if (!this.stage.isVertex()) {
-            this.stage.warn("attribute qualifier outside the vertex stage");
-        }
+        if (!this.stage.isVertex()) this.stage.warn("attribute qualifier outside the vertex stage");
         return this.edits.replaceToken(index, "in");
     }
 
     private int rewriteVaryingQualifier(int index) {
-        if (this.stage.isVertex()) {
-            return this.edits.replaceToken(index, "out");
-        }
-        if (this.stage.isFragment()) {
-            return this.edits.replaceToken(index, "in");
-        }
+        if (this.stage.isVertex()) return this.edits.replaceToken(index, "out");
+        if (this.stage.isFragment()) return this.edits.replaceToken(index, "in");
         Token next = this.edits.token(this.edits.nextSignificant(index + 1));
         boolean hasDirection = next.isIdentifier("in") || next.isIdentifier("out");
         return this.edits.replaceToken(index, hasDirection ? "" : "out");
@@ -302,29 +227,21 @@ public final class AvelLegacyBuiltinRewriter {
     }
 
     private int rewriteMappedIdentifier(int index, String name) {
-        if (MATRICES.containsKey(name)) {
-            return this.edits.replaceToken(index, MATRICES.get(name));
-        }
+        if (MATRICES.containsKey(name)) return this.edits.replaceToken(index, MATRICES.get(name));
         if (VERTEX_INPUTS.containsKey(name)) {
             boolean isLightmapInput = name.equals("gl_MultiTexCoord1") || name.equals("gl_MultiTexCoord2");
-            String input = isLightmapInput && readsNormalizedLightmap()
-                    ? NORMALIZED_LIGHTMAP_INPUT
-                    : VERTEX_INPUTS.get(name);
+            String input = isLightmapInput && readsNormalizedLightmap() ? NORMALIZED_LIGHTMAP_INPUT : VERTEX_INPUTS.get(name);
             return replaceInVertexStage(index, input);
         }
         if (UNSUPPLIED_TEX_COORDS.contains(name)) {
             this.stage.warn(name + " is not supplied and reads vec4(0, 0, 0, 1)");
             return this.edits.replaceToken(index, UNSUPPLIED_TEX_COORD);
         }
-        if (TEXTURE_FUNCTIONS.containsKey(name)) {
-            return rewriteTextureFunction(index, name);
-        }
+        if (TEXTURE_FUNCTIONS.containsKey(name)) return rewriteTextureFunction(index, name);
         if (VEC4_RETURNING_SHADOW_FUNCTIONS.containsKey(name)) {
             return rewriteShadowFunction(index, VEC4_RETURNING_SHADOW_FUNCTIONS.get(name));
         }
-        if (ALBEDO_MIPMAP_LOOKUPS.containsKey(name)) {
-            return rewriteAlbedoMipmapLookup(index, name);
-        }
+        if (ALBEDO_MIPMAP_LOOKUPS.containsKey(name)) return rewriteAlbedoMipmapLookup(index, name);
         if (FIXED_FUNCTION_STATE.contains(name)) {
             return this.stage.failAt(index, name + " (fixed-function state) is not supported");
         }
@@ -335,9 +252,7 @@ public final class AvelLegacyBuiltinRewriter {
         int next = this.edits.nextSignificant(index + 1);
         if (name.equals("texture2D") && this.edits.token(next).isPunctuation("(")) {
             int albedoEnd = replaceAlbedoLookup(index, next);
-            if (albedoEnd != NO_TOKEN) {
-                return albedoEnd;
-            }
+            if (albedoEnd != NO_TOKEN) return albedoEnd;
         }
         String coreFunction = TEXTURE_FUNCTIONS.get(name);
         String lookup = isAlbedoMipmapLookup(next, coreFunction) ? ALBEDO_MIPMAP_LOOKUPS.get(coreFunction) : coreFunction;
@@ -355,9 +270,7 @@ public final class AvelLegacyBuiltinRewriter {
 
     private int rewriteDeclaredSymbol(int index, String name) {
         String adapter = this.stage.adapters().get(name);
-        if (adapter != null) {
-            return this.edits.replaceToken(index, adapter);
-        }
+        if (adapter != null) return this.edits.replaceToken(index, adapter);
         AvelPackAttributes.Attribute implicitAttribute = AvelPackAttributes.find(name);
         if (implicitAttribute != null && this.stage.isVertex() && !this.stage.declaredNames().contains(name)) {
             return this.edits.replaceToken(index, implicitAttribute.expression());
@@ -379,9 +292,7 @@ public final class AvelLegacyBuiltinRewriter {
 
     private int rewriteAlbedoMipmapLookup(int index, String coreFunction) {
         int open = this.edits.nextSignificant(index + 1);
-        if (!isAlbedoMipmapLookup(open, coreFunction)) {
-            return index;
-        }
+        if (!isAlbedoMipmapLookup(open, coreFunction)) return index;
         return this.edits.replaceToken(index, ALBEDO_MIPMAP_LOOKUPS.get(coreFunction));
     }
 

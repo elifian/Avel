@@ -34,17 +34,13 @@ public final class AvelOverrideStack<V> {
 
     public void release(String owner, long nowMillis) {
         for (Entry<V> entry : List.copyOf(this.entriesInAscendingPrecedence)) {
-            if (entry.owner().equals(owner)) {
-                releaseEntry(entry, nowMillis);
-            }
+            if (entry.owner().equals(owner)) releaseEntry(entry, nowMillis);
         }
     }
 
     public void release(String owner, AvelScope scope, long nowMillis) {
         Entry<V> entry = findByOwnerAndScope(owner, scope);
-        if (entry != null) {
-            releaseEntry(entry, nowMillis);
-        }
+        if (entry != null) releaseEntry(entry, nowMillis);
     }
 
     void remove(String owner) {
@@ -52,9 +48,7 @@ public final class AvelOverrideStack<V> {
     }
 
     public void updateScopeWeights(AvelScope.Camera camera, long elapsedMillis) {
-        for (Entry<V> entry : this.entriesInAscendingPrecedence) {
-            entry.updateScopeWeight(camera, elapsedMillis);
-        }
+        for (Entry<V> entry : this.entriesInAscendingPrecedence) entry.updateScopeWeight(camera, elapsedMillis);
     }
 
     public void pruneExpired(long nowMillis) {
@@ -68,9 +62,7 @@ public final class AvelOverrideStack<V> {
     public Entry<V> findWinner(long nowMillis, AvelOverrideFilter filter) {
         for (int i = this.entriesInAscendingPrecedence.size() - 1; i >= 0; i--) {
             Entry<V> entry = this.entriesInAscendingPrecedence.get(i);
-            if (filter.accepts(entry.owner(), this.target) && entry.isVisible(nowMillis)) {
-                return entry;
-            }
+            if (filter.accepts(entry.owner(), this.target) && entry.isVisible(nowMillis)) return entry;
         }
         return null;
     }
@@ -96,9 +88,7 @@ public final class AvelOverrideStack<V> {
     private static boolean hasLowerPrecedence(Entry<?> existing, Entry<?> added) {
         int existingPriority = existing.priority();
         int addedPriority = added.priority();
-        if (existingPriority != addedPriority) {
-            return existingPriority < addedPriority;
-        }
+        if (existingPriority != addedPriority) return existingPriority < addedPriority;
         return existing.registrationSequence < added.registrationSequence;
     }
 
@@ -107,9 +97,7 @@ public final class AvelOverrideStack<V> {
             this.entriesInAscendingPrecedence.remove(entry);
             return;
         }
-        if (!entry.isReleased()) {
-            entry.startFadeOutFromCurrentWeight(nowMillis);
-        }
+        if (!entry.isReleased()) entry.startFadeOutFromCurrentWeight(nowMillis);
     }
 
     private void remove(String owner, AvelScope scope) {
@@ -118,9 +106,7 @@ public final class AvelOverrideStack<V> {
 
     private Entry<V> findByOwnerAndScope(String owner, AvelScope scope) {
         for (Entry<V> entry : this.entriesInAscendingPrecedence) {
-            if (entry.owner().equals(owner) && entry.scope.equals(scope)) {
-                return entry;
-            }
+            if (entry.owner().equals(owner) && entry.scope.equals(scope)) return entry;
         }
         return null;
     }
@@ -171,9 +157,7 @@ public final class AvelOverrideStack<V> {
 
         public long remainingMillis(long nowMillis) {
             long endMillis = endMillis();
-            if (endMillis == NEVER) {
-                return PERMANENT_REMAINING_MILLIS;
-            }
+            if (endMillis == NEVER) return PERMANENT_REMAINING_MILLIS;
             return Math.max(0L, endMillis - nowMillis);
         }
 
@@ -198,9 +182,7 @@ public final class AvelOverrideStack<V> {
         }
 
         private void updateScopeWeight(AvelScope.Camera camera, long elapsedMillis) {
-            if (this.scope == AvelScope.EVERYWHERE) {
-                return;
-            }
+            if (this.scope == AvelScope.EVERYWHERE) return;
             float targetWeight = matchesSafely(camera) ? FULL_WEIGHT : NO_WEIGHT;
             long transitionMillis = this.scope.transitionMillis();
             if (!this.hasJudgedScope || transitionMillis <= 0) {
@@ -213,9 +195,7 @@ public final class AvelOverrideStack<V> {
         }
 
         private boolean matchesSafely(AvelScope.Camera camera) {
-            if (camera == null) {
-                return false;
-            }
+            if (camera == null) return false;
             try {
                 return this.scope.matches(camera);
             } catch (RuntimeException exception) {
@@ -225,21 +205,15 @@ public final class AvelOverrideStack<V> {
         }
 
         private float timeWeight(long nowMillis) {
-            if (nowMillis < this.startMillis) {
-                return weightBeforeStart();
-            }
+            if (nowMillis < this.startMillis) return weightBeforeStart();
             long endMillis = endMillis();
-            if (nowMillis >= endMillis) {
-                return NO_WEIGHT;
-            }
+            if (nowMillis >= endMillis) return NO_WEIGHT;
             return Math.min(fadeInWeight(nowMillis), fadeOutWeight(nowMillis, endMillis));
         }
 
         private long endMillis() {
             long durationEndMillis = this.override.isPermanent() ? NEVER : this.startMillis + this.override.durationMillis();
-            if (!isReleased()) {
-                return durationEndMillis;
-            }
+            if (!isReleased()) return durationEndMillis;
             return Math.min(durationEndMillis, this.fadeOutStartMillis + this.override.fadeOutMillis());
         }
 
@@ -251,18 +225,14 @@ public final class AvelOverrideStack<V> {
         private float fadeInWeight(long nowMillis) {
             long fadeInMillis = this.override.fadeInMillis();
             long elapsedMillis = nowMillis - this.startMillis;
-            if (fadeInMillis <= 0 || elapsedMillis >= fadeInMillis) {
-                return FULL_WEIGHT;
-            }
+            if (fadeInMillis <= 0 || elapsedMillis >= fadeInMillis) return FULL_WEIGHT;
             return elapsedMillis / (float) fadeInMillis;
         }
 
         private float fadeOutWeight(long nowMillis, long endMillis) {
             long fadeOutMillis = this.override.fadeOutMillis();
             long untilEndMillis = endMillis - nowMillis;
-            if (fadeOutMillis <= 0 || endMillis == NEVER || untilEndMillis >= fadeOutMillis) {
-                return FULL_WEIGHT;
-            }
+            if (fadeOutMillis <= 0 || endMillis == NEVER || untilEndMillis >= fadeOutMillis) return FULL_WEIGHT;
             return untilEndMillis / (float) fadeOutMillis;
         }
     }

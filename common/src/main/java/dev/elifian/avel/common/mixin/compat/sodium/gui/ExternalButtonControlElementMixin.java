@@ -28,9 +28,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(targets = "net.caffeinemc.mods.sodium.client.gui.options.control."
-        + "ExternalButtonControl$ExternalButtonControlElement",
-        remap = false)
+@Mixin(targets = "net.caffeinemc.mods.sodium.client.gui.options.control." + "ExternalButtonControl$ExternalButtonControlElement", remap = false)
 abstract class ExternalButtonControlElementMixin extends ControlElement {
     @Shadow
     @Final
@@ -40,10 +38,7 @@ abstract class ExternalButtonControlElementMixin extends ControlElement {
         super(list, dim, theme);
     }
 
-    @ModifyExpressionValue(method = "*", at = @At(value = "INVOKE",
-            target = "Lnet/caffeinemc/mods/sodium/client/gui/options/control/ExternalButtonControl;"
-            + "formatExternalButtonText"),
-            require = 0, remap = false)
+    @ModifyExpressionValue(method = "*", at = @At(value = "INVOKE", target = "Lnet/caffeinemc/mods/sodium/client/gui/options/control/ExternalButtonControl;" + "formatExternalButtonText"), require = 0, remap = false)
     private Component avel$labelAvelButtons(Component sodiumButtonText) {
         if (this.option.getCurrentScreenConsumer() == AvelSodiumConfigEntryPoint.SHOW_VIDEO_MEMORY) {
             return AvelVideoMemoryLabel.current();

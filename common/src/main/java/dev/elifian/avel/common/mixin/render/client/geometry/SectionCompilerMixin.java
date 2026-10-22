@@ -10,9 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(SectionCompiler.class)
 abstract class SectionCompilerMixin {
-    @ModifyExpressionValue(method = "getOrBeginLayer", at = @At(value = "FIELD",
-            target = "Lcom/mojang/blaze3d/vertex/DefaultVertexFormat;BLOCK:Lcom/mojang/blaze3d/vertex/VertexFormat;"),
-            require = 0)
+    @ModifyExpressionValue(method = "getOrBeginLayer", at = @At(value = "FIELD", target = "Lcom/mojang/blaze3d/vertex/DefaultVertexFormat;BLOCK:Lcom/mojang/blaze3d/vertex/VertexFormat;"), require = 0)
     private VertexFormat avel$pickTerrainLayerFormat(VertexFormat format) {
         return AvelVanillaBlockVertex.terrainFormat(format);
     }

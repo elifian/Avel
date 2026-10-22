@@ -23,9 +23,7 @@ public record AvelOverride(String owner, int priority, long durationMillis, long
 
     public AvelOverride {
         Objects.requireNonNull(owner, "owner");
-        if (owner.isEmpty()) {
-            throw new IllegalArgumentException("Override owner must not be empty");
-        }
+        if (owner.isEmpty()) throw new IllegalArgumentException("Override owner must not be empty");
         if (durationMillis < 0 || fadeInMillis < 0 || fadeOutMillis < 0) {
             throw new IllegalArgumentException("Override times must not be negative");
         }

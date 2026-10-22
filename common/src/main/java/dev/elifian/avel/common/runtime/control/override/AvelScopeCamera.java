@@ -44,9 +44,7 @@ public final class AvelScopeCamera implements AvelScope.Camera {
 
     @Override
     public Holder<Biome> biome() {
-        if (this.biome == null) {
-            this.biome = this.level.getBiome(this.cameraBlock);
-        }
+        if (this.biome == null) this.biome = this.level.getBiome(this.cameraBlock);
         return this.biome;
     }
 
@@ -62,18 +60,14 @@ public final class AvelScopeCamera implements AvelScope.Camera {
 
     @Override
     public FluidState fluid() {
-        if (this.fluid == null) {
-            this.fluid = submergingFluid(this.level, this.position);
-        }
+        if (this.fluid == null) this.fluid = submergingFluid(this.level, this.position);
         return this.fluid;
     }
 
     public static FluidState submergingFluid(Level level, Vec3 position) {
         BlockPos cameraBlock = BlockPos.containing(position);
         FluidState fluidAtCamera = level.getFluidState(cameraBlock);
-        if (fluidAtCamera.isEmpty()) {
-            return fluidAtCamera;
-        }
+        if (fluidAtCamera.isEmpty()) return fluidAtCamera;
         double surfaceY = cameraBlock.getY() + fluidAtCamera.getHeight(level, cameraBlock);
         return position.y < surfaceY ? fluidAtCamera : Fluids.EMPTY.defaultFluidState();
     }

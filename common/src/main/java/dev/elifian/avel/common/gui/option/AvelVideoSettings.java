@@ -130,9 +130,7 @@ public final class AvelVideoSettings {
         int clampedStep = Math.max(FIRST_RENDER_SCALE_STEP, step);
         int percent = stepToRenderScalePercent(clampedStep);
         String preset = renderScalePreset(percent);
-        Component label = preset == null ? percentLabel(percent) : Component.translatable(
-                "avel.video.render_scale.preset", percentLabel(percent),
-                Component.translatable("avel.video.render_scale.preset." + preset));
+        Component label = preset == null ? percentLabel(percent) : Component.translatable("avel.video.render_scale.preset", percentLabel(percent), Component.translatable("avel.video.render_scale.preset." + preset));
         return markDefault(label, clampedStep == DEFAULT_RENDER_SCALE_STEP);
     }
 
@@ -150,7 +148,7 @@ public final class AvelVideoSettings {
 
     public int loadShadowCadence() {
         int configured = AvelRuntimeManager.get().setting(AvelConfig.SHADOW_CADENCE);
-        this.shadowCadence = Math.max(TIER_DEFAULT_STEP, Math.min(MAX_SHADOW_CADENCE, configured));
+        this.shadowCadence = Mth.clamp(configured, TIER_DEFAULT_STEP, MAX_SHADOW_CADENCE);
         return this.shadowCadence;
     }
 
@@ -168,7 +166,7 @@ public final class AvelVideoSettings {
 
     public int loadShadowDistanceStep() {
         int configured = AvelRuntimeManager.get().setting(AvelConfig.SHADOW_DISTANCE);
-        this.shadowDistanceStep = Math.max(TIER_DEFAULT_STEP, Math.min(UNLIMITED_SHADOW_DISTANCE_STEP, configured));
+        this.shadowDistanceStep = Mth.clamp(configured, TIER_DEFAULT_STEP, UNLIMITED_SHADOW_DISTANCE_STEP);
         return this.shadowDistanceStep;
     }
 
@@ -226,12 +224,8 @@ public final class AvelVideoSettings {
 
     public int loadFramePacingTargetStep() {
         int targetFps = AvelRuntimeManager.get().setting(AvelConfig.FRAME_PACING_TARGET_FPS);
-        if (targetFps == AvelConfig.BOOSTED_MONITOR_FRAME_PACING_TARGET) {
-            return BOOSTED_MONITOR_FRAME_PACING_STEP;
-        }
-        if (targetFps == AvelConfig.MONITOR_FRAME_PACING_TARGET) {
-            return MONITOR_FRAME_PACING_STEP;
-        }
+        if (targetFps == AvelConfig.BOOSTED_MONITOR_FRAME_PACING_TARGET) return BOOSTED_MONITOR_FRAME_PACING_STEP;
+        if (targetFps == AvelConfig.MONITOR_FRAME_PACING_TARGET) return MONITOR_FRAME_PACING_STEP;
         return FIRST_FIXED_FRAME_PACING_STEP + (targetFps - AvelConfig.MIN_FRAME_PACING_TARGET_FPS) / FRAME_PACING_TARGET_FPS_PER_STEP;
     }
 
@@ -243,9 +237,7 @@ public final class AvelVideoSettings {
         if (step <= BOOSTED_MONITOR_FRAME_PACING_STEP) {
             return markDefault(Component.translatable("avel.video.frame_pacing_target.monitor_boosted"), true);
         }
-        if (step == MONITOR_FRAME_PACING_STEP) {
-            return Component.translatable("avel.video.frame_pacing_target.monitor");
-        }
+        if (step == MONITOR_FRAME_PACING_STEP) return Component.translatable("avel.video.frame_pacing_target.monitor");
         return fpsLabel(stepToFramePacingTargetFps(step));
     }
 
@@ -338,9 +330,7 @@ public final class AvelVideoSettings {
     }
 
     public Component brightnessLimitLabel(int percent) {
-        return percent >= MAX_BRIGHTNESS_LIMIT
-                ? markDefault(Component.translatable("avel.video.brightness_limit.off"), true)
-                : percentLabel(percent);
+        return percent >= MAX_BRIGHTNESS_LIMIT ? markDefault(Component.translatable("avel.video.brightness_limit.off"), true) : percentLabel(percent);
     }
 
     public boolean loadProfilerOverlayEnabled() {
@@ -357,18 +347,13 @@ public final class AvelVideoSettings {
 
     public void applyProfilerRecording(boolean value) {
         AvelProfiler profiler = AvelRuntimeManager.get().profiler();
-        if (value != profiler.isRecordingToFile()) {
-            profiler.toggleRecordingToFile();
-        }
+        if (value != profiler.isRecordingToFile()) profiler.toggleRecordingToFile();
     }
 
     public int loadProfile() {
         AvelPack loaded = AvelRuntimeManager.get().loadedPack();
-        if (loaded != this.profilePack) {
-            this.readProfilesOf(loaded);
-        } else if (this.profilePackOptions != null) {
-            this.profilePackOptions.refreshLanguage();
-        }
+        if (loaded != this.profilePack) this.readProfilesOf(loaded);
+        else if (this.profilePackOptions != null) this.profilePackOptions.refreshLanguage();
         this.profileIndex = this.profilePackOptions == null ? CUSTOM_PROFILE_INDEX : this.loadedPackProfiles.indexOf(this.profilePackOptions.profile()) + 1;
         this.loadedProfileIndex = this.profileIndex;
         return this.profileIndex;
@@ -459,12 +444,8 @@ public final class AvelVideoSettings {
     }
 
     private static int stepToFramePacingTargetFps(int step) {
-        if (step <= BOOSTED_MONITOR_FRAME_PACING_STEP) {
-            return AvelConfig.BOOSTED_MONITOR_FRAME_PACING_TARGET;
-        }
-        if (step == MONITOR_FRAME_PACING_STEP) {
-            return AvelConfig.MONITOR_FRAME_PACING_TARGET;
-        }
+        if (step <= BOOSTED_MONITOR_FRAME_PACING_STEP) return AvelConfig.BOOSTED_MONITOR_FRAME_PACING_TARGET;
+        if (step == MONITOR_FRAME_PACING_STEP) return AvelConfig.MONITOR_FRAME_PACING_TARGET;
         return AvelConfig.MIN_FRAME_PACING_TARGET_FPS + (step - FIRST_FIXED_FRAME_PACING_STEP) * FRAME_PACING_TARGET_FPS_PER_STEP;
     }
 
@@ -485,9 +466,7 @@ public final class AvelVideoSettings {
     }
 
     private static Component shadowCadenceFramesLabel(int frames) {
-        if (frames <= EVERY_FRAME) {
-            return Component.translatable("avel.video.shadow_cadence.every_frame");
-        }
+        if (frames <= EVERY_FRAME) return Component.translatable("avel.video.shadow_cadence.every_frame");
         return Component.translatable("avel.video.shadow_cadence.frames", frames);
     }
 
@@ -496,9 +475,7 @@ public final class AvelVideoSettings {
     }
 
     private static Component shadowDistanceChunksLabel(int chunks) {
-        if (chunks > MAX_SHADOW_DISTANCE_CHUNKS) {
-            return Component.translatable("avel.video.shadow_distance.unlimited");
-        }
+        if (chunks > MAX_SHADOW_DISTANCE_CHUNKS) return Component.translatable("avel.video.shadow_distance.unlimited");
         return Component.translatable("avel.video.shadow_distance.chunks", chunks);
     }
 }

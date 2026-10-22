@@ -27,9 +27,7 @@ final class AvelRecordedFrame {
         ensureCapacity(scopeCount);
         int count = 0;
         for (int scope = 0; scope < scopeCount; scope++) {
-            if (frame.runs[scope] == 0L) {
-                continue;
-            }
+            if (frame.runs[scope] == 0L) continue;
             this.scopes[count] = scope;
             this.cpuNanos[count] = frame.cpuNanos[scope];
             this.gpuNanos[count] = NOT_MEASURED;
@@ -45,9 +43,7 @@ final class AvelRecordedFrame {
     void attachGpu(long[] gpuFrameNanos) {
         for (int i = 0; i < this.entryCount; i++) {
             int scope = this.scopes[i];
-            if (scope < gpuFrameNanos.length) {
-                this.gpuNanos[i] = gpuFrameNanos[scope];
-            }
+            if (scope < gpuFrameNanos.length) this.gpuNanos[i] = gpuFrameNanos[scope];
         }
         this.hasGpu = true;
     }
@@ -57,9 +53,7 @@ final class AvelRecordedFrame {
     }
 
     private void ensureCapacity(int capacity) {
-        if (this.scopes.length >= capacity) {
-            return;
-        }
+        if (this.scopes.length >= capacity) return;
         this.scopes = Arrays.copyOf(this.scopes, capacity);
         this.cpuNanos = Arrays.copyOf(this.cpuNanos, capacity);
         this.gpuNanos = Arrays.copyOf(this.gpuNanos, capacity);

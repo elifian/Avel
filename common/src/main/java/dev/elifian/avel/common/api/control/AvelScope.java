@@ -1,9 +1,9 @@
 package dev.elifian.avel.common.api.control;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
-import dev.elifian.chaoslib.common.api.ChaosApi;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
@@ -151,8 +151,8 @@ public interface AvelScope {
         }
 
         @Override
-        public boolean matches(Camera camera) {
-            return this.box.contains(camera.position());
+        public boolean matches(Camera viewer) {
+            return this.box.contains(viewer.position());
         }
 
         @Override
@@ -201,9 +201,7 @@ public interface AvelScope {
         @Override
         public boolean matches(Camera camera) {
             for (AvelScope scope : this.scopes) {
-                if (!scope.matches(camera)) {
-                    return false;
-                }
+                if (!scope.matches(camera)) return false;
             }
             return true;
         }
@@ -212,9 +210,7 @@ public interface AvelScope {
         public String describe() {
             StringBuilder description = new StringBuilder();
             for (AvelScope scope : this.scopes) {
-                if (!description.isEmpty()) {
-                    description.append(" and ");
-                }
+                if (!description.isEmpty()) description.append(" and ");
                 description.append(scope.describe());
             }
             return description.toString();
@@ -223,9 +219,7 @@ public interface AvelScope {
         @Override
         public long transitionMillis() {
             long longest = 0L;
-            for (AvelScope scope : this.scopes) {
-                longest = Math.max(longest, scope.transitionMillis());
-            }
+            for (AvelScope scope : this.scopes) longest = Math.max(longest, scope.transitionMillis());
             return longest;
         }
     }
@@ -233,9 +227,7 @@ public interface AvelScope {
     record Blending(AvelScope scope, long transitionMillis) implements AvelScope {
         public Blending {
             Objects.requireNonNull(scope, "scope");
-            if (transitionMillis < 0) {
-                throw new IllegalArgumentException("Scope transition must not be negative");
-            }
+            if (transitionMillis < 0) throw new IllegalArgumentException("Scope transition must not be negative");
         }
 
         @Override

@@ -1,5 +1,8 @@
 package dev.elifian.avel.common.runtime.pass;
 
+import dev.elifian.avel.common.Avel;
+import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
+import dev.elifian.avel.common.runtime.texture.AvelImage;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBarrier;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBindings;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuComputePass;
@@ -9,9 +12,6 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipelineDescriptor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuShaderSource;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
-import dev.elifian.avel.common.Avel;
-import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
-import dev.elifian.avel.common.runtime.texture.AvelImage;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -39,23 +39,17 @@ public final class AvelImageClears {
     }
 
     public void clearImages() {
-        if (this.clearedImages.isEmpty()) {
-            return;
-        }
+        if (this.clearedImages.isEmpty()) return;
         for (AvelImage image : this.clearedImages) {
             ChaosGpuPipeline pipeline = clearPipeline(image);
-            if (pipeline != null) {
-                dispatchClear(image, pipeline);
-            }
+            if (pipeline != null) dispatchClear(image, pipeline);
         }
         this.executor.barrier(ChaosGpuBarrier.SHADER_IMAGE_ACCESS | ChaosGpuBarrier.TEXTURE_FETCH);
     }
 
     void close() {
         for (ChaosGpuPipeline pipeline : this.pipelinesByKey.values()) {
-            if (pipeline != null) {
-                pipeline.close();
-            }
+            if (pipeline != null) pipeline.close();
         }
         this.pipelinesByKey.clear();
     }
@@ -74,9 +68,7 @@ public final class AvelImageClears {
 
     private ChaosGpuPipeline clearPipeline(AvelImage image) {
         ClearShaderKey key = new ClearShaderKey(image.format(), image.is3D());
-        if (this.pipelinesByKey.containsKey(key)) {
-            return this.pipelinesByKey.get(key);
-        }
+        if (this.pipelinesByKey.containsKey(key)) return this.pipelinesByKey.get(key);
         ChaosGpuPipeline pipeline = null;
         if (isImageStoreFormat(image.format())) {
             pipeline = compileClearPipeline(image, key);
@@ -119,23 +111,17 @@ public final class AvelImageClears {
             defines.put("IMAGE_FORMAT", this.format.name().toLowerCase(Locale.ROOT));
             defines.put("IMAGE_TYPE", imageTypePrefix() + (this.is3D ? "image3D" : "image2D"));
             defines.put("ZERO_VALUE", zeroValue());
-            if (this.is3D) {
-                defines.put("IMAGE_IS_3D", "1");
-            }
+            if (this.is3D) defines.put("IMAGE_IS_3D", "1");
             return defines;
         }
 
         private String imageTypePrefix() {
-            if (!this.format.isInteger()) {
-                return "";
-            }
+            if (!this.format.isInteger()) return "";
             return isUnsignedInteger() ? "u" : "i";
         }
 
         private String zeroValue() {
-            if (!this.format.isInteger()) {
-                return "vec4(0.0)";
-            }
+            if (!this.format.isInteger()) return "vec4(0.0)";
             return isUnsignedInteger() ? "uvec4(0u)" : "ivec4(0)";
         }
 

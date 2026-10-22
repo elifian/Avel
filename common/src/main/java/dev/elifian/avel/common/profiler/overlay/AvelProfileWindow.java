@@ -4,8 +4,8 @@ import dev.elifian.avel.common.profiler.AvelProfileFrame;
 import dev.elifian.avel.common.profiler.AvelProfileKind;
 import dev.elifian.avel.common.profiler.AvelProfileScopes;
 import dev.elifian.avel.common.profiler.AvelProfiler;
-import dev.elifian.avel.common.profiler.record.AvelProfileReport.Row;
 import dev.elifian.avel.common.profiler.record.AvelProfileReport;
+import dev.elifian.avel.common.profiler.record.AvelProfileReport.Row;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -16,9 +16,7 @@ public final class AvelProfileWindow {
     private static final double NANOS_PER_SECOND = 1_000_000_000.0;
     private static final double UNMEASURED_SORT_KEY = -1.0;
     private static final int ROOT_DEPTH = 0;
-    private static final Comparator<Row> MOST_EXPENSIVE_FIRST = Comparator
-            .comparingDouble(AvelProfileWindow::gpuSortKey).reversed()
-            .thenComparing(Comparator.comparingDouble(Row::cpuMillis).reversed());
+    private static final Comparator<Row> MOST_EXPENSIVE_FIRST = Comparator.comparingDouble(AvelProfileWindow::gpuSortKey).reversed().thenComparing(Comparator.comparingDouble(Row::cpuMillis).reversed());
 
     private final long durationNanos;
     private final long[] cpuNanos;
@@ -51,24 +49,18 @@ public final class AvelProfileWindow {
     }
 
     public void addGpuFrame(long[] frameGpuNanos, int scopeCount) {
-        for (int scope = 0; scope < scopeCount; scope++) {
-            this.gpuNanos[scope] += frameGpuNanos[scope];
-        }
+        for (int scope = 0; scope < scopeCount; scope++) this.gpuNanos[scope] += frameGpuNanos[scope];
         this.gpuFrames++;
     }
 
     public AvelProfileReport finishIfDue(long nowNanos, AvelProfileScopes scopes, boolean hasGpuTimer) {
         long elapsedNanos = nowNanos - this.startNanos;
-        if (elapsedNanos < this.durationNanos || this.cpuFrames == 0) {
-            return null;
-        }
+        if (elapsedNanos < this.durationNanos || this.cpuFrames == 0) return null;
         Row frameRow = null;
         List<Row> rows = new ArrayList<>();
         boolean[] isListed = new boolean[scopes.count()];
         for (int scope = 0; scope < scopes.count(); scope++) {
-            if (this.runs[scope] == 0) {
-                continue;
-            }
+            if (this.runs[scope] == 0) continue;
             Row row = averageRow(scope, scopes, hasGpuTimer);
             if (scopes.kind(scope) == AvelProfileKind.FRAME) {
                 frameRow = row;
@@ -107,9 +99,7 @@ public final class AvelProfileWindow {
         boolean hasGpuTime = hasGpuTimer && scopes.isGpuTimed(scope) && this.gpuFrames > 0;
         double gpuMillis = hasGpuTime ? this.gpuNanos[scope] / NANOS_PER_MILLI / this.gpuFrames : Double.NaN;
         double frames = this.cpuFrames;
-        return new Row(scopes.label(scope), gpuMillis, this.cpuNanos[scope] / NANOS_PER_MILLI / frames,
-                this.runs[scope] / frames, this.draws[scope] / frames, this.stateChanges[scope] / frames, scope,
-                ROOT_DEPTH);
+        return new Row(scopes.label(scope), gpuMillis, this.cpuNanos[scope] / NANOS_PER_MILLI / frames, this.runs[scope] / frames, this.draws[scope] / frames, this.stateChanges[scope] / frames, scope, ROOT_DEPTH);
     }
 
     private void reset(long nowNanos, int scopeCount) {

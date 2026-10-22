@@ -155,9 +155,6 @@ public final class AvelWeatherUniforms {
             frame.vec4("lightningBoltPosition", 0.0f, 0.0f, 0.0f, 0.0f);
             return;
         }
-        frame.vec4("lightningBoltPosition",
-                (float) (this.lightningBoltPosition.x - cameraPosition.x()),
-                (float) (this.lightningBoltPosition.y - cameraPosition.y()),
-                (float) (this.lightningBoltPosition.z - cameraPosition.z()), 1.0f);
+        frame.vec4("lightningBoltPosition", (float) (this.lightningBoltPosition.x - cameraPosition.x()), (float) (this.lightningBoltPosition.y - cameraPosition.y()), (float) (this.lightningBoltPosition.z - cameraPosition.z()), 1.0f);
     }
 }

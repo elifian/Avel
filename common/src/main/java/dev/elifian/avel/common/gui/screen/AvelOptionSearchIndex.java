@@ -29,9 +29,7 @@ final class AvelOptionSearchIndex {
     List<Entry> findMatches(List<String> words) {
         List<Entry> matches = new ArrayList<>();
         for (Entry entry : this.entries) {
-            if (AvelOptionSearch.containsAllWords(entry.searchText(), words)) {
-                matches.add(entry);
-            }
+            if (AvelOptionSearch.containsAllWords(entry.searchText(), words)) matches.add(entry);
         }
         return matches;
     }

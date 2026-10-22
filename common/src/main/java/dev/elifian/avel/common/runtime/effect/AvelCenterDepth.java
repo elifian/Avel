@@ -1,5 +1,13 @@
 package dev.elifian.avel.common.runtime.effect;
 
+import dev.elifian.avel.common.Avel;
+import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
+import dev.elifian.avel.common.pack.AvelPack;
+import dev.elifian.avel.common.pack.program.AvelComputeChain;
+import dev.elifian.avel.common.pack.program.AvelProgramSource;
+import dev.elifian.avel.common.pack.properties.AvelPackProperties.AvelExpressionBinding;
+import dev.elifian.avel.common.runtime.texture.target.AvelTargets;
+import dev.elifian.avel.common.runtime.uniform.AvelStandardUniforms;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBarrier;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBindings;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBuffer;
@@ -10,14 +18,6 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuFeature;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipelineDescriptor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuShaderSource;
-import dev.elifian.avel.common.Avel;
-import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
-import dev.elifian.avel.common.pack.AvelPack;
-import dev.elifian.avel.common.pack.program.AvelComputeChain;
-import dev.elifian.avel.common.pack.program.AvelProgramSource;
-import dev.elifian.avel.common.pack.properties.AvelPackProperties.AvelExpressionBinding;
-import dev.elifian.avel.common.runtime.texture.target.AvelTargets;
-import dev.elifian.avel.common.runtime.uniform.AvelStandardUniforms;
 import java.nio.FloatBuffer;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -52,15 +52,14 @@ public final class AvelCenterDepth {
     }
 
     public static AvelCenterDepth createIfRead(ChaosGpuExecutor executor, AvelPack pack, AvelTargets targets, AvelStandardUniforms standardUniforms, Consumer<String> problemReporter) {
-        if (!isRead(pack)) {
-            return null;
-        }
+        if (!isRead(pack)) return null;
         if (!executor.supports(ChaosGpuFeature.COMPUTE)) {
             problemReporter.accept("centerDepthSmooth stays at its default: this GPU has no compute shaders");
             return null;
         }
         try {
-            ChaosGpuPipeline pipeline = executor.createPipeline(ChaosGpuPipelineDescriptor.compute(LABEL, ChaosGpuShaderSource.raw(LABEL, AvelShaderResources.load(SHADER))));
+            ChaosGpuShaderSource source = ChaosGpuShaderSource.raw(LABEL, AvelShaderResources.load(SHADER));
+            ChaosGpuPipeline pipeline = executor.createPipeline(ChaosGpuPipelineDescriptor.compute(LABEL, source));
             return new AvelCenterDepth(executor, targets, standardUniforms, pipeline);
         } catch (RuntimeException exception) {
             Avel.LOGGER.error("Cannot build {}", LABEL, exception);
@@ -72,33 +71,25 @@ public final class AvelCenterDepth {
     private static boolean isRead(AvelPack pack) {
         for (Map<?, AvelProgramSource> programs : pack.programs().values()) {
             for (AvelProgramSource program : programs.values()) {
-                if (reads(program)) {
-                    return true;
-                }
+                if (reads(program)) return true;
             }
         }
         for (Map<?, AvelComputeChain> chains : pack.computeChains().values()) {
             for (AvelComputeChain chain : chains.values()) {
                 for (AvelProgramSource stage : chain.stages()) {
-                    if (reads(stage)) {
-                        return true;
-                    }
+                    if (reads(stage)) return true;
                 }
             }
         }
         for (AvelExpressionBinding binding : pack.properties().customUniforms()) {
-            if (READS_CENTER_DEPTH.matcher(binding.expression()).find()) {
-                return true;
-            }
+            if (READS_CENTER_DEPTH.matcher(binding.expression()).find()) return true;
         }
         return false;
     }
 
     private static boolean reads(AvelProgramSource program) {
         for (String text : program.stages().values()) {
-            if (READS_CENTER_DEPTH.matcher(text).find()) {
-                return true;
-            }
+            if (READS_CENTER_DEPTH.matcher(text).find()) return true;
         }
         return false;
     }
@@ -124,9 +115,7 @@ public final class AvelCenterDepth {
     }
 
     public void close() {
-        for (ChaosGpuBuffer sample : this.samples) {
-            sample.close();
-        }
+        for (ChaosGpuBuffer sample : this.samples) sample.close();
         this.pipeline.close();
         MemoryUtil.memFree(this.readback);
     }

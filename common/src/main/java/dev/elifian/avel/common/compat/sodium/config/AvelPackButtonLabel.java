@@ -20,9 +20,7 @@ public final class AvelPackButtonLabel {
     public static String currentPackFittingHalfRow(Font font, int rowWidth) {
         String packLabel = AvelPackScreen.currentPackLabel().getString();
         int maxWidth = rowWidth / ROW_WIDTH_DIVISOR_FOR_LABEL;
-        if (font.width(packLabel) <= maxWidth) {
-            return packLabel;
-        }
+        if (font.width(packLabel) <= maxWidth) return packLabel;
         return font.plainSubstrByWidth(packLabel, maxWidth - font.width(ELLIPSIS)) + ELLIPSIS;
     }
 }

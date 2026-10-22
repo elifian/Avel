@@ -100,10 +100,7 @@ final class AvelDecalGrid {
         return (cellY * GRID_WIDTH + cellZ) * GRID_WIDTH + cellX;
     }
 
-    record GridDecal(float centerX, float centerY, float centerZ, float rightX, float rightY, float rightZ, float upX,
-            float upY, float upZ, float normalX, float normalY, float normalZ, float halfWidth, float halfHeight,
-            float halfDepth, float minU, float minV, float maxU, float maxV, float red, float green, float blue,
-            float opacity, float emission, float textureSource) {
+    record GridDecal(float centerX, float centerY, float centerZ, float rightX, float rightY, float rightZ, float upX, float upY, float upZ, float normalX, float normalY, float normalZ, float halfWidth, float halfHeight, float halfDepth, float minU, float minV, float maxU, float maxV, float red, float green, float blue, float opacity, float emission, float textureSource) {
         float extentX() {
             return Math.abs(this.rightX) * this.halfWidth + Math.abs(this.upX) * this.halfHeight + Math.abs(this.normalX) * this.halfDepth;
         }
@@ -123,18 +120,11 @@ final class AvelDecalGrid {
 
     private record CellRange(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
         static CellRange of(GridDecal decal) {
-            return new CellRange(firstCell(decal.centerX() - decal.extentX()),
-                    firstCell(decal.centerY() - decal.extentY()),
-                    firstCell(decal.centerZ() - decal.extentZ()),
-                    lastCell(decal.centerX() + decal.extentX(), GRID_WIDTH),
-                    lastCell(decal.centerY() + decal.extentY(), GRID_HEIGHT),
-                    lastCell(decal.centerZ() + decal.extentZ(), GRID_WIDTH));
+            return new CellRange(firstCell(decal.centerX() - decal.extentX()), firstCell(decal.centerY() - decal.extentY()), firstCell(decal.centerZ() - decal.extentZ()), lastCell(decal.centerX() + decal.extentX(), GRID_WIDTH), lastCell(decal.centerY() + decal.extentY(), GRID_HEIGHT), lastCell(decal.centerZ() + decal.extentZ(), GRID_WIDTH));
         }
 
         int cellCount() {
-            if (this.maxX < this.minX || this.maxY < this.minY || this.maxZ < this.minZ) {
-                return 0;
-            }
+            if (this.maxX < this.minX || this.maxY < this.minY || this.maxZ < this.minZ) return 0;
             return (this.maxX - this.minX + 1) * (this.maxY - this.minY + 1) * (this.maxZ - this.minZ + 1);
         }
 

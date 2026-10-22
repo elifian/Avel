@@ -51,20 +51,14 @@ public final class AvelDimensionFolderScanner {
     }
 
     private static AvelDimension dimensionOf(String folderName) {
-        if (folderName.equals(ROOT_FOLDER_NAME)) {
-            return AvelDimension.ROOT;
-        }
+        if (folderName.equals(ROOT_FOLDER_NAME)) return AvelDimension.ROOT;
         return new AvelDimension(folderName);
     }
 
     private static int loadingPriority(AvelDimension dimension) {
         int vanillaIndex = VANILLA_DIMENSION_ORDER.indexOf(dimension);
-        if (vanillaIndex >= 0) {
-            return vanillaIndex;
-        }
-        if (dimension.equals(AvelDimension.ROOT)) {
-            return ROOT_PRIORITY;
-        }
+        if (vanillaIndex >= 0) return vanillaIndex;
+        if (dimension.equals(AvelDimension.ROOT)) return ROOT_PRIORITY;
         return CUSTOM_DIMENSION_PRIORITY;
     }
 
@@ -78,13 +72,9 @@ public final class AvelDimensionFolderScanner {
             String[] segments = relativePath.split(String.valueOf(FOLDER_SEPARATOR));
             String fileName = segments[segments.length - 1];
             int extensionStart = fileName.lastIndexOf(EXTENSION_SEPARATOR);
-            if (extensionStart == NOT_FOUND) {
-                return null;
-            }
+            if (extensionStart == NOT_FOUND) return null;
             AvelShaderStage stage = stageForExtension(fileName.substring(extensionStart + 1));
-            if (stage == null) {
-                return null;
-            }
+            if (stage == null) return null;
             String stem = fileName.substring(0, extensionStart);
             return switch (segments.length) {
                 case 1 -> new ProgramFile(ROOT_FOLDER_NAME, stem, stage);
@@ -95,9 +85,7 @@ public final class AvelDimensionFolderScanner {
 
         private static AvelShaderStage stageForExtension(String extension) {
             for (AvelShaderStage stage : AvelShaderStage.values()) {
-                if (stage.extension().equals(extension)) {
-                    return stage;
-                }
+                if (stage.extension().equals(extension)) return stage;
             }
             return null;
         }

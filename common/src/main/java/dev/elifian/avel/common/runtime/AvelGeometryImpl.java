@@ -255,9 +255,7 @@ public final class AvelGeometryImpl implements AvelGeometry {
         private AvelProfiler profiler;
         private int scope;
 
-        void open(AvelPipelineRuntime runtime, String sourceId, boolean isOpaque, boolean isShadow,
-                AvelTerrainProgram program, ChaosGpuRenderPass pass, ChaosGpuPipeline pipeline, AvelProfiler profiler,
-                int scope) {
+        void open(AvelPipelineRuntime runtime, String sourceId, boolean isOpaque, boolean isShadow, AvelTerrainProgram program, ChaosGpuRenderPass pass, ChaosGpuPipeline pipeline, AvelProfiler profiler, int scope) {
             this.runtime = runtime;
             this.sourceId = sourceId;
             this.isOpaque = isOpaque;
@@ -273,16 +271,12 @@ public final class AvelGeometryImpl implements AvelGeometry {
         public void setMatrices(Matrix4fc modelView, Matrix4fc projection) {
             restore();
             this.program.setMatrices(modelView, projection);
-            if (!this.isShadow) {
-                this.runtime.setGeometryProjection(this.sourceId, projection);
-            }
+            if (!this.isShadow) this.runtime.setGeometryProjection(this.sourceId, projection);
         }
 
         private void restore() {
             this.pass.restorePipeline();
-            if (this.isHostDepthSaved) {
-                return;
-            }
+            if (this.isHostDepthSaved) return;
             this.isHostDepthSaved = true;
             this.hostDepthFunc = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
             if (GL.getCapabilities().glClipControl != 0) {
@@ -295,14 +289,10 @@ public final class AvelGeometryImpl implements AvelGeometry {
         }
 
         private void restoreHostDepth() {
-            if (!this.isHostDepthSaved) {
-                return;
-            }
+            if (!this.isHostDepthSaved) return;
             this.isHostDepthSaved = false;
             GlStateManager._depthFunc(this.hostDepthFunc);
-            if (GL.getCapabilities().glClipControl != 0) {
-                GL45.glClipControl(this.hostClipOrigin, this.hostClipDepth);
-            }
+            if (GL.getCapabilities().glClipControl != 0) GL45.glClipControl(this.hostClipOrigin, this.hostClipDepth);
         }
 
         @Override
@@ -313,49 +303,37 @@ public final class AvelGeometryImpl implements AvelGeometry {
         @Override
         public void uniform1f(int location, float value) {
             restore();
-            if (location >= 0) {
-                this.pass.uniformFloat(location, value);
-            }
+            if (location >= 0) this.pass.uniformFloat(location, value);
         }
 
         @Override
         public void uniform3f(int location, float x, float y, float z) {
             restore();
-            if (location >= 0) {
-                this.pass.uniformFloat3(location, x, y, z);
-            }
+            if (location >= 0) this.pass.uniformFloat3(location, x, y, z);
         }
 
         @Override
         public void uniform4f(int location, float x, float y, float z, float w) {
             restore();
-            if (location >= 0) {
-                this.pass.uniformFloat4(location, x, y, z, w);
-            }
+            if (location >= 0) this.pass.uniformFloat4(location, x, y, z, w);
         }
 
         @Override
         public void uniform1i(int location, int value) {
             restore();
-            if (location >= 0) {
-                this.pass.uniformInt(location, value);
-            }
+            if (location >= 0) this.pass.uniformInt(location, value);
         }
 
         @Override
         public void uniformMatrix4(int location, Matrix4fc matrix) {
             restore();
-            if (location >= 0) {
-                this.pass.uniformMatrix4(location, matrix);
-            }
+            if (location >= 0) this.pass.uniformMatrix4(location, matrix);
         }
 
         @Override
         public void close() {
             ChaosGpuRenderPass openPass = this.pass;
-            if (openPass == null) {
-                return;
-            }
+            if (openPass == null) return;
             this.pass = null;
             try {
                 this.program.unbind();
@@ -363,9 +341,7 @@ public final class AvelGeometryImpl implements AvelGeometry {
                 restoreHostDepth();
                 openPass.close();
                 this.runtime.drawIntoGeometryDepth(null);
-                if (this.isOpaque) {
-                    this.runtime.copyGeometryOpaqueDepth(this.sourceId);
-                }
+                if (this.isOpaque) this.runtime.copyGeometryOpaqueDepth(this.sourceId);
                 this.runtime = null;
                 this.program = null;
                 this.pipeline = null;

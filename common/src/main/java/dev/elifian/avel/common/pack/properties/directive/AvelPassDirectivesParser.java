@@ -64,13 +64,9 @@ final class AvelPassDirectivesParser {
         for (Map.Entry<String, String> entry : renderTargets.entrySet()) {
             String key = entry.getKey();
             String value = entry.getValue().trim();
-            if (key.startsWith(BLEND_PREFIX)) {
-                parseBlendDirective(key, value);
-            } else if (key.startsWith(FLIP_PREFIX)) {
-                parseFlipDirective(key, value);
-            } else if (key.startsWith(SCALE_PREFIX)) {
-                parseScaleDirective(key, value);
-            }
+            if (key.startsWith(BLEND_PREFIX)) parseBlendDirective(key, value);
+            else if (key.startsWith(FLIP_PREFIX)) parseFlipDirective(key, value);
+            else if (key.startsWith(SCALE_PREFIX)) parseScaleDirective(key, value);
         }
     }
 
@@ -90,19 +86,13 @@ final class AvelPassDirectivesParser {
     }
 
     private static Blend parseBlend(String value) {
-        if (value.equalsIgnoreCase(BLEND_OFF)) {
-            return Blend.OFF;
-        }
+        if (value.equalsIgnoreCase(BLEND_OFF)) return Blend.OFF;
         String[] words = value.split(WORD_SEPARATOR);
-        if (words.length != BLEND_FACTOR_COUNT) {
-            return null;
-        }
+        if (words.length != BLEND_FACTOR_COUNT) return null;
         Factor[] factors = new Factor[BLEND_FACTOR_COUNT];
         for (int i = 0; i < BLEND_FACTOR_COUNT; i++) {
             factors[i] = AvelLiterals.parseGlConstant(Factor.class, words[i]);
-            if (factors[i] == null) {
-                return null;
-            }
+            if (factors[i] == null) return null;
         }
         return new Blend(factors[0], factors[1], factors[2], factors[3]);
     }
@@ -148,14 +138,10 @@ final class AvelPassDirectivesParser {
 
     private static Scale parseScale(String[] words) {
         boolean hasOffset = words.length > 1;
-        if (hasOffset && words.length < SCALE_WITH_OFFSET_WORDS) {
-            return null;
-        }
+        if (hasOffset && words.length < SCALE_WITH_OFFSET_WORDS) return null;
         try {
             float scale = Float.parseFloat(words[SCALE_WORD]);
-            if (!hasOffset) {
-                return new Scale(scale, NO_OFFSET, NO_OFFSET);
-            }
+            if (!hasOffset) return new Scale(scale, NO_OFFSET, NO_OFFSET);
             return new Scale(scale, Float.parseFloat(words[OFFSET_X_WORD]), Float.parseFloat(words[OFFSET_Y_WORD]));
         } catch (NumberFormatException exception) {
             return null;
@@ -192,9 +178,7 @@ final class AvelPassDirectivesParser {
         if (size < MIN_BUFFER_OBJECT_SIZE) {
             return;
         }
-        BufferObject bufferObject = words.length <= FIXED_SIZE_MAX_WORDS
-                ? new BufferObject(index, size, false, NO_RELATIVE_SCALE, NO_RELATIVE_SCALE)
-                : parseRelativeBufferObject(index, size, words);
+        BufferObject bufferObject = words.length <= FIXED_SIZE_MAX_WORDS ? new BufferObject(index, size, false, NO_RELATIVE_SCALE, NO_RELATIVE_SCALE) : parseRelativeBufferObject(index, size, words);
         if (bufferObject == null) {
             reportMalformedBufferObject(key, value);
             return;
@@ -203,9 +187,7 @@ final class AvelPassDirectivesParser {
     }
 
     private static BufferObject parseRelativeBufferObject(int index, long bytesPerPixel, String[] words) {
-        if (words.length < RELATIVE_SIZE_WORDS) {
-            return null;
-        }
+        if (words.length < RELATIVE_SIZE_WORDS) return null;
         try {
             boolean isRelative = Boolean.parseBoolean(words[RELATIVE_FLAG_WORD]);
             float scaleX = Float.parseFloat(words[SCALE_X_WORD]);
@@ -243,9 +225,7 @@ final class AvelPassDirectivesParser {
     }
 
     private static IndirectDispatch parseIndirectDispatch(String[] words) {
-        if (words.length != INDIRECT_WORDS) {
-            return null;
-        }
+        if (words.length != INDIRECT_WORDS) return null;
         try {
             int buffer = Integer.parseInt(words[0]);
             long offset = Long.parseLong(words[1]);
@@ -257,15 +237,10 @@ final class AvelPassDirectivesParser {
     }
 
     private AvelPassDirectives build() {
-        if (hasNoDirectives()) {
-            return AvelPassDirectives.NONE;
-        }
+        if (hasNoDirectives()) return AvelPassDirectives.NONE;
         this.bufferBlends.replaceAll((program, blendsByBuffer) -> Collections.unmodifiableMap(blendsByBuffer));
         this.flips.replaceAll((pass, flipsByBuffer) -> Collections.unmodifiableMap(flipsByBuffer));
-        return new AvelPassDirectives(Collections.unmodifiableMap(this.blends),
-                Collections.unmodifiableMap(this.bufferBlends), Collections.unmodifiableMap(this.flips),
-                Collections.unmodifiableMap(this.scales), Collections.unmodifiableMap(this.bufferObjects),
-                Collections.unmodifiableMap(this.indirectDispatches));
+        return new AvelPassDirectives(Collections.unmodifiableMap(this.blends), Collections.unmodifiableMap(this.bufferBlends), Collections.unmodifiableMap(this.flips), Collections.unmodifiableMap(this.scales), Collections.unmodifiableMap(this.bufferObjects), Collections.unmodifiableMap(this.indirectDispatches));
     }
 
     private boolean hasNoDirectives() {

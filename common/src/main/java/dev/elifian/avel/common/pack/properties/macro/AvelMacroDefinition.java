@@ -19,9 +19,7 @@ record AvelMacroDefinition(String name, boolean isFunctionLike, List<String> par
     }
 
     int parameterIndexOf(Token bodyToken) {
-        if (!bodyToken.isIdentifier()) {
-            return NOT_A_PARAMETER;
-        }
+        if (!bodyToken.isIdentifier()) return NOT_A_PARAMETER;
         return this.parameters.indexOf(bodyToken.text);
     }
 }

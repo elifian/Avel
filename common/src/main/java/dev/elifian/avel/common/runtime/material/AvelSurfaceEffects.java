@@ -12,14 +12,8 @@ import net.minecraft.resources.ResourceLocation;
 
 public final class AvelSurfaceEffects implements AvelInjectionProvider {
     private static final String SHADER_FOLDER = "shaders/surface_effects/";
-    private static final Set<AvelProgramFamily> SURFACE_FAMILIES = EnumSet.of(AvelProgramFamily.TEXTURED,
-            AvelProgramFamily.TEXTURED_LIT, AvelProgramFamily.TERRAIN, AvelProgramFamily.BLOCK,
-            AvelProgramFamily.BLOCK_TRANSLUCENT, AvelProgramFamily.ENTITIES, AvelProgramFamily.ENTITIES_TRANSLUCENT,
-            AvelProgramFamily.ENTITIES_GLOWING, AvelProgramFamily.ITEM, AvelProgramFamily.HAND,
-            AvelProgramFamily.PARTICLES, AvelProgramFamily.WATER);
-    private static final Set<AvelProgramFamily> OBJECT_SHADOW_FAMILIES = EnumSet.of(AvelProgramFamily.BLOCK,
-            AvelProgramFamily.BLOCK_TRANSLUCENT, AvelProgramFamily.ENTITIES,
-            AvelProgramFamily.ENTITIES_TRANSLUCENT, AvelProgramFamily.ITEM);
+    private static final Set<AvelProgramFamily> SURFACE_FAMILIES = EnumSet.of(AvelProgramFamily.TEXTURED, AvelProgramFamily.TEXTURED_LIT, AvelProgramFamily.TERRAIN, AvelProgramFamily.BLOCK, AvelProgramFamily.BLOCK_TRANSLUCENT, AvelProgramFamily.ENTITIES, AvelProgramFamily.ENTITIES_TRANSLUCENT, AvelProgramFamily.ENTITIES_GLOWING, AvelProgramFamily.ITEM, AvelProgramFamily.HAND, AvelProgramFamily.PARTICLES, AvelProgramFamily.WATER);
+    private static final Set<AvelProgramFamily> OBJECT_SHADOW_FAMILIES = EnumSet.of(AvelProgramFamily.BLOCK, AvelProgramFamily.BLOCK_TRANSLUCENT, AvelProgramFamily.ENTITIES, AvelProgramFamily.ENTITIES_TRANSLUCENT, AvelProgramFamily.ITEM);
 
     private final AvelShaderInjection surface = AvelShaderInjection.builder(Avel.MOD_ID)
             .varying("avel_effectEmissionPaletteIndex", AvelVaryingType.INT)
@@ -36,9 +30,7 @@ public final class AvelSurfaceEffects implements AvelInjectionProvider {
     private boolean isActive;
 
     public boolean activate() {
-        if (this.isActive) {
-            return false;
-        }
+        if (this.isActive) return false;
         this.isActive = true;
         return true;
     }

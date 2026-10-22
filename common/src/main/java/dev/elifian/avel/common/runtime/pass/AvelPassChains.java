@@ -33,9 +33,7 @@ public final class AvelPassChains {
     private static final String FINAL_PASS_LABEL = "avel final";
     private static final String PRE_FLIP_SUFFIX = "_pre";
     private static final int[] NO_FLIPS = new int[0];
-    private static final List<AvelProgramKind> GROUPS_WITH_PRE_FLIPS = List.of(AvelProgramKind.BEGIN,
-            AvelProgramKind.SHADOWCOMP, AvelProgramKind.PREPARE, AvelProgramKind.DEFERRED,
-            AvelProgramKind.COMPOSITE);
+    private static final List<AvelProgramKind> GROUPS_WITH_PRE_FLIPS = List.of(AvelProgramKind.BEGIN, AvelProgramKind.SHADOWCOMP, AvelProgramKind.PREPARE, AvelProgramKind.DEFERRED, AvelProgramKind.COMPOSITE);
 
     private final AvelProgramLibrary library;
     private final AvelProgramControlImpl programControl;
@@ -50,10 +48,7 @@ public final class AvelPassChains {
     private final AvelProfiler profiler;
     private final Map<AvelProgramKind, int[]> buffersFlippedBeforeGroup = new EnumMap<>(AvelProgramKind.class);
 
-    AvelPassChains(AvelProgramLibrary library, AvelProgramControlImpl programControl, AvelEvents events,
-            AvelTargets targets, AvelDrawUniforms drawUniforms, AvelComputeDispatch computeDispatch,
-            AvelFullscreenPass fullscreenPass, AvelModPasses modPasses, AvelFinalOverlays finalOverlays,
-            AvelPostStack postStack, AvelPassDirectives passDirectives, AvelProfiler profiler) {
+    AvelPassChains(AvelProgramLibrary library, AvelProgramControlImpl programControl, AvelEvents events, AvelTargets targets, AvelDrawUniforms drawUniforms, AvelComputeDispatch computeDispatch, AvelFullscreenPass fullscreenPass, AvelModPasses modPasses, AvelFinalOverlays finalOverlays, AvelPostStack postStack, AvelPassDirectives passDirectives, AvelProfiler profiler) {
         this.library = library;
         this.programControl = programControl;
         this.events = events;
@@ -67,9 +62,7 @@ public final class AvelPassChains {
         this.profiler = profiler;
         for (AvelProgramKind group : GROUPS_WITH_PRE_FLIPS) {
             int[] flips = passDirectives.passFlips(group.fileName() + PRE_FLIP_SUFFIX, NO_FLIPS);
-            if (flips.length > 0) {
-                this.buffersFlippedBeforeGroup.put(group, flips);
-            }
+            if (flips.length > 0) this.buffersFlippedBeforeGroup.put(group, flips);
         }
     }
 
@@ -156,9 +149,7 @@ public final class AvelPassChains {
             return;
         }
         dispatchComputePrograms(step);
-        if (step.hasFullscreenProgram()) {
-            this.fullscreenPass.render(step.fullscreenProgram(), isShadowComposite);
-        }
+        if (step.hasFullscreenProgram()) this.fullscreenPass.render(step.fullscreenProgram(), isShadowComposite);
     }
 
     public void dispatchShadowCompute() {
@@ -181,9 +172,7 @@ public final class AvelPassChains {
         AvelProgram finalProgram = null;
         for (AvelPassStep step : this.library.steps(AvelProgramKind.FINAL)) {
             dispatchComputePrograms(step);
-            if (step.hasFullscreenProgram()) {
-                finalProgram = step.fullscreenProgram();
-            }
+            if (step.hasFullscreenProgram()) finalProgram = step.fullscreenProgram();
         }
         return finalProgram;
     }

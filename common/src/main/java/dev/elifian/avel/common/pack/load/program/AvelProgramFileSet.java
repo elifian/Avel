@@ -17,9 +17,7 @@ record AvelProgramFileSet(String stem, Map<AvelShaderStage, String> pathsByStage
     }
 
     boolean isProgramOrProgramStage() {
-        if (AvelProgramId.parse(this.stem) != null) {
-            return true;
-        }
+        if (AvelProgramId.parse(this.stem) != null) return true;
         return hasStageSuffix() && AvelProgramId.parse(stemWithoutStageSuffix()) != null;
     }
 

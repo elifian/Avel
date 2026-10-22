@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.runtime.pass;
 
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.avel.common.runtime.texture.target.AvelTargets;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 
 public final class AvelAttachments {
     private static final int[][] SEQUENTIAL_BY_COUNT = new int[AvelTargets.MAX_COLOR_BUFFERS + 1][];
@@ -13,9 +13,7 @@ public final class AvelAttachments {
         int[] attachments = SEQUENTIAL_BY_COUNT[count];
         if (attachments == null) {
             attachments = new int[count];
-            for (int i = 0; i < count; i++) {
-                attachments[i] = i;
-            }
+            for (int i = 0; i < count; i++) attachments[i] = i;
             SEQUENTIAL_BY_COUNT[count] = attachments;
         }
         return attachments;

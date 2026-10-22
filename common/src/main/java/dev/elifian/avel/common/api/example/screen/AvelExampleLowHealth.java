@@ -49,9 +49,7 @@ public final class AvelExampleLowHealth implements AvelExample {
     }
 
     private static float danger(LocalPlayer player) {
-        if (player == null || player.isCreative() || player.isSpectator()) {
-            return 0.0f;
-        }
+        if (player == null || player.isCreative() || player.isSpectator()) return 0.0f;
         float healthShare = player.getHealth() / player.getMaxHealth();
         return Math.max(0.0f, 1.0f - healthShare / DANGER_STARTS_AT_HEALTH_SHARE);
     }

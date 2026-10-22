@@ -59,9 +59,7 @@ public final class AvelScreenCopy {
     }
 
     private void ensureTextureSize(int width, int height) {
-        if (this.texture != null && this.texture.width() == width && this.texture.height() == height) {
-            return;
-        }
+        if (this.texture != null && this.texture.width() == width && this.texture.height() == height) return;
         close();
         this.texture = this.executor.createTexture2D(TEXTURE_LABEL, ChaosGpuTextureFormat.RGBA8, width, height, SINGLE_MIP_LEVEL);
         this.executor.setSampler(this.texture, ChaosGpuSampler.LINEAR_CLAMP);

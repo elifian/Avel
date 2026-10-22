@@ -59,25 +59,19 @@ final class AvelShadowSectionCollector {
     private boolean isCollectionReusable;
 
     AvelShadowSectionCollector() {
-        for (int plane = 0; plane < FRUSTUM_PLANE_COUNT; plane++) {
-            this.collectedFrustumPlanes[plane] = new Vector4f();
-        }
+        for (int plane = 0; plane < FRUSTUM_PLANE_COUNT; plane++) this.collectedFrustumPlanes[plane] = new Vector4f();
     }
 
     void collectSectionsInShadowFrustum(Iterable<RenderRegion> regions, Matrix4fc modelView, Matrix4fc projection, double cameraX, double cameraY, double cameraZ, AvelShadowCasterBounds bounds) {
         projection.mul(modelView, this.shadowClipMatrix);
-        if (canReuseCollection(cameraX, cameraY, cameraZ, bounds)) {
-            return;
-        }
+        if (canReuseCollection(cameraX, cameraY, cameraZ, bounds)) return;
         this.shadowFrustum.set(this.shadowClipMatrix);
         rememberCollectedFrustum(cameraX, cameraY, cameraZ, bounds);
         this.visibleRenderLists.clear();
         this.firstHalfRenderLists.clear();
         this.secondHalfRenderLists.clear();
         for (RenderRegion region : regions) {
-            if (isRegionInShadowFrustum(region)) {
-                collectRegionSections(region);
-            }
+            if (isRegionInShadowFrustum(region)) collectRegionSections(region);
         }
         this.isCollectionReusable = true;
     }
@@ -111,15 +105,11 @@ final class AvelShadowSectionCollector {
     }
 
     private boolean canReuseCollection(double cameraX, double cameraY, double cameraZ, AvelShadowCasterBounds bounds) {
-        if (!this.isCollectionReusable || !bounds.equals(this.bounds)) {
-            return false;
-        }
+        if (!this.isCollectionReusable || !bounds.equals(this.bounds)) return false;
         float offsetX = (float) (cameraX - this.cameraX);
         float offsetY = (float) (cameraY - this.cameraY);
         float offsetZ = (float) (cameraZ - this.cameraZ);
-        if (offsetX * offsetX + offsetY * offsetY + offsetZ * offsetZ > REUSE_MARGIN * REUSE_MARGIN) {
-            return false;
-        }
+        if (offsetX * offsetX + offsetY * offsetY + offsetZ * offsetZ > REUSE_MARGIN * REUSE_MARGIN) return false;
         return isFrustumInsideCollectedFrustum(offsetX, offsetY, offsetZ);
     }
 
@@ -127,9 +117,7 @@ final class AvelShadowSectionCollector {
         for (int corner = 0; corner < FRUSTUM_CORNER_COUNT; corner++) {
             this.shadowClipMatrix.frustumCorner(corner, this.frustumCorner).add(offsetX, offsetY, offsetZ);
             for (Vector4f plane : this.collectedFrustumPlanes) {
-                if (signedDistance(plane, this.frustumCorner) < -REUSE_MARGIN) {
-                    return false;
-                }
+                if (signedDistance(plane, this.frustumCorner) < -REUSE_MARGIN) return false;
             }
         }
         return true;

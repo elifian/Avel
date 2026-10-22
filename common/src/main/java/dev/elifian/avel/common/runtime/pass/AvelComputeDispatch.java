@@ -1,21 +1,19 @@
 package dev.elifian.avel.common.runtime.pass;
 
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBarrier;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBuffer;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuComputePass;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import dev.elifian.avel.common.pack.properties.directive.AvelPassDirectives;
 import dev.elifian.avel.common.pack.properties.directive.AvelProgramDirectives;
 import dev.elifian.avel.common.runtime.program.AvelProgram;
 import dev.elifian.avel.common.runtime.program.AvelProgramResources;
 import dev.elifian.avel.common.runtime.texture.AvelStorageBuffers;
 import dev.elifian.avel.common.runtime.texture.target.AvelTargets;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBarrier;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBuffer;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuComputePass;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import java.util.function.Consumer;
 
 public final class AvelComputeDispatch {
-    private static final int AFTER_COMPUTE_BARRIERS = ChaosGpuBarrier.SHADER_IMAGE_ACCESS
-            | ChaosGpuBarrier.TEXTURE_FETCH | ChaosGpuBarrier.SHADER_STORAGE | ChaosGpuBarrier.TEXTURE_UPDATE
-            | ChaosGpuBarrier.COMMAND;
+    private static final int AFTER_COMPUTE_BARRIERS = ChaosGpuBarrier.SHADER_IMAGE_ACCESS | ChaosGpuBarrier.TEXTURE_FETCH | ChaosGpuBarrier.SHADER_STORAGE | ChaosGpuBarrier.TEXTURE_UPDATE | ChaosGpuBarrier.COMMAND;
     private static final float FULL_RENDER_SIZE = 1.0f;
 
     private final ChaosGpuExecutor executor;
@@ -43,9 +41,7 @@ public final class AvelComputeDispatch {
 
     private void dispatchPackProgram(AvelProgram program, int width, int height) {
         AvelProgram.Variant variant = program.computeVariant();
-        if (variant.isFailed()) {
-            return;
-        }
+        if (variant.isFailed()) return;
         ChaosGpuBuffer indirectBuffer = indirectBuffer(program);
         if (indirectBuffer == null) {
             dispatch(program, variant, packWorkGroups(program.source().directives(), width, height));
@@ -57,9 +53,7 @@ public final class AvelComputeDispatch {
 
     private ChaosGpuBuffer indirectBuffer(AvelProgram program) {
         AvelPassDirectives.IndirectDispatch indirect = this.passDirectives.indirectDispatch(program.stem());
-        if (indirect == null || this.storageBuffers == null) {
-            return null;
-        }
+        if (indirect == null || this.storageBuffers == null) return null;
         return this.storageBuffers.buffer(indirect.buffer());
     }
 

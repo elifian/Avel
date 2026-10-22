@@ -88,22 +88,16 @@ public final class AvelVanillaShaderBinding {
         AvelProgramFamily family = this.forcedFamily != null ? this.forcedFamily : this.particleDraws.familyFor(shader);
         AvelVanillaShader vanillaShader = family == null ? cachedShader(shader) : cachedForcedShader(shader, family);
         Draw draw = drawFor(shader, vanillaShader);
-        if (draw.keepsVanilla()) {
-            return false;
-        }
+        if (draw.keepsVanilla()) return false;
         AvelProgram program = draw.program();
         boolean isPlainBlock = drawsPlainBlock(shader, AvelShaderHooks.boundVertexFormat());
         AvelVertexLayout layout = isPlainBlock ? layoutForExact(DefaultVertexFormat.BLOCK) : vanillaShader.layout();
         AvelProgram.Variant variant = program.pollDrawVariant(layout, draw.alphaTest().canDiscard());
-        if (variant == null || variant.isFailed()) {
-            return false;
-        }
+        if (variant == null || variant.isFailed()) return false;
         this.executor.captureHostState(this.hostStateBeforeDraw, DRAW_HOST_STATE);
         ChaosGpuRenderPass pass = this.executor.beginRenderPass(program.stem());
         pass.retainRenderTarget();
-        if (!bindDraw(pass, shader, vanillaShader, draw, variant)) {
-            return false;
-        }
+        if (!bindDraw(pass, shader, vanillaShader, draw, variant)) return false;
         this.boundPass = pass;
         this.isBoundForPlainBlock = isPlainBlock;
         return true;
@@ -163,9 +157,7 @@ public final class AvelVanillaShaderBinding {
 
     public void release() {
         ChaosGpuRenderPass pass = this.boundPass;
-        if (pass == null) {
-            return;
-        }
+        if (pass == null) return;
         this.boundPass = null;
         try {
             pass.close();
@@ -196,9 +188,7 @@ public final class AvelVanillaShaderBinding {
         try {
             writeDrawUniforms(shader, vanillaShader, draw);
             this.gbufferBinding.bindDraw(pass, program, variant);
-            if (shouldBeaconBeamWriteDepth(draw.kind()) || draw.writesShadowDepth()) {
-                RenderSystem.depthMask(true);
-            }
+            if (shouldBeaconBeamWriteDepth(draw.kind()) || draw.writesShadowDepth()) RenderSystem.depthMask(true);
             return true;
         } catch (RuntimeException exception) {
             pass.close();
@@ -236,10 +226,7 @@ public final class AvelVanillaShaderBinding {
         AvelVanillaShader cached = holder.avel$vanillaShader();
         AvelDimension dimension = this.library.dimension();
         if (cached == null || !cached.isCurrentFor(this, dimension)) {
-            cached = new AvelVanillaShader(this, dimension, providedFamily(shader), modProgram(shader),
-                    shaderInjections(shader),
-                    AvelRenderStage.forVanillaShader(shader.getName(), AvelVanillaShader.PHASE_RENDER_STAGE),
-                    layoutFor(shader.getVertexFormat()));
+            cached = new AvelVanillaShader(this, dimension, providedFamily(shader), modProgram(shader), shaderInjections(shader), AvelRenderStage.forVanillaShader(shader.getName(), AvelVanillaShader.PHASE_RENDER_STAGE), layoutFor(shader.getVertexFormat()));
             holder.avel$setVanillaShader(cached);
         }
         return cached;
@@ -271,9 +258,7 @@ public final class AvelVanillaShaderBinding {
     private AvelModProgram modProgram(ShaderInstance shader) {
         for (AvelProgramProvider provider : this.programProviders.get()) {
             AvelModProgram program = provider.programFor(shader);
-            if (program != null) {
-                return program;
-            }
+            if (program != null) return program;
         }
         return null;
     }
@@ -282,9 +267,7 @@ public final class AvelVanillaShaderBinding {
         List<AvelShaderInjection> injections = new ArrayList<>(0);
         for (AvelProgramProvider provider : this.programProviders.get()) {
             AvelShaderInjection injection = provider.injection(shader);
-            if (injection != null && !injection.isEmpty()) {
-                injections.add(injection);
-            }
+            if (injection != null && !injection.isEmpty()) injections.add(injection);
         }
         return List.copyOf(injections);
     }

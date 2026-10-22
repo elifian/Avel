@@ -22,9 +22,7 @@ public final class AvelDirectiveScanner {
         AvelTokenEdits edits = stage.edits();
         for (int i = 0; i < edits.size(); i++) {
             Token token = edits.token(i);
-            if (token.kind() != Kind.PREPROCESSOR) {
-                continue;
-            }
+            if (token.kind() != Kind.PREPROCESSOR) continue;
             String directive = token.text().substring(1).trim();
             if (directive.startsWith(VERSION_DIRECTIVE)) {
                 recordVersion(stage, directive.substring(VERSION_DIRECTIVE.length()).trim());

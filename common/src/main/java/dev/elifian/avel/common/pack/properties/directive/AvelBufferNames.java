@@ -14,21 +14,15 @@ final class AvelBufferNames {
 
     static int passDirectiveBufferIndex(String name) {
         int legacyIndex = LEGACY_COLOR_BUFFER_NAMES.indexOf(name);
-        if (isKnownBuffer(legacyIndex)) {
-            return legacyIndex;
-        }
+        if (isKnownBuffer(legacyIndex)) return legacyIndex;
         String bufferNumber = numberedBufferSuffix(name);
         return isShortBufferNumber(bufferNumber) ? Integer.parseInt(bufferNumber) : UNKNOWN_BUFFER;
     }
 
     static int mipmapDirectiveBufferIndex(String name) {
         int legacyIndex = LEGACY_COLOR_BUFFER_NAMES.indexOf(name);
-        if (isKnownBuffer(legacyIndex)) {
-            return legacyIndex;
-        }
-        if (!name.startsWith(COLOR_TEXTURE_PREFIX)) {
-            return UNKNOWN_BUFFER;
-        }
+        if (isKnownBuffer(legacyIndex)) return legacyIndex;
+        if (!name.startsWith(COLOR_TEXTURE_PREFIX)) return UNKNOWN_BUFFER;
         try {
             return Integer.parseInt(name.substring(COLOR_TEXTURE_PREFIX.length()));
         } catch (NumberFormatException exception) {
@@ -41,12 +35,8 @@ final class AvelBufferNames {
     }
 
     private static String numberedBufferSuffix(String name) {
-        if (name.startsWith(COLOR_TEXTURE_PREFIX)) {
-            return name.substring(COLOR_TEXTURE_PREFIX.length());
-        }
-        if (name.startsWith(SHADOW_COLOR_PREFIX)) {
-            return name.substring(SHADOW_COLOR_PREFIX.length());
-        }
+        if (name.startsWith(COLOR_TEXTURE_PREFIX)) return name.substring(COLOR_TEXTURE_PREFIX.length());
+        if (name.startsWith(SHADOW_COLOR_PREFIX)) return name.substring(SHADOW_COLOR_PREFIX.length());
         return null;
     }
 
@@ -55,9 +45,7 @@ final class AvelBufferNames {
             return false;
         }
         for (int i = 0; i < bufferNumber.length(); i++) {
-            if (!Character.isDigit(bufferNumber.charAt(i))) {
-                return false;
-            }
+            if (!Character.isDigit(bufferNumber.charAt(i))) return false;
         }
         return true;
     }

@@ -1,8 +1,8 @@
 package dev.elifian.avel.common.api.object;
 
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import java.util.Objects;
 import java.util.UUID;
-import dev.elifian.chaoslib.common.api.ChaosApi;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.Entity;

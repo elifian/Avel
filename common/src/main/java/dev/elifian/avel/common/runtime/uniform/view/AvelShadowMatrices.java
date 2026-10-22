@@ -144,26 +144,16 @@ public final class AvelShadowMatrices {
 
     private CacheUpdate planCacheUpdate(Vector3dc cameraPosition) {
         this.reuse.plan();
-        if (!this.reuse.isEnabled()) {
-            return CacheUpdate.DIRECT;
-        }
-        if (!this.isCacheValid || !this.cached.isNear(cameraPosition)) {
-            return CacheUpdate.FULL;
-        }
-        if (this.pending.isSet) {
-            return this.pending.isNear(cameraPosition) ? CacheUpdate.SECOND_HALF : CacheUpdate.FULL;
-        }
-        if (this.reuse.isStale() || hasDrifted(cameraPosition)) {
-            return CacheUpdate.FIRST_HALF;
-        }
+        if (!this.reuse.isEnabled()) return CacheUpdate.DIRECT;
+        if (!this.isCacheValid || !this.cached.isNear(cameraPosition)) return CacheUpdate.FULL;
+        if (this.pending.isSet) return this.pending.isNear(cameraPosition) ? CacheUpdate.SECOND_HALF : CacheUpdate.FULL;
+        if (this.reuse.isStale() || hasDrifted(cameraPosition)) return CacheUpdate.FIRST_HALF;
         return CacheUpdate.KEEP;
     }
 
     private boolean hasDrifted(Vector3dc cameraPosition) {
         double cellSize = this.shadowIntervalSize > 0.0f ? this.shadowIntervalSize : DEFAULT_SHADOW_INTERVAL_SIZE;
-        return !this.freshProjection.equals(this.cached.projection)
-                || !this.freshModelView.get3x3(this.freshRotation).equals(this.cached.rotation, SUN_DRIFT_TOLERANCE)
-                || !this.cached.isInSameCell(cameraPosition, cellSize);
+        return !this.freshProjection.equals(this.cached.projection) || !this.freshModelView.get3x3(this.freshRotation).equals(this.cached.rotation, SUN_DRIFT_TOLERANCE) || !this.cached.isInSameCell(cameraPosition, cellSize);
     }
 
     private void selectMatrices(CacheUpdate update, Vector3dc cameraPosition) {
@@ -189,11 +179,8 @@ public final class AvelShadowMatrices {
 
     private void computeModelView(AvelCelestialUniforms celestial, AvelViewMatrices view, Vector3dc cameraPosition) {
         this.freshModelView.identity();
-        if (celestial.isShadowLightOverridden()) {
-            lookAlongOverriddenLight(celestial, view);
-        } else {
-            rotateTowardsCelestialLight(celestial.shadowAngle());
-        }
+        if (celestial.isShadowLightOverridden()) lookAlongOverriddenLight(celestial, view);
+        else rotateTowardsCelestialLight(celestial.shadowAngle());
         snapToShadowInterval(cameraPosition);
     }
 
@@ -212,10 +199,7 @@ public final class AvelShadowMatrices {
 
     private void followRenderDistance() {
         boolean followsRenderDistance = this.orthoNearPlane == RENDER_DISTANCE_PLANE || this.orthoFarPlane == RENDER_DISTANCE_PLANE;
-        int renderDistance = followsRenderDistance
-                ? Math.max(Minecraft.getInstance().options.getEffectiveRenderDistance() * BLOCKS_PER_CHUNK,
-                        this.geometryShadowReach.getAsInt())
-                : 0;
+        int renderDistance = followsRenderDistance ? Math.max(Minecraft.getInstance().options.getEffectiveRenderDistance() * BLOCKS_PER_CHUNK, this.geometryShadowReach.getAsInt()) : 0;
         ClientLevel level = Minecraft.getInstance().level;
         int levelHeight = this.orthoFarPlane == DEFAULT_ORTHO_FAR_PLANE && level != null ? level.getHeight() : 0;
         if (renderDistance != this.projectedRenderDistance || levelHeight != this.projectedLevelHeight) {
@@ -241,9 +225,7 @@ public final class AvelShadowMatrices {
 
     private void rotateTowardsCelestialLight(float shadowAngle) {
         float shadowSkyAngle = offsetByThreeQuarterTurns(shadowAngle);
-        this.freshModelView.rotateX(LOOK_DOWN_DEGREES * DEGREES_TO_RADIANS)
-                .rotateZ(shadowSkyAngle * -FULL_TURN_DEGREES * DEGREES_TO_RADIANS)
-                .rotateX(this.sunPathRotationRadians);
+        this.freshModelView.rotateX(LOOK_DOWN_DEGREES * DEGREES_TO_RADIANS).rotateZ(shadowSkyAngle * -FULL_TURN_DEGREES * DEGREES_TO_RADIANS).rotateX(this.sunPathRotationRadians);
     }
 
     private static float offsetByThreeQuarterTurns(float angle) {
@@ -252,21 +234,13 @@ public final class AvelShadowMatrices {
 
     private void snapToShadowInterval(Vector3dc cameraPosition) {
         float interval = this.shadowIntervalSize;
-        if (interval == 0.0f) {
-            return;
-        }
+        if (interval == 0.0f) return;
         float halfInterval = interval / 2.0f;
-        this.freshModelView.translate((float) cameraPosition.x() % interval - halfInterval,
-                (float) cameraPosition.y() % interval - halfInterval,
-                (float) cameraPosition.z() % interval - halfInterval);
+        this.freshModelView.translate((float) cameraPosition.x() % interval - halfInterval, (float) cameraPosition.y() % interval - halfInterval, (float) cameraPosition.z() % interval - halfInterval);
     }
 
     public enum CacheUpdate {
-        DIRECT,
-        FULL,
-        FIRST_HALF,
-        SECOND_HALF,
-        KEEP
+        DIRECT, FULL, FIRST_HALF, SECOND_HALF, KEEP
     }
 
     private static final class AnchoredView {
@@ -305,9 +279,7 @@ public final class AvelShadowMatrices {
         }
 
         boolean isInSameCell(Vector3dc cameraPosition, double cellSize) {
-            return snapped(cameraPosition.x(), cellSize) == snapped(this.cameraX, cellSize)
-                    && snapped(cameraPosition.y(), cellSize) == snapped(this.cameraY, cellSize)
-                    && snapped(cameraPosition.z(), cellSize) == snapped(this.cameraZ, cellSize);
+            return snapped(cameraPosition.x(), cellSize) == snapped(this.cameraX, cellSize) && snapped(cameraPosition.y(), cellSize) == snapped(this.cameraY, cellSize) && snapped(cameraPosition.z(), cellSize) == snapped(this.cameraZ, cellSize);
         }
 
         private static double snapped(double coordinate, double cellSize) {

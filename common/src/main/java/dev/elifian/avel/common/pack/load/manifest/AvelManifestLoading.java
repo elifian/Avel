@@ -40,23 +40,9 @@ public final class AvelManifestLoading {
     static final String MANIFEST_PATH = "shaders/" + MANIFEST_FILE;
     private static final String SHADERS_FOLDER = "shaders";
     private static final int FORMAT = 1;
-    private static final Set<String> ROOT_KEYS = Set.of("format", "options", "profiles", "screens", "world",
-            "shadow", "uniforms", "variables", "targets", "images", "buffers", "textures", "dimensions", "passes",
-            "menu", "roles");
-    private static final Map<String, String> WORLD_SETTINGS = sameNames("sun", "moon", "stars", "sky", "clouds",
-            "weather", "weatherParticles", "dynamicHandLight", "vignette", "underwaterOverlay", "separateAo",
-            "oldLighting", "sunPathRotation");
-    private static final Map<String, String> SHADOW_SETTINGS = Map.ofEntries(
-            Map.entry("resolution", "shadowMapResolution"),
-            Map.entry("distance", "shadowDistance"),
-            Map.entry("renderDistanceMul", "shadowDistanceRenderMul"),
-            Map.entry("entityDistanceMul", "entityShadowDistanceMul"),
-            Map.entry("hardwareFiltering", "shadowHardwareFiltering"),
-            Map.entry("terrain", "shadowTerrain"),
-            Map.entry("translucent", "shadowTranslucent"),
-            Map.entry("entities", "shadowEntities"),
-            Map.entry("player", "shadowPlayer"),
-            Map.entry("blockEntities", "shadowBlockEntities"));
+    private static final Set<String> ROOT_KEYS = Set.of("format", "options", "profiles", "screens", "world", "shadow", "uniforms", "variables", "targets", "images", "buffers", "textures", "dimensions", "passes", "menu", "roles");
+    private static final Map<String, String> WORLD_SETTINGS = sameNames("sun", "moon", "stars", "sky", "clouds", "weather", "weatherParticles", "dynamicHandLight", "vignette", "underwaterOverlay", "separateAo", "oldLighting", "sunPathRotation");
+    private static final Map<String, String> SHADOW_SETTINGS = Map.ofEntries(Map.entry("resolution", "shadowMapResolution"), Map.entry("distance", "shadowDistance"), Map.entry("renderDistanceMul", "shadowDistanceRenderMul"), Map.entry("entityDistanceMul", "entityShadowDistanceMul"), Map.entry("hardwareFiltering", "shadowHardwareFiltering"), Map.entry("terrain", "shadowTerrain"), Map.entry("translucent", "shadowTranslucent"), Map.entry("entities", "shadowEntities"), Map.entry("player", "shadowPlayer"), Map.entry("blockEntities", "shadowBlockEntities"));
     private static final Set<String> CONSTANT_SETTINGS = Set.of("sunPathRotation", "shadowMapResolution", "shadowDistance", "shadowDistanceRenderMul", "entityShadowDistanceMul", "shadowHardwareFiltering");
     private static final Set<String> NUMBER_SETTINGS = Set.of("sunPathRotation", "shadowMapResolution", "shadowDistance", "shadowDistanceRenderMul", "entityShadowDistanceMul");
     private static final Set<String> BOOLEANS = Set.of("true", "false");
@@ -77,9 +63,7 @@ public final class AvelManifestLoading {
 
     private static Map<String, String> sameNames(String... names) {
         Map<String, String> settings = new LinkedHashMap<>();
-        for (String name : names) {
-            settings.put(name, name);
-        }
+        for (String name : names) settings.put(name, name);
         return Collections.unmodifiableMap(settings);
     }
 
@@ -91,9 +75,7 @@ public final class AvelManifestLoading {
         AvelManifestObject root = AvelManifestObject.root(parseManifest(), this.problems);
         root.rejectKeysOtherThan(ROOT_KEYS);
         String format = root.literal("format", null);
-        if (!Integer.toString(FORMAT).equals(format)) {
-            root.problem("format", "must be " + FORMAT + ", got " + format);
-        }
+        if (!Integer.toString(FORMAT).equals(format)) root.problem("format", "must be " + FORMAT + ", got " + format);
         AvelManifestOptions options = AvelManifestOptions.parse(root);
         AvelPackLoading.throwIfAnyProblem(this.source.name(), this.problems);
         AvelOptionSelection selection = AvelOptionSelection.select(options.options(), options.profiles(), requestedProfile, optionDefaults, userValues);
@@ -129,10 +111,7 @@ public final class AvelManifestLoading {
         AvelPassDirectives directives = AvelPassDirectives.parse(properties, this.problems);
         AvelMaterials materials = AvelMaterialsParser.parse(this.source, macros, this.problems);
         AvelPackLoading.throwIfAnyProblem(this.source.name(), this.problems);
-        return new AvelPack(this.source.name(), properties,
-                new AvelPackConstants(Collections.unmodifiableMap(constants)),
-                Collections.unmodifiableMap(drawPrograms), optionSet, materials, List.copyOf(dimensions),
-                Collections.unmodifiableMap(computeChains), directives, List.of(), true, menu);
+        return new AvelPack(this.source.name(), properties, new AvelPackConstants(Collections.unmodifiableMap(constants)), Collections.unmodifiableMap(drawPrograms), optionSet, materials, List.copyOf(dimensions), Collections.unmodifiableMap(computeChains), directives, List.of(), true, menu);
     }
 
     private JsonObject parseManifest() throws IOException, AvelPackException {
@@ -172,9 +151,7 @@ public final class AvelManifestLoading {
                 pendingComma = -1;
                 result.append(character);
             } else {
-                if (!Character.isWhitespace(character)) {
-                    pendingComma = -1;
-                }
+                if (!Character.isWhitespace(character)) pendingComma = -1;
                 result.append(character);
             }
         }
@@ -184,11 +161,8 @@ public final class AvelManifestLoading {
     private static int stringEnd(String text, int quote) {
         char delimiter = text.charAt(quote);
         for (int i = quote + 1; i < text.length(); i++) {
-            if (text.charAt(i) == '\\') {
-                i++;
-            } else if (text.charAt(i) == delimiter) {
-                return i + 1;
-            }
+            if (text.charAt(i) == '\\') i++;
+            else if (text.charAt(i) == delimiter) return i + 1;
         }
         return text.length();
     }
@@ -216,25 +190,17 @@ public final class AvelManifestLoading {
                 continue;
             }
             String value = setting.equals(CLOUDS) ? section.string(key, null) : settingValue(section, key, options);
-            if (value == null) {
-                continue;
-            }
+            if (value == null) continue;
             String expected = setting.equals(CLOUDS) ? "off, fast or fancy" : NUMBER_SETTINGS.contains(setting) ? "a number" : "true or false";
             boolean isValid = setting.equals(CLOUDS) ? CLOUD_MODES.contains(value) : NUMBER_SETTINGS.contains(setting) ? isNumber(value) : BOOLEANS.contains(value);
-            if (!isValid) {
-                section.problem(key, "must be " + expected + ", got " + value);
-            } else if (CONSTANT_SETTINGS.contains(setting)) {
-                constants.put(setting, value);
-            } else {
-                entries.put(setting, value);
-            }
+            if (!isValid) section.problem(key, "must be " + expected + ", got " + value);
+            else if (CONSTANT_SETTINGS.contains(setting)) constants.put(setting, value);
+            else entries.put(setting, value);
         }
     }
 
     private static String settingValue(AvelManifestObject section, String key, AvelOptionSet options) {
-        if (!section.isString(key)) {
-            return section.literal(key, null);
-        }
+        if (!section.isString(key)) return section.literal(key, null);
         String option = section.string(key, null);
         if (!options.options().containsKey(option)) {
             section.problem(key, "names " + option + ", which is not an option");

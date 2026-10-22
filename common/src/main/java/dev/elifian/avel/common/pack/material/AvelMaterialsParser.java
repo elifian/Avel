@@ -28,9 +28,7 @@ public final class AvelMaterialsParser {
 
     private static Map<String, String> readEntries(AvelPackSource source, String fileName, Map<String, String> macros, List<String> problems) throws IOException {
         String text = source.read(SHADERS_FOLDER + fileName);
-        if (text == null) {
-            return Map.of();
-        }
+        if (text == null) return Map.of();
         String preprocessed = AvelPropertiesPreprocessor.preprocess(text, macros, fileName, problems);
         return AvelPropertiesParser.readEntries(preprocessed);
     }
@@ -50,17 +48,13 @@ public final class AvelMaterialsParser {
         Map<Integer, List<String>> matchersById = new LinkedHashMap<>();
         for (Map.Entry<String, String> entry : entries.entrySet()) {
             Integer id = materialId(entry.getKey(), keyPrefix);
-            if (id != null) {
-                matchersById.put(id, List.copyOf(AvelPropertiesParser.splitWords(entry.getValue())));
-            }
+            if (id != null) matchersById.put(id, List.copyOf(AvelPropertiesParser.splitWords(entry.getValue())));
         }
         return Collections.unmodifiableMap(matchersById);
     }
 
     private static Integer materialId(String key, String keyPrefix) {
-        if (!key.startsWith(keyPrefix)) {
-            return null;
-        }
+        if (!key.startsWith(keyPrefix)) return null;
         try {
             return Integer.parseInt(key.substring(keyPrefix.length()));
         } catch (NumberFormatException exception) {

@@ -7,8 +7,6 @@ public final class AvelGpuResources {
     }
 
     public static void closeIfOpen(ChaosGpuResource resource) {
-        if (resource != null && !resource.isClosed()) {
-            resource.close();
-        }
+        if (resource != null && !resource.isClosed()) resource.close();
     }
 }

@@ -21,11 +21,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.Fluid;
 
-record AvelMaterialDefaults(Map<Block, Block> blockLike, Map<Block, Integer> blockIds, Map<Item, Item> itemLike,
-        Map<Item, Integer> itemIds, Map<EntityType<?>, EntityType<?>> entityLike,
-        Map<EntityType<?>, Integer> entityIds, Map<Fluid, Fluid> fluidLike, Map<Fluid, Integer> fluidIds,
-        Map<Block, AvelEmission> blockEmissions, Map<Item, AvelEmission> itemEmissions,
-        Map<EntityType<?>, AvelEmission> entityEmissions) {
+record AvelMaterialDefaults(Map<Block, Block> blockLike, Map<Block, Integer> blockIds, Map<Item, Item> itemLike, Map<Item, Integer> itemIds, Map<EntityType<?>, EntityType<?>> entityLike, Map<EntityType<?>, Integer> entityIds, Map<Fluid, Fluid> fluidLike, Map<Fluid, Integer> fluidIds, Map<Block, AvelEmission> blockEmissions, Map<Item, AvelEmission> itemEmissions, Map<EntityType<?>, AvelEmission> entityEmissions) {
     static final AvelMaterialDefaults EMPTY = new AvelMaterialDefaults(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
     static final String PATH = "avel/materials.json";
     private static final String LIKE = "like";
@@ -37,9 +33,7 @@ record AvelMaterialDefaults(Map<Block, Block> blockLike, Map<Block, Integer> blo
         Builder builder = new Builder();
         for (String namespace : resources.getNamespaces()) {
             List<Resource> stack = resources.getResourceStack(Avel.id(namespace, PATH));
-            for (Resource resource : stack) {
-                builder.read(namespace, resource);
-            }
+            for (Resource resource : stack) builder.read(namespace, resource);
         }
         return builder.build();
     }
@@ -75,9 +69,7 @@ record AvelMaterialDefaults(Map<Block, Block> blockLike, Map<Block, Integer> blo
         }
 
         private static <T> void readSection(JsonObject root, String section, Registry<T> registry, Map<T, T> like, Map<T, Integer> ids, Map<T, AvelEmission> emissions, String source) {
-            if (!root.has(section)) {
-                return;
-            }
+            if (!root.has(section)) return;
             for (Map.Entry<String, JsonElement> entry : root.getAsJsonObject(section).entrySet()) {
                 Optional<T> target = lookup(registry, entry.getKey());
                 if (target.isEmpty()) {
@@ -86,15 +78,10 @@ record AvelMaterialDefaults(Map<Block, Block> blockLike, Map<Block, Integer> blo
                 JsonObject mapping = entry.getValue().getAsJsonObject();
                 if (mapping.has(LIKE)) {
                     Optional<T> reference = lookup(registry, mapping.get(LIKE).getAsString());
-                    if (reference.isPresent()) {
-                        like.put(target.get(), reference.get());
-                    } else {
-                        Avel.LOGGER.debug("{}: {} is not registered", source, mapping.get(LIKE).getAsString());
-                    }
+                    if (reference.isPresent()) like.put(target.get(), reference.get());
+                    else Avel.LOGGER.debug("{}: {} is not registered", source, mapping.get(LIKE).getAsString());
                 }
-                if (mapping.has(ID)) {
-                    ids.put(target.get(), mapping.get(ID).getAsInt());
-                }
+                if (mapping.has(ID)) ids.put(target.get(), mapping.get(ID).getAsInt());
                 if (mapping.has(EMISSION)) {
                     if (emissions == null) {
                         throw new IllegalArgumentException(section + " do not take an emission");

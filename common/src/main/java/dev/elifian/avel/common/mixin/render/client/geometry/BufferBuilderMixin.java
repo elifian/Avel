@@ -113,9 +113,7 @@ abstract class BufferBuilderMixin implements VertexConsumer {
 
     @ModifyReturnValue(method = "beginVertex", at = @At("RETURN"))
     private long avel$stampBlockContext(long vertexPointer) {
-        if (this.avel$extended) {
-            AvelVanillaBlockVertex.stampBlockContext(vertexPointer);
-        }
+        if (this.avel$extended) AvelVanillaBlockVertex.stampBlockContext(vertexPointer);
         return vertexPointer;
     }
 
@@ -164,9 +162,7 @@ abstract class BufferBuilderMixin implements VertexConsumer {
 //$$
     //$$ @Inject(method = "endVertex", at = @At("HEAD"))
     //$$ private void avel$fillExtraBytes(CallbackInfo ci) {
-        //$$ if (!this.avel$extended || !avel$isAtExtraBytes()) {
-            //$$ return;
-        //$$ }
+        //$$ if (!this.avel$extended || !avel$isAtExtraBytes()) return;
         //$$ long vertex = avel$currentVertexAddress();
         //$$ AvelVanillaBlockVertex.stampBlockContext(vertex);
         //$$ avel$skipExtraBytes();
@@ -176,9 +172,7 @@ abstract class BufferBuilderMixin implements VertexConsumer {
     //$$ }
 //$$
     //$$ @Override
-    //$$ public void putBulkData(PoseStack.Pose pose, BakedQuad quad, float[] brightness, float red, float green,
-            //$$ float blue,
-            //$$ int[] lightmap, int packedOverlay, boolean readExistingColor) {
+    //$$ public void putBulkData(PoseStack.Pose pose, BakedQuad quad, float[] brightness, float red, float green, float blue, int[] lightmap, int packedOverlay, boolean readExistingColor) {
         //$$ if (!avel$shouldMoveBrightnessIntoAlpha(quad, brightness)) {
             //$$ super.putBulkData(pose, quad, brightness, red, green, blue, lightmap, packedOverlay, readExistingColor);
             //$$ return;

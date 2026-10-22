@@ -54,10 +54,8 @@ public abstract class ParticleEngineMixin implements AvelParticleQueues {
     }
 
 //#if MC >= 1.21.1
-    @WrapOperation(method = LOADER_RENDER, at = @At(value = "INVOKE",
-            target = "Ljava/util/function/Predicate;test(Ljava/lang/Object;)Z"), require = 0, remap = false)
-    private boolean avel$selectLoaderParticleType(Predicate<?> callersFilter, Object renderType,
-            Operation<Boolean> original) {
+    @WrapOperation(method = LOADER_RENDER, at = @At(value = "INVOKE", target = "Ljava/util/function/Predicate;test(Ljava/lang/Object;)Z"), require = 0, remap = false)
+    private boolean avel$selectLoaderParticleType(Predicate<?> callersFilter, Object renderType, Operation<Boolean> original) {
         return AvelParticles.shouldDrawType(renderType, original.call(callersFilter, renderType));
     }
 //#endif

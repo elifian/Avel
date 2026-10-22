@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.api.light;
 
-import dev.elifian.chaoslib.common.api.ChaosApi;
 import dev.elifian.avel.common.Avel;
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 

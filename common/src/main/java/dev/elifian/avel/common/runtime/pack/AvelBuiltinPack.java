@@ -33,9 +33,7 @@ public final class AvelBuiltinPack {
 
     public Path path(Path gameDirectory) {
         Path file = gameDirectory.resolve("avel").resolve("builtin").resolve(this.name);
-        if (this.isExtracted) {
-            return file;
-        }
+        if (this.isExtracted) return file;
         try (InputStream archive = AvelBuiltinPack.class.getResourceAsStream(ARCHIVE)) {
             Files.createDirectories(file.getParent());
             Path partial = file.resolveSibling(this.name + ".part");
@@ -63,14 +61,10 @@ public final class AvelBuiltinPack {
     }
 
     private static String readName() {
-        if (AvelBuiltinPack.class.getResource(ARCHIVE) == null) {
-            return null;
-        }
+        if (AvelBuiltinPack.class.getResource(ARCHIVE) == null) return null;
         Properties properties = new Properties();
         try (InputStream in = AvelBuiltinPack.class.getResourceAsStream(PROPERTIES)) {
-            if (in != null) {
-                properties.load(in);
-            }
+            if (in != null) properties.load(in);
         } catch (IOException exception) {
             return null;
         }

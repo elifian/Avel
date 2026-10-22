@@ -24,9 +24,7 @@ abstract class CameraViewMixin {
     @Inject(method = "setup", at = @At("TAIL"))
     private void avel$placeExtraViewCamera(CallbackInfo ci) {
         AvelViewCamera viewCamera = AvelRuntimeManager.get().views().renderingCamera();
-        if (viewCamera == null) {
-            return;
-        }
+        if (viewCamera == null) return;
         setRotation(viewCamera.yRot(), viewCamera.xRot());
         setPosition(viewCamera.position());
         this.detached = true;

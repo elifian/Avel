@@ -33,9 +33,7 @@ final class AvelStaircaseTest {
     @Test
     void alternatingThreshold() {
         AvelStaircase staircase = staircase(0.125, 60);
-        for (int trial = 0; trial < 6; trial++) {
-            staircase.record(trial % 2 == 0);
-        }
+        for (int trial = 0; trial < 6; trial++) staircase.record(trial % 2 == 0);
 
         assertTrue(staircase.isFinished());
         assertEquals(6, staircase.trials());

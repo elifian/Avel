@@ -71,10 +71,7 @@ public final class AvelPackLoading {
         throwIfAnyProblem(this.source.name(), this.problems);
         Map<AvelDimension, Map<AvelProgramId, AvelComputeChain>> computeChains = computeChainsByDimension(programsByDimension);
         diagnostics.addAll(AvelPackFeatures.diagnose(properties));
-        return new AvelPack(this.source.name(), properties, mergePackConstants(programsByDimension),
-                drawProgramsByDimension(programsByDimension), selection.toOptionSet(), materials,
-                dimensionsOf(programsByDimension), Collections.unmodifiableMap(computeChains), passes,
-                List.copyOf(diagnostics), false, null);
+        return new AvelPack(this.source.name(), properties, mergePackConstants(programsByDimension), drawProgramsByDimension(programsByDimension), selection.toOptionSet(), materials, dimensionsOf(programsByDimension), Collections.unmodifiableMap(computeChains), passes, List.copyOf(diagnostics), false, null);
     }
 
     private void rejectIfGpuLacksRequiredFeatures(AvelPackProperties properties) throws AvelPackException {
@@ -100,18 +97,14 @@ public final class AvelPackLoading {
     private static List<String> shaderSourceFiles(List<String> shaderPaths) {
         List<String> sourceFiles = new ArrayList<>();
         for (String path : shaderPaths) {
-            if (isShaderSource(path)) {
-                sourceFiles.add(path);
-            }
+            if (isShaderSource(path)) sourceFiles.add(path);
         }
         return sourceFiles;
     }
 
     private static boolean isShaderSource(String path) {
         for (String extension : SHADER_SOURCE_EXTENSIONS) {
-            if (path.endsWith(extension)) {
-                return true;
-            }
+            if (path.endsWith(extension)) return true;
         }
         return false;
     }
@@ -146,9 +139,7 @@ public final class AvelPackLoading {
         Map<String, String> constants = new TreeMap<>();
         List<AvelDimensionPrograms> lowestPriorityFirst = new ArrayList<>(programsByDimension);
         Collections.reverse(lowestPriorityFirst);
-        for (AvelDimensionPrograms programs : lowestPriorityFirst) {
-            constants.putAll(programs.constants());
-        }
+        for (AvelDimensionPrograms programs : lowestPriorityFirst) constants.putAll(programs.constants());
         return new AvelPackConstants(Collections.unmodifiableMap(constants));
     }
 
@@ -162,9 +153,7 @@ public final class AvelPackLoading {
 
     private static List<AvelDimension> dimensionsOf(List<AvelDimensionPrograms> programsByDimension) {
         List<AvelDimension> dimensions = new ArrayList<>(programsByDimension.size());
-        for (AvelDimensionPrograms programs : programsByDimension) {
-            dimensions.add(programs.dimension());
-        }
+        for (AvelDimensionPrograms programs : programsByDimension) dimensions.add(programs.dimension());
         return List.copyOf(dimensions);
     }
 }

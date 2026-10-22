@@ -43,9 +43,7 @@ final class AvelManifestBuffers {
             definition.problem("size", "must be a whole number of bytes above zero");
             return null;
         }
-        if (!definition.has("scale")) {
-            return size;
-        }
+        if (!definition.has("scale")) return size;
         List<String> scale = definition.literals("scale");
         if (scale.size() != SCALE_COMPONENTS || !scale.stream().allMatch(AvelManifestImages::isPositiveNumber)) {
             definition.problem("scale", "must be two positive numbers, a fraction of the render size");

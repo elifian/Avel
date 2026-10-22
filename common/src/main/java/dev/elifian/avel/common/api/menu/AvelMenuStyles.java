@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.api.menu;
 
-import dev.elifian.chaoslib.common.api.ChaosApi;
 import dev.elifian.avel.common.api.control.AvelOverride;
+import dev.elifian.chaoslib.common.api.ChaosApi;
 
 /**
  * Mod styles of the Avel menus, applied over the defaults and over the pack's own menu section. Styles stack by

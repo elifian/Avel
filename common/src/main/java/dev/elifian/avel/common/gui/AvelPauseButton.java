@@ -125,9 +125,7 @@ public final class AvelPauseButton extends Button {
     }
 
     private static boolean isFree(Screen screen, List<AbstractWidget> widgets, int x, int y) {
-        if (x < 0 || y < 0 || x + SIZE > screen.width || y + SIZE > screen.height) {
-            return false;
-        }
+        if (x < 0 || y < 0 || x + SIZE > screen.width || y + SIZE > screen.height) return false;
         for (AbstractWidget widget : widgets) {
             if (x < right(widget) && x + SIZE > widget.getX() && y < widget.getY() + widget.getHeight() && y + SIZE > widget.getY()) {
                 return false;

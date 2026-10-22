@@ -27,9 +27,7 @@ public final class AvelPackFeatures {
         Set<AvelPackFeature> missingFeatures = EnumSet.noneOf(AvelPackFeature.class);
         for (String name : requiredFeatureNames(properties)) {
             AvelPackFeature feature = AvelPackFeature.named(name);
-            if (feature != null && !supportedFeatures.contains(feature)) {
-                missingFeatures.add(feature);
-            }
+            if (feature != null && !supportedFeatures.contains(feature)) missingFeatures.add(feature);
         }
         return missingFeatures;
     }
@@ -38,9 +36,7 @@ public final class AvelPackFeatures {
         List<String> usable = new ArrayList<>();
         for (String name : featureNames(properties, OPTIONAL_FEATURES_KEY)) {
             AvelPackFeature feature = AvelPackFeature.named(name);
-            if (feature != null && supportedFeatures.contains(feature)) {
-                usable.add(name);
-            }
+            if (feature != null && supportedFeatures.contains(feature)) usable.add(name);
         }
         return usable;
     }
@@ -48,9 +44,7 @@ public final class AvelPackFeatures {
     private static void reportUnknownRequiredFeatures(List<String> diagnostics, AvelPackProperties properties) {
         Set<String> unknownFeatures = new TreeSet<>();
         for (String name : requiredFeatureNames(properties)) {
-            if (AvelPackFeature.named(name) == null) {
-                unknownFeatures.add(name);
-            }
+            if (AvelPackFeature.named(name) == null) unknownFeatures.add(name);
         }
         reportIfAny(diagnostics, "required features ", unknownFeatures);
     }
@@ -61,16 +55,12 @@ public final class AvelPackFeatures {
 
     private static List<String> featureNames(AvelPackProperties properties, String key) {
         String names = properties.raw().get(key);
-        if (names == null || names.isBlank()) {
-            return List.of();
-        }
+        if (names == null || names.isBlank()) return List.of();
         return List.of(WHITESPACE.split(names.trim()));
     }
 
     private static void reportIfAny(List<String> diagnostics, String message, Set<String> subjects) {
-        if (!subjects.isEmpty()) {
-            diagnostics.add(UNSUPPORTED + message + String.join(LIST_SEPARATOR, subjects));
-        }
+        if (!subjects.isEmpty()) diagnostics.add(UNSUPPORTED + message + String.join(LIST_SEPARATOR, subjects));
     }
 
 }

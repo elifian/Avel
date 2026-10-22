@@ -1,5 +1,9 @@
 package dev.elifian.avel.common.runtime.texture.target;
 
+import dev.elifian.avel.common.Avel;
+import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
+import dev.elifian.avel.common.runtime.pass.AvelAttachments;
+import dev.elifian.avel.common.runtime.texture.AvelGpuResources;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBindings;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBlend;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
@@ -11,10 +15,6 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuSampler;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuShaderSource;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
-import dev.elifian.avel.common.Avel;
-import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
-import dev.elifian.avel.common.runtime.pass.AvelAttachments;
-import dev.elifian.avel.common.runtime.texture.AvelGpuResources;
 import java.util.function.Consumer;
 
 final class AvelShadowCache {
@@ -59,9 +59,15 @@ final class AvelShadowCache {
         this.problemReporter = problemReporter;
         this.front = new Layers(colorFormats.length);
         this.back = new Layers(colorFormats.length);
-        this.mergeState = ChaosGpuRenderState.create().depthWrite(true).colorWrite(true).depthTestLessEqual()
-                .cullMode(ChaosGpuRenderState.CullMode.NONE).noScissor().polygonOffset(0.0f, 0.0f)
-                .blend(ChaosGpuBlend.OFF).viewport(0, 0, resolution, resolution);
+        this.mergeState = ChaosGpuRenderState.create()
+                .depthWrite(true)
+                .colorWrite(true)
+                .depthTestLessEqual()
+                .cullMode(ChaosGpuRenderState.CullMode.NONE)
+                .noScissor()
+                .polygonOffset(0.0f, 0.0f)
+                .blend(ChaosGpuBlend.OFF)
+                .viewport(0, 0, resolution, resolution);
     }
 
     boolean isAvailable() {
@@ -75,9 +81,7 @@ final class AvelShadowCache {
     void beginStaticCasters(boolean drawsBack, boolean clears) {
         Layers layers = drawsBack ? this.back : this.front;
         boolean isNew = layers.opaqueDepth == null;
-        if (isNew) {
-            layers.opaqueDepth = createTexture("avel shadow cache opaque depth", ChaosGpuTextureFormat.DEPTH32F);
-        }
+        if (isNew) layers.opaqueDepth = createTexture("avel shadow cache opaque depth", ChaosGpuTextureFormat.DEPTH32F);
         if (clears || isNew) {
             this.framebuffers.clearDepthToFar(layers.opaqueDepth);
             for (int index = 0; index < layers.colors.length; index++) {
@@ -114,9 +118,7 @@ final class AvelShadowCache {
 
     ChaosGpuTexture depthAttachment(ChaosGpuTexture liveDepth) {
         Layers layers = this.drawn;
-        if (layers == null) {
-            return liveDepth;
-        }
+        if (layers == null) return liveDepth;
         return this.drawsTranslucent ? layers.depth : layers.opaqueDepth;
     }
 
@@ -128,9 +130,7 @@ final class AvelShadowCache {
             this.framebuffers.clearColor(texture, this.clearColors[index]);
             layers.colors[index] = texture;
         }
-        if (this.drawsTranslucent) {
-            layers.translucentColors |= 1 << index;
-        }
+        if (this.drawsTranslucent) layers.translucentColors |= 1 << index;
         return texture;
     }
 
@@ -144,13 +144,9 @@ final class AvelShadowCache {
 
     void mergeTranslucent(ChaosGpuTexture liveDepth, ChaosGpuTexture[] liveColors) {
         Layers layers = this.front;
-        if (!layers.hasTranslucent) {
-            return;
-        }
+        if (!layers.hasTranslucent) return;
         ChaosGpuPipeline pipeline = mergePipeline(layers.translucentColors);
-        if (pipeline == null) {
-            return;
-        }
+        if (pipeline == null) return;
         int colorCount = Integer.bitCount(layers.translucentColors);
         ChaosGpuTexture[] targets = AvelAttachments.reusableTextures(this.mergeTargetsByCount, colorCount);
         this.bindings.clear().texture2D(DEPTH_UNIT, layers.depth).texture2D(OPAQUE_DEPTH_UNIT, layers.opaqueDepth);
@@ -181,9 +177,7 @@ final class AvelShadowCache {
     }
 
     void release() {
-        if (this.front.opaqueDepth == null && this.back.opaqueDepth == null) {
-            return;
-        }
+        if (this.front.opaqueDepth == null && this.back.opaqueDepth == null) return;
         this.front.close();
         this.back.close();
         this.framebuffers.closeAll();
@@ -203,16 +197,12 @@ final class AvelShadowCache {
     }
 
     private ChaosGpuPipeline mergePipeline(int colors) {
-        if (this.mergePipeline != null && this.mergePipelineColors == colors) {
-            return this.mergePipeline;
-        }
+        if (this.mergePipeline != null && this.mergePipelineColors == colors) return this.mergePipeline;
         AvelGpuResources.closeIfOpen(this.mergePipeline);
         this.mergePipeline = null;
         int colorCount = Integer.bitCount(colors);
         try {
-            ChaosGpuPipelineDescriptor descriptor = ChaosGpuPipelineDescriptor.draw(MERGE_LABEL,
-                    ChaosGpuShaderSource.raw(MERGE_LABEL + " vertex", AvelShaderResources.load(VERTEX_SHADER)),
-                    ChaosGpuShaderSource.raw(MERGE_LABEL + " fragment", mergeFragmentSource(colors)));
+            ChaosGpuPipelineDescriptor descriptor = ChaosGpuPipelineDescriptor.draw(MERGE_LABEL, ChaosGpuShaderSource.raw(MERGE_LABEL + " vertex", AvelShaderResources.load(VERTEX_SHADER)), ChaosGpuShaderSource.raw(MERGE_LABEL + " fragment", mergeFragmentSource(colors)));
             for (int attachment = 0; attachment < colorCount; attachment++) {
                 descriptor.fragmentOutput(COLOR_OUTPUT + attachment, attachment);
             }
@@ -242,10 +232,24 @@ final class AvelShadowCache {
                 continue;
             }
             String type = AvelTextureFormats.glslTypePrefix(this.colorFormats[index]);
-            declarations.append("uniform ").append(type).append("sampler2D ").append(COLOR_SAMPLER)
-                    .append(attachment).append(";\nout ").append(type).append("vec4 ").append(COLOR_OUTPUT)
-                    .append(attachment).append(";\n");
-            writes.append("    ").append(COLOR_OUTPUT).append(attachment).append(" = texelFetch(").append(COLOR_SAMPLER).append(attachment).append(", texel, 0);\n");
+            declarations.append("uniform ")
+                    .append(type)
+                    .append("sampler2D ")
+                    .append(COLOR_SAMPLER)
+                    .append(attachment)
+                    .append(";\nout ")
+                    .append(type)
+                    .append("vec4 ")
+                    .append(COLOR_OUTPUT)
+                    .append(attachment)
+                    .append(";\n");
+            writes.append("    ")
+                    .append(COLOR_OUTPUT)
+                    .append(attachment)
+                    .append(" = texelFetch(")
+                    .append(COLOR_SAMPLER)
+                    .append(attachment)
+                    .append(", texel, 0);\n");
             attachment++;
         }
         return AvelShaderResources.load(MERGE_SHADER).replace(COLOR_DECLARATIONS, declarations).replace(COLOR_WRITES, writes);

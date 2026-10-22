@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.pack.load.manifest;
 
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
 import dev.elifian.avel.common.pack.properties.directive.AvelProgramDirectives.BoundResource;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -32,9 +32,7 @@ final class AvelManifestImages {
             definition.rejectKeysOtherThan(IMAGE_KEYS);
             ChaosGpuTextureFormat format = format(definition);
             String size = size(definition);
-            if (format == null || size == null) {
-                continue;
-            }
+            if (format == null || size == null) continue;
             boolean shouldClear = !definition.has("clear") || definition.literal("clear", "true").equals("true");
             if (definition.has("clear") && !AvelManifestObject.isBoolean(definition.get("clear"))) {
                 definition.problem("clear", "must be true or false");
@@ -97,9 +95,7 @@ final class AvelManifestImages {
 
     static String typePrefix(ChaosGpuTextureFormat format) {
         String formatName = format.name();
-        if (formatName.endsWith("UI")) {
-            return "u";
-        }
+        if (formatName.endsWith("UI")) return "u";
         return formatName.endsWith("I") ? "i" : "";
     }
 

@@ -13,15 +13,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class RenderStateShardMixin {
     @Inject(method = "setupRenderState", at = @At("TAIL"))
     private void avel$beginRenderTypeEmission(CallbackInfo ci) {
-        if ((Object) this instanceof RenderType renderType) {
-            AvelMaterialIds.beginRenderType(renderType);
-        }
+        if ((Object) this instanceof RenderType renderType) AvelMaterialIds.beginRenderType(renderType);
     }
 
     @Inject(method = "clearRenderState", at = @At("HEAD"))
     private void avel$endRenderTypeEmission(CallbackInfo ci) {
-        if ((Object) this instanceof RenderType) {
-            AvelMaterialIds.endRenderType();
-        }
+        if ((Object) this instanceof RenderType) AvelMaterialIds.endRenderType();
     }
 }

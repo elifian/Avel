@@ -62,9 +62,7 @@ public final class AvelDimensionUniforms {
     }
 
     private static int dimensionId(ClientLevel level) {
-        if (Level.NETHER.equals(level.dimension())) {
-            return NETHER_ID;
-        }
+        if (Level.NETHER.equals(level.dimension())) return NETHER_ID;
         return Level.END.equals(level.dimension()) ? END_ID : OVERWORLD_ID;
     }
 }

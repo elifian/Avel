@@ -6,9 +6,7 @@ import java.util.List;
 public record AvelDimensionFolder(AvelDimension dimension, List<AvelProgramFileSet> fileSets) {
     boolean hasAnyProgram() {
         for (AvelProgramFileSet fileSet : this.fileSets) {
-            if (fileSet.isProgramOrProgramStage()) {
-                return true;
-            }
+            if (fileSet.isProgramOrProgramStage()) return true;
         }
         return false;
     }

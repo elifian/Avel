@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.api.particle;
 
-import dev.elifian.chaoslib.common.api.ChaosApi;
 import dev.elifian.avel.common.api.material.AvelEmission;
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import java.util.Objects;
 
 /**

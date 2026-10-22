@@ -1,12 +1,12 @@
 //#if MC >= 1.21.1
 package dev.elifian.avel.common.compat.sodium.config;
 
-import dev.elifian.chaoslib.core.sodium.ChaosSodiumDefaults;
-import dev.elifian.chaoslib.core.sodium.ChaosSodiumHighlightedRow;
 import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.config.AvelConfig;
 import dev.elifian.avel.common.config.AvelSetting;
 import dev.elifian.avel.common.gui.option.AvelVideoSettings;
+import dev.elifian.chaoslib.core.sodium.ChaosSodiumDefaults;
+import dev.elifian.chaoslib.core.sodium.ChaosSodiumHighlightedRow;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -45,7 +45,7 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
     public static final ResourceLocation UPSCALER_SHARPNESS_ID = Avel.id("upscaler_sharpness");
 
     private static final String MOD_NAME = "Avel";
-    private static final int THEME_RGB = 0xFFB030;
+    private static final int THEME_RGB = 0xFFC02E;
     private static final int SLIDER_MIN = 0;
     private static final int SLIDER_STEP = 1;
     private static final int MIN_PROFILE_SLIDER_MAX = 1;
@@ -73,9 +73,7 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
         boolean isOpenLabel = sodiumButtonText.getContents() instanceof TranslatableContents translatable && translatable.getKey().equals(OPEN_BUTTON_KEY);
         MutableComponent relabeled = isOpenLabel ? CALIBRATION_BUTTON_TEXT.copy() : MutableComponent.create(sodiumButtonText.getContents());
         relabeled.setStyle(sodiumButtonText.getStyle());
-        for (Component sibling : sodiumButtonText.getSiblings()) {
-            relabeled.append(calibrationButtonText(sibling));
-        }
+        for (Component sibling : sodiumButtonText.getSiblings()) relabeled.append(calibrationButtonText(sibling));
         return relabeled;
     }
 
@@ -115,9 +113,7 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
                     .addPage(createToolsPage())
                     .addPage(createSpecialPage())
                     .addPage(createExperimentalPage());
-            if (this.settings.hasDistantHorizons()) {
-                mod.addPage(createDistantHorizonsPage());
-            }
+            if (this.settings.hasDistantHorizons()) mod.addPage(createDistantHorizonsPage());
         }
 
         private OptionPageBuilder createShadersPage() {
@@ -130,9 +126,7 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
         }
 
         private OptionPageBuilder createRenderingPage() {
-            OptionGroupBuilder rendering = this.builder.createOptionGroup()
-                    .addOption(renderScaleSlider())
-                    .addOption(upscalerSharpnessSlider());
+            OptionGroupBuilder rendering = this.builder.createOptionGroup().addOption(renderScaleSlider()).addOption(upscalerSharpnessSlider());
             OptionGroupBuilder shadows = this.builder.createOptionGroup()
                     .addOption(shadowCadenceSlider())
                     .addOption(shadowReuseSlider())
@@ -145,15 +139,7 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
         }
 
         private OptionPageBuilder createDistantHorizonsPage() {
-            OptionGroupBuilder distantHorizons = this.builder.createOptionGroup()
-                    .addOption(toggle("distant_horizons_shadows", AvelConfig.DISTANT_HORIZONS_SHADOWS,
-                            OptionImpact.HIGH)
-                            .setBinding(this.settings::applyDistantHorizonsShadows,
-                                    this.settings::loadDistantHorizonsShadows))
-                    .addOption(toggle("distant_horizons_translucent", AvelConfig.DISTANT_HORIZONS_TRANSLUCENT,
-                            OptionImpact.HIGH)
-                            .setBinding(this.settings::applyDistantHorizonsTranslucent,
-                                    this.settings::loadDistantHorizonsTranslucent));
+            OptionGroupBuilder distantHorizons = this.builder.createOptionGroup().addOption(toggle("distant_horizons_shadows", AvelConfig.DISTANT_HORIZONS_SHADOWS, OptionImpact.HIGH).setBinding(this.settings::applyDistantHorizonsShadows, this.settings::loadDistantHorizonsShadows)).addOption(toggle("distant_horizons_translucent", AvelConfig.DISTANT_HORIZONS_TRANSLUCENT, OptionImpact.HIGH).setBinding(this.settings::applyDistantHorizonsTranslucent, this.settings::loadDistantHorizonsTranslucent));
             return page("distant_horizons", distantHorizons);
         }
 
@@ -171,9 +157,7 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
         }
 
         private OptionPageBuilder createToolsPage() {
-            OptionGroupBuilder profiler = this.builder.createOptionGroup()
-                    .addOption(profilerOverlayToggle())
-                    .addOption(profilerRecordingToggle());
+            OptionGroupBuilder profiler = this.builder.createOptionGroup().addOption(profilerOverlayToggle()).addOption(profilerRecordingToggle());
             OptionGroupBuilder modOverrides = this.builder.createOptionGroup().addOption(modOverridesButton());
             return page("tools", profiler, modOverrides);
         }
@@ -181,26 +165,20 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
         private OptionPageBuilder createSpecialPage() {
             OptionGroupBuilder special = this.builder.createOptionGroup()
                     .addOption(menuFollowsCursorToggle())
-                    .addOption(screenButton("color_calibration")
-                            .setScreenConsumer(OPEN_COLOR_CALIBRATION))
-                    .addOption(toggle("flash_protection", AvelConfig.FLASH_PROTECTION, OptionImpact.LOW)
-                            .setBinding(this.settings::applyFlashProtection, this.settings::loadFlashProtection))
+                    .addOption(screenButton("color_calibration").setScreenConsumer(OPEN_COLOR_CALIBRATION))
+                    .addOption(toggle("flash_protection", AvelConfig.FLASH_PROTECTION, OptionImpact.LOW).setBinding(this.settings::applyFlashProtection, this.settings::loadFlashProtection))
                     .addOption(brightnessLimitSlider());
             return page("special", special);
         }
 
         private OptionPageBuilder createExperimentalPage() {
-            OptionGroupBuilder experimental = this.builder.createOptionGroup()
-                    .addOption(toggle("spread_entity_ticks", AvelConfig.SPREAD_ENTITY_TICKS, OptionImpact.MEDIUM)
-                            .setBinding(this.settings::applySpreadEntityTicks, this.settings::loadSpreadEntityTicks));
+            OptionGroupBuilder experimental = this.builder.createOptionGroup().addOption(toggle("spread_entity_ticks", AvelConfig.SPREAD_ENTITY_TICKS, OptionImpact.MEDIUM).setBinding(this.settings::applySpreadEntityTicks, this.settings::loadSpreadEntityTicks));
             return page("experimental", experimental);
         }
 
         private OptionPageBuilder page(String key, OptionGroupBuilder... groups) {
             OptionPageBuilder page = this.builder.createOptionPage().setName(pageTitle(key));
-            for (OptionGroupBuilder group : groups) {
-                page.addOptionGroup(group);
-            }
+            for (OptionGroupBuilder group : groups) page.addOptionGroup(group);
             return page;
         }
 
@@ -222,9 +200,7 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
         }
 
         private ExternalButtonOptionBuilder packSettingsButton() {
-            return screenButton("pack_settings")
-                    .setEnabledProvider(state -> this.settings.isPackLoaded(), ConfigState.UPDATE_ON_REBUILD)
-                    .setScreenConsumer(AvelVideoSettings::openPackSettings);
+            return screenButton("pack_settings").setEnabledProvider(state -> this.settings.isPackLoaded(), ConfigState.UPDATE_ON_REBUILD).setScreenConsumer(AvelVideoSettings::openPackSettings);
         }
 
         private ExternalButtonOptionBuilder modOverridesButton() {
@@ -236,8 +212,7 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
                     .setName(text("render_scale"))
                     .setTooltip(tooltip("render_scale"))
                     .setDefaultValue(AvelVideoSettings.DEFAULT_RENDER_SCALE_STEP)
-                    .setRange(AvelVideoSettings.FIRST_RENDER_SCALE_STEP, AvelVideoSettings.RENDER_SCALE_STEPS,
-                            SLIDER_STEP)
+                    .setRange(AvelVideoSettings.FIRST_RENDER_SCALE_STEP, AvelVideoSettings.RENDER_SCALE_STEPS, SLIDER_STEP)
                     .setValueFormatter(this.settings::renderScaleLabel)
                     .setBinding(this.settings::stageRenderScaleStep, this.settings::loadRenderScaleStep)
                     .setStorageHandler(this.commitSettingsOnce)
@@ -249,8 +224,7 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
                     .setName(text("upscaler_sharpness"))
                     .setTooltip(tooltip("upscaler_sharpness"))
                     .setDefaultValue(AvelVideoSettings.DEFAULT_UPSCALER_SHARPNESS)
-                    .setRange(AvelVideoSettings.MIN_UPSCALER_SHARPNESS, AvelVideoSettings.MAX_UPSCALER_SHARPNESS,
-                            AvelVideoSettings.UPSCALER_SHARPNESS_STEP)
+                    .setRange(AvelVideoSettings.MIN_UPSCALER_SHARPNESS, AvelVideoSettings.MAX_UPSCALER_SHARPNESS, AvelVideoSettings.UPSCALER_SHARPNESS_STEP)
                     .setValueFormatter(this.settings::upscalerSharpnessLabel)
                     .setBinding(this.settings::applyUpscalerSharpness, this.settings::loadUpscalerSharpness)
                     .setStorageHandler(this.commitSettingsOnce)
@@ -270,11 +244,9 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
         }
 
         private IntegerOptionBuilder shadowReuseSlider() {
-            return checkedSlider(Avel.id("shadow_reuse"), "shadow_reuse", "shadow_reuse",
-                    this.settings::loadShadowReuse, this.settings::applyShadowReuse)
+            return checkedSlider(Avel.id("shadow_reuse"), "shadow_reuse", "shadow_reuse", this.settings::loadShadowReuse, this.settings::applyShadowReuse)
                     .setDefaultValue(AvelVideoSettings.DEFAULT_SHADOW_REUSE_FRAMES)
-                    .setRange(AvelVideoSettings.MIN_SHADOW_REUSE_FRAMES, AvelVideoSettings.MAX_SHADOW_REUSE_FRAMES,
-                            SLIDER_STEP)
+                    .setRange(AvelVideoSettings.MIN_SHADOW_REUSE_FRAMES, AvelVideoSettings.MAX_SHADOW_REUSE_FRAMES, SLIDER_STEP)
                     .setValueFormatter(this.settings::shadowReuseFramesLabel)
                     .setBinding(this.settings::applyShadowReuseFrames, this.settings::loadShadowReuseFrames)
                     .setImpact(OptionImpact.MEDIUM);
@@ -297,34 +269,28 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
         }
 
         private IntegerOptionBuilder framePacingTargetSlider() {
-            return checkedSlider(FRAME_PACING_TARGET_ID, "adaptive_frame_pacing", "frame_pacing",
-                    this.settings::loadAdaptiveFramePacingEnabled, this.settings::applyAdaptiveFramePacingEnabled)
+            return checkedSlider(FRAME_PACING_TARGET_ID, "adaptive_frame_pacing", "frame_pacing", this.settings::loadAdaptiveFramePacingEnabled, this.settings::applyAdaptiveFramePacingEnabled)
                     .setDefaultValue(AvelVideoSettings.BOOSTED_MONITOR_FRAME_PACING_STEP)
-                    .setRange(AvelVideoSettings.BOOSTED_MONITOR_FRAME_PACING_STEP,
-                            AvelVideoSettings.FRAME_PACING_TARGET_STEPS, SLIDER_STEP)
+                    .setRange(AvelVideoSettings.BOOSTED_MONITOR_FRAME_PACING_STEP, AvelVideoSettings.FRAME_PACING_TARGET_STEPS, SLIDER_STEP)
                     .setValueFormatter(this.settings::framePacingTargetLabel)
                     .setBinding(this.settings::applyFramePacingTargetStep, this.settings::loadFramePacingTargetStep)
                     .setImpact(OptionImpact.LOW);
         }
 
         private IntegerOptionBuilder menuFpsSlider() {
-            return checkedSlider(Avel.id("menu_fps"), "menu_fps", "menu_fps_limit",
-                    this.settings::loadMenuThrottlingEnabled, this.settings::applyMenuThrottlingEnabled)
+            return checkedSlider(Avel.id("menu_fps"), "menu_fps", "menu_fps_limit", this.settings::loadMenuThrottlingEnabled, this.settings::applyMenuThrottlingEnabled)
                     .setValueFormatter(this.settings::menuFpsLabel)
                     .setDefaultValue(AvelVideoSettings.DEFAULT_MENU_FPS)
-                    .setRange(AvelVideoSettings.MIN_MENU_FPS, AvelVideoSettings.MAX_MENU_FPS,
-                            AvelVideoSettings.IDLE_FPS_STEP)
+                    .setRange(AvelVideoSettings.MIN_MENU_FPS, AvelVideoSettings.MAX_MENU_FPS, AvelVideoSettings.IDLE_FPS_STEP)
                     .setBinding(this.settings::applyMenuFps, this.settings::loadMenuFps)
                     .setImpact(OptionImpact.LOW);
         }
 
         private IntegerOptionBuilder backgroundFpsSlider() {
-            return checkedSlider(Avel.id("background_fps"), "background_fps", "background_fps_limit",
-                    this.settings::loadBackgroundThrottlingEnabled, this.settings::applyBackgroundThrottlingEnabled)
+            return checkedSlider(Avel.id("background_fps"), "background_fps", "background_fps_limit", this.settings::loadBackgroundThrottlingEnabled, this.settings::applyBackgroundThrottlingEnabled)
                     .setValueFormatter(this.settings::backgroundFpsLabel)
                     .setDefaultValue(AvelVideoSettings.DEFAULT_BACKGROUND_FPS)
-                    .setRange(AvelVideoSettings.MIN_BACKGROUND_FPS, AvelVideoSettings.MAX_BACKGROUND_FPS,
-                            AvelVideoSettings.IDLE_FPS_STEP)
+                    .setRange(AvelVideoSettings.MIN_BACKGROUND_FPS, AvelVideoSettings.MAX_BACKGROUND_FPS, AvelVideoSettings.IDLE_FPS_STEP)
                     .setBinding(this.settings::applyBackgroundFps, this.settings::loadBackgroundFps)
                     .setImpact(OptionImpact.LOW);
         }
@@ -351,8 +317,7 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
                     .setName(text("brightness_limit"))
                     .setTooltip(tooltip("brightness_limit"))
                     .setDefaultValue(AvelVideoSettings.MAX_BRIGHTNESS_LIMIT)
-                    .setRange(AvelVideoSettings.MIN_BRIGHTNESS_LIMIT, AvelVideoSettings.MAX_BRIGHTNESS_LIMIT,
-                            AvelVideoSettings.BRIGHTNESS_LIMIT_STEP)
+                    .setRange(AvelVideoSettings.MIN_BRIGHTNESS_LIMIT, AvelVideoSettings.MAX_BRIGHTNESS_LIMIT, AvelVideoSettings.BRIGHTNESS_LIMIT_STEP)
                     .setValueFormatter(this.settings::brightnessLimitLabel)
                     .setBinding(this.settings::applyBrightnessLimit, this.settings::loadBrightnessLimit)
                     .setStorageHandler(this.commitSettingsOnce)

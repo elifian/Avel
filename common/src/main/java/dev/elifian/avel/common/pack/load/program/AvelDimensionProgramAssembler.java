@@ -11,9 +11,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 public final class AvelDimensionProgramAssembler {
-    public static final Comparator<AvelProgramId> PIPELINE_ORDER = Comparator
-            .comparingInt((AvelProgramId id) -> id.kind().ordinal()).thenComparingInt(AvelProgramId::index)
-            .thenComparing(AvelProgramId::addonName, Comparator.nullsFirst(Comparator.naturalOrder()));
+    public static final Comparator<AvelProgramId> PIPELINE_ORDER = Comparator.comparingInt((AvelProgramId id) -> id.kind().ordinal()).thenComparingInt(AvelProgramId::index).thenComparing(AvelProgramId::addonName, Comparator.nullsFirst(Comparator.naturalOrder()));
 
     private final AvelDrawProgramAssembler drawProgramAssembler;
     private final AvelComputeChainAssembler computeChainAssembler;

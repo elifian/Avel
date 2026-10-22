@@ -28,13 +28,9 @@ public final class AvelShaderResources {
     public static String loadLibrary(String path) {
         String classpathPath = "assets/" + Avel.MOD_ID + "/" + path;
         String cached = CACHE.get(classpathPath);
-        if (cached != null) {
-            return cached;
-        }
+        if (cached != null) return cached;
         try (InputStream stream = open(classpathPath)) {
-            if (stream == null) {
-                return null;
-            }
+            if (stream == null) return null;
             String source = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
             CACHE.put(classpathPath, source);
             return source;
@@ -44,9 +40,7 @@ public final class AvelShaderResources {
     }
 
     public static String withDefines(String source, Map<String, String> defines) {
-        if (defines.isEmpty()) {
-            return source;
-        }
+        if (defines.isEmpty()) return source;
         StringBuilder defineLines = new StringBuilder();
         defines.forEach((name, value) -> defineLines.append(defineLine(name, value)));
         int insertAt = source.startsWith(VERSION_DIRECTIVE) ? endOfFirstLine(source) : 0;
@@ -76,9 +70,7 @@ public final class AvelShaderResources {
     private static InputStream open(String classpathPath) {
         InputStream stream = AvelShaderResources.class.getClassLoader().getResourceAsStream(classpathPath);
         ClassLoader contextLoader = Thread.currentThread().getContextClassLoader();
-        if (stream == null && contextLoader != null) {
-            stream = contextLoader.getResourceAsStream(classpathPath);
-        }
+        if (stream == null && contextLoader != null) stream = contextLoader.getResourceAsStream(classpathPath);
         return stream;
     }
 

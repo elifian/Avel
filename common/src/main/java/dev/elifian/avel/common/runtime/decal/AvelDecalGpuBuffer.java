@@ -54,18 +54,14 @@ final class AvelDecalGpuBuffer {
     }
 
     private void ensureAllocated(ChaosGpuExecutor executor) {
-        if (this.buffer != null) {
-            return;
-        }
+        if (this.buffer != null) return;
         long bytes = (long) this.staging.capacity() * Float.BYTES;
         this.buffer = executor.createBuffer(LABEL, bytes, ChaosGpuBufferUsage.DYNAMIC);
         this.texture = executor.createTextureBuffer(LABEL, this.buffer, ChaosGpuTextureBufferFormat.RGBA32F);
     }
 
     private void uploadTexels(ChaosGpuExecutor executor, float[] texels, int firstTexel, int texelCount) {
-        if (texelCount <= 0) {
-            return;
-        }
+        if (texelCount <= 0) return;
         int firstFloat = firstTexel * AvelDecalGrid.FLOATS_PER_TEXEL;
         int floatCount = texelCount * AvelDecalGrid.FLOATS_PER_TEXEL;
         this.staging.clear();

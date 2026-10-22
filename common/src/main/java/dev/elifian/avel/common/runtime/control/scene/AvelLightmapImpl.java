@@ -60,9 +60,7 @@ public final class AvelLightmapImpl implements AvelLightmap {
         long nowMillis = this.clock.frameMillis();
         for (AvelOverrideStack.Entry<AvelLightmapGenerator> entry : this.stack.entriesInBlendOrder()) {
             boolean isEffective = this.clock.isAccepted(entry.owner(), this.stack.target()) && entry.isVisible(nowMillis);
-            into.add(new AvelOverrideInfo(entry.owner(), AvelOverrideInfo.Kind.LIGHTMAP, TARGET_NAME,
-                    Component.literal(entry.owner()), entry.priority(), entry.weight(nowMillis),
-                    entry.remainingMillis(nowMillis), isEffective));
+            into.add(new AvelOverrideInfo(entry.owner(), AvelOverrideInfo.Kind.LIGHTMAP, TARGET_NAME, Component.literal(entry.owner()), entry.priority(), entry.weight(nowMillis), entry.remainingMillis(nowMillis), isEffective));
         }
     }
 

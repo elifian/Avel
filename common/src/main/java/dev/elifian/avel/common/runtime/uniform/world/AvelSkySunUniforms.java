@@ -39,18 +39,14 @@ final class AvelSkySunUniforms {
 
     private static float turnsToMirrorBelowNearerHorizon(float sunAngle) {
         boolean isSunDown = sunAngle > SUNSET_ANGLE;
-        if (isSunDown) {
-            return NO_TURN;
-        }
+        if (isSunDown) return NO_TURN;
         float nearerHorizonAngle = sunAngle < NOON_ANGLE ? SUNRISE_ANGLE : SUNSET_ANGLE;
         return MIRROR_DISTANCE_FACTOR * (nearerHorizonAngle - sunAngle);
     }
 
     private Vector3fc sinkAlongSunPath(Vector3fc sunPosition, Matrix4fc celestialRotation, float sinkTurns) {
         celestialRotation.invert(this.inverseCelestialRotation);
-        this.sinkRotation.set(celestialRotation)
-                .rotateX(sinkTurns * TURNS_TO_RADIANS)
-                .mul(this.inverseCelestialRotation);
+        this.sinkRotation.set(celestialRotation).rotateX(sinkTurns * TURNS_TO_RADIANS).mul(this.inverseCelestialRotation);
         return this.sinkRotation.transformDirection(sunPosition, this.skySunPosition);
     }
 }

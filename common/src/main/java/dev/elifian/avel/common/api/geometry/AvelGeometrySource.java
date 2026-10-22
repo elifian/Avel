@@ -19,9 +19,7 @@ import java.util.function.IntSupplier;
  * @param macros defined for every pack program from the next pack load; an empty value is a bare define
  */
 @ChaosApi.Since("0.1.0")
-public record AvelGeometrySource(String id, AvelVertexFormat format, String opaqueProgram,
-        String translucentProgram, String projectionUniform, IntSupplier reach, AvelGeometryShadow shadow,
-        Map<String, String> macros) {
+public record AvelGeometrySource(String id, AvelVertexFormat format, String opaqueProgram, String translucentProgram, String projectionUniform, IntSupplier reach, AvelGeometryShadow shadow, Map<String, String> macros) {
     public AvelGeometrySource {
         macros = Map.copyOf(macros);
     }

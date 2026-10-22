@@ -88,9 +88,7 @@ final class AvelProfilerTable {
 
     AvelProfilerTable refreshed(AvelProfileReport report, Font font) {
         HashMap<String, AvelProfileReport.Row> latest = new HashMap<>(2 * report.rows().size());
-        for (AvelProfileReport.Row row : report.rows()) {
-            latest.put(row.label().scopeId(), row);
-        }
+        for (AvelProfileReport.Row row : report.rows()) latest.put(row.label().scopeId(), row);
         List<AvelProfileReport.Row> rows = new ArrayList<>(this.rows.size());
         for (AvelProfileReport.Row shown : this.rows) {
             AvelProfileReport.Row row = latest.get(shown.label().scopeId());
@@ -212,9 +210,7 @@ final class AvelProfilerTable {
     }
 
     private static List<AvelProfileReport.Row> sorted(List<AvelProfileReport.Row> tree, int sortColumn) {
-        if (sortColumn == TREE_ORDER) {
-            return tree;
-        }
+        if (sortColumn == TREE_ORDER) return tree;
         Comparator<AvelProfileReport.Row> order = Comparator.comparingDouble((AvelProfileReport.Row row) -> sortKey(row, sortColumn)).reversed();
         List<AvelProfileReport.Row> sorted = new ArrayList<>(tree.size());
         appendSortedSiblings(tree, 0, tree.size(), order, sorted);
@@ -226,9 +222,7 @@ final class AvelProfilerTable {
         int start = from;
         while (start < to) {
             int end = start + 1;
-            while (end < to && tree.get(end).depth() > tree.get(start).depth()) {
-                end++;
-            }
+            while (end < to && tree.get(end).depth() > tree.get(start).depth()) end++;
             subtrees.add(new int[] {start, end});
             start = end;
         }
@@ -253,9 +247,7 @@ final class AvelProfilerTable {
         int skipDeeperThan = NO_SKIP;
         for (AvelProfileReport.Row row : tree) {
             int depth = row.depth();
-            if (depth > skipDeeperThan) {
-                continue;
-            }
+            if (depth > skipDeeperThan) continue;
             skipDeeperThan = NO_SKIP;
             if (depth > 0 && childCounts[depth]++ >= COMPACT_CHILD_ROWS) {
                 skipDeeperThan = depth;
@@ -263,9 +255,7 @@ final class AvelProfilerTable {
             }
             shown.add(row);
             childCounts[depth + 1] = 0;
-            if (shown.size() == MAX_ROWS) {
-                break;
-            }
+            if (shown.size() == MAX_ROWS) break;
         }
         return shown;
     }
@@ -275,9 +265,7 @@ final class AvelProfilerTable {
         String[][] lines = new String[rows.size() + LINES_ABOVE_ROW_LINES][];
         lines[0] = HEADER.clone();
         lines[0][0] = format(FPS_FORMAT, report.framesPerSecond());
-        if (sortColumn != TREE_ORDER) {
-            lines[0][sortColumn] += SORTED_MARK;
-        }
+        if (sortColumn != TREE_ORDER) lines[0][sortColumn] += SORTED_MARK;
         lines[1] = cells(translatedName(language, report.frame().label()), report.frame());
         for (int row = 0; row < rows.size(); row++) {
             AvelProfileReport.Row shownRow = rows.get(row);
@@ -301,9 +289,7 @@ final class AvelProfilerTable {
 
     private static int[] columnEnds(int[] columnWidths) {
         int[] ends = columnWidths.clone();
-        for (int column = 1; column < HEADER.length; column++) {
-            ends[column] += ends[column - 1] + COLUMN_GAP;
-        }
+        for (int column = 1; column < HEADER.length; column++) ends[column] += ends[column - 1] + COLUMN_GAP;
         return ends;
     }
 
@@ -346,9 +332,7 @@ final class AvelProfilerTable {
 
     private static String truncated(Font font, String name, int indent) {
         int maxWidth = MAX_NAME_WIDTH - indent;
-        if (font.width(name) <= maxWidth) {
-            return name;
-        }
+        if (font.width(name) <= maxWidth) return name;
         return font.plainSubstrByWidth(name, maxWidth - font.width(ELLIPSIS)).stripTrailing() + ELLIPSIS;
     }
 

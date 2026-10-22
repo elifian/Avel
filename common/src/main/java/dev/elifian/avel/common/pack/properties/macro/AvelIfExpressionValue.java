@@ -17,16 +17,12 @@ record AvelIfExpressionValue(long integer, double real, boolean isIntegral) {
     }
 
     boolean isTrue() {
-        if (this.isIntegral) {
-            return this.integer != 0;
-        }
+        if (this.isIntegral) return this.integer != 0;
         return this.real != 0.0;
     }
 
     long asIntegerOperand() {
-        if (this.isIntegral) {
-            return this.integer;
-        }
+        if (this.isIntegral) return this.integer;
         return isTrue() ? 1L : 0L;
     }
 
@@ -67,44 +63,32 @@ record AvelIfExpressionValue(long integer, double real, boolean isIntegral) {
     }
 
     AvelIfExpressionValue equalTo(AvelIfExpressionValue other) {
-        if (areBothIntegral(other)) {
-            return ofBoolean(this.integer == other.integer);
-        }
+        if (areBothIntegral(other)) return ofBoolean(this.integer == other.integer);
         return ofBoolean(asReal() == other.asReal());
     }
 
     AvelIfExpressionValue notEqualTo(AvelIfExpressionValue other) {
-        if (areBothIntegral(other)) {
-            return ofBoolean(this.integer != other.integer);
-        }
+        if (areBothIntegral(other)) return ofBoolean(this.integer != other.integer);
         return ofBoolean(asReal() != other.asReal());
     }
 
     AvelIfExpressionValue lessThan(AvelIfExpressionValue other) {
-        if (areBothIntegral(other)) {
-            return ofBoolean(this.integer < other.integer);
-        }
+        if (areBothIntegral(other)) return ofBoolean(this.integer < other.integer);
         return ofBoolean(asReal() < other.asReal());
     }
 
     AvelIfExpressionValue greaterThan(AvelIfExpressionValue other) {
-        if (areBothIntegral(other)) {
-            return ofBoolean(this.integer > other.integer);
-        }
+        if (areBothIntegral(other)) return ofBoolean(this.integer > other.integer);
         return ofBoolean(asReal() > other.asReal());
     }
 
     AvelIfExpressionValue lessThanOrEqualTo(AvelIfExpressionValue other) {
-        if (areBothIntegral(other)) {
-            return ofBoolean(this.integer <= other.integer);
-        }
+        if (areBothIntegral(other)) return ofBoolean(this.integer <= other.integer);
         return ofBoolean(asReal() <= other.asReal());
     }
 
     AvelIfExpressionValue greaterThanOrEqualTo(AvelIfExpressionValue other) {
-        if (areBothIntegral(other)) {
-            return ofBoolean(this.integer >= other.integer);
-        }
+        if (areBothIntegral(other)) return ofBoolean(this.integer >= other.integer);
         return ofBoolean(asReal() >= other.asReal());
     }
 
@@ -117,30 +101,22 @@ record AvelIfExpressionValue(long integer, double real, boolean isIntegral) {
     }
 
     AvelIfExpressionValue plus(AvelIfExpressionValue other) {
-        if (areBothIntegral(other)) {
-            return ofInteger(this.integer + other.integer);
-        }
+        if (areBothIntegral(other)) return ofInteger(this.integer + other.integer);
         return ofReal(asReal() + other.asReal());
     }
 
     AvelIfExpressionValue minus(AvelIfExpressionValue other) {
-        if (areBothIntegral(other)) {
-            return ofInteger(this.integer - other.integer);
-        }
+        if (areBothIntegral(other)) return ofInteger(this.integer - other.integer);
         return ofReal(asReal() - other.asReal());
     }
 
     AvelIfExpressionValue times(AvelIfExpressionValue other) {
-        if (areBothIntegral(other)) {
-            return ofInteger(this.integer * other.integer);
-        }
+        if (areBothIntegral(other)) return ofInteger(this.integer * other.integer);
         return ofReal(asReal() * other.asReal());
     }
 
     AvelIfExpressionValue dividedBy(AvelIfExpressionValue divisor) throws ArithmeticException {
-        if (areBothIntegral(divisor)) {
-            return ofInteger(this.integer / divisor.integer);
-        }
+        if (areBothIntegral(divisor)) return ofInteger(this.integer / divisor.integer);
         return ofReal(asReal() / divisor.asReal());
     }
 

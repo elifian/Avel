@@ -58,17 +58,13 @@ public final class AvelTextCursor {
     }
 
     public boolean consume(char expected) {
-        if (!isAt(expected)) {
-            return false;
-        }
+        if (!isAt(expected)) return false;
         this.position++;
         return true;
     }
 
     public boolean consume(String expected) {
-        if (!isAt(expected)) {
-            return false;
-        }
+        if (!isAt(expected)) return false;
         this.position += expected.length();
         return true;
     }

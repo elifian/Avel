@@ -26,9 +26,7 @@ public final class AvelFamilyInjections {
     }
 
     public List<AvelShaderInjection> get(AvelProgramFamily family, boolean isShadowPass) {
-        if (family == null) {
-            return List.of();
-        }
+        if (family == null) return List.of();
         Map<AvelProgramFamily, List<AvelShaderInjection>> activeCache = isShadowPass ? this.activeShadowPassInjections : this.activeMainPassInjections;
         List<AvelShaderInjection> active = activeCache.get(family);
         if (active == null) {
@@ -39,9 +37,7 @@ public final class AvelFamilyInjections {
     }
 
     public List<List<AvelShaderInjection>> selections(AvelProgramFamily family, boolean isShadowPass) {
-        if (family == null) {
-            return List.of(List.of());
-        }
+        if (family == null) return List.of(List.of());
         List<List<AvelShaderInjection>> selections = new ArrayList<>();
         selections.add(List.of());
         for (AvelShaderInjection injection : all(family, isShadowPass)) {
@@ -49,11 +45,8 @@ public final class AvelFamilyInjections {
             for (int i = 0; i < selectionCount; i++) {
                 List<AvelShaderInjection> withInjection = new ArrayList<>(selections.get(i));
                 withInjection.add(injection);
-                if (injection.isConditional()) {
-                    selections.add(List.copyOf(withInjection));
-                } else {
-                    selections.set(i, List.copyOf(withInjection));
-                }
+                if (injection.isConditional()) selections.add(List.copyOf(withInjection));
+                else selections.set(i, List.copyOf(withInjection));
             }
         }
         return selections;
@@ -112,22 +105,15 @@ public final class AvelFamilyInjections {
     }
 
     private void markActive(AvelShaderInjection injection, boolean isActive) {
-        if (isActive) {
-            this.inactiveInjections.remove(injection);
-        } else {
-            this.inactiveInjections.add(injection);
-        }
+        if (isActive) this.inactiveInjections.remove(injection);
+        else this.inactiveInjections.add(injection);
     }
 
     private List<AvelShaderInjection> withoutInactive(List<AvelShaderInjection> injections) {
-        if (this.inactiveInjections.isEmpty()) {
-            return injections;
-        }
+        if (this.inactiveInjections.isEmpty()) return injections;
         List<AvelShaderInjection> active = new ArrayList<>(injections.size());
         for (AvelShaderInjection injection : injections) {
-            if (!this.inactiveInjections.contains(injection)) {
-                active.add(injection);
-            }
+            if (!this.inactiveInjections.contains(injection)) active.add(injection);
         }
         return List.copyOf(active);
     }

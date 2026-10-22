@@ -42,9 +42,7 @@ public final class AvelShaderWarmup {
     private void compileWithin(long budgetNanos) {
         long deadline = System.nanoTime() + budgetNanos;
         finishReady();
-        while (this.inFlight.size() < MAX_IN_FLIGHT && startNext() && System.nanoTime() < deadline) {
-            finishReady();
-        }
+        while (this.inFlight.size() < MAX_IN_FLIGHT && startNext() && System.nanoTime() < deadline) finishReady();
     }
 
     public void compileAll() {
@@ -62,16 +60,11 @@ public final class AvelShaderWarmup {
     }
 
     private boolean startNext() {
-        if (this.startedCompilations >= this.compilations.size()) {
-            return false;
-        }
+        if (this.startedCompilations >= this.compilations.size()) return false;
         AvelProgram.PendingVariant pending = this.compilations.get(this.startedCompilations).start().get();
         this.startedCompilations++;
-        if (pending == null) {
-            this.completedCompilations++;
-        } else {
-            this.inFlight.add(pending);
-        }
+        if (pending == null) this.completedCompilations++;
+        else this.inFlight.add(pending);
         return true;
     }
 
@@ -106,9 +99,7 @@ public final class AvelShaderWarmup {
         return switch (kind) {
             case GBUFFERS_SKYBASIC, GBUFFERS_SKYTEXTURED -> Stage.SKY;
             case GBUFFERS_CLOUDS -> Stage.CLOUDS;
-            case GBUFFERS_TERRAIN, GBUFFERS_TERRAIN_SOLID, GBUFFERS_TERRAIN_CUTOUT_MIP, GBUFFERS_TERRAIN_CUTOUT,
-                    GBUFFERS_DAMAGEDBLOCK, GBUFFERS_BLOCK, GBUFFERS_BLOCK_TRANSLUCENT, GBUFFERS_BEACONBEAM ->
-                    Stage.TERRAIN;
+            case GBUFFERS_TERRAIN, GBUFFERS_TERRAIN_SOLID, GBUFFERS_TERRAIN_CUTOUT_MIP, GBUFFERS_TERRAIN_CUTOUT, GBUFFERS_DAMAGEDBLOCK, GBUFFERS_BLOCK, GBUFFERS_BLOCK_TRANSLUCENT, GBUFFERS_BEACONBEAM -> Stage.TERRAIN;
             case GBUFFERS_WATER -> Stage.WATER;
             case GBUFFERS_ENTITIES, GBUFFERS_ENTITIES_TRANSLUCENT, GBUFFERS_ENTITIES_GLOWING, GBUFFERS_LIGHTNING, GBUFFERS_ITEM, GBUFFERS_SPIDEREYES, GBUFFERS_ARMOR_GLINT -> Stage.ENTITIES;
             case GBUFFERS_PARTICLES, GBUFFERS_PARTICLES_TRANSLUCENT -> Stage.PARTICLES;

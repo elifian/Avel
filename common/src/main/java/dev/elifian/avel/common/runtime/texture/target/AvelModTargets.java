@@ -1,11 +1,11 @@
 package dev.elifian.avel.common.runtime.texture.target;
 
+import dev.elifian.avel.common.api.pass.AvelModPass;
+import dev.elifian.avel.common.api.pass.AvelModTarget;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuSampler;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
-import dev.elifian.avel.common.api.pass.AvelModPass;
-import dev.elifian.avel.common.api.pass.AvelModTarget;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -24,9 +24,7 @@ public final class AvelModTargets {
     }
 
     public static void declare(AvelModPass pass) {
-        for (AvelModTarget target : pass.targets()) {
-            SPECS.put(target.name(), target);
-        }
+        for (AvelModTarget target : pass.targets()) SPECS.put(target.name(), target);
     }
 
     public static boolean isDeclared(String name) {
@@ -36,12 +34,8 @@ public final class AvelModTargets {
     ChaosGpuTexture texture(String name, int screenWidth, int screenHeight) {
         AvelModTarget spec = SPECS.get(name);
         Allocated current = this.allocated.get(name);
-        if (current != null && current.spec().equals(spec)) {
-            return current.texture();
-        }
-        if (current != null) {
-            current.texture().close();
-        }
+        if (current != null && current.spec().equals(spec)) return current.texture();
+        if (current != null) current.texture().close();
         int width = Math.max(1, Math.round(screenWidth * spec.scale()));
         int height = Math.max(1, Math.round(screenHeight * spec.scale()));
         ChaosGpuTexture texture = this.executor.createTexture2D("avel mod target " + name, format(spec.format()), width, height, 1);
@@ -52,9 +46,7 @@ public final class AvelModTargets {
     }
 
     void closeAll() {
-        for (Allocated target : this.allocated.values()) {
-            target.texture().close();
-        }
+        for (Allocated target : this.allocated.values()) target.texture().close();
         this.allocated.clear();
     }
 

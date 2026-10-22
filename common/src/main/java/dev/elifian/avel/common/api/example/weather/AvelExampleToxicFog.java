@@ -49,15 +49,10 @@ public final class AvelExampleToxicFog implements AvelExample, AvelListener {
     public void levelTicked(ClientLevel level) {
         LocalPlayer player = Minecraft.getInstance().player;
         boolean isInSwampNow = player != null && isSwamp(level.getBiome(player.blockPosition()));
-        if (isInSwampNow == this.isInSwamp) {
-            return;
-        }
+        if (isInSwampNow == this.isInSwamp) return;
         this.isInSwamp = isInSwampNow;
-        if (isInSwampNow) {
-            thickenFog();
-        } else {
-            this.api.clearOverrides(OWNER);
-        }
+        if (isInSwampNow) thickenFog();
+        else this.api.clearOverrides(OWNER);
     }
 
     private void thickenFog() {

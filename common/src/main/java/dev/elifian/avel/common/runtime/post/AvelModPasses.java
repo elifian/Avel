@@ -104,9 +104,7 @@ public final class AvelModPasses {
 
     public void run(ActiveModPass active, AvelStage stage) {
         AvelModPass pass = active.pass();
-        if (this.failedPassIds.contains(pass.id())) {
-            return;
-        }
+        if (this.failedPassIds.contains(pass.id())) return;
         int modPassScope = this.profiler.begin(AvelProfileKind.EXTERNAL, pass.id());
         switch (pass.kind()) {
             case FULLSCREEN -> renderFullscreen(pass);
@@ -118,17 +116,12 @@ public final class AvelModPasses {
     }
 
     void runOffscreen(AvelModPass pass) {
-        if (pass.kind() == AvelModPass.Kind.COMPUTE) {
-            dispatchCompute(pass);
-        } else {
-            renderFullscreen(pass);
-        }
+        if (pass.kind() == AvelModPass.Kind.COMPUTE) dispatchCompute(pass);
+        else renderFullscreen(pass);
     }
 
     public AvelProgram compiledProgram(AvelModPass pass) {
-        if (!this.library.hasDimension() || this.failedPassIds.contains(pass.id())) {
-            return null;
-        }
+        if (!this.library.hasDimension() || this.failedPassIds.contains(pass.id())) return null;
         AvelProgram program = this.programsByPass.get(pass);
         if (program == null || !program.source().dimension().equals(this.library.dimension())) {
             program = this.library.syntheticProgram(programKind(pass), shaderStages(pass));
@@ -143,17 +136,13 @@ public final class AvelModPasses {
 
     private void renderFullscreen(AvelModPass pass) {
         AvelProgram program = compiledProgram(pass);
-        if (program == null) {
-            return;
-        }
+        if (program == null) return;
         List<AvelModTarget> modTargets = pass.targets();
         if (modTargets.isEmpty()) {
             this.fullscreenPass.render(program, false);
         } else {
             ChaosGpuTexture[] colors = new ChaosGpuTexture[modTargets.size()];
-            for (int i = 0; i < colors.length; i++) {
-                colors[i] = this.targets.modTarget(modTargets.get(i).name());
-            }
+            for (int i = 0; i < colors.length; i++) colors[i] = this.targets.modTarget(modTargets.get(i).name());
             this.fullscreenPass.renderToTextures(program, compiledVariant(pass, program), colors, pass.id());
         }
         this.drawUniforms.writeFullscreenState();
@@ -161,9 +150,7 @@ public final class AvelModPasses {
 
     private void renderOverScreen(AvelModPass pass) {
         AvelProgram program = compiledProgram(pass);
-        if (program == null) {
-            return;
-        }
+        if (program == null) return;
         this.screenCopy.copyMainTarget();
         this.fullscreenPass.renderUnblendedToMainTarget(program, compiledVariant(pass, program), pass.id());
         this.screenCopy.stopSampling();
@@ -176,9 +163,7 @@ public final class AvelModPasses {
             return;
         }
         AvelProgram program = compiledProgram(pass);
-        if (program == null) {
-            return;
-        }
+        if (program == null) return;
         int[] workGroups = pass.workGroups();
         if (workGroups != null) {
             this.computeDispatch.dispatchFixed(program, workGroups);
@@ -235,9 +220,7 @@ public final class AvelModPasses {
 
     private static String renderTargetsDirective(int[] drawBuffers) {
         StringJoiner bufferList = new StringJoiner(",", "\n/* RENDERTARGETS: ", " */\n");
-        for (int buffer : drawBuffers) {
-            bufferList.add(Integer.toString(buffer));
-        }
+        for (int buffer : drawBuffers) bufferList.add(Integer.toString(buffer));
         return bufferList.toString();
     }
 

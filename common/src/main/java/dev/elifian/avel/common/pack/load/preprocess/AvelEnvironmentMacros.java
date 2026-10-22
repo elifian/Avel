@@ -25,31 +25,13 @@ public final class AvelEnvironmentMacros {
     private static final String FEATURE_MACRO_PREFIX = "IRIS_FEATURE_";
     private static final String UNKNOWN_OPERATING_SYSTEM = "MC_OS_UNKNOWN";
 
-    private static final List<String> RENDER_STAGES = List.of("NONE", "SKY", "SUNSET", "CUSTOM_SKY", "SUN", "MOON",
-            "STARS", "VOID", "TERRAIN_SOLID", "TERRAIN_CUTOUT_MIPPED", "TERRAIN_CUTOUT", "ENTITIES", "BLOCK_ENTITIES",
-            "DESTROY", "OUTLINE", "DEBUG", "HAND_SOLID", "TERRAIN_TRANSLUCENT", "TRIPWIRE", "PARTICLES", "CLOUDS",
-            "RAIN_SNOW", "WORLD_BORDER", "HAND_TRANSLUCENT");
+    private static final List<String> RENDER_STAGES = List.of("NONE", "SKY", "SUNSET", "CUSTOM_SKY", "SUN", "MOON", "STARS", "VOID", "TERRAIN_SOLID", "TERRAIN_CUTOUT_MIPPED", "TERRAIN_CUTOUT", "ENTITIES", "BLOCK_ENTITIES", "DESTROY", "OUTLINE", "DEBUG", "HAND_SOLID", "TERRAIN_TRANSLUCENT", "TRIPWIRE", "PARTICLES", "CLOUDS", "RAIN_SNOW", "WORLD_BORDER", "HAND_TRANSLUCENT");
 
-    private static final List<NameRule> OPERATING_SYSTEM_RULES = List.of(
-            new NameRule("MC_OS_WINDOWS", List.of("win")),
-            new NameRule("MC_OS_MAC", List.of("mac", "darwin")),
-            new NameRule("MC_OS_LINUX", List.of("linux")));
+    private static final List<NameRule> OPERATING_SYSTEM_RULES = List.of(new NameRule("MC_OS_WINDOWS", List.of("win")), new NameRule("MC_OS_MAC", List.of("mac", "darwin")), new NameRule("MC_OS_LINUX", List.of("linux")));
 
-    private static final List<NameRule> GL_VENDOR_RULES = List.of(
-            new NameRule(GL_VENDOR_PREFIX + "ATI", List.of("ati")),
-            new NameRule(GL_VENDOR_PREFIX + "INTEL", List.of("intel")),
-            new NameRule(GL_VENDOR_PREFIX + "NVIDIA", List.of("nvidia")),
-            new NameRule(GL_VENDOR_PREFIX + "AMD", List.of("amd")),
-            new NameRule(GL_VENDOR_PREFIX + "XORG", List.of("x.org")));
+    private static final List<NameRule> GL_VENDOR_RULES = List.of(new NameRule(GL_VENDOR_PREFIX + "ATI", List.of("ati")), new NameRule(GL_VENDOR_PREFIX + "INTEL", List.of("intel")), new NameRule(GL_VENDOR_PREFIX + "NVIDIA", List.of("nvidia")), new NameRule(GL_VENDOR_PREFIX + "AMD", List.of("amd")), new NameRule(GL_VENDOR_PREFIX + "XORG", List.of("x.org")));
 
-    private static final List<NameRule> GL_RENDERER_RULES = List.of(
-            new NameRule(GL_RENDERER_PREFIX + "RADEON", List.of("amd", "ati", "radeon")),
-            new NameRule(GL_RENDERER_PREFIX + "GALLIUM", List.of("gallium")),
-            new NameRule(GL_RENDERER_PREFIX + "INTEL", List.of("intel")),
-            new NameRule(GL_RENDERER_PREFIX + "GEFORCE", List.of("geforce", "nvidia")),
-            new NameRule(GL_RENDERER_PREFIX + "QUADRO", List.of("quadro", "nvs")),
-            new NameRule(GL_RENDERER_PREFIX + "MESA", List.of("mesa")),
-            new NameRule(GL_RENDERER_PREFIX + "APPLE", List.of("apple")));
+    private static final List<NameRule> GL_RENDERER_RULES = List.of(new NameRule(GL_RENDERER_PREFIX + "RADEON", List.of("amd", "ati", "radeon")), new NameRule(GL_RENDERER_PREFIX + "GALLIUM", List.of("gallium")), new NameRule(GL_RENDERER_PREFIX + "INTEL", List.of("intel")), new NameRule(GL_RENDERER_PREFIX + "GEFORCE", List.of("geforce", "nvidia")), new NameRule(GL_RENDERER_PREFIX + "QUADRO", List.of("quadro", "nvs")), new NameRule(GL_RENDERER_PREFIX + "MESA", List.of("mesa")), new NameRule(GL_RENDERER_PREFIX + "APPLE", List.of("apple")));
 
     private AvelEnvironmentMacros() {
     }
@@ -93,12 +75,8 @@ public final class AvelEnvironmentMacros {
 
     public static Map<String, String> standardWithOverrides(Map<String, String> overrides, Set<AvelPackFeature> supportedFeatures) {
         Map<String, String> macros = standard(supportedFeatures);
-        if (namesAnyMacroStartingWith(overrides, GL_VENDOR_PREFIX)) {
-            macros.remove(OTHER_GL_VENDOR);
-        }
-        if (namesAnyMacroStartingWith(overrides, GL_RENDERER_PREFIX)) {
-            macros.remove(OTHER_GL_RENDERER);
-        }
+        if (namesAnyMacroStartingWith(overrides, GL_VENDOR_PREFIX)) macros.remove(OTHER_GL_VENDOR);
+        if (namesAnyMacroStartingWith(overrides, GL_RENDERER_PREFIX)) macros.remove(OTHER_GL_RENDERER);
         macros.putAll(overrides);
         return Collections.unmodifiableMap(macros);
     }
@@ -106,22 +84,16 @@ public final class AvelEnvironmentMacros {
     public static Map<String, String> withOptionalFeatures(Map<String, String> environment, List<String> featureNames) {
         Map<String, String> macros = new LinkedHashMap<>();
         environment.forEach((name, value) -> {
-            if (!name.startsWith(FEATURE_MACRO_PREFIX)) {
-                macros.put(name, value);
-            }
+            if (!name.startsWith(FEATURE_MACRO_PREFIX)) macros.put(name, value);
         });
-        for (String feature : featureNames) {
-            macros.put(FEATURE_MACRO_PREFIX + feature, DEFINED_WITHOUT_VALUE);
-        }
+        for (String feature : featureNames) macros.put(FEATURE_MACRO_PREFIX + feature, DEFINED_WITHOUT_VALUE);
         return Collections.unmodifiableMap(macros);
     }
 
     private static String operatingSystemMacro(String operatingSystemName) {
         String name = lowerCase(operatingSystemName);
         for (NameRule rule : OPERATING_SYSTEM_RULES) {
-            if (rule.isContainedIn(name)) {
-                return rule.macro();
-            }
+            if (rule.isContainedIn(name)) return rule.macro();
         }
         return UNKNOWN_OPERATING_SYSTEM;
     }
@@ -144,18 +116,14 @@ public final class AvelEnvironmentMacros {
 
     private static String firstPrefixMatch(List<NameRule> rules, String name, String fallbackMacro) {
         for (NameRule rule : rules) {
-            if (rule.isPrefixOf(name)) {
-                return rule.macro();
-            }
+            if (rule.isPrefixOf(name)) return rule.macro();
         }
         return fallbackMacro;
     }
 
     private static boolean namesAnyMacroStartingWith(Map<String, String> macros, String prefix) {
         for (String name : macros.keySet()) {
-            if (name.startsWith(prefix)) {
-                return true;
-            }
+            if (name.startsWith(prefix)) return true;
         }
         return false;
     }
@@ -167,18 +135,14 @@ public final class AvelEnvironmentMacros {
     private record NameRule(String macro, List<String> nameFragments) {
         boolean isPrefixOf(String name) {
             for (String fragment : this.nameFragments) {
-                if (name.startsWith(fragment)) {
-                    return true;
-                }
+                if (name.startsWith(fragment)) return true;
             }
             return false;
         }
 
         boolean isContainedIn(String name) {
             for (String fragment : this.nameFragments) {
-                if (name.contains(fragment)) {
-                    return true;
-                }
+                if (name.contains(fragment)) return true;
             }
             return false;
         }

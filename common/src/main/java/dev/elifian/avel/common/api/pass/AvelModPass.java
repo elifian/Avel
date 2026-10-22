@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.api.pass;
 
-import dev.elifian.chaoslib.common.api.ChaosApi;
 import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
+import dev.elifian.chaoslib.common.api.ChaosApi;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -46,9 +46,7 @@ public final class AvelModPass {
 
     private AvelModPass(String id, Kind kind, String vertexSource, String source, int[] drawBuffers, int[] workGroups, int[] localSize, AvelPassCallback callback, List<AvelModTarget> targets) {
         Objects.requireNonNull(id, "id");
-        if (id.isEmpty()) {
-            throw new IllegalArgumentException("Mod pass id must not be empty");
-        }
+        if (id.isEmpty()) throw new IllegalArgumentException("Mod pass id must not be empty");
         this.id = id;
         this.kind = kind;
         this.vertexSource = vertexSource;
@@ -147,9 +145,7 @@ public final class AvelModPass {
      * work-group size.
      */
     public static AvelModPass computePerPixel(String id, String source, int localX, int localY) {
-        if (localX < 1 || localY < 1) {
-            throw new IllegalArgumentException("Local sizes must be positive");
-        }
+        if (localX < 1 || localY < 1) throw new IllegalArgumentException("Local sizes must be positive");
         return new AvelModPass(id, Kind.COMPUTE, null, Objects.requireNonNull(source, "source"), null, null, new int[] {localX, localY}, null, List.of());
     }
 

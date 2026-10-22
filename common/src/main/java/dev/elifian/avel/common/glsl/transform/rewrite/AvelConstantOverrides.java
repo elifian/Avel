@@ -42,9 +42,7 @@ final class AvelConstantOverrides {
 
     private static int initializerStart(AvelTokenEdits edits, Declarator declarator) {
         for (int i = declarator.nameIndex() + 1; i <= declarator.to(); i++) {
-            if (edits.token(i).isPunctuation("=")) {
-                return i;
-            }
+            if (edits.token(i).isPunctuation("=")) return i;
         }
         return NO_INITIALIZER;
     }

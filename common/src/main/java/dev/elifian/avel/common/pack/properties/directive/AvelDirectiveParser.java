@@ -18,9 +18,7 @@ public final class AvelDirectiveParser {
         int[] drawBuffers = fragment == null ? null : AvelDrawBufferComments.lastDeclaredDrawBuffers(fragment);
         int[] mipmappedBuffers = fragment == null ? null : mipmappedBuffers(fragment);
         String compute = stages.get(AvelShaderStage.COMPUTE);
-        if (compute == null) {
-            return withoutComputeLayout(drawBuffers, mipmappedBuffers);
-        }
+        if (compute == null) return withoutComputeLayout(drawBuffers, mipmappedBuffers);
         AvelComputeLayout layout = AvelComputeLayout.parse(compute);
         return new AvelProgramDirectives(drawBuffers, layout.workGroups(), layout.workGroupsRender(), layout.localSize(), mipmappedBuffers, null, null);
     }
@@ -35,17 +33,13 @@ public final class AvelDirectiveParser {
         BitSet mipmappedBuffers = new BitSet(COLOR_BUFFER_COUNT);
         for (Map.Entry<String, String> constant : constants.entrySet()) {
             int buffer = mipmapEnabledBuffer(constant.getKey(), constant.getValue());
-            if (isColorBuffer(buffer)) {
-                mipmappedBuffers.set(buffer);
-            }
+            if (isColorBuffer(buffer)) mipmappedBuffers.set(buffer);
         }
         return mipmappedBuffers.isEmpty() ? null : mipmappedBuffers.stream().toArray();
     }
 
     private static AvelProgramDirectives withoutComputeLayout(int[] drawBuffers, int[] mipmappedBuffers) {
-        if (drawBuffers == null && mipmappedBuffers == null) {
-            return AvelProgramDirectives.NONE;
-        }
+        if (drawBuffers == null && mipmappedBuffers == null) return AvelProgramDirectives.NONE;
         return new AvelProgramDirectives(drawBuffers, null, null, null, mipmappedBuffers, null, null);
     }
 

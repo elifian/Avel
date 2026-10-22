@@ -182,8 +182,7 @@ class AvelGlslTransformerTest {
                     gl_FragData[0] = vec4(float(shadowMapResolution), shadowDistance, 0.0, 1.0);
                 }
                 """;
-        AvelTransformedProgram result = transform(AvelProgramKind.COMPOSITE, fragment, new int[] {0}, null, MODERN_GLSL, Map.of(),
-                Map.of("shadowMapResolution", "1024", "shadowDistance", "64"), List.of());
+        AvelTransformedProgram result = transform(AvelProgramKind.COMPOSITE, fragment, new int[] {0}, null, MODERN_GLSL, Map.of(), Map.of("shadowMapResolution", "1024", "shadowDistance", "64"), List.of());
         String text = result.stages().get(AvelShaderStage.FRAGMENT);
         assertEquals("const int shadowMapResolution = 1024;", line(text, "const int shadowMapResolution"));
         assertEquals("const float shadowDistance = 64.0;", line(text, "const float shadowDistance"));
@@ -201,8 +200,7 @@ class AvelGlslTransformerTest {
                     gl_FragData[0] = vec4(frameTimeCounter + notProvidedAnywhere + velocity + eyeBrightnessM);
                 }
                 """;
-        AvelTransformedProgram result = transform(AvelProgramKind.COMPOSITE, fragment, new int[] {0}, null, MODERN_GLSL,
-                Map.of("eyeBrightnessM", "float"), Map.of(), List.of());
+        AvelTransformedProgram result = transform(AvelProgramKind.COMPOSITE, fragment, new int[] {0}, null, MODERN_GLSL, Map.of("eyeBrightnessM", "float"), Map.of(), List.of());
         String text = result.stages().get(AvelShaderStage.FRAGMENT);
         assertEquals(List.of("notProvidedAnywhere"), result.unknownUniforms());
         assertEquals("uniform float notProvidedAnywhere;", line(text, "uniform float notProvidedAnywhere"));
@@ -292,10 +290,8 @@ class AvelGlslTransformerTest {
                 }
                 """);
         AvelProgramKind kind = AvelProgramKind.GBUFFERS_TERRAIN;
-        AvelProgramSource program = new AvelProgramSource(AvelDimension.OVERWORLD, AvelProgramId.of(kind), kind.fileName(), stages,
-                new AvelProgramDirectives(new int[] {0}, null, null, null, null, null, null));
-        AvelTransformedProgram result = AvelGlslTransformer.transform(program, context(kind, new int[] {0}, AvelVertexLayouts.vanillaBlock(),
-                MODERN_GLSL, Map.of(), Map.of(), List.of()));
+        AvelProgramSource program = new AvelProgramSource(AvelDimension.OVERWORLD, AvelProgramId.of(kind), kind.fileName(), stages, new AvelProgramDirectives(new int[] {0}, null, null, null, null, null, null));
+        AvelTransformedProgram result = AvelGlslTransformer.transform(program, context(kind, new int[] {0}, AvelVertexLayouts.vanillaBlock(), MODERN_GLSL, Map.of(), Map.of(), List.of()));
         assertEquals(List.of(), result.errors());
         assertEquals("#version 330 core", line(result.stages().get(AvelShaderStage.VERTEX), "#version"));
         assertEquals("#version 400 core", line(result.stages().get(AvelShaderStage.TESS_CONTROL), "#version"));
@@ -345,10 +341,8 @@ class AvelGlslTransformerTest {
                     color = history;
                 }
                 """;
-        String terrain = transform(AvelProgramKind.GBUFFERS_TERRAIN, basic, new int[] {3, 0}, AvelVertexLayouts.vanillaBlock(), MODERN_GLSL,
-                Map.of(), Map.of(), List.of(darken())).stages().get(AvelShaderStage.FRAGMENT);
-        String composite = transform(AvelProgramKind.COMPOSITE, declared, new int[] {2, 0}, null, MODERN_GLSL,
-                Map.of(), Map.of(), List.of(darken())).stages().get(AvelShaderStage.FRAGMENT);
+        String terrain = transform(AvelProgramKind.GBUFFERS_TERRAIN, basic, new int[] {3, 0}, AvelVertexLayouts.vanillaBlock(), MODERN_GLSL, Map.of(), Map.of(), List.of(darken())).stages().get(AvelShaderStage.FRAGMENT);
+        String composite = transform(AvelProgramKind.COMPOSITE, declared, new int[] {2, 0}, null, MODERN_GLSL, Map.of(), Map.of(), List.of(darken())).stages().get(AvelShaderStage.FRAGMENT);
         assertEquals("#define avel_gcolor avel_out_1", line(terrain, "#define avel_gcolor"));
         assertEquals("#define avel_out_1 color", line(composite, "#define avel_out_1"));
         assertEquals("#define avel_gcolor color", line(composite, "#define avel_gcolor"));

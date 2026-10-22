@@ -52,9 +52,7 @@ public final class AvelSodiumSectionDraws {
             refillNextFrame(batch);
             return false;
         }
-        if (starts.isEmpty() || !collectTransforms(starts)) {
-            return false;
-        }
+        if (starts.isEmpty() || !collectTransforms(starts)) return false;
         try {
             int runStart = 0;
             for (int section = 1; section <= starts.size(); section++) {

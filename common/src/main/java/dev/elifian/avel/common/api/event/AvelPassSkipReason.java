@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.api.event;
 
-import dev.elifian.chaoslib.common.api.ChaosApi;
 import dev.elifian.avel.common.api.control.AvelProgramControl;
+import dev.elifian.chaoslib.common.api.ChaosApi;
 
 /** Why a pack pass did not run, reported by AvelListener.passSkipped. */
 @ChaosApi.Since("0.1.0")

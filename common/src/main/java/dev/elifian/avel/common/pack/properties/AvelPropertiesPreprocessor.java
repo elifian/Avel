@@ -52,16 +52,12 @@ public final class AvelPropertiesPreprocessor {
     static List<String> logicalLines(String text) {
         List<String> physicalLines = AvelTextLines.split(text);
         LogicalLineJoiner joiner = new LogicalLineJoiner(physicalLines.size());
-        for (String physicalLine : physicalLines) {
-            joiner.add(physicalLine.strip());
-        }
+        for (String physicalLine : physicalLines) joiner.add(physicalLine.strip());
         return joiner.finish();
     }
 
     private void defineMacros(Map<String, String> macros) {
-        for (Map.Entry<String, String> macro : macros.entrySet()) {
-            this.table.define(macro.getKey(), macro.getValue());
-        }
+        for (Map.Entry<String, String> macro : macros.entrySet()) this.table.define(macro.getKey(), macro.getValue());
     }
 
     private void processLines(List<String> physicalLines) {
@@ -71,9 +67,7 @@ public final class AvelPropertiesPreprocessor {
             this.table.location(this.fileName + ":" + lineNumber);
             processLine(physicalLine.strip());
         }
-        if (this.continuedLine != null) {
-            emit(this.continuedLine.toString());
-        }
+        if (this.continuedLine != null) emit(this.continuedLine.toString());
     }
 
     private void processLine(String line) {
@@ -85,9 +79,7 @@ public final class AvelPropertiesPreprocessor {
             return;
         }
         if (LogicalLineJoiner.endsWithLineContinuation(line)) {
-            if (this.continuedLine == null) {
-                this.continuedLine = new StringBuilder();
-            }
+            if (this.continuedLine == null) this.continuedLine = new StringBuilder();
             this.continuedLine.append(LogicalLineJoiner.withoutLineContinuation(line));
             return;
         }
@@ -148,11 +140,8 @@ public final class AvelPropertiesPreprocessor {
         if (block == null) {
             return;
         }
-        if (block.canTakeAnotherBranch()) {
-            block.enterElifBranch(this.table.evaluate(expression));
-        } else {
-            block.skipElifBranch();
-        }
+        if (block.canTakeAnotherBranch()) block.enterElifBranch(this.table.evaluate(expression));
+        else block.skipElifBranch();
     }
 
     private void handleElse() {
@@ -160,9 +149,7 @@ public final class AvelPropertiesPreprocessor {
         if (block == null) {
             return;
         }
-        if (block.hasSeenElse()) {
-            this.table.reportProblem("duplicate #else");
-        }
+        if (block.hasSeenElse()) this.table.reportProblem("duplicate #else");
         block.enterElseBranch();
     }
 
@@ -175,21 +162,15 @@ public final class AvelPropertiesPreprocessor {
     }
 
     private void handleDefine(String arguments) {
-        if (isActive()) {
-            this.table.defineDirective(arguments);
-        }
+        if (isActive()) this.table.defineDirective(arguments);
     }
 
     private void handleUndef(String arguments) {
-        if (isActive()) {
-            this.table.undefine(leadingIdentifier(arguments));
-        }
+        if (isActive()) this.table.undefine(leadingIdentifier(arguments));
     }
 
     private void handleError(String message) {
-        if (isActive()) {
-            this.table.reportProblem("#error " + message);
-        }
+        if (isActive()) this.table.reportProblem("#error " + message);
     }
 
     private boolean isActive() {
@@ -220,9 +201,7 @@ public final class AvelPropertiesPreprocessor {
 
     private String expandPropertyLine(String line) {
         int codeEnd = codeEnd(line);
-        if (!this.table.containsMacro(line, 0, codeEnd)) {
-            return line.substring(0, codeEnd).stripTrailing();
-        }
+        if (!this.table.containsMacro(line, 0, codeEnd)) return line.substring(0, codeEnd).stripTrailing();
         List<Token> tokens = AvelMacroTable.tokenize(line, 0, codeEnd);
         String textBeforeFirstToken = line.substring(0, tokens.get(0).start);
         return textBeforeFirstToken + AvelMacroTable.render(this.table.expand(tokens), line);
@@ -270,9 +249,7 @@ public final class AvelPropertiesPreprocessor {
         }
 
         List<String> finish() {
-            if (isContinuing()) {
-                flushContinuedLine();
-            }
+            if (isContinuing()) flushContinuedLine();
             return this.logicalLines;
         }
 
@@ -301,11 +278,8 @@ public final class AvelPropertiesPreprocessor {
         }
 
         private void continueWith(String content) {
-            if (isContinuing()) {
-                this.continuedLine.append(content);
-            } else {
-                this.continuedLine = new StringBuilder(content);
-            }
+            if (isContinuing()) this.continuedLine.append(content);
+            else this.continuedLine = new StringBuilder(content);
         }
 
         private void completeWith(String content) {

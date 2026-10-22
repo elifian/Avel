@@ -61,9 +61,7 @@ public final class AvelSodiumProgramTakeover {
         TerrainLayer layer = terrainLayerOf(sodiumPass);
         AvelRuntime runtime = AvelWorld.runtime();
         AvelTerrainProgram program = findUsablePackProgram(runtime, layer);
-        if (program == null) {
-            return;
-        }
+        if (program == null) return;
         ChaosGpuRenderPass renderPass = ChaosGpu.executor().beginRenderPass(passLabel(runtime, layer));
         if (!tryBindProgram(program, renderPass, layer)) {
             restoreSodiumProgram(sodiumProgram);
@@ -75,9 +73,7 @@ public final class AvelSodiumProgramTakeover {
 
     public static void unbindPackProgram() {
         ChaosGpuRenderPass renderPass = activeRenderPass;
-        if (renderPass == null) {
-            return;
-        }
+        if (renderPass == null) return;
         AvelTerrainProgram program = activeProgram;
         clearActiveProgramState();
         try {
@@ -88,9 +84,7 @@ public final class AvelSodiumProgramTakeover {
     }
 
     public static boolean forwardProjectionMatrix(Matrix4fc matrix) {
-        if (!isPackProgramBound()) {
-            return false;
-        }
+        if (!isPackProgramBound()) return false;
         activeRenderPass.restorePipeline();
         projectionMatrix = matrix;
         uploadMatricesOnceBothAreKnown();
@@ -98,9 +92,7 @@ public final class AvelSodiumProgramTakeover {
     }
 
     public static boolean forwardModelViewMatrix(Matrix4fc matrix) {
-        if (!isPackProgramBound()) {
-            return false;
-        }
+        if (!isPackProgramBound()) return false;
         activeRenderPass.restorePipeline();
         modelViewMatrix = matrix;
         uploadMatricesOnceBothAreKnown();
@@ -108,13 +100,9 @@ public final class AvelSodiumProgramTakeover {
     }
 
     public static boolean forwardRegionOffset(float x, float y, float z) {
-        if (!isPackProgramBound()) {
-            return false;
-        }
+        if (!isPackProgramBound()) return false;
         activeRenderPass.restorePipeline();
-        if (isUniformPresent(regionOffsetUniform)) {
-            activeRenderPass.uniformFloat3(regionOffsetUniform, x, y, z);
-        }
+        if (isUniformPresent(regionOffsetUniform)) activeRenderPass.uniformFloat3(regionOffsetUniform, x, y, z);
         return true;
     }
 
@@ -135,13 +123,9 @@ public final class AvelSodiumProgramTakeover {
     }
 
     private static AvelTerrainProgram findUsablePackProgram(AvelRuntime runtime, TerrainLayer layer) {
-        if (isPackProgramBound() || !runtime.isActive() || !AvelSodiumCompat.usesExtendedVertexFormat()) {
-            return null;
-        }
+        if (isPackProgramBound() || !runtime.isActive() || !AvelSodiumCompat.usesExtendedVertexFormat()) return null;
         AvelTerrainProgram program = runtime.terrainProgram(layer);
-        if (program == null || PROGRAMS_THAT_FAILED_TO_BIND.contains(program)) {
-            return null;
-        }
+        if (program == null || PROGRAMS_THAT_FAILED_TO_BIND.contains(program)) return null;
         return program;
     }
 
@@ -195,12 +179,8 @@ public final class AvelSodiumProgramTakeover {
     }
 
     private static TerrainLayer terrainLayerOf(TerrainRenderPass sodiumPass) {
-        if (isTranslucentPass(sodiumPass)) {
-            return TerrainLayer.TRANSLUCENT;
-        }
-        if (sodiumPass.supportsFragmentDiscard()) {
-            return TerrainLayer.CUTOUT_MIPPED;
-        }
+        if (isTranslucentPass(sodiumPass)) return TerrainLayer.TRANSLUCENT;
+        if (sodiumPass.supportsFragmentDiscard()) return TerrainLayer.CUTOUT_MIPPED;
         return TerrainLayer.SOLID;
     }
 
@@ -215,9 +195,7 @@ public final class AvelSodiumProgramTakeover {
     private static String[] createPassLabels(String prefix) {
         TerrainLayer[] layers = TerrainLayer.values();
         String[] labels = new String[layers.length];
-        for (TerrainLayer layer : layers) {
-            labels[layer.ordinal()] = prefix + layer.name().toLowerCase(Locale.ROOT);
-        }
+        for (TerrainLayer layer : layers) labels[layer.ordinal()] = prefix + layer.name().toLowerCase(Locale.ROOT);
         return labels;
     }
 }
