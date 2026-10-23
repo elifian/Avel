@@ -46,12 +46,13 @@ public final class AvelPackTextures {
             }
             String shadersPath = path.startsWith("/") ? SHADERS_DIRECTORY + path : SHADERS_DIRECTORY + "/" + path;
             try {
-                byte[] bytes = readFirstExisting(source, shadersPath, path);
+                String found = source.exists(shadersPath) ? shadersPath : path;
+                byte[] bytes = source.readBytes(found);
                 if (bytes == null) {
                     problems.add(key + ": missing texture " + path);
                     continue;
                 }
-                ChaosGpuSampler sampler = sampler(source.readBytes(shadersPath + ".mcmeta"));
+                ChaosGpuSampler sampler = sampler(source.readBytes(found + ".mcmeta"));
                 textures.put(key, fields.length > 1 ? decodeRaw(AvelRawTexture.parse(declaration), bytes, sampler) : decodePng(bytes, sampler));
             } catch (IOException | RuntimeException exception) {
                 problems.add(key + ": cannot load " + path + " (" + exception.getMessage() + ")");
@@ -66,11 +67,6 @@ public final class AvelPackTextures {
 
     List<String> problems() {
         return this.problems;
-    }
-
-    private static byte[] readFirstExisting(AvelPackSource source, String preferredPath, String fallbackPath) throws IOException {
-        byte[] bytes = source.readBytes(preferredPath);
-        return bytes != null ? bytes : source.readBytes(fallbackPath);
     }
 
     private static ChaosGpuSampler sampler(byte[] mcmeta) {
