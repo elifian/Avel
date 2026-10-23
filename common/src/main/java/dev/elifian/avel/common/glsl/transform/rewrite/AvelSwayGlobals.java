@@ -1,5 +1,6 @@
 package dev.elifian.avel.common.glsl.transform.rewrite;
 
+import dev.elifian.avel.common.glsl.transform.AvelGlslTransformer;
 import dev.elifian.avel.common.glsl.transform.AvelStageContext;
 import dev.elifian.avel.common.glsl.transform.parse.AvelGlslDeclarations.Declarator;
 import dev.elifian.avel.common.glsl.transform.parse.AvelGlslDeclarations.ParsedStatement;
@@ -29,8 +30,69 @@ public final class AvelSwayGlobals {
             return;
         }
         AvelSwayGlobals globals = new AvelSwayGlobals(stage.edits());
+        globals.renameShadowingDeclarations();
         globals.moveTimeDependentInitialisers();
         stage.recordSwayGlobalAssignments(globals.assignments.toString());
+    }
+
+    /** The sway prelude turns {@code frameTimeCounter} into a call, so parameters and locals of that name get their own. */
+    private void renameShadowingDeclarations() {
+        int braceDepth = 0;
+        int parenDepth = 0;
+        for (int i = 0; i < this.edits.size(); i++) {
+            Token token = this.edits.token(i);
+            if (token.isPunctuation("{")) {
+                braceDepth++;
+            } else if (token.isPunctuation("}")) {
+                braceDepth--;
+            } else if (token.isPunctuation("(")) {
+                parenDepth++;
+            } else if (token.isPunctuation(")")) {
+                parenDepth--;
+            } else if (token.isIdentifier(SWAY_TIME_SOURCE) && (braceDepth > 0 || parenDepth > 0) && isDeclarationName(i)) {
+                int scopeEnd = braceDepth > 0 ? enclosingBlockEnd(i) : functionEnd(i);
+                for (int j = i; j <= scopeEnd; j++) {
+                    if (this.edits.token(j).isIdentifier(SWAY_TIME_SOURCE) && !this.edits.token(previousSignificant(j)).isPunctuation(".")) {
+                        this.edits.replaceToken(j, AvelGlslTransformer.RENAMED_PREFIX + SWAY_TIME_SOURCE);
+                    }
+                }
+            }
+        }
+    }
+
+    private boolean isDeclarationName(int index) {
+        Token type = this.edits.token(previousSignificant(index));
+        if (type.kind() != Kind.IDENTIFIER || type.text().equals("return")) return false;
+        Token next = this.edits.token(this.edits.nextSignificant(index + 1));
+        return next.isPunctuation(",") || next.isPunctuation(")") || next.isPunctuation(";") || next.isPunctuation("=") || next.isPunctuation("[");
+    }
+
+    private int enclosingBlockEnd(int index) {
+        int depth = 0;
+        for (int i = index; i < this.edits.size(); i++) {
+            Token token = this.edits.token(i);
+            if (token.isPunctuation("{")) {
+                depth++;
+            } else if (token.isPunctuation("}") && depth-- == 0) {
+                return i;
+            }
+        }
+        return this.edits.size() - 1;
+    }
+
+    private int functionEnd(int parameterIndex) {
+        for (int i = parameterIndex; i < this.edits.size(); i++) {
+            Token token = this.edits.token(i);
+            if (token.isPunctuation(";")) return i;
+            if (token.isPunctuation("{")) return this.edits.matchingClose(i);
+        }
+        return this.edits.size() - 1;
+    }
+
+    private int previousSignificant(int index) {
+        int i = index - 1;
+        while (i > 0 && this.edits.token(i).isTrivia()) i--;
+        return Math.max(i, 0);
     }
 
     private void moveTimeDependentInitialisers() {

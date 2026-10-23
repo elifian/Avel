@@ -2,6 +2,7 @@ package dev.elifian.avel.common.glsl.transform;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.elifian.avel.common.api.shader.AvelShaderHook;
 import dev.elifian.avel.common.api.shader.AvelShaderInjection;
@@ -428,13 +429,14 @@ class AvelGlslTransformerTest {
                     float taps[COUNT];
                 };
                 layout(location = 0) out vec4 albedo;
+                vec2 offsets[COUNT];
                 void main() {
                     Light lights[2];
                     float grid[COUNT][2];
                     switch (COUNT) {
                         case 3:
                             Light spare;
-                            albedo = vec4(spare.color, lights[1].taps[0] + grid[0][1]);
+                            albedo = vec4(spare.color, lights[1].taps[0] + grid[0][1] + offsets[0].x);
                             break;
                         default:
                             albedo = vec4(0.0);
@@ -445,6 +447,7 @@ class AvelGlslTransformerTest {
         assertEquals("Light lights[2]; for (int avel_zero_0 = 0; avel_zero_0 < 2; avel_zero_0++) { lights[avel_zero_0].color = vec3(0); for (int avel_zero_1 = 0; avel_zero_1 < COUNT; avel_zero_1++) { lights[avel_zero_0].taps[avel_zero_1] = float(0); } }", line(text, "Light lights"));
         assertEquals("float grid[COUNT][2]; for (int avel_zero_0 = 0; avel_zero_0 < COUNT; avel_zero_0++) { for (int avel_zero_1 = 0; avel_zero_1 < 2; avel_zero_1++) { grid[avel_zero_0][avel_zero_1] = float(0); } }", line(text, "float grid"));
         assertEquals("Light spare; spare.color = vec3(0); for (int avel_zero_0 = 0; avel_zero_0 < COUNT; avel_zero_0++) { spare.taps[avel_zero_0] = float(0); }", line(text, "Light spare"));
+        assertEquals("vec2 offsets[COUNT];", line(text, "vec2 offsets"));
     }
 
     @Test
@@ -474,6 +477,26 @@ class AvelGlslTransformerTest {
         assertEquals("uint mask = 3u;", line(text, "uint mask"));
         assertEquals("albedo = vec4(texcoord * gain, float(mask), 1.0);", line(text, "albedo = "));
         assertNull(line(text, "#extension"));
+    }
+
+    @Test
+    void swayTimeLeavesParametersOfTheSameNameAlone() {
+        String vertex = """
+                #version 120
+                uniform float frameTimeCounter;
+                float wave(float x, float frameTimeCounter) { return sin(x + frameTimeCounter); }
+                void main() {
+                    gl_Position = ftransform() + vec4(wave(1.0, frameTimeCounter));
+                }
+                """;
+        Map<AvelShaderStage, String> stages = new EnumMap<>(AvelShaderStage.class);
+        stages.put(AvelShaderStage.VERTEX, vertex);
+        stages.put(AvelShaderStage.FRAGMENT, FRAG_DATA);
+        AvelProgramSource program = new AvelProgramSource(AvelDimension.OVERWORLD, AvelProgramId.of(AvelProgramKind.GBUFFERS_TERRAIN), "gbuffers_terrain", stages, new AvelProgramDirectives(new int[] {0}, null, null, null, null, null, null));
+        AvelTransformContext context = new AvelTransformContext(AvelProgramKind.GBUFFERS_TERRAIN, AvelVertexLayouts.vanillaBlock(), new int[] {0}, Map.of(), List.of(), null, MODERN_GLSL, Map.of(), AvelGbufferLayout.defaults(), true, true, false);
+        String text = AvelGlslTransformer.transform(program, context).stages().get(AvelShaderStage.VERTEX);
+        assertEquals("float wave(float x, float avel_pack_frameTimeCounter) { return sin(x + avel_pack_frameTimeCounter); }", line(text, "float wave("));
+        assertTrue(text.contains("wave(1.0, frameTimeCounter)"), text);
     }
 
     static String line(String text, String needle) {

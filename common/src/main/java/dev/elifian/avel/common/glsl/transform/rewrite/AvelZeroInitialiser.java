@@ -34,8 +34,15 @@ public final class AvelZeroInitialiser {
 
     private void zeroInitialiseAll() {
         collectStructs();
+        int scanned = 0;
+        int braceDepth = 0;
         for (ParsedStatement parsed : AvelGlslDeclarations.parseCode(this.tokens)) {
-            if (isPrivateVariable(parsed)) zeroInitialise(parsed);
+            for (; scanned < parsed.statement().from(); scanned++) {
+                Token token = this.tokens.get(scanned);
+                if (token.isPunctuation("{")) braceDepth++;
+                else if (token.isPunctuation("}")) braceDepth--;
+            }
+            if (isPrivateVariable(parsed)) zeroInitialise(parsed, braceDepth == 0);
         }
     }
 
@@ -61,7 +68,8 @@ public final class AvelZeroInitialiser {
         return AvelGlslTypes.componentCount(parsed.type()) > 0 || this.structs.containsKey(baseType(parsed.type()));
     }
 
-    private void zeroInitialise(ParsedStatement parsed) {
+    /** Global arrays and structs stay as they are: their loop of assignments can only run inside a function. */
+    private void zeroInitialise(ParsedStatement parsed, boolean isGlobal) {
         StringBuilder assignments = new StringBuilder();
         for (Declarator declarator : parsed.declarators()) {
             if (declarator.hasInitializer() || isWrittenBeforeRead(parsed, declarator)) continue;
@@ -69,7 +77,7 @@ public final class AvelZeroInitialiser {
             String type = baseType(parsed.type());
             if (lengths.isEmpty() && AvelGlslTypes.componentCount(type) > 0) {
                 this.edits.appendAfter(declarator.to(), " = " + type + "(0)");
-            } else {
+            } else if (!isGlobal) {
                 assignments.append(assignments(declarator.name(), type, lengths, 0));
             }
         }
