@@ -273,7 +273,6 @@ public final class AvelProgramCompiler {
         }
     }
 
-    /** {@code stages} are the sources the GPU compiled, to lead an error in an AvelSL stage back to its line. */
     private AvelProgram.Variant reportFailure(String label, RuntimeException exception, Map<AvelShaderStage, String> stages) {
         Avel.LOGGER.error("Cannot build {}", label, exception);
         String message = firstLine(exception);

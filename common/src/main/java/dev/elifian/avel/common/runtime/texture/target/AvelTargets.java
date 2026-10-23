@@ -346,7 +346,6 @@ public final class AvelTargets implements AutoCloseable {
         if (depth != null) depth.isInScene = true;
     }
 
-    /** Whether the previous frame drew foreign geometry with the pack's base gbuffers programs. */
     public boolean drewForeignSceneGeometry() {
         return this.drewForeignSceneGeometry;
     }

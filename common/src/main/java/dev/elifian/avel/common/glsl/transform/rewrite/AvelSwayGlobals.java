@@ -35,7 +35,6 @@ public final class AvelSwayGlobals {
         stage.recordSwayGlobalAssignments(globals.assignments.toString());
     }
 
-    /** The sway prelude turns {@code frameTimeCounter} into a call, so parameters and locals of that name get their own. */
     private void renameShadowingDeclarations() {
         int braceDepth = 0;
         int parenDepth = 0;

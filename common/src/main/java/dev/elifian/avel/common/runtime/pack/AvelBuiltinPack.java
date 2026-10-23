@@ -13,7 +13,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 
-/** A shader pack the mod jar carries, listed as its stem plus the mod version, like {@code Avel 0.1.0}. */
 public final class AvelBuiltinPack {
     private static final String FOLDER = "/assets/avel/builtin/";
     private static final String PROPERTIES = FOLDER + "pack.properties";
@@ -27,7 +26,6 @@ public final class AvelBuiltinPack {
         this.name = stem + " " + version;
     }
 
-    /** The bundled packs, the default one first. */
     public static List<AvelBuiltinPack> bundled() {
         String version = readVersion();
         if (version == null) return List.of();

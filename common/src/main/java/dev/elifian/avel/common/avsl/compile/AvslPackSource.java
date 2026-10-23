@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** A pack source that also serves the stage files AvelSL generated, under {@code shaders/avsl/}. */
 public final class AvslPackSource implements AvelPackSource {
     private static final String SHADERS_FOLDER = "shaders/";
 

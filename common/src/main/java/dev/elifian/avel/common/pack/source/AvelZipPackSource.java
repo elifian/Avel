@@ -16,7 +16,6 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipInputStream;
 
-/** A native pack may keep {@code avel.json5} at its root instead of in {@code shaders/}; its files are then seen under {@code shaders/}. */
 public final class AvelZipPackSource implements AvelPackSource {
     private static final String SHADERS_FOLDER = "shaders/";
     private static final String MANIFEST_FILE = "avel.json5";
@@ -44,7 +43,6 @@ public final class AvelZipPackSource implements AvelPackSource {
         }
     }
 
-    /** Reads the whole archive into memory, for packs that are not files, like the ones inside the mod jar. */
     public static AvelZipPackSource read(String name, InputStream archive) throws IOException {
         Map<String, byte[]> files = new LinkedHashMap<>();
         try (ZipInputStream zip = new ZipInputStream(archive, StandardCharsets.UTF_8)) {
@@ -114,7 +112,6 @@ public final class AvelZipPackSource implements AvelPackSource {
         return List.copyOf(packPaths);
     }
 
-    /** The shortest entry name prefix before the point {@code start} finds, or null when no entry has one. */
     private static String shortestPrefix(List<String> entryNames, ToIntFunction<String> start) {
         String shortestPrefix = null;
         for (String entryName : entryNames) {
@@ -141,7 +138,6 @@ public final class AvelZipPackSource implements AvelPackSource {
         return start == 0 || start > 0 && entryName.charAt(start - 1) == '/';
     }
 
-    /** File entry names, directories left out. */
     private interface Entries extends AutoCloseable {
         List<String> names();
 

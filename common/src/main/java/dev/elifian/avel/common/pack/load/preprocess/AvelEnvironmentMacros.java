@@ -64,7 +64,6 @@ public final class AvelEnvironmentMacros {
         return macros;
     }
 
-    /** Whether Avel can define {@code name} on some machine: the driver and feature macros vary, so their prefixes count. */
     public static boolean isEnvironmentMacro(String name) {
         return name.startsWith("MC_") || name.startsWith(FEATURE_MACRO_PREFIX) || STANDARD_NAMES.contains(name);
     }

@@ -129,7 +129,7 @@ public class AvelPackScreen extends AvelStyledScreen {
         AvelFlatButton preview = this.addButton(openFolder.getX() - MARGIN, Component.translatable("avel.screen.preview"), this::startPreview);
         preview.active = this.canPreview();
         Component convertLabel = Component.translatable(this.isConverting ? "avel.packs.converting" : "avel.packs.convert");
-        AvelFlatButton convert = this.addButton(preview.getX() - MARGIN, convertLabel, this::convertToAvelSl);
+        AvelFlatButton convert = this.addButton(preview.getX() - MARGIN, convertLabel, this::convertToAvsl);
         convert.active = this.seenPack != null && !this.seenPack.isNative() && !this.isConverting;
     }
 
@@ -360,30 +360,34 @@ public class AvelPackScreen extends AvelStyledScreen {
 //#endif
     }
 
-    private void convertToAvelSl() {
+    private void convertToAvsl() {
         AvelRuntimeManager manager = AvelRuntimeManager.get();
         Path pack = manager.shaderpacksDirectory().resolve(manager.selectedPackName());
         this.isConverting = true;
         this.conversionError = null;
         this.rebuildWidgets();
-        CompletableFuture.supplyAsync(() -> {
-            try {
-                return AvslClassicConverter.convert(pack, (step, done, total) -> this.conversionProgress = new ConversionProgress(step, done, total));
-            } catch (Exception exception) {
-                throw new IllegalStateException(exception.getMessage(), exception);
-            }
-        }).whenComplete((converted, failure) -> this.minecraft.execute(() -> {
-            this.isConverting = false;
-            this.conversionProgress = null;
-            if (failure != null) {
-                Avel.LOGGER.warn("Could not convert {} to AVSL", pack, failure);
-                Throwable cause = failure.getCause() != null ? failure.getCause() : failure;
-                this.conversionError = Component.translatable("avel.packs.convert_failed", String.valueOf(cause.getMessage())).withStyle(style -> style.withColor(color(ERROR)));
-            } else {
-                manager.selectPack(converted.getFileName().toString());
-            }
-            this.rebuildWidgets();
-        }));
+        CompletableFuture.supplyAsync(() -> this.convert(pack)).whenComplete((converted, failure) -> this.minecraft.execute(() -> this.finishConversion(pack, converted, failure)));
+    }
+
+    private Path convert(Path pack) {
+        try {
+            return AvslClassicConverter.convert(pack, (step, done, total) -> this.conversionProgress = new ConversionProgress(step, done, total));
+        } catch (Exception exception) {
+            throw new IllegalStateException(exception.getMessage(), exception);
+        }
+    }
+
+    private void finishConversion(Path pack, Path converted, Throwable failure) {
+        this.isConverting = false;
+        this.conversionProgress = null;
+        if (failure != null) {
+            Avel.LOGGER.warn("Could not convert {} to AVSL", pack, failure);
+            Throwable cause = failure.getCause() != null ? failure.getCause() : failure;
+            this.conversionError = Component.translatable("avel.packs.convert_failed", String.valueOf(cause.getMessage())).withStyle(style -> style.withColor(color(ERROR)));
+        } else {
+            AvelRuntimeManager.get().selectPack(converted.getFileName().toString());
+        }
+        this.rebuildWidgets();
     }
 
     private record ConversionProgress(AvslClassicConverter.Step step, int done, int total) {

@@ -188,7 +188,6 @@ public final class AvelProgramState {
         return drawsForeignGeometryWithBaseProgram() && isGbuffersProgram();
     }
 
-    /** Empty with a geometry or tessellation stage: those stages don't forward the varyings it reads. */
     public String foreignFragment() {
         return drawsForeignSceneGeometry() && !this.hasIntermediateStage ? AvelVertexLayouts.addonFragment(this.context.vertexLayout()) : "";
     }

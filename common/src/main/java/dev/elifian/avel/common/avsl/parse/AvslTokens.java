@@ -40,14 +40,12 @@ public final class AvslTokens {
         return tokens;
     }
 
-    /** Index of the first token at or after {@code from} that is not whitespace or a comment. */
     public static int skipTrivia(List<Token> tokens, int from) {
         int index = from;
         while (index < tokens.size() - 1 && tokens.get(index).isTrivia()) index++;
         return index;
     }
 
-    /** Index of the last token before {@code from} that is not whitespace or a comment, or -1. */
     public static int previousSignificant(List<Token> tokens, int from) {
         int index = from - 1;
         while (index >= 0 && tokens.get(index).isTrivia()) index--;
@@ -73,7 +71,6 @@ public final class AvslTokens {
         return tokens.size() - 1;
     }
 
-    /** Arguments between the parenthesis at {@code open} and its match; {@code ()} and {@code (void)} have none. */
     public static int argumentCount(List<Token> tokens, int open) {
         int close = matchingClose(tokens, open);
         int first = skipTrivia(tokens, open + 1);

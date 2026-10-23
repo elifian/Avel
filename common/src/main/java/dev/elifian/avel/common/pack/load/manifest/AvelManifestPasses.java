@@ -44,6 +44,7 @@ final class AvelManifestPasses {
     private static final int MAX_SHADOW_TARGETS = 8;
     private static final Set<String> TARGET_KEYS = Set.of("format", "clear", "shadow", "scale");
     private static final String SIZE_PREFIX = "size.buffer.";
+    private static final String SCALE_PROBLEM = "must be two numbers or a list of { when, scale: [x, y] }";
     private static final Set<String> PASS_KEYS = Set.of("name", "type", "shader", "when", "reads", "writes", "mipmaps", "blend", "dispatch");
     private static final Set<String> DISPATCH_KEYS = Set.of("groups", "scale");
     private static final List<String> RESERVED_TARGET_PREFIXES = List.of("colortex", "shadowcolor", "shadowtex", "depthtex", "gaux", "gcolor", "gdepth", "gnormal", "avel", "chaos", "gl_");
@@ -65,7 +66,6 @@ final class AvelManifestPasses {
     private final Map<AvelProgramId, AvelComputeChain> computeChains = new TreeMap<>(AvelDimensionProgramAssembler.PIPELINE_ORDER);
     private final Map<Group, Integer> passCounts = new EnumMap<>(Group.class);
     private final Set<String> passNames = new HashSet<>();
-    /** Shaders of Distant Horizons passes, left out while the mod isn't loaded. */
     private final Set<String> absentShaders = new HashSet<>();
     private final Map<AvelProgramId, PassFiles> passFiles = new HashMap<>();
 
@@ -76,7 +76,6 @@ final class AvelManifestPasses {
         this.conditions = conditions(optionMacros, root.problems());
     }
 
-    /** Evaluates pass {@code when} conditions against the selected option values. */
     static AvelMacroTable conditions(Map<String, String> optionMacros, List<String> problems) {
         AvelMacroTable conditions = new AvelMacroTable(problems);
         optionMacros.forEach((name, value) -> conditions.define(name, value == null || value.isEmpty() ? "1" : value));
@@ -227,9 +226,8 @@ final class AvelManifestPasses {
             JsonObject alternative = element.isJsonObject() ? element.getAsJsonObject() : null;
             JsonElement size = alternative == null ? null : alternative.get("scale");
             JsonElement when = alternative == null ? null : alternative.get("when");
-            boolean isValid = size != null && size.isJsonArray() && size.getAsJsonArray().size() == 2 && areNumbers(size.getAsJsonArray()) && (when == null || when.isJsonPrimitive() && when.getAsJsonPrimitive().isString());
-            if (!isValid) {
-                definition.problem("scale", "must be two numbers or a list of { when, scale: [x, y] }");
+            if (!isScaleAlternative(size, when)) {
+                definition.problem("scale", SCALE_PROBLEM);
                 return;
             }
             if (when == null || this.conditions.evaluate(when.getAsString())) {
@@ -237,10 +235,14 @@ final class AvelManifestPasses {
                 return;
             }
         }
-        if (scale.isEmpty()) definition.problem("scale", "must be two numbers or a list of { when, scale: [x, y] }");
+        if (scale.isEmpty()) definition.problem("scale", SCALE_PROBLEM);
     }
 
-    /** Decimal points mark the size as relative to the render size, as in {@code size.buffer} of classic packs. */
+    private static boolean isScaleAlternative(JsonElement size, JsonElement when) {
+        boolean isSize = size != null && size.isJsonArray() && size.getAsJsonArray().size() == 2 && areNumbers(size.getAsJsonArray());
+        return isSize && (when == null || when.isJsonPrimitive() && when.getAsJsonPrimitive().isString());
+    }
+
     private static String sizeEntry(JsonArray scale) {
         return scale.get(0).getAsDouble() + " " + scale.get(1).getAsDouble();
     }
@@ -288,7 +290,6 @@ final class AvelManifestPasses {
         }
         String lodProgram = AvelDistantHorizonsPrograms.PASS_TYPES.get(type);
         AvelProgramId lodId = lodProgram == null ? null : AvelProgramId.addon(lodProgram);
-        // Avel registers these programs only while Distant Horizons is loaded.
         if (lodProgram != null && lodId == null) {
             this.absentShaders.add(shader);
             return;
@@ -542,11 +543,9 @@ final class AvelManifestPasses {
         }
     }
 
-    /** {@code buffer} is the classic buffer the target maps to, {@code colortexN} or {@code shadowcolorN}. */
     private record Target(String buffer, int index, boolean isShadow, String samplerType) {
     }
 
-    /** {@code drawBuffers} has one buffer per name in {@code drawTargets}, before any variant drops some. */
     private record PassFiles(String shader, Map<AvelShaderStage, String> paths, List<String> drawTargets, int[] drawBuffers) {
         int[] drawnBy(String fragment) {
             if (fragment == null || !fragment.contains(AvelProgramDirectives.UNWRITTEN_MARKER)) return this.drawBuffers;

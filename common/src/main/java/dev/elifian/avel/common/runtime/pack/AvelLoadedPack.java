@@ -31,7 +31,6 @@ record AvelLoadedPack(String name, AvelPack pack, AvelElementVariantPacks elemen
         return new AvelLoadedPack(null, null, null, AvelGbufferLayout.defaults(), false, null, AvelPackTextures.NONE, List.of(), null, Map.of());
     }
 
-    /** {@code packPath} is null for the packs the mod jar carries; those are native and skip compat mappings. */
     static AvelLoadedPack load(Path settingsFile, Callable<AvelPackSource> openPack, Path packPath, String name, Map<String, String> macros, Set<AvelPackFeature> supportedFeatures, List<AvelPackCompatMapping> explicitMappings, boolean isUpscaling) {
         AvelPackSource source = null;
         try {

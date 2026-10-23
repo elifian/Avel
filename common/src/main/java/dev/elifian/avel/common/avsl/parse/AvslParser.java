@@ -20,7 +20,6 @@ public final class AvslParser {
     private static final Set<String> SCREEN_STAGES = Set.of("setup", "begin", "shadowcomp", "prepare", "deferred", "composite");
     private static final Set<String> RAW_GLSL_WORDS = Set.of("in", "out", "inout", "layout", "varying", "attribute", "precision");
     private static final String LIBRARY_FOLDER = "/avel/";
-    /** Library files with their functions, each after the files it calls. */
     private static final List<String> LIBRARY_FILES = List.of("elements", "space", "color", "noise", "gbuffer", "sky", "water", "shadow", "lighting", "waving");
     private static final Set<String> EXPRESSION_TYPES = Set.of("bool", "int", "float", "vec2", "vec3", "vec4", "ivec2", "ivec3", "ivec4");
     private static final Set<String> OPENING_DIRECTIVES = Set.of("if", "ifdef", "ifndef");
@@ -29,7 +28,6 @@ public final class AvslParser {
 
     @FunctionalInterface
     public interface SourceReader {
-        /** Returns the file text, or null when it does not exist. */
         String read(String path) throws IOException;
     }
 
@@ -39,7 +37,6 @@ public final class AvslParser {
     private final SourceReader reader;
     private final Set<String> parsedFiles;
     private final List<String> problems;
-    /** Open top-level {@code #if} blocks, outermost first; each holds its directive lines up to the current branch. */
     private final List<GuardFrame> guards = new ArrayList<>();
     private int index;
 
@@ -63,7 +60,6 @@ public final class AvslParser {
         return module;
     }
 
-    /** Blanks the include guards and uniforms of a library file, keeping line numbers; stages get the uniforms anyway. */
     private static String functionsOnly(String library) {
         StringBuilder functions = new StringBuilder();
         for (String line : AvelTextLines.split(library)) {
@@ -191,10 +187,6 @@ public final class AvslParser {
         return guard().wrap(text);
     }
 
-    /**
-     * Checks the directives inside a block: only the {@code #if} family, balanced. Their conditions are recorded so the
-     * compiler can check the names in them. Problems are reported without abandoning the block, which parsed fine.
-     */
     private void checkDirectives(List<Token> block) {
         List<Token> open = new ArrayList<>();
         for (Token token : block) {
@@ -500,7 +492,6 @@ public final class AvslParser {
         addDeclaration(location, Set.of(name), start, false);
     }
 
-    /** A function, or a global variable: every stage that mentions it gets its own copy. */
     private void parseFunction(Location location) {
         int start = this.index;
         String name = null;
@@ -531,7 +522,6 @@ public final class AvslParser {
         addDeclaration(location, Set.of(name), start, true);
     }
 
-    /** Whether the {@code [} at {@code open} belongs to an array type, as in {@code vec3[2] colors}, not a name. */
     private boolean isArrayType(int open) {
         int after = AvslTokens.skipTrivia(this.tokens, AvslTokens.matchingClose(this.tokens, open) + 1);
         return this.tokens.get(after).isIdentifier();
@@ -563,30 +553,7 @@ public final class AvslParser {
     private void parsePass(Location location) {
         expectWord("pass");
         Token first = peek();
-        List<String> words = new ArrayList<>(List.of(identifier()));
-        while (peek().is(".")) {
-            next();
-            words.add(identifier());
-        }
-        String stage = words.get(0);
-        String type;
-        String name;
-        if (stage.equals("gbuffers")) {
-            if (words.size() != 2) throw error(first, "geometry passes are written gbuffers.<what>, like gbuffers.terrain");
-            type = name = "gbuffers/" + words.get(1);
-        } else if (stage.equals("shadow")) {
-            if (words.size() > 2) throw error(first, "shadow passes are written shadow or shadow.<variant>");
-            type = name = String.join("/", words);
-        } else if (stage.equals("final")) {
-            if (words.size() != 1) throw error(first, "the final pass has no name");
-            type = name = "final";
-        } else if (SCREEN_STAGES.contains(stage)) {
-            if (words.size() > 2) throw error(first, "screen passes are written <stage> or <stage>.<name>");
-            type = stage;
-            name = String.join("/", words);
-        } else {
-            throw error(first, "unknown pass stage " + stage + "; use gbuffers, shadow, setup, begin, shadowcomp, prepare, deferred, composite or final");
-        }
+        PassName passName = passName(first);
         String when = null;
         String blend = null;
         Map<String, String> targetBlend = new LinkedHashMap<>();
@@ -605,37 +572,81 @@ public final class AvslParser {
             }
         }
         next();
-        Body vertex = null;
-        Body tessControl = null;
-        Body tessEvaluation = null;
-        Body geometry = null;
-        Body fragment = null;
-        Body compute = null;
+        StageBodies stages = stageBodies();
+        if (stages.compute != null && stages.hasDrawStage()) throw error(first, "a compute pass has no other blocks");
+        if (stages.tessControl != null && stages.tessEvaluation == null) throw error(first, "a tessControl block needs a tessEvaluation block");
+        this.module.passes.add(new AvslModule.Pass(location, passName.type(), passName.name(), when, blend, targetBlend, mipmaps, groups, scale, stages.vertex, stages.tessControl, stages.tessEvaluation, stages.geometry, stages.fragment, stages.compute));
+    }
+
+    private PassName passName(Token first) {
+        List<String> words = new ArrayList<>(List.of(identifier()));
+        while (peek().is(".")) {
+            next();
+            words.add(identifier());
+        }
+        String stage = words.get(0);
+        if (stage.equals("gbuffers")) {
+            if (words.size() != 2) throw error(first, "geometry passes are written gbuffers.<what>, like gbuffers.terrain");
+            return new PassName("gbuffers/" + words.get(1));
+        }
+        if (stage.equals("shadow")) {
+            if (words.size() > 2) throw error(first, "shadow passes are written shadow or shadow.<variant>");
+            return new PassName(String.join("/", words));
+        }
+        if (stage.equals("final")) {
+            if (words.size() != 1) throw error(first, "the final pass has no name");
+            return new PassName("final");
+        }
+        if (SCREEN_STAGES.contains(stage)) {
+            if (words.size() > 2) throw error(first, "screen passes are written <stage> or <stage>.<name>");
+            return new PassName(stage, String.join("/", words));
+        }
+        throw error(first, "unknown pass stage " + stage + "; use gbuffers, shadow, setup, begin, shadowcomp, prepare, deferred, composite or final");
+    }
+
+    private StageBodies stageBodies() {
+        StageBodies stages = new StageBodies();
         while (!peek().is("}")) {
             Token stageToken = next();
             switch (stageToken.text()) {
-                case "vertex" -> vertex = body(stageToken, List.of());
+                case "vertex" -> stages.vertex = body(stageToken, List.of());
                 case "tessControl" -> {
                     List<String> vertices = numberList();
                     if (vertices.size() != 1) throw error(stageToken, "tessControl takes the vertices of a patch, like tessControl(3)");
-                    tessControl = body(stageToken, vertices);
+                    stages.tessControl = body(stageToken, vertices);
                 }
-                case "tessEvaluation" -> tessEvaluation = body(stageToken, wordList());
+                case "tessEvaluation" -> stages.tessEvaluation = body(stageToken, wordList());
                 case "geometry" -> {
                     List<String> layout = wordList();
                     if (layout.size() != 3) throw error(stageToken, "geometry takes the input, the output and the most vertices, like geometry(triangles, triangle_strip, 3)");
-                    geometry = body(stageToken, layout);
+                    stages.geometry = body(stageToken, layout);
                 }
-                case "fragment" -> fragment = body(stageToken, List.of());
-                case "compute" -> compute = body(stageToken, numberList());
+                case "fragment" -> stages.fragment = body(stageToken, List.of());
+                case "compute" -> stages.compute = body(stageToken, numberList());
                 default -> throw error(stageToken, "expected vertex, tessControl, tessEvaluation, geometry, fragment or compute, got '" + stageToken.text() + "'");
             }
         }
         next();
-        boolean hasDrawStage = vertex != null || tessControl != null || tessEvaluation != null || geometry != null || fragment != null;
-        if (compute != null && hasDrawStage) throw error(first, "a compute pass has no other blocks");
-        if (tessControl != null && tessEvaluation == null) throw error(first, "a tessControl block needs a tessEvaluation block");
-        this.module.passes.add(new AvslModule.Pass(location, type, name, when, blend, targetBlend, mipmaps, groups, scale, vertex, tessControl, tessEvaluation, geometry, fragment, compute));
+        return stages;
+    }
+
+    private record PassName(String type, String name) {
+        PassName(String name) {
+            this(name, name);
+        }
+    }
+
+    private static final class StageBodies {
+        Body vertex;
+        Body tessControl;
+        Body tessEvaluation;
+        Body geometry;
+        Body fragment;
+        Body compute;
+
+        boolean hasDrawStage() {
+            return this.vertex != null || this.tessControl != null || this.tessEvaluation != null || this.geometry != null || this.fragment != null;
+        }
     }
 
     private void parseMenu() {
@@ -768,7 +779,6 @@ public final class AvslParser {
         }
     }
 
-    /** Names and numbers, like {@code (triangles, triangle_strip, 3)}. */
     private List<String> wordList() {
         expect("(");
         List<String> words = new ArrayList<>();

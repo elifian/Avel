@@ -34,17 +34,11 @@ import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
-/**
- * Compiles an AvelSL pack into the sections of a format 1 manifest plus generated GLSL stage files, so the native pack
- * loader runs it unchanged. Paths are relative to {@code shaders/}.
- */
 public final class AvslCompiler {
-    /** Folder under {@code shaders/} that holds the generated stage files. */
     public static final String GENERATED_FOLDER = "avsl";
     private static final Set<String> CONDITION_WORDS = Set.of("defined", "true", "false");
     private static final Pattern HEX_COLOR = Pattern.compile("#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})");
 
-    /** {@code manifest} holds options, roles, world, shadow, uniforms, variables, targets, images, buffers, textures, dimensions, passes and menu. */
     public static final class Compilation {
         private final AvslCompiler compiler;
         private final Names names;
@@ -68,7 +62,6 @@ public final class AvslCompiler {
             return this.files;
         }
 
-        /** Whether a pass samples {@code shadowtex0} or {@code shadowtex1} without depth comparison. */
         public boolean samplesRawShadowDepth() {
             for (CompiledPass compiled : this.passes) {
                 if (compiled.samplers().contains("shadowtex0") || compiled.samplers().contains("shadowtex1")) return true;
@@ -76,27 +69,15 @@ public final class AvslCompiler {
             return false;
         }
 
-        /**
-         * Keeps the passes whose {@code when} holds and stops them writing targets none of them reads, so those targets
-         * are never allocated or cleared. Screen passes left writing nothing are dropped. The first target is the scene
-         * colour the game itself reads and always stays.
-         */
         public Compilation withoutUnreadTargets(Predicate<String> isActive) {
-            List<CompiledPass> running = new ArrayList<>();
-            for (CompiledPass compiled : this.passes) {
-                if (compiled.pass().when() == null || isActive.test(compiled.pass().when())) running.add(compiled);
-            }
+            List<CompiledPass> running = activePasses(isActive);
             Set<String> unread = unreadTargets(running);
             while (dropUnobserved(running, unread)) unread = unreadTargets(running);
             JsonArray passJson = new JsonArray();
             Map<String, String> files = new LinkedHashMap<>(this.files);
             List<CompiledPass> kept = new ArrayList<>();
             for (CompiledPass compiled : running) {
-                Set<String> unreadWrites = new HashSet<>(compiled.writes());
-                unreadWrites.retainAll(unread);
-                Set<String> targetWrites = new HashSet<>(compiled.writes());
-                targetWrites.retainAll(this.names.targets().keySet());
-                CompiledPass lowered = unreadWrites.isEmpty() || unreadWrites.equals(targetWrites) ? compiled : this.compiler.pass(compiled.pass(), this.names, files, unreadWrites);
+                CompiledPass lowered = withoutWrites(compiled, unread, files);
                 kept.add(lowered);
                 passJson.add(lowered.json());
             }
@@ -108,11 +89,34 @@ public final class AvslCompiler {
                 tested.addAll(compiled.testedDimensions());
                 keptPasses.add(compiled.pass());
             }
-            for (CompiledPass compiled : this.passes) {
-                if (!keptPasses.contains(compiled.pass())) files.keySet().removeIf(path -> this.names.isDimension(path.substring(0, path.indexOf('/'))) && path.contains("/" + compiled.json().get("shader").getAsString() + "."));
-            }
+            removeDimensionFiles(files, keptPasses);
             if (manifest.has("dimensions")) manifest.getAsJsonObject("dimensions").keySet().removeIf(dimension -> !tested.contains(dimension));
             return new Compilation(this.compiler, this.names, kept, manifest, files);
+        }
+
+        private List<CompiledPass> activePasses(Predicate<String> isActive) {
+            List<CompiledPass> running = new ArrayList<>();
+            for (CompiledPass compiled : this.passes) {
+                if (compiled.pass().when() == null || isActive.test(compiled.pass().when())) running.add(compiled);
+            }
+            return running;
+        }
+
+        private CompiledPass withoutWrites(CompiledPass compiled, Set<String> unread, Map<String, String> files) {
+            Set<String> unreadWrites = new HashSet<>(compiled.writes());
+            unreadWrites.retainAll(unread);
+            Set<String> targetWrites = new HashSet<>(compiled.writes());
+            targetWrites.retainAll(this.names.targets().keySet());
+            if (unreadWrites.isEmpty() || unreadWrites.equals(targetWrites)) return compiled;
+            return this.compiler.pass(compiled.pass(), this.names, files, unreadWrites);
+        }
+
+        private void removeDimensionFiles(Map<String, String> files, Set<Pass> keptPasses) {
+            for (CompiledPass compiled : this.passes) {
+                if (keptPasses.contains(compiled.pass())) continue;
+                String stageFile = "/" + compiled.json().get("shader").getAsString() + ".";
+                files.keySet().removeIf(path -> this.names.isDimension(path.substring(0, path.indexOf('/'))) && path.contains(stageFile));
+            }
         }
 
         private Set<String> unreadTargets(List<CompiledPass> running) {
@@ -152,7 +156,6 @@ public final class AvslCompiler {
         this.problems = problems;
     }
 
-    /** {@code pages} are the menu pages layers may name: {@code main} and the manifest's screens. */
     public static Compilation compile(String file, AvslParser.SourceReader reader, Set<String> pages, List<String> problems) throws IOException {
         AvslModule module = AvslParser.parse(file, reader, problems);
         return new AvslCompiler(pages, problems).lower(module);
@@ -236,7 +239,6 @@ public final class AvslCompiler {
         return new Names(module, targets, images, textures, members, options, declarations, isHardwareShadow);
     }
 
-    /** Names in {@code #if} lines must be options, the pack's own {@code #define}s or macros Avel defines. */
     private void checkConditions(AvslModule module, Names names) {
         Set<String> defined = new HashSet<>();
         for (String directive : module.directives) {
@@ -300,7 +302,6 @@ public final class AvslCompiler {
         return new CompiledPass(pass, json, compiler.reads, compiler.writes, compiler.samplersUsed, compiler.testedDimensions);
     }
 
-    /** Defines {@code macro} right after the {@code #version} line every generated stage starts with. */
     private static String defining(String source, String macro) {
         int afterVersion = source.indexOf('\n') + 1;
         return source.substring(0, afterVersion) + "#define " + macro + "\n" + source.substring(afterVersion);

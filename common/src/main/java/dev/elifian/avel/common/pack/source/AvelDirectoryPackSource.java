@@ -6,7 +6,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
 
-/** A native pack may keep {@code avel.json5} at its root instead of in {@code shaders/}; its files are then seen under {@code shaders/}. */
 public final class AvelDirectoryPackSource implements AvelPackSource {
     private static final String SHADERS_FOLDER = "shaders";
     private static final String MANIFEST_FILE = "avel.json5";

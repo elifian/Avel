@@ -68,7 +68,6 @@ public final class AvelZeroInitialiser {
         return AvelGlslTypes.componentCount(parsed.type()) > 0 || this.structs.containsKey(baseType(parsed.type()));
     }
 
-    /** Global arrays and structs stay as they are: their loop of assignments can only run inside a function. */
     private void zeroInitialise(ParsedStatement parsed, boolean isGlobal) {
         StringBuilder assignments = new StringBuilder();
         for (Declarator declarator : parsed.declarators()) {

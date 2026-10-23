@@ -12,7 +12,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
 
-/** Read-only text in a bordered box that scrolls both ways and lets the mouse select lines for copying. */
 final class AvelTextPanel {
     private static final int PADDING = 3;
     private static final int LINE_HEIGHT = 10;

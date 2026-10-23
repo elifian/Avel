@@ -21,7 +21,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Lowers one pass to GLSL 450 stage sources and records which resources it reads and writes. */
 final class AvslPassCompiler {
     static final String OUTPUT_PREFIX = "avsl_out_";
     private static final String SCREEN_OUTPUT = OUTPUT_PREFIX + "screen";
@@ -44,14 +43,9 @@ final class AvslPassCompiler {
     private static final String MENU_OPTION_PREFIX = "menuOption_";
     private static final String MENU_HOVER_PREFIX = "menuHover_";
     private static final String LIBRARY_PREFIX = "avel_";
-    /**
-     * Bool options and dimensions read in code become {@code true} or {@code false} under this prefix; their own macro
-     * stays defined or not, for {@code #ifdef}.
-     */
     private static final String FLAG_PREFIX = "avsl_flag_";
     private static final String LIBRARY_FOLDER = "/avel/";
 
-    /** MENU is the fragment shader of a menu layer. */
     enum Stage {
         VERTEX("vsh"), TESS_CONTROL("tcs"), TESS_EVALUATION("tes"), GEOMETRY("gsh"), FRAGMENT("fsh"), COMPUTE("csh"), MENU("fsh");
 
@@ -61,7 +55,6 @@ final class AvslPassCompiler {
             this.extension = extension;
         }
 
-        /** Stages that see every vertex of a patch or primitive, so their inputs are arrays. */
         boolean isPerPrimitive() {
             return this == TESS_CONTROL || this == TESS_EVALUATION || this == GEOMETRY;
         }
@@ -80,12 +73,9 @@ final class AvslPassCompiler {
     final Set<String> samplersUsed = new LinkedHashSet<>();
     private final Set<String> buffersWritten = new LinkedHashSet<>();
     private final Set<String> buffersUsed = new LinkedHashSet<>();
-    /** Outputs of the last stage compiled, which the next stage reads. */
     private List<String> previousOutputs = List.of();
-    /** Dimensions the stages test, in code or in {@code #if} lines; the pass then gets a copy per dimension. */
     final Set<String> testedDimensions = new LinkedHashSet<>();
 
-    /** Writes to {@code unreadTargets} go to plain globals the driver drops, and they leave {@link #writes}. */
     AvslPassCompiler(AvslCompiler.Names names, Pass pass, Set<String> unreadTargets, List<String> problems) {
         this.names = names;
         this.pass = pass;
@@ -93,7 +83,6 @@ final class AvslPassCompiler {
         this.problems = problems;
     }
 
-    /** Generated stage sources by file extension. */
     Map<String, String> compile() {
         Map<String, String> files = new LinkedHashMap<>();
         if (this.pass.isMenuLayer()) {
@@ -127,59 +116,71 @@ final class AvslPassCompiler {
             source.append(directive).append('\n');
             noteDimensions(directive);
         }
-        for (String flag : writer.flags) {
-            String value = FLAG_PREFIX + flag;
-            source.append("#ifdef ").append(flag).append("\n#define ").append(value).append(" true\n#else\n#define ").append(value).append(" false\n#endif\n");
-        }
+        appendFlags(source, writer);
         for (String sampler : writer.samplers) {
             boolean isShadow = SHADOW_SAMPLERS.contains(sampler);
             source.append("uniform ").append(isShadow ? "sampler2DShadow " : "sampler2D ").append(sampler).append(";\n");
         }
-        List<String> layout = body.layout();
-        if (stage == Stage.TESS_CONTROL) {
-            source.append("layout(vertices = ").append(layout.get(0)).append(") out;\n");
-        } else if (stage == Stage.TESS_EVALUATION) {
-            source.append("layout(").append(String.join(", ", layout)).append(") in;\n");
-        } else if (stage == Stage.GEOMETRY) {
-            source.append("layout(").append(layout.get(0)).append(") in;\nlayout(").append(layout.get(1)).append(", max_vertices = ").append(layout.get(2)).append(") out;\n");
-        } else if (stage == Stage.FRAGMENT) {
-            if (writer.usesScreenUv) source.append("layout(location = 0) in vec2 texcoord;\n");
-            appendOutputs(source, writer);
-            if (writer.writesScreen) source.append("layout(location = 0) out vec4 ").append(SCREEN_OUTPUT).append(";\n");
-        } else if (stage == Stage.MENU) {
-            for (String uniform : writer.menuUniforms) source.append("uniform ").append(uniform).append(";\n");
-            if (writer.usesScreenUv) source.append("layout(location = 0) in vec2 texcoord;\n");
-            if (writer.writesScreen) source.append("layout(location = 0) out vec4 ").append(SCREEN_OUTPUT).append(";\n");
-        } else if (stage == Stage.COMPUTE) {
-            String[] axes = {"x", "y", "z"};
-            source.append("layout(");
-            for (int i = 0; i < layout.size(); i++) source.append(i == 0 ? "" : ", ").append("local_size_").append(axes[i]).append(" = ").append(layout.get(i));
-            source.append(") in;\n");
-        }
+        appendLayout(source, stage, body.layout(), writer);
         for (String raw : this.names.module().rawBlocks) source.append(raw.strip()).append('\n');
-        if (stage != Stage.COMPUTE && stage != Stage.MENU) {
+        boolean hasInterface = stage != Stage.COMPUTE && stage != Stage.MENU;
+        if (hasInterface) {
             for (String input : this.previousOutputs) writer.declareTypes(input);
         }
         appendDeclarations(source, writer, false);
-        if (stage != Stage.COMPUTE && stage != Stage.MENU) {
-            for (String input : this.previousOutputs) source.append("in ").append(stage.isPerPrimitive() ? perVertex(input) : input).append(";\n");
-            for (String output : writer.outputs) source.append("out ").append(output).append(";\n");
-            this.previousOutputs = writer.outputs;
-        }
-        for (AvslModule.Buffer buffer : this.names.module().buffers) {
-            String members = writer.buffers.get(buffer.name());
-            if (members != null) source.append("buffer ").append(buffer.name()).append(' ').append(members.strip()).append(";\n");
-        }
+        if (hasInterface) appendInterface(source, stage, writer);
+        appendBuffers(source, writer);
         appendDeclarations(source, writer, true);
         Location mainStart = body.tokens().isEmpty() ? body.location() : new Location(body.location().file(), body.tokens().get(0).line());
         return source.append(AvslSourceLines.origin(mainStart)).append("void main() {").append(main.stripTrailing()).append("\n}\n").toString();
     }
 
-    /**
-     * A target written only in some preprocessor branches is an output only where they are taken; elsewhere it is a
-     * plain global and the {@link AvelProgramDirectives#UNWRITTEN_MARKER} comment drops it from the pass's draw buffers, so the target keeps its
-     * contents. Locations stay literal, counting the outputs before it that are taken.
-     */
+    private static void appendFlags(StringBuilder source, StageWriter writer) {
+        for (String flag : writer.flags) {
+            String value = FLAG_PREFIX + flag;
+            source.append("#ifdef ").append(flag).append("\n#define ").append(value).append(" true\n#else\n#define ").append(value).append(" false\n#endif\n");
+        }
+    }
+
+    private void appendLayout(StringBuilder source, Stage stage, List<String> layout, StageWriter writer) {
+        switch (stage) {
+            case TESS_CONTROL -> source.append("layout(vertices = ").append(layout.get(0)).append(") out;\n");
+            case TESS_EVALUATION -> source.append("layout(").append(String.join(", ", layout)).append(") in;\n");
+            case GEOMETRY -> source.append("layout(").append(layout.get(0)).append(") in;\nlayout(").append(layout.get(1)).append(", max_vertices = ").append(layout.get(2)).append(") out;\n");
+            case FRAGMENT -> {
+                if (writer.usesScreenUv) source.append("layout(location = 0) in vec2 texcoord;\n");
+                appendOutputs(source, writer);
+                if (writer.writesScreen) source.append("layout(location = 0) out vec4 ").append(SCREEN_OUTPUT).append(";\n");
+            }
+            case MENU -> {
+                for (String uniform : writer.menuUniforms) source.append("uniform ").append(uniform).append(";\n");
+                if (writer.usesScreenUv) source.append("layout(location = 0) in vec2 texcoord;\n");
+                if (writer.writesScreen) source.append("layout(location = 0) out vec4 ").append(SCREEN_OUTPUT).append(";\n");
+            }
+            case COMPUTE -> {
+                String[] axes = {"x", "y", "z"};
+                source.append("layout(");
+                for (int i = 0; i < layout.size(); i++) source.append(i == 0 ? "" : ", ").append("local_size_").append(axes[i]).append(" = ").append(layout.get(i));
+                source.append(") in;\n");
+            }
+            case VERTEX -> {
+            }
+        }
+    }
+
+    private void appendInterface(StringBuilder source, Stage stage, StageWriter writer) {
+        for (String input : this.previousOutputs) source.append("in ").append(stage.isPerPrimitive() ? perVertex(input) : input).append(";\n");
+        for (String output : writer.outputs) source.append("out ").append(output).append(";\n");
+        this.previousOutputs = writer.outputs;
+    }
+
+    private void appendBuffers(StringBuilder source, StageWriter writer) {
+        for (AvslModule.Buffer buffer : this.names.module().buffers) {
+            String members = writer.buffers.get(buffer.name());
+            if (members != null) source.append("buffer ").append(buffer.name()).append(' ').append(members.strip()).append(";\n");
+        }
+    }
+
     private void appendOutputs(StringBuilder source, StageWriter writer) {
         int fixed = 0;
         List<String> taken = new ArrayList<>();
@@ -196,8 +197,9 @@ final class AvslPassCompiler {
                 continue;
             }
             String macro = WRITTEN_PREFIX + target;
-            source.append("#if ").append(String.join(" || ", guards)).append("\n#define ").append(macro).append(" 1\n#else\n#define ").append(macro)
-                    .append(" 0\n").append(AvelProgramDirectives.UNWRITTEN_MARKER).append(target).append(" */\n#endif\n#if ").append(macro).append('\n');
+            source.append("#if ").append(String.join(" || ", guards)).append("\n#define ").append(macro).append(" 1\n");
+            source.append("#else\n#define ").append(macro).append(" 0\n").append(AvelProgramDirectives.UNWRITTEN_MARKER).append(target).append(" */\n");
+            source.append("#endif\n#if ").append(macro).append('\n');
             appendLocated(source, declaration, fixed, taken);
             source.append("#else\n").append(declaration).append("#endif\n");
             taken.add(macro);
@@ -217,10 +219,6 @@ final class AvslPassCompiler {
         source.append("#endif\n");
     }
 
-    /**
-     * Constants and structs go before buffers so member arrays can be sized by them; functions go after. Each declaration
-     * follows the ones it uses, so files and declarations may come in any order.
-     */
     private void appendDeclarations(StringBuilder source, StageWriter writer, boolean isFunction) {
         if (isFunction) {
             for (Declaration declaration : writer.calledBeforeDefinition) {
@@ -236,7 +234,6 @@ final class AvslPassCompiler {
         }
     }
 
-    /** Per-vertex arrays stay as declared; patch values aren't per vertex. */
     private static String perVertex(String declaration) {
         boolean isPatch = AvslTokens.tokenize(declaration).stream().anyMatch(token -> token.isWord("patch"));
         return isPatch || declaration.endsWith("]") ? declaration : declaration + "[]";
@@ -269,10 +266,8 @@ final class AvslPassCompiler {
         private final Map<String, String> buffers = new HashMap<>();
         private final Map<Declaration, String> declarations = new HashMap<>();
         private final List<Declaration> dependencyOrder = new ArrayList<>();
-        /** Overloads reached again while still being rewritten, as Photon's {@code reproject} overloads call each other; they need prototypes. */
         private final Set<Declaration> calledBeforeDefinition = new LinkedHashSet<>();
         private final List<List<String>> branches = new ArrayList<>();
-        /** Per written target, the preprocessor conditions of its writes; an empty one means unconditional. */
         private final Map<String, List<String>> writeGuards = new LinkedHashMap<>();
         private final Set<String> expandedMacros = new HashSet<>();
         private Declaration rewriting;
@@ -313,7 +308,6 @@ final class AvslPassCompiler {
                 } else if (isMain && word.equals("position") && this.stage.isPerPrimitive() && isIndexed(tokens, i)) {
                     i = vertexPosition(tokens, i, out);
                 } else if (depth == 0 && this.rewriting != null && this.rewriting.names().contains(word)) {
-                    // A declaration naming itself must not pull its overloads in ahead of what they call.
                     out.append(word);
                 } else {
                     out.append(reference(word, token, tokens, i, isMain));
@@ -334,30 +328,13 @@ final class AvslPassCompiler {
             }
             if (this.expandedMacros.add(word)) expandMacro(word);
             if (names.targets().containsKey(word)) return target(word, token, tokens, index, isMain);
-            if (names.images().contains(word)) {
-                int open = AvslTokens.previousSignificant(tokens, index);
-                boolean isAccessed = open >= 1 && tokens.get(open).is("(") && IMAGE_ACCESS.contains(tokens.get(AvslTokens.previousSignificant(tokens, open)).text());
-                if (isAccessed && this.stage == Stage.COMPUTE) AvslPassCompiler.this.writes.add(word);
-                else if (isAccessed) problem(this.location, token.line(), "image " + word + " is written by compute passes; sample it with texture() here");
-                else AvslPassCompiler.this.reads.add(word);
-                return word;
-            }
+            if (names.images().contains(word)) return image(word, token, tokens, index);
             if (names.textures().contains(word)) {
                 AvslPassCompiler.this.reads.add(word);
                 return word;
             }
             String buffer = names.bufferMembers().get(word);
-            if (buffer != null) {
-                if (!this.buffers.containsKey(buffer)) {
-                    this.buffers.put(buffer, "");
-                    for (AvslModule.Buffer declared : names.module().buffers) {
-                        if (declared.name().equals(buffer)) this.buffers.put(buffer, rewrite(declared.members(), false));
-                    }
-                }
-                AvslPassCompiler.this.buffersUsed.add(buffer);
-                if (isAssigned(tokens, index) || isAtomicTarget(tokens, index)) AvslPassCompiler.this.buffersWritten.add(buffer);
-                return word;
-            }
+            if (buffer != null) return bufferMember(word, buffer, tokens, index);
             if (BUILT_IN_SAMPLERS.contains(word)) {
                 if (SHADOW_SAMPLERS.contains(word) && !names.isHardwareShadow()) problem(this.location, token.line(), word + " compares depth, so it needs hardwareFiltering = true in the shadow section");
                 this.samplers.add(word);
@@ -372,6 +349,27 @@ final class AvslPassCompiler {
             return declared(word, tokens, index);
         }
 
+        private String image(String word, Token token, List<Token> tokens, int index) {
+            int open = AvslTokens.previousSignificant(tokens, index);
+            boolean isAccessed = open >= 1 && tokens.get(open).is("(") && IMAGE_ACCESS.contains(tokens.get(AvslTokens.previousSignificant(tokens, open)).text());
+            if (isAccessed && this.stage == Stage.COMPUTE) AvslPassCompiler.this.writes.add(word);
+            else if (isAccessed) problem(this.location, token.line(), "image " + word + " is written by compute passes; sample it with texture() here");
+            else AvslPassCompiler.this.reads.add(word);
+            return word;
+        }
+
+        private String bufferMember(String word, String buffer, List<Token> tokens, int index) {
+            if (!this.buffers.containsKey(buffer)) {
+                this.buffers.put(buffer, "");
+                for (AvslModule.Buffer declared : AvslPassCompiler.this.names.module().buffers) {
+                    if (declared.name().equals(buffer)) this.buffers.put(buffer, rewrite(declared.members(), false));
+                }
+            }
+            AvslPassCompiler.this.buffersUsed.add(buffer);
+            if (isAssigned(tokens, index) || isAtomicTarget(tokens, index)) AvslPassCompiler.this.buffersWritten.add(buffer);
+            return word;
+        }
+
         private void checkMenuCondition(Token directive) {
             for (Token token : AvslTokens.tokenize(directive.text().strip().substring(1))) {
                 if (token.isIdentifier() && AvslPassCompiler.this.names.options().containsKey(token.text())) {
@@ -383,7 +381,6 @@ final class AvslPassCompiler {
             }
         }
 
-        /** Options read their live menu value; resources of the world passes don't exist in the menu. */
         private String menuReference(String word, Token token) {
             AvslCompiler.Names names = AvslPassCompiler.this.names;
             AvslModule.OptionType option = names.options().get(word);
@@ -404,28 +401,30 @@ final class AvslPassCompiler {
 
         private String declared(String word, List<Token> tokens, int index) {
             List<Declaration> declared = AvslPassCompiler.this.names.declarations().get(word);
-            if (declared != null) {
-                for (Declaration declaration : overloadsFor(declared, word, tokens, index)) {
-                    if (this.declarations.containsKey(declaration)) {
-                        boolean isUnfinished = declaration != this.rewriting && this.declarations.get(declaration).isEmpty();
-                        if (declaration.isFunction() && isUnfinished) this.calledBeforeDefinition.add(declaration);
-                        continue;
-                    }
-                    this.declarations.put(declaration, "");
-                    Location previous = this.location;
-                    Declaration outer = this.rewriting;
-                    this.location = declaration.location();
-                    this.rewriting = declaration;
-                    this.declarations.put(declaration, rewriteDeclaration(declaration));
-                    this.dependencyOrder.add(declaration);
-                    this.location = previous;
-                    this.rewriting = outer;
+            if (declared == null) return word;
+            for (Declaration declaration : overloadsFor(declared, word, tokens, index)) {
+                if (!this.declarations.containsKey(declaration)) {
+                    include(declaration);
+                    continue;
                 }
+                boolean isUnfinished = declaration != this.rewriting && this.declarations.get(declaration).isEmpty();
+                if (declaration.isFunction() && isUnfinished) this.calledBeforeDefinition.add(declaration);
             }
             return word;
         }
 
-        /** A call takes the overloads with as many parameters as it passes, so an unused vertex-only overload stays out of the fragment stage. */
+        private void include(Declaration declaration) {
+            this.declarations.put(declaration, "");
+            Location previous = this.location;
+            Declaration outer = this.rewriting;
+            this.location = declaration.location();
+            this.rewriting = declaration;
+            this.declarations.put(declaration, rewrite(declaration.tokens(), false));
+            this.dependencyOrder.add(declaration);
+            this.location = previous;
+            this.rewriting = outer;
+        }
+
         private static List<Declaration> overloadsFor(List<Declaration> declared, String name, List<Token> tokens, int index) {
             int open = AvslTokens.skipTrivia(tokens, index + 1);
             if (declared.size() < 2 || !tokens.get(open).is("(")) return declared;
@@ -445,10 +444,6 @@ final class AvslPassCompiler {
                 if (tokens.get(open).is("(")) return AvslTokens.argumentCount(tokens, open);
             }
             return -1;
-        }
-
-        private String rewriteDeclaration(Declaration declaration) {
-            return rewrite(declaration.tokens(), false);
         }
 
         private String target(String word, Token token, List<Token> tokens, int index, boolean isMain) {
@@ -473,7 +468,6 @@ final class AvslPassCompiler {
             return OUTPUT_PREFIX + word;
         }
 
-        /** Macro bodies name targets and samplers too, so the stage binds what the macros it uses mention. */
         private void expandMacro(String name) {
             for (String directive : AvslPassCompiler.this.names.module().directives) {
                 Matcher define = DEFINE.matcher(directive);
@@ -503,7 +497,6 @@ final class AvslPassCompiler {
             }
         }
 
-        /** The condition under which the current branch is taken, or "" outside any. */
         private String branchGuard() {
             List<String> terms = new ArrayList<>();
             for (List<String> chain : this.branches) {
@@ -569,7 +562,6 @@ final class AvslPassCompiler {
             };
         }
 
-        /** {@code position[i]} reads the position of vertex {@code i}; a tessControl block writes its own with it too. */
         private int vertexPosition(List<Token> tokens, int start, StringBuilder out) {
             int open = AvslTokens.skipTrivia(tokens, start + 1);
             int close = AvslTokens.matchingClose(tokens, open);
@@ -602,7 +594,6 @@ final class AvslPassCompiler {
             return end - 1;
         }
 
-        /** Pulls in the struct type and array size constants of an {@code in} or {@code out} variable. */
         void declareTypes(String declaration) {
             String name = declaredName(declaration);
             List<Token> tokens = AvslTokens.tokenize(declaration);
@@ -611,7 +602,6 @@ final class AvslPassCompiler {
             }
         }
 
-        /** {@code uniform} is the declaration, like {@code float menuTime}; returns its name. */
         private String menuMember(String uniform) {
             if (uniform == null) return null;
             this.menuUniforms.add(uniform);
@@ -659,7 +649,6 @@ final class AvslPassCompiler {
         return previous < 0 || tokens.get(previous).kind() == AvelGlslLexer.Kind.PREPROCESSOR || STATEMENT_STARTS.contains(tokens.get(previous).text());
     }
 
-    /** True when the identifier at {@code index}, with any swizzle or index after it, is assigned or incremented. */
     private static boolean isAssigned(List<Token> tokens, int index) {
         int previous = AvslTokens.previousSignificant(tokens, index);
         if (previous >= 0 && (tokens.get(previous).is("++") || tokens.get(previous).is("--"))) return true;

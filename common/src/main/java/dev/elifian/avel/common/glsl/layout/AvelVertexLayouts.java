@@ -171,7 +171,6 @@ public final class AvelVertexLayouts {
         return layout != null && ADDON_LAYOUTS.get(layout.name()) == layout;
     }
 
-    /** Fragment code the addon geometry adds to base programs, empty for other layouts. */
     public static String addonFragment(AvelVertexLayout layout) {
         return isAddon(layout) ? ADDON_FRAGMENTS.get(layout.name()) : "";
     }

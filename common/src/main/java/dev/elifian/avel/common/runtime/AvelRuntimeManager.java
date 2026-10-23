@@ -160,7 +160,6 @@ public final class AvelRuntimeManager implements AvelApi {
         return builtin != null ? builtin.open() : AvelPackLoader.open(shaderpacksDirectory().resolve(name));
     }
 
-    /** Null for the packs the mod jar carries. */
     public Path packPath(String name) {
         return builtinPack(name) != null ? null : shaderpacksDirectory().resolve(name);
     }

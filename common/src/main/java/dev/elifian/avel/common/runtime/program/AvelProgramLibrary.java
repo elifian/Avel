@@ -340,7 +340,6 @@ public final class AvelProgramLibrary {
         return this.dimension == null || id == null ? null : drawProgram(this.pack.program(this.dimension, id), injections);
     }
 
-    /** Classic packs with their own program for the add-on composite its geometry themselves; native packs see it in the scene depth. */
     public boolean composesAddonGeometry(String name) {
         AvelProgramId id = AvelProgramId.addon(name);
         return this.dimension != null && id != null && !this.pack.isNative() && this.pack.program(this.dimension, id) != null;
