@@ -73,7 +73,7 @@ public final class AvelConfig {
     public static final AvelSetting<Boolean> DISTANT_HORIZONS_TRANSLUCENT = AvelSetting.flag("distantHorizonsTranslucent", true, "With a shader pack and Distant Horizons: draw translucent LODs " + "(water).");
     public static final AvelSetting<Boolean> PROFILER_OVERLAY = AvelSetting.flag("profilerOverlay", false, "Show the profiler overlay.");
     public static final AvelSetting<Boolean> MENU_FOLLOWS_CURSOR = AvelSetting.flag("menuFollowsCursor", true, "Shader pack menu backgrounds react to the mouse cursor.");
-    public static final AvelSetting<Boolean> DUMP_SHADERS = AvelSetting.flag("dumpShaders", false, "Write every shader as compiled to avel/dump/<pack>/ in the game folder, for pack authors.");
+    public static final AvelSetting<Boolean> DUMP_SHADERS = AvelSetting.flag("dumpShaders", false, "Write every shader as compiled to shaderpacks/avsl_dump/<pack>/, for pack authors.");
     public static final AvelSetting<Boolean> WATCH_PACK = AvelSetting.flag("watchPack", true, "Reload the selected pack when its files or its option file change on disk, for pack authors.");
     public static final AvelSetting<Boolean> MOD_OVERRIDES_ENABLED = AvelSetting.flag("modOverrides", true, "Allow mods to change the sky, fog, programs and passes through the Avel API.");
     public static final AvelSetting<Set<String>> BLOCKED_OWNERS = AvelSetting.names("blockedOwners", "Mod ids whose overrides are ignored completely.");

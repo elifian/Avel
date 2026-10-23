@@ -2,7 +2,7 @@ package dev.elifian.avel.common.runtime.program;
 
 import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.api.surface.AvelGbufferLayout;
-import dev.elifian.avel.common.avsl.AvslSourceLines;
+import dev.elifian.avel.common.avsl.compile.AvslSourceLines;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayout;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayouts;
 import dev.elifian.avel.common.glsl.transform.AvelGlslTransformer;

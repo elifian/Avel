@@ -21,8 +21,8 @@ public final class AvelShaderDump {
         this.directory = directory;
     }
 
-    public static AvelShaderDump open(Path gameDirectory, String packName) {
-        Path directory = gameDirectory.resolve("avel").resolve("dump").resolve(fileName(packName));
+    public static AvelShaderDump open(Path dumpDirectory, String packName) {
+        Path directory = dumpDirectory.resolve(fileName(packName));
         try {
             deleteRecursively(directory);
             Files.createDirectories(directory);

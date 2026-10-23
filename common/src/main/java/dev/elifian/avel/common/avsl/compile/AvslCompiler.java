@@ -1,4 +1,4 @@
-package dev.elifian.avel.common.avsl;
+package dev.elifian.avel.common.avsl.compile;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -6,14 +6,17 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import dev.elifian.avel.common.api.menu.AvelMenuColor;
 import dev.elifian.avel.common.api.menu.AvelMenuLayer;
-import dev.elifian.avel.common.avsl.AvslModule.Declaration;
-import dev.elifian.avel.common.avsl.AvslModule.Layer;
-import dev.elifian.avel.common.avsl.AvslModule.Location;
-import dev.elifian.avel.common.avsl.AvslModule.Option;
-import dev.elifian.avel.common.avsl.AvslModule.OptionType;
-import dev.elifian.avel.common.avsl.AvslModule.Pass;
-import dev.elifian.avel.common.avsl.AvslModule.Setting;
-import dev.elifian.avel.common.avsl.AvslModule.Target;
+import dev.elifian.avel.common.avsl.parse.AvslModule;
+import dev.elifian.avel.common.avsl.parse.AvslModule.Declaration;
+import dev.elifian.avel.common.avsl.parse.AvslModule.Layer;
+import dev.elifian.avel.common.avsl.parse.AvslModule.Location;
+import dev.elifian.avel.common.avsl.parse.AvslModule.Option;
+import dev.elifian.avel.common.avsl.parse.AvslModule.OptionType;
+import dev.elifian.avel.common.avsl.parse.AvslModule.Pass;
+import dev.elifian.avel.common.avsl.parse.AvslModule.Setting;
+import dev.elifian.avel.common.avsl.parse.AvslModule.Target;
+import dev.elifian.avel.common.avsl.parse.AvslParser;
+import dev.elifian.avel.common.avsl.parse.AvslTokens;
 import dev.elifian.avel.common.glsl.transform.parse.AvelGlslLexer;
 import dev.elifian.avel.common.pack.load.preprocess.AvelEnvironmentMacros;
 import java.io.IOException;
@@ -41,12 +44,6 @@ public final class AvslCompiler {
     private static final Set<String> CONDITION_WORDS = Set.of("defined", "true", "false");
     private static final Pattern HEX_COLOR = Pattern.compile("#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})");
 
-    @FunctionalInterface
-    public interface SourceReader {
-        /** Returns the file text, or null when it does not exist. */
-        String read(String path) throws IOException;
-    }
-
     /** {@code manifest} holds options, roles, world, shadow, uniforms, variables, targets, images, buffers, textures, dimensions, passes and menu. */
     public static final class Compilation {
         private final AvslCompiler compiler;
@@ -69,6 +66,14 @@ public final class AvslCompiler {
 
         public Map<String, String> files() {
             return this.files;
+        }
+
+        /** Whether a pass samples {@code shadowtex0} or {@code shadowtex1} without depth comparison. */
+        public boolean samplesRawShadowDepth() {
+            for (CompiledPass compiled : this.passes) {
+                if (compiled.samplers().contains("shadowtex0") || compiled.samplers().contains("shadowtex1")) return true;
+            }
+            return false;
         }
 
         /**
@@ -126,7 +131,7 @@ public final class AvslCompiler {
         }
     }
 
-    private record CompiledPass(Pass pass, JsonObject json, Set<String> reads, Set<String> writes, Set<String> testedDimensions) {
+    private record CompiledPass(Pass pass, JsonObject json, Set<String> reads, Set<String> writes, Set<String> samplers, Set<String> testedDimensions) {
     }
 
     record Names(AvslModule module, Map<String, Target> targets, Set<String> images, Set<String> textures, Map<String, String> bufferMembers, Map<String, OptionType> options, Map<String, List<Declaration>> declarations, boolean isHardwareShadow) {
@@ -148,7 +153,7 @@ public final class AvslCompiler {
     }
 
     /** {@code pages} are the menu pages layers may name: {@code main} and the manifest's screens. */
-    public static Compilation compile(String file, SourceReader reader, Set<String> pages, List<String> problems) throws IOException {
+    public static Compilation compile(String file, AvslParser.SourceReader reader, Set<String> pages, List<String> problems) throws IOException {
         AvslModule module = AvslParser.parse(file, reader, problems);
         return new AvslCompiler(pages, problems).lower(module);
     }
@@ -168,6 +173,11 @@ public final class AvslCompiler {
         JsonObject dimensions = dimensions(module);
         Names names = names(module);
         checkConditions(module, names);
+        for (Target target : module.targets) {
+            for (AvslModule.Scale scale : target.scales()) {
+                if (scale.when() != null) validateCondition(scale.when(), target.location(), "target " + target.name(), names);
+            }
+        }
         Map<String, String> files = new LinkedHashMap<>();
         List<CompiledPass> compiled = new ArrayList<>();
         JsonArray passes = new JsonArray();
@@ -181,9 +191,9 @@ public final class AvslCompiler {
             compiled.add(lowered);
             passes.add(lowered.json());
         }
-        for (AvslModule.Dimension dimension : module.dimensions) {
-            if (compiled.stream().noneMatch(pass -> pass.testedDimensions().contains(dimension.name()))) {
-                problem(dimension.location(), "dimension " + dimension.name() + " is declared, but no pass tests it with #ifdef " + dimension.name() + " or if (" + dimension.name() + ")");
+        for (AvslModule.Dimension declared : module.dimensions) {
+            if (compiled.stream().noneMatch(pass -> pass.testedDimensions().contains(declared.name()))) {
+                problem(declared.location(), "dimension " + declared.name() + " is declared, but no pass tests it with #ifdef " + declared.name() + " or if (" + declared.name() + ")");
             }
         }
         if (!module.dimensions.isEmpty()) manifest.add("dimensions", dimensions);
@@ -261,7 +271,7 @@ public final class AvslCompiler {
         json.addProperty("type", pass.type());
         json.addProperty("shader", shader);
         if (pass.when() != null) {
-            validateCondition(pass, names);
+            validateCondition(pass.when(), pass.location(), "pass " + pass.name().replace('/', '.'), names);
             json.addProperty("when", pass.when());
         }
         json.add("reads", strings(new ArrayList<>(compiler.reads)));
@@ -287,7 +297,7 @@ public final class AvslCompiler {
             if (!pass.scale().isEmpty()) dispatch.add("scale", numbers(pass.scale()));
             json.add("dispatch", dispatch);
         }
-        return new CompiledPass(pass, json, compiler.reads, compiler.writes, compiler.testedDimensions);
+        return new CompiledPass(pass, json, compiler.reads, compiler.writes, compiler.samplersUsed, compiler.testedDimensions);
     }
 
     /** Defines {@code macro} right after the {@code #version} line every generated stage starts with. */
@@ -298,9 +308,9 @@ public final class AvslCompiler {
 
     private JsonObject dimensions(AvslModule module) {
         JsonObject json = new JsonObject();
-        for (AvslModule.Dimension dimension : module.dimensions) {
-            declare(dimension.name(), dimension.location());
-            json.add(dimension.name(), strings(dimension.ids()));
+        for (AvslModule.Dimension declared : module.dimensions) {
+            declare(declared.name(), declared.location());
+            json.add(declared.name(), strings(declared.ids()));
         }
         return json;
     }
@@ -321,15 +331,15 @@ public final class AvslCompiler {
         if (!pass.groups().isEmpty() || !pass.scale().isEmpty()) problem(pass.location(), "groups and scale are for compute passes");
     }
 
-    private void validateCondition(Pass pass, Names names) {
+    private void validateCondition(String condition, Location location, String subject, Names names) {
         Set<String> options = new HashSet<>();
         for (Option option : names.module().options) options.add(option.name());
-        for (AvelGlslLexer.Token token : AvelGlslLexer.tokenize(pass.when())) {
+        for (AvelGlslLexer.Token token : AvelGlslLexer.tokenize(condition)) {
             if (token.kind() != AvelGlslLexer.Kind.IDENTIFIER || options.contains(token.text()) || CONDITION_WORDS.contains(token.text())) continue;
             if (names.isDimension(token.text())) {
-                problem(pass.location(), "when(...) of pass " + pass.name().replace('/', '.') + " names dimension " + token.text() + ", but passes run in every dimension; test it inside the blocks with #ifdef " + token.text() + " or if (" + token.text() + ")");
+                problem(location, "when(...) of " + subject + " names dimension " + token.text() + ", but it is the same in every dimension; test it inside the blocks with #ifdef " + token.text() + " or if (" + token.text() + ")");
             } else {
-                problem(pass.location(), "when(...) of pass " + pass.name().replace('/', '.') + " names " + token.text() + ", which is not an option");
+                problem(location, "when(...) of " + subject + " names " + token.text() + ", which is not an option");
             }
         }
     }
@@ -427,7 +437,7 @@ public final class AvslCompiler {
         if (option.type() == OptionType.INT && isFloat) {
             problem(option.location(), "int option " + option.name() + " has the non-integer value " + text);
         }
-        String literal = option.type() == OptionType.FLOAT && !isFloat ? text + ".0" : text;
+        String literal = option.type() != OptionType.FLOAT ? text : !isFloat ? text + ".0" : text.endsWith(".") ? text + "0" : text;
         try {
             return new JsonPrimitive(new BigDecimal(literal));
         } catch (NumberFormatException notANumber) {
@@ -484,7 +494,21 @@ public final class AvslCompiler {
             if (target.isShadow()) definition.addProperty("shadow", true);
             if (target.clear() != null && target.clear().isEmpty()) definition.addProperty("clear", false);
             else if (target.clear() != null) definition.add("clear", numbers(target.clear()));
+            if (!target.scales().isEmpty()) definition.add("scale", scales(target.scales()));
             json.add(target.name(), definition);
+        }
+        return json;
+    }
+
+    private static JsonElement scales(List<AvslModule.Scale> scales) {
+        AvslModule.Scale first = scales.get(0);
+        if (scales.size() == 1 && first.when() == null) return numbers(first.size());
+        JsonArray json = new JsonArray();
+        for (AvslModule.Scale scale : scales) {
+            JsonObject alternative = new JsonObject();
+            if (scale.when() != null) alternative.addProperty("when", scale.when());
+            alternative.add("scale", numbers(scale.size()));
+            json.add(alternative);
         }
         return json;
     }

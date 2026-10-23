@@ -1,9 +1,9 @@
-package dev.elifian.avel.common.avsl;
+package dev.elifian.avel.common.avsl.parse;
 
-import dev.elifian.avel.common.avsl.AvslModule.Body;
-import dev.elifian.avel.common.avsl.AvslModule.Location;
-import dev.elifian.avel.common.avsl.AvslModule.OptionType;
-import dev.elifian.avel.common.avsl.AvslTokens.Token;
+import dev.elifian.avel.common.avsl.parse.AvslModule.Body;
+import dev.elifian.avel.common.avsl.parse.AvslModule.Location;
+import dev.elifian.avel.common.avsl.parse.AvslModule.OptionType;
+import dev.elifian.avel.common.avsl.parse.AvslTokens.Token;
 import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
 import dev.elifian.avel.common.glsl.transform.parse.AvelGlslLexer;
 import dev.elifian.avel.common.pack.load.preprocess.AvelTextLines;
@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-final class AvslParser {
+public final class AvslParser {
     private static final Set<String> SCREEN_STAGES = Set.of("setup", "begin", "shadowcomp", "prepare", "deferred", "composite");
     private static final Set<String> RAW_GLSL_WORDS = Set.of("in", "out", "inout", "layout", "varying", "attribute", "precision");
     private static final String LIBRARY_FOLDER = "/avel/";
@@ -27,17 +27,23 @@ final class AvslParser {
     private static final Set<String> CONDITIONAL_DIRECTIVES = Set.of("if", "ifdef", "ifndef", "elif", "else", "endif");
     private static final Set<String> UNGUARDED_ITEMS = Set.of("import", "option", "target", "image", "buffer", "texture", "dimension", "uniform", "variable", "world", "shadow", "raw", "pass", "menu", "layer");
 
+    @FunctionalInterface
+    public interface SourceReader {
+        /** Returns the file text, or null when it does not exist. */
+        String read(String path) throws IOException;
+    }
+
     private final String file;
     private final List<Token> tokens;
     private final AvslModule module;
-    private final AvslCompiler.SourceReader reader;
+    private final SourceReader reader;
     private final Set<String> parsedFiles;
     private final List<String> problems;
     /** Open top-level {@code #if} blocks, outermost first; each holds its directive lines up to the current branch. */
     private final List<GuardFrame> guards = new ArrayList<>();
     private int index;
 
-    private AvslParser(String file, String text, AvslModule module, AvslCompiler.SourceReader reader, Set<String> parsedFiles, List<String> problems) {
+    private AvslParser(String file, String text, AvslModule module, SourceReader reader, Set<String> parsedFiles, List<String> problems) {
         this.file = file;
         this.tokens = AvslTokens.tokenize(text);
         this.module = module;
@@ -46,7 +52,7 @@ final class AvslParser {
         this.problems = problems;
     }
 
-    static AvslModule parse(String file, AvslCompiler.SourceReader reader, List<String> problems) throws IOException {
+    public static AvslModule parse(String file, SourceReader reader, List<String> problems) throws IOException {
         AvslModule module = new AvslModule();
         Set<String> parsedFiles = new LinkedHashSet<>();
         for (String library : LIBRARY_FILES) {
@@ -67,7 +73,7 @@ final class AvslParser {
         return functions.toString();
     }
 
-    private static void parseInto(String file, AvslModule module, AvslCompiler.SourceReader reader, Set<String> parsedFiles, List<String> problems) throws IOException {
+    private static void parseInto(String file, AvslModule module, SourceReader reader, Set<String> parsedFiles, List<String> problems) throws IOException {
         parsedFiles.add(file);
         String text = reader.read(file);
         if (text == null) {
@@ -277,16 +283,31 @@ final class AvslParser {
         boolean isShadow = peekWord("shadow");
         if (isShadow) next();
         List<String> clear = null;
-        if (peekWord("clear")) {
-            next();
-            clear = numberList();
-            if (clear.size() != 4) throw error(peek(), "clear needs four numbers");
-        } else if (peekWord("keep")) {
-            next();
-            clear = List.of();
+        List<AvslModule.Scale> scales = new ArrayList<>();
+        while (!peek().is(";")) {
+            Token attribute = next();
+            switch (attribute.text()) {
+                case "clear" -> {
+                    clear = numberList();
+                    if (clear.size() != 4) throw error(attribute, "clear needs four numbers");
+                }
+                case "keep" -> clear = List.of();
+                case "scale" -> {
+                    List<String> size = numberList();
+                    if (size.size() != 2) throw error(attribute, "scale needs two numbers");
+                    String when = null;
+                    if (peekWord("when")) {
+                        next();
+                        when = parenthesizedText();
+                    }
+                    scales.add(new AvslModule.Scale(size, when));
+                }
+                default -> throw error(attribute, "unknown target attribute '" + attribute.text() + "', expected clear, keep or scale");
+            }
         }
         expect(";");
-        this.module.targets.add(new AvslModule.Target(location, name, format, isShadow, clear));
+        if (isShadow && !scales.isEmpty()) throw error(this.tokens.get(this.index - 1), "shadow target " + name + " has the size of the shadow map and takes no scale");
+        this.module.targets.add(new AvslModule.Target(location, name, format, isShadow, clear, scales));
     }
 
     private void parseImage(Location location) {
@@ -468,21 +489,34 @@ final class AvslParser {
         String name = null;
         while (!peek().is(";")) {
             Token token = next();
+            int tokenIndex = this.index - 1;
             if (token.isEnd()) throw error(token, "missing ';' after const");
-            if (name == null && token.isIdentifier() && (peek().is("=") || peek().is("["))) name = token.text();
-            if (token.is("(") || token.is("{")) this.index = AvslTokens.matchingClose(this.tokens, this.index - 1) + 1;
+            boolean isNameNext = peek().is("=") || peek().is("[") && !isArrayType(AvslTokens.skipTrivia(this.tokens, this.index));
+            if (name == null && token.isIdentifier() && isNameNext) name = token.text();
+            if (token.is("(") || token.is("{")) this.index = AvslTokens.matchingClose(this.tokens, tokenIndex) + 1;
         }
         next();
         if (name == null) throw error(this.tokens.get(start), "const needs a name and a value");
         addDeclaration(location, Set.of(name), start, false);
     }
 
+    /** A function, or a global variable: every stage that mentions it gets its own copy. */
     private void parseFunction(Location location) {
         int start = this.index;
         String name = null;
         while (!peek().is("(")) {
             Token token = next();
-            if (token.isEnd() || token.is(";") || token.is("{")) throw error(this.tokens.get(start), "expected a function, struct or const");
+            if (token.is("[") && isArrayType(this.index - 1)) {
+                this.index = AvslTokens.matchingClose(this.tokens, this.index - 1) + 1;
+                continue;
+            }
+            if (token.isEnd() || token.is("{")) throw error(this.tokens.get(start), "expected a function, struct, const or variable");
+            if ((token.is(";") || token.is("=") || token.is("[")) && name != null) {
+                parseVariableRest(token);
+                addDeclaration(location, Set.of(name), start, false);
+                return;
+            }
+            if (token.is(";")) throw error(this.tokens.get(start), "expected a function, struct, const or variable");
             if (token.isIdentifier()) name = token.text();
         }
         if (name == null) throw error(peek(), "function needs a name");
@@ -495,6 +529,22 @@ final class AvslParser {
             throw error(peek(), "function " + name + " needs a body");
         }
         addDeclaration(location, Set.of(name), start, true);
+    }
+
+    /** Whether the {@code [} at {@code open} belongs to an array type, as in {@code vec3[2] colors}, not a name. */
+    private boolean isArrayType(int open) {
+        int after = AvslTokens.skipTrivia(this.tokens, AvslTokens.matchingClose(this.tokens, open) + 1);
+        return this.tokens.get(after).isIdentifier();
+    }
+
+    private void parseVariableRest(Token stop) {
+        if (stop.is(";")) return;
+        while (!peek().is(";")) {
+            Token token = next();
+            if (token.isEnd()) throw error(stop, "missing ';' after the variable");
+            if (token.is("(") || token.is("[") || token.is("{")) this.index = AvslTokens.matchingClose(this.tokens, this.index - 1) + 1;
+        }
+        next();
     }
 
     private void addDeclaration(Location location, Set<String> names, int start, boolean isFunction) {
@@ -792,7 +842,7 @@ final class AvslParser {
     }
 
     private Token peek() {
-        this.index = AvslTokens.skipTrivia(this.tokens, this.index);
+        this.index = Math.min(AvslTokens.skipTrivia(this.tokens, this.index), this.tokens.size() - 1);
         return this.tokens.get(this.index);
     }
 

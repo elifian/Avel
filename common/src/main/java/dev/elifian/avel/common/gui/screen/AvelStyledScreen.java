@@ -428,11 +428,20 @@ public abstract class AvelStyledScreen extends Screen {
     static void renderScrollbar(GuiGraphics graphics, int x, int top, int bottom, double scroll, int contentHeight) {
         int visibleHeight = bottom - top;
         if (contentHeight <= visibleHeight) return;
-        int thumbHeight = scrollThumbHeight(visibleHeight, contentHeight);
+        int thumbHeight = scrollThumbLength(visibleHeight, contentHeight);
         double scrolledFraction = scroll / (contentHeight - visibleHeight);
         int thumbTop = top + (int) ((visibleHeight - thumbHeight) * scrolledFraction);
         graphics.fill(x, top, x + SCROLLBAR_WIDTH, bottom, color(SCROLL_TRACK));
         graphics.fill(x, thumbTop, x + SCROLLBAR_WIDTH, thumbTop + thumbHeight, color(SCROLL_THUMB));
+    }
+
+    static void renderHorizontalScrollbar(GuiGraphics graphics, int y, int left, int right, double scroll, int contentWidth) {
+        int visibleWidth = right - left;
+        if (contentWidth <= visibleWidth) return;
+        int thumbWidth = scrollThumbLength(visibleWidth, contentWidth);
+        int thumbLeft = left + (int) ((visibleWidth - thumbWidth) * (scroll / (contentWidth - visibleWidth)));
+        graphics.fill(left, y, right, y + SCROLLBAR_WIDTH, color(SCROLL_TRACK));
+        graphics.fill(thumbLeft, y, thumbLeft + thumbWidth, y + SCROLLBAR_WIDTH, color(SCROLL_THUMB));
     }
 
     static boolean isOverScrollbar(double mouseX, double mouseY, int x, int top, int bottom) {
@@ -442,13 +451,13 @@ public abstract class AvelStyledScreen extends Screen {
     static double scrollAt(double mouseY, int top, int bottom, int contentHeight) {
         int visibleHeight = bottom - top;
         if (contentHeight <= visibleHeight) return 0.0;
-        int thumbHeight = scrollThumbHeight(visibleHeight, contentHeight);
+        int thumbHeight = scrollThumbLength(visibleHeight, contentHeight);
         double fraction = Mth.clamp((mouseY - top - thumbHeight / 2.0) / (visibleHeight - thumbHeight), 0.0, 1.0);
         return fraction * (contentHeight - visibleHeight);
     }
 
-    private static int scrollThumbHeight(int visibleHeight, int contentHeight) {
-        return Math.max(ROW_HEIGHT, visibleHeight * visibleHeight / contentHeight);
+    private static int scrollThumbLength(int visibleLength, int contentLength) {
+        return Math.max(ROW_HEIGHT, visibleLength * visibleLength / contentLength);
     }
 
     void renderTooltip(GuiGraphics graphics, int rowX, int rowY, int rowWidth, int rowHeight, int listTop, int listBottom, int anchorX, Component description, Component footer) {

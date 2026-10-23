@@ -39,6 +39,7 @@ import dev.elifian.avel.common.api.shader.AvelUniformProvider;
 import dev.elifian.avel.common.config.AvelConfig;
 import dev.elifian.avel.common.config.AvelSetting;
 import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
+import dev.elifian.avel.common.pack.program.AvelDistantHorizonsPrograms;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import java.util.List;
 import java.util.Map;
@@ -61,7 +62,6 @@ public final class AvelDhIntegration {
     private static final AvelVertexFormat FORMAT = new AvelVertexFormat("distant_horizons", List.of("uvec4 avel_dhPosition", "vec4 avel_dhColor", "uvec4 avel_dhData"), AvelShaderResources.load("compat/distant_horizons/vertex_declarations.glsl"), AvelShaderResources.load("compat/distant_horizons/vertex_init.glsl"), FRAGMENT, true);
     private static final List<Block> MATERIAL_BLOCKS = List.of(Blocks.STONE, Blocks.OAK_LEAVES, Blocks.STONE, Blocks.OAK_LOG, Blocks.IRON_BLOCK, Blocks.DIRT, Blocks.LAVA, Blocks.DEEPSLATE, Blocks.SNOW_BLOCK, Blocks.SAND, Blocks.TERRACOTTA, Blocks.NETHERRACK, Blocks.WATER, Blocks.GRASS_BLOCK, Blocks.AIR, Blocks.GLOWSTONE);
     private static final String[] MATERIAL_BLOCK_UNIFORMS = IntStream.range(0, MATERIAL_BLOCKS.size()).mapToObj("avel_dhMaterialBlocks[%d]"::formatted).toArray(String[]::new);
-    private static final Map<String, String> MACROS = Map.ofEntries(Map.entry("DISTANT_HORIZONS", ""), Map.entry("DH_BLOCK_UNKNOWN", "0"), Map.entry("DH_BLOCK_LEAVES", "1"), Map.entry("DH_BLOCK_STONE", "2"), Map.entry("DH_BLOCK_WOOD", "3"), Map.entry("DH_BLOCK_METAL", "4"), Map.entry("DH_BLOCK_DIRT", "5"), Map.entry("DH_BLOCK_LAVA", "6"), Map.entry("DH_BLOCK_DEEPSLATE", "7"), Map.entry("DH_BLOCK_SNOW", "8"), Map.entry("DH_BLOCK_SAND", "9"), Map.entry("DH_BLOCK_TERRACOTTA", "10"), Map.entry("DH_BLOCK_NETHER_STONE", "11"), Map.entry("DH_BLOCK_WATER", "12"), Map.entry("DH_BLOCK_GRASS", "13"), Map.entry("DH_BLOCK_AIR", "14"), Map.entry("DH_BLOCK_ILLUMINATED", "15"));
     private static final float AUTO_OVERDRAW_PREVENTION = -1.0f;
 
     private final AvelApi api;
@@ -94,7 +94,7 @@ public final class AvelDhIntegration {
     public static void register(AvelApi api) {
         AvelDhIntegration integration = new AvelDhIntegration(api);
         instance = integration;
-        api.geometry().register(new AvelGeometrySource(SOURCE_ID, FORMAT, "dh_terrain", "dh_water", "dhProjection", AvelDhIntegration::renderDistance, new AvelGeometryShadow("dh_shadow", "dhShadow.enabled", integration::drawShadow, AvelDhIntegration::shadowRenderDistance), MACROS));
+        api.geometry().register(new AvelGeometrySource(SOURCE_ID, FORMAT, AvelDistantHorizonsPrograms.TERRAIN, AvelDistantHorizonsPrograms.WATER, "dhProjection", AvelDhIntegration::renderDistance, new AvelGeometryShadow(AvelDistantHorizonsPrograms.SHADOW, AvelDistantHorizonsPrograms.SHADOW_FLAG, integration::drawShadow, AvelDhIntegration::shadowRenderDistance), AvelDistantHorizonsPrograms.MACROS));
         api.registerUniformProvider(integration.new Uniforms());
         ModAccessorInjector.INSTANCE.bind(IIrisAccessor.class, integration.new ShaderPackAccessor());
         DhApi.events.bind(DhApiAfterDhInitEvent.class, new DhApiAfterDhInitEvent() {

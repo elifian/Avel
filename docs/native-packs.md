@@ -26,7 +26,7 @@ You don't need to restart the game while you work on a pack. Avel watches the se
 its `<pack>.txt` option file and reloads the pack a moment after you save, with the world still loaded. Same for
 `R` (the "Reload Shader Pack" key). Turn the watching off with `watchPack: false` in
 `config/avel/avel-client.json5`. `dumpShaders: true` in the same file writes every shader as compiled to
-`avel/dump/<pack>/`, handy when a line number in an error makes no sense.
+`shaderpacks/avsl_dump/<pack>/`, handy when a line number in an error makes no sense.
 
 ## The file
 
@@ -280,6 +280,7 @@ shadow: { resolution: "SHADOW_RESOLUTION", distance: "SHADOW_DISTANCE", hardware
 | `entityDistanceMul` | number | Entity shadow distance as a multiple of `distance`. |
 | `hardwareFiltering` | bool | Depth compare sampling, so `sampler2DShadow` works. |
 | `terrain`, `translucent`, `entities`, `player`, `blockEntities` | bool | What goes into the shadow map. |
+| `distant` | bool | Whether Distant Horizons LODs go into the shadow map. |
 
 There is no shadow pass at all unless `passes` has one.
 
@@ -321,6 +322,7 @@ Flash Protection and the brightness limit are applied to the world view anyway, 
 targets: {
     sceneTex: { format: "RGBA16F" },
     historyTex: { format: "RGBA16F", clear: false },
+    glowTex: { format: "RGBA16F", scale: [{ when: "GLOW_QUALITY == 1", scale: [0.5, 0.5] }, { scale: [0.25, 0.25] }] },
     shadowTint: { format: "RGBA8", shadow: true, clear: [1, 1, 1, 1] },
 },
 ```
@@ -332,6 +334,8 @@ A target is a screen-sized texture that passes write and read. Shaders see it un
 - `clear` is `true` (default), `false` to keep last frame's content, or four numbers for the clear colour.
 - `shadow: true` makes a shadow target: the size of the shadow map, written by `shadow` and `shadowcomp` passes,
   sampled by any pass. Up to 8 of them.
+- `scale` sizes a screen target relative to the render size: `[0.5, 0.5]`, or a list of `{ when, scale }` where the
+  first entry whose `when` holds (or has none) wins. No match keeps the render size.
 - Up to 16 screen targets.
 - Names that clash with built-in samplers are taken: anything starting with `colortex`, `depthtex`, `shadowtex`,
   `shadowcolor`, `gaux`, `avel` or `gl_`, plus `gtexture`, `lightmap`, `noisetex`, `normals`, `specular` and a few
@@ -467,6 +471,9 @@ list you put the shadow pass, but two `composite` passes run in the order they'r
   `gbuffers/textured`, `gbuffers/basic`. One pass per type. If a type is missing, Avel falls back the same way
   classic packs do: `gbuffers/terrain` falls back to `gbuffers/textured_lit`, then `gbuffers/textured`, then
   `gbuffers/basic`. So a small pack can cover everything with `basic` and `textured`.
+- Distant Horizons LODs: `gbuffers/dh_terrain`, `gbuffers/dh_water` and `shadow/dh`. Without them LODs draw with
+  `gbuffers/terrain`, `gbuffers/water` and `shadow`. Avel skips these passes when the mod isn't installed. LOD depth
+  is in the scene depth either way; the vertex shader reads the LOD material as `dhMaterialId`.
 
 ### Shader files
 

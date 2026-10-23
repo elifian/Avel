@@ -6,8 +6,8 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.google.gson.stream.JsonReader;
 import dev.elifian.avel.common.api.menu.AvelMenuStyle;
-import dev.elifian.avel.common.avsl.AvslCompiler;
-import dev.elifian.avel.common.avsl.AvslPackSource;
+import dev.elifian.avel.common.avsl.compile.AvslCompiler;
+import dev.elifian.avel.common.avsl.compile.AvslPackSource;
 import dev.elifian.avel.common.pack.AvelPack;
 import dev.elifian.avel.common.pack.AvelPackException;
 import dev.elifian.avel.common.pack.load.AvelOptionSelection;
@@ -22,6 +22,9 @@ import dev.elifian.avel.common.pack.program.AvelDimension;
 import dev.elifian.avel.common.pack.program.AvelProgramId;
 import dev.elifian.avel.common.pack.program.AvelProgramSource;
 import dev.elifian.avel.common.pack.properties.AvelPackConstants;
+import dev.elifian.avel.common.pack.properties.AvelPackFeature;
+import dev.elifian.avel.common.pack.properties.AvelPackFeatures;
+import dev.elifian.avel.common.pack.program.AvelDistantHorizonsPrograms;
 import dev.elifian.avel.common.pack.properties.AvelPackProperties;
 import dev.elifian.avel.common.pack.properties.AvelPropertiesParser;
 import dev.elifian.avel.common.pack.properties.directive.AvelPassDirectives;
@@ -47,7 +50,7 @@ public final class AvelManifestLoading {
     private static final Set<String> ROOT_KEYS = Set.of("format", "options", "profiles", "screens", "world", "shadow", "uniforms", "variables", "targets", "images", "buffers", "textures", "dimensions", "passes", "menu", "roles");
     private static final Set<String> AVSL_ROOT_KEYS = Set.of("format", "source", "profiles", "screens");
     private static final Map<String, String> WORLD_SETTINGS = sameNames("sun", "moon", "stars", "sky", "clouds", "weather", "weatherParticles", "dynamicHandLight", "vignette", "underwaterOverlay", "separateAo", "oldLighting", "sunPathRotation");
-    private static final Map<String, String> SHADOW_SETTINGS = Map.ofEntries(Map.entry("resolution", "shadowMapResolution"), Map.entry("distance", "shadowDistance"), Map.entry("renderDistanceMul", "shadowDistanceRenderMul"), Map.entry("entityDistanceMul", "entityShadowDistanceMul"), Map.entry("hardwareFiltering", "shadowHardwareFiltering"), Map.entry("terrain", "shadowTerrain"), Map.entry("translucent", "shadowTranslucent"), Map.entry("entities", "shadowEntities"), Map.entry("player", "shadowPlayer"), Map.entry("blockEntities", "shadowBlockEntities"));
+    private static final Map<String, String> SHADOW_SETTINGS = Map.ofEntries(Map.entry("resolution", "shadowMapResolution"), Map.entry("distance", "shadowDistance"), Map.entry("renderDistanceMul", "shadowDistanceRenderMul"), Map.entry("entityDistanceMul", "entityShadowDistanceMul"), Map.entry("hardwareFiltering", "shadowHardwareFiltering"), Map.entry("terrain", "shadowTerrain"), Map.entry("translucent", "shadowTranslucent"), Map.entry("entities", "shadowEntities"), Map.entry("player", "shadowPlayer"), Map.entry("blockEntities", "shadowBlockEntities"), Map.entry("distant", AvelDistantHorizonsPrograms.SHADOW_FLAG));
     private static final Set<String> CONSTANT_SETTINGS = Set.of("sunPathRotation", "shadowMapResolution", "shadowDistance", "shadowDistanceRenderMul", "entityShadowDistanceMul", "shadowHardwareFiltering");
     private static final Set<String> NUMBER_SETTINGS = Set.of("sunPathRotation", "shadowMapResolution", "shadowDistance", "shadowDistanceRenderMul", "entityShadowDistanceMul");
     private static final Set<String> BOOLEANS = Set.of("true", "false");
@@ -101,6 +104,7 @@ public final class AvelManifestLoading {
             source = new AvslPackSource(this.source, compilation.files());
         }
         Map<String, String> entries = new LinkedHashMap<>(options.layoutEntries());
+        if (compilation != null && compilation.samplesRawShadowDepth()) entries.put(AvelPackFeatures.REQUIRED_FEATURES_KEY, AvelPackFeature.SEPARATE_HARDWARE_SAMPLERS.name());
         Map<String, String> constants = new TreeMap<>();
         readSettings(root.object("world"), WORLD_SETTINGS, optionSet, entries, constants);
         readSettings(root.object("shadow"), SHADOW_SETTINGS, optionSet, entries, constants);

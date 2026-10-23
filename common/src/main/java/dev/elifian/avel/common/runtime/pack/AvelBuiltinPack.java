@@ -2,11 +2,13 @@ package dev.elifian.avel.common.runtime.pack;
 
 import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.pack.option.AvelOptionStore;
+import dev.elifian.avel.common.pack.source.AvelPackSource;
+import dev.elifian.avel.common.pack.source.AvelZipPackSource;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
@@ -19,7 +21,6 @@ public final class AvelBuiltinPack {
 
     private final String stem;
     private final String name;
-    private boolean isExtracted;
 
     private AvelBuiltinPack(String stem, String version) {
         this.stem = stem;
@@ -50,19 +51,11 @@ public final class AvelBuiltinPack {
         return isOlderBuiltin ? this.name : packName;
     }
 
-    public Path path(Path gameDirectory) {
-        Path file = gameDirectory.resolve("avel").resolve("builtin").resolve(this.name);
-        if (this.isExtracted) return file;
+    public AvelPackSource open() throws IOException {
         try (InputStream archive = AvelBuiltinPack.class.getResourceAsStream(archive(this.stem))) {
-            Files.createDirectories(file.getParent());
-            Path partial = file.resolveSibling(this.name + ".part");
-            Files.copy(archive, partial, StandardCopyOption.REPLACE_EXISTING);
-            Files.move(partial, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            this.isExtracted = true;
-        } catch (IOException exception) {
-            Avel.LOGGER.warn("Cannot unpack the bundled shader pack to {}: {}", file, exception.getMessage());
+            if (archive == null) throw new NoSuchFileException(archive(this.stem));
+            return AvelZipPackSource.read(this.name, archive);
         }
-        return file;
     }
 
     public Path settingsFile(Path shaderpacksDirectory) {

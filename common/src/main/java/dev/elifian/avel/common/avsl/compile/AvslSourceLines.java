@@ -1,5 +1,6 @@
-package dev.elifian.avel.common.avsl;
+package dev.elifian.avel.common.avsl.compile;
 
+import dev.elifian.avel.common.avsl.parse.AvslModule;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;

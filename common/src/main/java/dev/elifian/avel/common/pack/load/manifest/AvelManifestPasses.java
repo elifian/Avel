@@ -2,11 +2,13 @@ package dev.elifian.avel.common.pack.load.manifest;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import dev.elifian.avel.common.pack.load.include.AvelStageSourceReader;
 import dev.elifian.avel.common.pack.load.manifest.AvelManifestImages.Image;
 import dev.elifian.avel.common.pack.load.program.AvelDimensionProgramAssembler;
 import dev.elifian.avel.common.pack.program.AvelComputeChain;
 import dev.elifian.avel.common.pack.program.AvelDimension;
+import dev.elifian.avel.common.pack.program.AvelDistantHorizonsPrograms;
 import dev.elifian.avel.common.pack.program.AvelProgramId;
 import dev.elifian.avel.common.pack.program.AvelProgramKind.Group;
 import dev.elifian.avel.common.pack.program.AvelProgramKind;
@@ -30,6 +32,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 
 final class AvelManifestPasses {
     private static final String SHADERS_FOLDER = "shaders/";
@@ -39,7 +42,8 @@ final class AvelManifestPasses {
     private static final String SHADOW_TARGET_PREFIX = "shadowcolor";
     private static final int MAX_TARGETS = 16;
     private static final int MAX_SHADOW_TARGETS = 8;
-    private static final Set<String> TARGET_KEYS = Set.of("format", "clear", "shadow");
+    private static final Set<String> TARGET_KEYS = Set.of("format", "clear", "shadow", "scale");
+    private static final String SIZE_PREFIX = "size.buffer.";
     private static final Set<String> PASS_KEYS = Set.of("name", "type", "shader", "when", "reads", "writes", "mipmaps", "blend", "dispatch");
     private static final Set<String> DISPATCH_KEYS = Set.of("groups", "scale");
     private static final List<String> RESERVED_TARGET_PREFIXES = List.of("colortex", "shadowcolor", "shadowtex", "depthtex", "gaux", "gcolor", "gdepth", "gnormal", "avel", "chaos", "gl_");
@@ -61,6 +65,8 @@ final class AvelManifestPasses {
     private final Map<AvelProgramId, AvelComputeChain> computeChains = new TreeMap<>(AvelDimensionProgramAssembler.PIPELINE_ORDER);
     private final Map<Group, Integer> passCounts = new EnumMap<>(Group.class);
     private final Set<String> passNames = new HashSet<>();
+    /** Shaders of Distant Horizons passes, left out while the mod isn't loaded. */
+    private final Set<String> absentShaders = new HashSet<>();
     private final Map<AvelProgramId, PassFiles> passFiles = new HashMap<>();
 
     AvelManifestPasses(AvelManifestObject root, AvelStageSourceReader stageReader, List<String> shaderPaths, Map<String, String> optionMacros) {
@@ -104,7 +110,7 @@ final class AvelManifestPasses {
         for (String path : this.shaderPaths) {
             if (!path.startsWith(folderPrefix)) continue;
             hasFiles = true;
-            if (isStageFile(path) && !usedFiles.contains(path) && !isRootPassFile(path)) {
+            if (isStageFile(path) && !usedFiles.contains(path) && !isRootPassFile(path) && !isAbsentShader(path, folderPrefix)) {
                 section.problem(folder, path + " is not the shader of any pass");
             }
         }
@@ -126,6 +132,7 @@ final class AvelManifestPasses {
         }
         if (!isReplaced) return program;
         AvelProgramDirectives directives = program.directives();
+        if (files.drawBuffers() != null) directives = directives.withDrawBuffers(files.drawnBy(stages.get(AvelShaderStage.FRAGMENT)));
         if (stages.containsKey(AvelShaderStage.COMPUTE)) {
             directives = directives.withLocalSize(AvelDirectiveParser.parse(stages).localSize());
         }
@@ -139,6 +146,11 @@ final class AvelManifestPasses {
         return false;
     }
 
+    private boolean isAbsentShader(String path, String folderPrefix) {
+        String file = path.substring(folderPrefix.length());
+        return this.absentShaders.contains(file.substring(0, file.lastIndexOf('.')));
+    }
+
     private boolean isRootPassFile(String path) {
         for (PassFiles files : this.passFiles.values()) {
             if (files.paths().containsValue(path)) return true;
@@ -147,14 +159,14 @@ final class AvelManifestPasses {
     }
 
     void read(Map<String, String> entries, Map<String, String> constants) throws IOException {
-        readTargets(this.root.object("targets"), constants);
+        readTargets(this.root.object("targets"), entries, constants);
         this.images = AvelManifestImages.read(this.root.object("images"), this::isFreeName, entries);
         this.buffers = AvelManifestBuffers.read(this.root.object("buffers"), this::isFreeName, entries);
         this.textures = AvelManifestTextures.read(this.root.object("textures"), this::isFreeName, this.shaderPaths, entries);
         for (AvelManifestObject pass : this.root.objectList("passes")) readPass(pass, entries);
     }
 
-    private void readTargets(AvelManifestObject section, Map<String, String> constants) {
+    private void readTargets(AvelManifestObject section, Map<String, String> entries, Map<String, String> constants) {
         for (String name : section.keys()) {
             if (!AvelManifestOptions.isName(name) || isReservedTargetName(name)) {
                 section.problem(name, "is not a usable target name; built-in sampler names are taken");
@@ -178,6 +190,7 @@ final class AvelManifestPasses {
             }
             constants.put(prefix + "Format", parsedFormat.name());
             readClear(definition, prefix, constants);
+            if (definition.has("scale")) readScale(definition, isShadow, prefix, entries);
             this.targets.put(name, new Target(prefix, index, isShadow, samplerType(parsedFormat)));
         }
     }
@@ -198,6 +211,38 @@ final class AvelManifestPasses {
         String name = format.name();
         if (name.endsWith("UI")) return "usampler2D";
         return name.endsWith("I") ? "isampler2D" : "sampler2D";
+    }
+
+    private void readScale(AvelManifestObject definition, boolean isShadow, String prefix, Map<String, String> entries) {
+        if (isShadow) {
+            definition.problem("scale", "doesn't apply to shadow targets, they have the size of the shadow map");
+            return;
+        }
+        JsonArray scale = definition.get("scale").isJsonArray() ? definition.get("scale").getAsJsonArray() : new JsonArray();
+        if (scale.size() == 2 && areNumbers(scale)) {
+            entries.put(SIZE_PREFIX + prefix, sizeEntry(scale));
+            return;
+        }
+        for (JsonElement element : scale) {
+            JsonObject alternative = element.isJsonObject() ? element.getAsJsonObject() : null;
+            JsonElement size = alternative == null ? null : alternative.get("scale");
+            JsonElement when = alternative == null ? null : alternative.get("when");
+            boolean isValid = size != null && size.isJsonArray() && size.getAsJsonArray().size() == 2 && areNumbers(size.getAsJsonArray()) && (when == null || when.isJsonPrimitive() && when.getAsJsonPrimitive().isString());
+            if (!isValid) {
+                definition.problem("scale", "must be two numbers or a list of { when, scale: [x, y] }");
+                return;
+            }
+            if (when == null || this.conditions.evaluate(when.getAsString())) {
+                entries.put(SIZE_PREFIX + prefix, sizeEntry(size.getAsJsonArray()));
+                return;
+            }
+        }
+        if (scale.isEmpty()) definition.problem("scale", "must be two numbers or a list of { when, scale: [x, y] }");
+    }
+
+    /** Decimal points mark the size as relative to the render size, as in {@code size.buffer} of classic packs. */
+    private static String sizeEntry(JsonArray scale) {
+        return scale.get(0).getAsDouble() + " " + scale.get(1).getAsDouble();
     }
 
     private static void readClear(AvelManifestObject definition, String prefix, Map<String, String> constants) {
@@ -241,7 +286,14 @@ final class AvelManifestPasses {
             pass.problem("name", name + " is used by another pass");
             return;
         }
-        AvelProgramKind kind = kindOf(type);
+        String lodProgram = AvelDistantHorizonsPrograms.PASS_TYPES.get(type);
+        AvelProgramId lodId = lodProgram == null ? null : AvelProgramId.addon(lodProgram);
+        // Avel registers these programs only while Distant Horizons is loaded.
+        if (lodProgram != null && lodId == null) {
+            this.absentShaders.add(shader);
+            return;
+        }
+        AvelProgramKind kind = lodId != null ? lodId.kind() : kindOf(type);
         if (kind == null) {
             pass.problem("type", type + " is not a pass type");
             return;
@@ -250,7 +302,7 @@ final class AvelManifestPasses {
         if (condition != null && !this.conditions.evaluate(condition)) {
             return;
         }
-        AvelProgramId id = nextId(pass, kind);
+        AvelProgramId id = lodId != null ? onlyPassOf(pass, type, lodId) : nextId(pass, type, kind);
         if (id == null) {
             return;
         }
@@ -264,8 +316,14 @@ final class AvelManifestPasses {
             stages.put(stage.getKey(), this.stageReader.readCollectingConstants(stage.getValue(), stage.getKey(), ignoredConstants));
         }
         boolean isCompute = stages.containsKey(AvelShaderStage.COMPUTE);
-        this.passFiles.put(id, new PassFiles(shader, stagePaths));
         AvelProgramDirectives directives = directives(pass, id, isCompute, stages);
+        List<String> drawTargets = new ArrayList<>();
+        for (String written : pass.strings("writes")) {
+            if (!this.buffers.containsKey(written)) drawTargets.add(written);
+        }
+        PassFiles files = new PassFiles(shader, stagePaths, drawTargets, directives.drawBuffers());
+        this.passFiles.put(id, files);
+        if (files.drawBuffers() != null) directives = directives.withDrawBuffers(files.drawnBy(stages.get(AvelShaderStage.FRAGMENT)));
         AvelProgramSource program = new AvelProgramSource(AvelDimension.ROOT, id, name, Collections.unmodifiableMap(stages), directives);
         if (isCompute) this.computeChains.put(id, new AvelComputeChain(id, List.of(program)));
         else this.drawPrograms.put(id, program);
@@ -284,21 +342,22 @@ final class AvelManifestPasses {
         return AvelProgramKind.byFileName(stage + "_" + type.substring(separator + 1));
     }
 
-    private AvelProgramId nextId(AvelManifestObject pass, AvelProgramKind kind) {
-        if (!kind.group().isNumbered()) {
-            AvelProgramId id = AvelProgramId.of(kind);
-            if (this.drawPrograms.containsKey(id) || this.computeChains.containsKey(id)) {
-                pass.problem("type", "repeats " + kind.fileName().replace('_', '/') + "; one pass per type");
-                return null;
-            }
-            return id;
-        }
+    private AvelProgramId nextId(AvelManifestObject pass, String type, AvelProgramKind kind) {
+        if (!kind.group().isNumbered()) return onlyPassOf(pass, type, AvelProgramId.of(kind));
         int index = this.passCounts.merge(kind.group(), 1, Integer::sum) - 1;
         if (index > AvelProgramId.MAX_INDEX) {
             pass.problem("type", "has more than " + (AvelProgramId.MAX_INDEX + 1) + " passes");
             return null;
         }
         return new AvelProgramId(kind, index);
+    }
+
+    private AvelProgramId onlyPassOf(AvelManifestObject pass, String type, AvelProgramId id) {
+        if (this.drawPrograms.containsKey(id) || this.computeChains.containsKey(id)) {
+            pass.problem("type", "repeats " + type + "; one pass per type");
+            return null;
+        }
+        return id;
     }
 
     private Map<AvelShaderStage, String> stagePaths(AvelManifestObject pass, String shader, AvelProgramKind kind) {
@@ -487,7 +546,15 @@ final class AvelManifestPasses {
     private record Target(String buffer, int index, boolean isShadow, String samplerType) {
     }
 
-    private record PassFiles(String shader, Map<AvelShaderStage, String> paths) {
+    /** {@code drawBuffers} has one buffer per name in {@code drawTargets}, before any variant drops some. */
+    private record PassFiles(String shader, Map<AvelShaderStage, String> paths, List<String> drawTargets, int[] drawBuffers) {
+        int[] drawnBy(String fragment) {
+            if (fragment == null || !fragment.contains(AvelProgramDirectives.UNWRITTEN_MARKER)) return this.drawBuffers;
+            return IntStream.range(0, this.drawBuffers.length)
+                    .filter(i -> !fragment.contains(AvelProgramDirectives.UNWRITTEN_MARKER + this.drawTargets.get(i) + " */"))
+                    .map(i -> this.drawBuffers[i])
+                    .toArray();
+        }
     }
 
     record FolderPrograms(Map<AvelProgramId, AvelProgramSource> drawPrograms, Map<AvelProgramId, AvelComputeChain> computeChains) {

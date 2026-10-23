@@ -1,4 +1,4 @@
-package dev.elifian.avel.common.avsl;
+package dev.elifian.avel.common.avsl.compile;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -72,6 +72,70 @@ class AvslPackLoadingTest {
                 """ + FINAL_PASS);
         AvelPack pack = load(Map.of());
         assertArrayEquals(new int[] {1, 0}, pack.program(AvelDimension.ROOT, AvelProgramId.of(AvelProgramKind.GBUFFERS_BASIC)).directives().drawBuffers());
+    }
+
+    @Test
+    void stageTakesOnlyTheOverloadsItCalls() throws Exception {
+        writePack("""
+                target sceneTex : RGBA16F;
+                vec3 facing() { return vertex.normal; }
+                vec3 facing(vec3 normal) { return normal * 0.5 + 0.5; }
+                pass gbuffers.basic {
+                    vertex {
+                        position = projectionMatrix * modelViewMatrix * vertex.position;
+                        out vec3 normal = facing();
+                    }
+                    fragment { sceneTex = vec4(facing(normal), 1.0); }
+                }
+                """ + FINAL_PASS);
+        String fragment = load(Map.of()).program(AvelDimension.ROOT, AvelProgramId.of(AvelProgramKind.GBUFFERS_BASIC)).stage(AvelShaderStage.FRAGMENT);
+        assertTrue(fragment.contains("facing(vec3 normal)"), fragment);
+        assertFalse(fragment.contains("facing()"), fragment);
+    }
+
+    @Test
+    void overloadCalledBeforeItsDefinitionIsPrototyped() throws Exception {
+        writePack("""
+                target sceneTex : RGBA16F;
+                vec3 shift(vec3 p, bool far) { return far ? p * 2.0 : p; }
+                vec3 shift(vec3 p) { return shift(p, false); }
+                vec3 shift(vec3 p, int steps) { return steps > 0 ? shift(p) : p; }
+                pass gbuffers.basic {
+                    vertex { position = projectionMatrix * modelViewMatrix * vertex.position; }
+                    fragment { sceneTex = vec4(shift(vec3(1.0)), 1.0); }
+                }
+                """ + FINAL_PASS);
+        String fragment = load(Map.of()).program(AvelDimension.ROOT, AvelProgramId.of(AvelProgramKind.GBUFFERS_BASIC)).stage(AvelShaderStage.FRAGMENT);
+        int prototype = fragment.indexOf("vec3 shift(vec3 p);");
+        assertTrue(prototype >= 0 && prototype < fragment.indexOf("vec3 shift(vec3 p, int steps)"), fragment);
+    }
+
+    @Test
+    void structVaryingFollowsItsStructInBothStages() throws Exception {
+        writePack("""
+                target sceneTex : RGBA16F;
+                struct Fog { vec3 color; };
+                pass gbuffers.basic {
+                    vertex {
+                        position = projectionMatrix * modelViewMatrix * vertex.position;
+                        out flat Fog fog = Fog(vec3(1.0));
+                    }
+                    fragment { sceneTex = vec4(fog.color, 1.0); }
+                }
+                """ + FINAL_PASS);
+        AvelProgramSource program = load(Map.of()).program(AvelDimension.ROOT, AvelProgramId.of(AvelProgramKind.GBUFFERS_BASIC));
+        String vertex = program.stage(AvelShaderStage.VERTEX);
+        String fragment = program.stage(AvelShaderStage.FRAGMENT);
+        assertTrue(vertex.indexOf("struct Fog") >= 0 && vertex.indexOf("struct Fog") < vertex.indexOf("out flat Fog fog"), vertex);
+        assertTrue(fragment.indexOf("struct Fog") >= 0 && fragment.indexOf("struct Fog") < fragment.indexOf("in flat Fog fog"), fragment);
+    }
+
+    @Test
+    void floatOptionTakesValuesWrittenWithATrailingDot() throws Exception {
+        writePack("""
+                option float GLOW = 1. values(0.5, 1., 2.);
+                """ + FINAL_PASS);
+        assertEquals("2.0", load(Map.of("GLOW", "2.0")).options().value("GLOW"));
     }
 
     @Test
@@ -209,6 +273,55 @@ class AvslPackLoadingTest {
     }
 
     @Test
+    void targetsNamedByMacrosAreBound() throws Exception {
+        writePack("""
+                target sceneTex : RGBA16F;
+                target historyTex : RGBA16F keep;
+                #define HISTORY historyTex
+                pass composite.blend {
+                    fragment { sceneTex = mix(texture(sceneTex, screen.uv), texture(HISTORY, screen.uv), 0.5); }
+                }
+                """ + FINAL_PASS);
+        AvelPack pack = load(Map.of());
+        assertNotNull(program(pack, AvelProgramKind.COMPOSITE, 0).directives().boundResources().get("historyTex"));
+    }
+
+    @Test
+    void declarationsMayFollowTheirUsersAcrossFiles() throws Exception {
+        writePack("""
+                target sceneTex : RGBA16F;
+                vec4 brighten(vec4 color) { return color * gain(); }
+                import "lib/gain.avsl";
+                pass composite.brighten {
+                    fragment { sceneTex = brighten(texture(sceneTex, screen.uv)); }
+                }
+                """ + FINAL_PASS);
+        write("lib/gain.avsl", """
+                const vec3[2] levels = vec3[2](
+                    vec3(1.0),
+                    vec3(2.0)
+                );
+                float gain() { return levels[1].x; }
+                """);
+        String fragment = program(load(Map.of()), AvelProgramKind.COMPOSITE, 0).stage(AvelShaderStage.FRAGMENT);
+        assertTrue(fragment.indexOf("float gain()") < fragment.indexOf("vec4 brighten("), fragment);
+    }
+
+    @Test
+    void overloadsComeBeforeTheOverloadsThatCallThem() throws Exception {
+        writePack("""
+                target sceneTex : RGBA16F;
+                vec2 offset(vec2 uv, vec2 size) { return uv * size; }
+                vec2 offset(sampler2D atlas, vec2 uv) { return offset(uv, vec2(textureSize(atlas, 0))); }
+                pass composite.shift {
+                    fragment { sceneTex = vec4(offset(sceneTex, screen.uv), 0.0, 1.0); }
+                }
+                """ + FINAL_PASS);
+        String fragment = program(load(Map.of()), AvelProgramKind.COMPOSITE, 0).stage(AvelShaderStage.FRAGMENT);
+        assertTrue(fragment.indexOf("vec2 offset(vec2 uv") < fragment.indexOf("vec2 offset(sampler2D atlas"), fragment);
+    }
+
+    @Test
     void whenDropsPassWhileOptionIsOff() throws Exception {
         writePack("""
                 option bool BLOOM = false;
@@ -301,6 +414,32 @@ class AvslPackLoadingTest {
     }
 
     @Test
+    void targetWrittenOnlyInAnOffBranchIsNotDrawn() throws Exception {
+        writePack("""
+                option bool BLUR = false;
+                target sceneTex : RGBA16F;
+                target bloomTex : RGBA16F;
+                target hazeTex : RGBA16F;
+                pass composite.bloom {
+                    fragment {
+                        bloomTex = texture(sceneTex, screen.uv);
+                #ifdef BLUR
+                        sceneTex = vec4(0.25);
+                #endif
+                        hazeTex = vec4(0.5);
+                    }
+                }
+                pass composite.mix { fragment { sceneTex = texture(sceneTex, screen.uv) + texture(bloomTex, screen.uv) * texture(hazeTex, screen.uv); } }
+                """ + FINAL_PASS);
+        AvelProgramSource off = program(load(Map.of()), AvelProgramKind.COMPOSITE, 0);
+        assertArrayEquals(new int[] {1, 2}, off.directives().drawBuffers());
+        assertTrue(off.stage(AvelShaderStage.FRAGMENT).contains("layout(location = 1) out vec4 avsl_out_hazeTex"), off.stage(AvelShaderStage.FRAGMENT));
+        AvelProgramSource on = program(load(Map.of("BLUR", "true")), AvelProgramKind.COMPOSITE, 0);
+        assertArrayEquals(new int[] {1, 0, 2}, on.directives().drawBuffers());
+        assertTrue(on.stage(AvelShaderStage.FRAGMENT).contains("layout(location = 2) out vec4 avsl_out_hazeTex"), on.stage(AvelShaderStage.FRAGMENT));
+    }
+
+    @Test
     void topLevelIfChoosesBetweenDeclarations() throws Exception {
         writePack("""
                 option int QUALITY = 1 values(1, 2);
@@ -388,8 +527,22 @@ class AvslPackLoadingTest {
     void dimensionMisuseIsRejected() throws Exception {
         writePack("dimension NETHER = \"minecraft:the_nether\";\ndimension END = \"minecraft:the_end\";\ntarget sceneTex : RGBA16F;\npass composite.fog when(NETHER) { fragment { sceneTex = vec4(1.0); } }\n" + FINAL_PASS);
         String problems = problems();
-        assertTrue(problems.contains("pack.avsl:4: when(...) of pass composite.fog names dimension NETHER, but passes run in every dimension"), problems);
+        assertTrue(problems.contains("pack.avsl:4: when(...) of pass composite.fog names dimension NETHER"), problems);
         assertTrue(problems.contains("pack.avsl:2: dimension END is declared, but no pass tests it"), problems);
+    }
+
+    @Test
+    void targetTakesTheFirstScaleWhoseConditionHolds() throws Exception {
+        writePack("""
+                option int VFX = 75 values(100, 75, 50);
+                target sceneTex : RGBA16F;
+                target vfxTex : RGBA16F scale(0.75, 0.75) when(VFX == 75) scale(0.5, 0.5) when(VFX == 50);
+                pass composite.vfx { fragment { vfxTex = vec4(1.0); } }
+                pass final { fragment { screen.color = texture(sceneTex, screen.uv) + texture(vfxTex, screen.uv); } }
+                """);
+        assertEquals("0.75 0.75", load(Map.of()).properties().renderTargets().get("size.buffer.colortex1"));
+        assertEquals("0.5 0.5", load(Map.of("VFX", "50")).properties().renderTargets().get("size.buffer.colortex1"));
+        assertNull(load(Map.of("VFX", "100")).properties().renderTargets().get("size.buffer.colortex1"));
     }
 
     @Test
@@ -473,6 +626,14 @@ class AvslPackLoadingTest {
         writePack("import \"lib/color.avsl\";\ntarget sceneTex : RGBA16F;\npass final { fragment { screen.color = grade(texture(sceneTex, screen.uv)); } }\n");
         write("lib/color.avsl", "vec4 grade(vec4 color) { return color * 0.5; }\n");
         assertNotNull(load(Map.of()).program(AvelDimension.ROOT, AvelProgramId.of(AvelProgramKind.FINAL)));
+    }
+
+    @Test
+    void globalVariablesReachOnlyTheStagesThatUseThem() throws Exception {
+        writePack("target sceneTex : RGBA16F;\nvec4 tint = vec4(0.5);\nfloat unused[2];\nvoid shade() { tint *= 2.0; }\npass final { fragment { shade(); screen.color = texture(sceneTex, screen.uv) * tint; } }\n");
+        String fragment = load(Map.of()).program(AvelDimension.ROOT, AvelProgramId.of(AvelProgramKind.FINAL)).stages().get(AvelShaderStage.FRAGMENT);
+        assertTrue(fragment.contains("vec4 tint = vec4(0.5);"));
+        assertFalse(fragment.contains("unused"));
     }
 
     @Test

@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 public final class AvelPackFeatures {
     private static final String UNSUPPORTED = "Unsupported: ";
     private static final String LIST_SEPARATOR = ", ";
-    private static final String REQUIRED_FEATURES_KEY = "iris.features.required";
+    public static final String REQUIRED_FEATURES_KEY = "iris.features.required";
     private static final String OPTIONAL_FEATURES_KEY = "iris.features.optional";
     private static final Pattern WHITESPACE = Pattern.compile("\\s+");
 

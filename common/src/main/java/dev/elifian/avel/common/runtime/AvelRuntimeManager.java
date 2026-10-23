@@ -155,10 +155,14 @@ public final class AvelRuntimeManager implements AvelApi {
         return Minecraft.getInstance().gameDirectory.toPath().resolve("shaderpacks");
     }
 
-    public Path packPath(String name) {
+    public AvelPackSource openPack(String name) throws IOException {
         AvelBuiltinPack builtin = builtinPack(name);
-        if (builtin != null) return builtin.path(Minecraft.getInstance().gameDirectory.toPath());
-        return shaderpacksDirectory().resolve(name);
+        return builtin != null ? builtin.open() : AvelPackLoader.open(shaderpacksDirectory().resolve(name));
+    }
+
+    /** Null for the packs the mod jar carries. */
+    public Path packPath(String name) {
+        return builtinPack(name) != null ? null : shaderpacksDirectory().resolve(name);
     }
 
     public Path packSettingsFile(String name) {
@@ -251,7 +255,7 @@ public final class AvelRuntimeManager implements AvelApi {
     public String readPackFile(String path) {
         String name = selectedPackName();
         if (name == null) return null;
-        try (AvelPackSource source = AvelPackLoader.open(packPath(name))) {
+        try (AvelPackSource source = openPack(name)) {
             String match = source.exists(path) ? path : matchIgnoringCase(source, path);
             return match == null ? null : source.read(match);
         } catch (IOException exception) {
@@ -612,7 +616,7 @@ public final class AvelRuntimeManager implements AvelApi {
         this.lifecycle.clientResourcesReloaded();
     }
 
-    private Path configDirectory() {
+    public Path configDirectory() {
         return Minecraft.getInstance().gameDirectory.toPath().resolve("config").resolve("avel");
     }
 

@@ -106,7 +106,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
-import net.minecraft.client.Minecraft;
 //#if MC < 26.3
 import net.minecraft.client.renderer.ShaderInstance;
 //#endif
@@ -660,7 +659,7 @@ public final class AvelPipelineRuntime implements AvelRuntime {
     }
 
     public void markGeometryInScene(String source, String programName) {
-        if (!this.library.isPackAddonProgram(programName)) this.targets.markGeometryInScene(source);
+        if (!this.library.composesAddonGeometry(programName)) this.targets.markGeometryInScene(source);
     }
 
     public void setBindingForeignGeometry(boolean isBindingForeignGeometry, boolean isForeignSurfaceDetail) {
@@ -731,7 +730,7 @@ public final class AvelPipelineRuntime implements AvelRuntime {
 
     private static AvelShaderDump shaderDump(AvelRuntimeManager manager, AvelPack pack) {
         if (!manager.setting(AvelConfig.DUMP_SHADERS)) return null;
-        return AvelShaderDump.open(Minecraft.getInstance().gameDirectory.toPath(), pack.name());
+        return AvelShaderDump.open(manager.shaderpacksDirectory().resolve("avsl_dump"), pack.name());
     }
 
     private static List<AvelImage> imagesClearedEachFrame(AvelPackProperties properties, AvelTargets targets) {

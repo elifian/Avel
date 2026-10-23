@@ -22,6 +22,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Callable;
 import net.minecraft.Util;
 
 record AvelLoadedPack(String name, AvelPack pack, AvelElementVariantPacks elementVariants, AvelGbufferLayout gbuffer, boolean appliesSkyColor, AvelPackSource source, AvelPackTextures textures, List<String> problems, Map<String, String> forcedOptions, Map<String, String> forcedOriginals) {
@@ -30,10 +31,11 @@ record AvelLoadedPack(String name, AvelPack pack, AvelElementVariantPacks elemen
         return new AvelLoadedPack(null, null, null, AvelGbufferLayout.defaults(), false, null, AvelPackTextures.NONE, List.of(), null, Map.of());
     }
 
-    static AvelLoadedPack load(Path settingsFile, Path packPath, String name, Map<String, String> macros, Set<AvelPackFeature> supportedFeatures, List<AvelPackCompatMapping> explicitMappings, boolean isUpscaling) {
+    /** {@code packPath} is null for the packs the mod jar carries; those are native and skip compat mappings. */
+    static AvelLoadedPack load(Path settingsFile, Callable<AvelPackSource> openPack, Path packPath, String name, Map<String, String> macros, Set<AvelPackFeature> supportedFeatures, List<AvelPackCompatMapping> explicitMappings, boolean isUpscaling) {
         AvelPackSource source = null;
         try {
-            source = AvelPackLoader.open(packPath);
+            source = openPack.call();
             AvelOptionStore.SavedSettings stored = AvelOptionStore.read(settingsFile);
             AvelPack loaded = AvelPackLoader.load(source, Map.of(), stored.values(), stored.profile(), macros, supportedFeatures);
             if (loaded.isNative()) {

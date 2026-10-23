@@ -1,4 +1,4 @@
-package dev.elifian.avel.common.avsl;
+package dev.elifian.avel.common.avsl.compile;
 
 import dev.elifian.avel.common.pack.source.AvelPackSource;
 import java.io.IOException;

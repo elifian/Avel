@@ -3,7 +3,7 @@ package dev.elifian.avel.common.gui.menu;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.api.menu.AvelMenuLayer;
-import dev.elifian.avel.common.avsl.AvslSourceLines;
+import dev.elifian.avel.common.avsl.compile.AvslSourceLines;
 import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
 import dev.elifian.avel.common.runtime.texture.AvelPackTextures;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;

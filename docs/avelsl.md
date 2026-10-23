@@ -103,6 +103,7 @@ target sceneTex : RGBA16F;                       // cleared every frame
 target historyTex : RGBA16F keep;                // keeps last frame's content
 target skyTex : RGBA16F clear(0.0, 0.0, 0.0, 1.0);
 target shadowTint : RGBA8 shadow clear(1.0, 1.0, 1.0, 1.0);  // shadow map size
+target glowTex : RGBA16F scale(0.5, 0.5) when(GLOW_QUALITY == 1) scale(0.25, 0.25) when(GLOW_QUALITY == 0);
 
 image cloudMap : R8 size(512, 512) keep;         // fixed size, 2 or 3 numbers
 image lightTex : RGBA16F scale(0.5, 0.5);        // follows the render size
@@ -115,6 +116,9 @@ buffer exposure size(16) {                       // bytes; with scale(...) bytes
 texture grain = "textures/grain.png";
 texture lut = "textures/lut.bin" format(RGBA8) size(32, 32, 32) pixel(RGBA, UNSIGNED_BYTE);
 ```
+
+A target is the render size unless a `scale(x, y)` says otherwise. The first `scale` whose `when` holds, or that
+has none, picks the size; with none matching, the target stays at the render size. Shadow targets can't scale.
 
 Formats, limits, name rules and file lookup are those of the manifest sections of the same name. The members of a
 buffer are global names in every pass, so `average = 0.5;` writes the buffer. Member arrays may be sized by top-level
@@ -149,14 +153,18 @@ shadow {
 }
 ```
 
-The keys are those of the manifest's `world` and `shadow` sections.
+The keys are those of the manifest's `world` and `shadow` sections. `shadowtex0/1` always read raw depth; with
+`hardwareFiltering = true`, `shadowtex0HW/1HW` are the same depth as `sampler2DShadow`, for
+`texture(shadowtex0HW, vec3(uv, depth))` comparisons.
 
 ### Shared code
 
-Structs, `const` values and functions at the top level are shared by every pass. Each stage gets only the ones it
-calls, so a helper that samples a target doesn't make every pass read that target. All files share one namespace:
-functions may be overloaded, but a `const` or struct name declared twice is an error, unless the two sit in different
-branches of a top-level `#if`.
+Structs, `const` values, global variables and functions at the top level are shared by every pass. Each stage gets
+only the ones it uses, so a helper that samples a target doesn't make every pass read that target. A global variable
+like `vec3 viewDir;` is a plain GLSL global: every stage that mentions it has its own copy, nothing carries between
+stages. All files share one namespace: functions may be overloaded, but a `const`, struct or variable name declared
+twice is an error, unless the two sit in different branches of a top-level `#if`. Declarations and imports may come in
+any order: a stage gets each declaration after the ones it uses.
 
 The Avel GLSL library needs no import: call it as `avel.toWorld(viewPos)`, `avel.valueNoise(p)`,
 `avel.luminance(color)`, the format 1 `avel_` names without the prefix. Like your own functions, a stage gets only the
@@ -225,6 +233,7 @@ pass <stage>[.<name>] [when(...)] [blend(...)] [mipmaps(...)] [groups(...) | sca
 |---|---|---|
 | `pass gbuffers.terrain` | `gbuffers/terrain` | Needs `vertex` and `fragment`. Same fallbacks as format 1. |
 | `pass shadow`, `pass shadow.cutout` | `shadow`, `shadow/cutout` | Writes depth, and shadow targets if it assigns any. |
+| `pass gbuffers.dh_terrain`, `gbuffers.dh_water`, `shadow.dh` | `gbuffers/dh_terrain`, `gbuffers/dh_water`, `shadow/dh` | Distant Horizons LODs. Skipped without the mod; LOD depth still joins the scene depth. |
 | `pass setup.x`, `begin.x`, `shadowcomp.x`, `prepare.x`, `deferred.x`, `composite.x` | screen stage | `fragment`, or `compute`. `setup` must be compute. `shadowcomp` writes shadow targets. |
 | `pass final` | `final` | Writes `screen.color`. |
 
@@ -261,6 +270,7 @@ A block is the body of `main`. Plain GLSL, plus these names:
 | `geometry.primitive`, `.invocation` | geometry | primitive id and invocation; `EmitVertex()` and `EndPrimitive()` as in GLSL |
 | `vertex.position`, `.color`, `.uv0`, `.uv2`, `.normal`, `.entity`, `.midTex`, `.midBlock` | vertex | the draw's vertex data, whatever the vertex format |
 | `vertex.id`, `vertex.instance` | vertex | vertex and instance index |
+| `vertex.dhMaterial` | vertex of a Distant Horizons pass | the LOD's material id, as `DH_BLOCK_*` numbers it |
 | `target = ...`, `target.rgb = ...` | fragment | writes a target. Outputs are ordered by first write. |
 | `texture(target, uv)` | any | reads a target, image or texture |
 | `screen.uv` | fragment of a screen pass | the fullscreen coordinate |
@@ -269,7 +279,7 @@ A block is the body of `main`. Plain GLSL, plus these names:
 | `fragment.alphaTested` | fragment | `false` when the draw has no see-through texels; guard alpha `discard` with it |
 | `compute.id`, `.local`, `.group`, `.index`, `.groups` | compute | invocation ids |
 | `imageStore(image, ...)`, `imageLoad(image, ...)` | compute | writes an image |
-| `gtexture`, `lightmap`, `normals`, `specular`, `noisetex`, `depthtex0..2`, `shadowtex0/1`, `shadowcolor0/1` | any | built-in samplers |
+| `gtexture`, `lightmap`, `normals`, `specular`, `noisetex`, `depthtex0..2`, `shadowtex0/1`, `shadowtex0HW/1HW`, `shadowcolor0/1` | any | built-in samplers |
 | `projectionMatrix`, `modelViewMatrix`, `normalMatrix`, `textureMatrix` | any | matrices of the current draw |
 | `avel.toWorld(...)`, `avel.hash12(...)`, ... | any | the Avel GLSL library, see [native packs](native-packs.md) |
 
@@ -338,6 +348,8 @@ and the built-in samplers belong to the world passes and are errors in a layer.
 | `#define SSAO // [comment]`, `#define X 0.5 // [0.25 0.5]`, `sliders=` | `option` |
 | `shaders.properties` `profile.*`, `screen.*` | `avel.json5` `profiles`, `screens` |
 | `colortex0..15`, `<buf>Format`, `<buf>Clear`, `<buf>ClearColor` | `target name : FORMAT`, then `keep` or `clear(...)` |
+| `size.buffer.<buf> = 0.5 0.5` | `scale(0.5, 0.5)` on the target, with `when` for each `#if` around it |
+| `dh_terrain`, `dh_water`, `dh_shadow`, `dhMaterialId` | `gbuffers.dh_terrain`, `gbuffers.dh_water`, `shadow.dh`, `vertex.dhMaterial` |
 | `/* RENDERTARGETS: 0,3 */`, `outColorN` | assign the target; outputs follow |
 | ping-pong `flip.<program>.<buffer>` | read and write the same target |
 | `program.<p>.enabled=EXPR`, `!program.x` in profiles | `when(...)` |
@@ -353,6 +365,25 @@ and the built-in samplers belong to the world passes and are errors in a layer.
 | `sun`, `moon`, `clouds`, `vignette`, `sunPathRotation`, ... | `world { }` |
 | `vaPosition`, `vaColor`, `vaUV0`, `vaUV2`, `vaNormal`, `mc_Entity`, `mc_midTexCoord`, `at_midBlock` | `vertex.*` |
 | `#include` | `import` for pack files, `avel.` for the `/avel/` GLSL library |
+
+### Converting a classic pack
+
+**Convert to AVSL** in the shader pack screen turns the selected classic pack into a new folder,
+`<pack> AVSL`, and switches to it. The result is a starting point, not a rewrite:
+
+- each program's `main` becomes a function like `composite1_fsh()`; varyings, `gl_FragData` and `out` variables become
+  globals, and the pass blocks copy them between stages and into targets;
+- `#include` files become modules under `avsl/`, one per classic file, that `pack.avsl` imports; a program's `main`
+  goes to the module of its program, like `avsl/world0/composite1.avsl`. `#if` lines on options stay, the rest is
+  settled for the Minecraft that converted the pack, so options keep working;
+- `colortexN` becomes target `ctexN`, `shadowcolorN` becomes `scolorN`, `gl_*` names become their AvelSL names;
+- `world-1/` and other dimension folders become `dimension` declarations and `#if defined(NETHER)` in the passes;
+- `texture.<stage>.<sampler>` (also with a trailing `.<n>`), `texture.noise` and `customTexture.<name>` become
+  `texture` declarations that the programs of that stage read instead of the sampler, where they declare it with the
+  texture's dimensions: Photon's 3D `texture.composite.colortex0` leaves its 2D `colortex0` reads on the target.
+
+What has no AvelSL form is listed in `CONVERSION.md` in the new folder: compute and geometry programs, Minecraft and
+1D textures, `size.buffer` in pixels, `flip`, uniforms Avel doesn't provide (they read zero) and the like.
 
 ## Not in AvelSL yet
 

@@ -11,6 +11,7 @@ import static dev.elifian.avel.common.api.menu.AvelMenuColor.TEXT;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.api.menu.AvelMenuScreen;
+import dev.elifian.avel.common.avsl.convert.AvslClassicConverter;
 import dev.elifian.avel.common.gui.widget.AvelFlatButton;
 import dev.elifian.avel.common.pack.AvelPack;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
@@ -19,13 +20,16 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
 //#if MC < 26.3
 import net.minecraft.Util;
 //#endif
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 //#if MC >= 26.3
+//$$ import net.minecraft.client.input.KeyEvent;
 //$$ import net.minecraft.client.input.MouseButtonEvent;
 //#endif
 import net.minecraft.network.chat.CommonComponents;
@@ -35,11 +39,12 @@ import net.minecraft.util.Mth;
 
 public class AvelPackScreen extends AvelStyledScreen {
     private static final int LIST_TOP = MARGIN + ROW_HEIGHT + GROUP_GAP;
-    private static final int MAX_PROBLEM_LINES = 4;
+    private static final int MAX_PROBLEM_LINES = 8;
     private static final int PROBLEM_LINE_HEIGHT = 11;
     private static final int BUTTON_TEXT_PADDING = 12;
     private static final int NO_PACKS_NOTE_GAP = 6;
     private static final int OFF_ROW_ONLY = 1;
+    private static final int PROGRESS_BAR_HEIGHT = 2;
 
     private final Runnable onReturnToParent;
     private final List<PackRow> rows = new ArrayList<>();
@@ -48,6 +53,12 @@ public class AvelPackScreen extends AvelStyledScreen {
     private int listWidth;
     private int packListBottom;
     private double scroll;
+    private boolean isConverting;
+    private volatile ConversionProgress conversionProgress;
+    private Component conversionError;
+    private AvelTextPanel problemsPanel;
+    private AvelFlatButton copyButton;
+    private int problemsTop;
 
     public AvelPackScreen(Screen parent) {
         this(parent, () -> {
@@ -71,12 +82,32 @@ public class AvelPackScreen extends AvelStyledScreen {
         this.seenPack = manager.loadedPack();
         this.seenProblems = manager.lastProblems();
         this.listPackRows(manager);
-        int problemLines = this.visibleProblemLineCount();
-        int problemsHeight = problemLines == 0 ? 0 : (problemLines + 1) * PROBLEM_LINE_HEIGHT + MARGIN;
-        this.packListBottom = this.listBottom() - problemsHeight;
         this.listWidth = this.width - 2 * MARGIN - SCROLLBAR_SPACE;
+        this.packListBottom = this.layOutProblems();
         this.scroll = Mth.clamp(this.scroll, 0.0, this.maxScroll());
         this.addBottomButtonsFromRight();
+    }
+
+    private int layOutProblems() {
+        if (this.problemsPanel == null) this.problemsPanel = new AvelTextPanel(this.font, ERROR);
+        this.problemsPanel.setText(this.seenProblems);
+        if (this.seenProblems.isEmpty()) {
+            this.problemsPanel.setBounds(0, 0, 0, 0);
+            return this.listBottom();
+        }
+        int lineCount = Math.min(MAX_PROBLEM_LINES, this.problemsPanel.lineCount());
+        int boxHeight = Math.min(AvelTextPanel.heightFor(lineCount), (this.listBottom() - LIST_TOP) / 2);
+        this.problemsPanel.setBounds(MARGIN, this.listBottom() - boxHeight, this.width - MARGIN, this.listBottom());
+        this.problemsTop = this.listBottom() - boxHeight - GROUP_GAP - ROW_HEIGHT;
+        Component copy = Component.translatable("avel.packs.copy");
+        int copyWidth = Math.max(BUTTON_WIDTH, this.font.width(copy) + BUTTON_TEXT_PADDING);
+        this.copyButton = this.addRenderableWidget(new AvelFlatButton(this.width - MARGIN - copyWidth, this.problemsTop, copyWidth, ROW_HEIGHT, copy, this::copyProblems));
+        return this.problemsTop - MARGIN;
+    }
+
+    private void copyProblems() {
+        this.minecraft.keyboardHandler.setClipboard(this.problemsPanel.text());
+        this.copyButton.setMessage(Component.translatable("avel.packs.copied"));
     }
 
     private void listPackRows(AvelRuntimeManager manager) {
@@ -97,6 +128,9 @@ public class AvelPackScreen extends AvelStyledScreen {
         AvelFlatButton openFolder = this.addButton(options.getX() - MARGIN, Component.translatable("avel.packs.open_folder"), this::openPackFolder);
         AvelFlatButton preview = this.addButton(openFolder.getX() - MARGIN, Component.translatable("avel.screen.preview"), this::startPreview);
         preview.active = this.canPreview();
+        Component convertLabel = Component.translatable(this.isConverting ? "avel.packs.converting" : "avel.packs.convert");
+        AvelFlatButton convert = this.addButton(preview.getX() - MARGIN, convertLabel, this::convertToAvelSl);
+        convert.active = this.seenPack != null && !this.seenPack.isNative() && !this.isConverting;
     }
 
     private AvelFlatButton addButton(int right, Component message, Runnable action) {
@@ -118,7 +152,13 @@ public class AvelPackScreen extends AvelStyledScreen {
 
     @Override
     void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        this.renderTitleHeader(graphics, MARGIN, MARGIN, this.listWidth, this.title, Component.translatable("avel.packs.subtitle"));
+        ConversionProgress progress = this.conversionProgress;
+        Component subtitle = this.conversionError != null ? this.conversionError : progress != null ? progress.label() : Component.translatable("avel.packs.subtitle");
+        this.renderTitleHeader(graphics, MARGIN, MARGIN, this.listWidth, this.title, subtitle);
+        if (progress != null) {
+            int barTop = MARGIN + ROW_HEIGHT - PROGRESS_BAR_HEIGHT;
+            graphics.fill(MARGIN, barTop, MARGIN + (int) (this.listWidth * progress.fraction()), MARGIN + ROW_HEIGHT, color(ACCENT));
+        }
         this.renderPackRows(graphics, mouseX, mouseY);
         renderScrollbar(graphics, MARGIN + this.listWidth + MARGIN, LIST_TOP, this.packListBottom, this.scroll, this.contentHeight());
         if (!AvelRuntimeManager.get().canRunPacks()) {
@@ -126,7 +166,7 @@ public class AvelPackScreen extends AvelStyledScreen {
         } else if (this.rows.size() == OFF_ROW_ONLY) {
             this.renderListNote(graphics, Component.translatable("avel.packs.none"), color(MUTED));
         }
-        this.renderProblems(graphics);
+        this.renderProblems(graphics, mouseX, mouseY);
     }
 
     private void renderListNote(GuiGraphics graphics, Component note, int color) {
@@ -170,16 +210,11 @@ public class AvelPackScreen extends AvelStyledScreen {
         return Component.translatable("avel.packs.failed").withStyle(style -> style.withColor(color(ERROR)));
     }
 
-    private void renderProblems(GuiGraphics graphics) {
-        int lineCount = this.visibleProblemLineCount();
-        if (lineCount == 0) return;
-        int top = this.packListBottom + MARGIN;
-        graphics.drawString(this.font, Component.translatable("avel.packs.problems"), MARGIN, top, color(ERROR));
-        for (int i = 0; i < lineCount; i++) {
-            Component problem = Component.literal(this.seenProblems.get(i));
-            int lineY = top + (i + 1) * PROBLEM_LINE_HEIGHT;
-            graphics.drawString(this.font, this.fitToWidth(problem, this.listWidth), MARGIN, lineY, color(ERROR));
-        }
+    private void renderProblems(GuiGraphics graphics, int mouseX, int mouseY) {
+        if (this.seenProblems.isEmpty()) return;
+        Component label = Component.translatable("avel.packs.problems", this.seenProblems.size());
+        this.renderLabel(graphics, MARGIN, this.problemsTop, this.width - 2 * MARGIN, label, color(ERROR), this.copyButton.getWidth());
+        this.problemsPanel.render(graphics, mouseX, mouseY);
     }
 
     @Override
@@ -196,6 +231,7 @@ public class AvelPackScreen extends AvelStyledScreen {
             return true;
         }
         boolean isLeftClick = button == InputConstants.MOUSE_BUTTON_LEFT;
+        if (isLeftClick && this.problemsPanel.mouseClicked(mouseX, mouseY, this.isShiftDown())) return true;
         if (isLeftClick && isOverScrollbar(mouseX, mouseY, MARGIN + this.listWidth + MARGIN, LIST_TOP, this.packListBottom)) {
             return this.startScrollbarDrag(mouseY, y -> this.scroll = scrollAt(y, LIST_TOP, this.packListBottom, this.contentHeight()));
         }
@@ -216,15 +252,80 @@ public class AvelPackScreen extends AvelStyledScreen {
         if (!Objects.equals(row.packName(), manager.selectedPackName())) manager.selectPack(row.packName());
     }
 
+    @Override
+//#if MC >= 26.3
+    //$$ public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+//#else
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+//#endif
+        if (this.problemsPanel.isDragging()) return true;
+//#if MC >= 26.3
+        //$$ return super.mouseDragged(event, dragX, dragY);
+//#else
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+//#endif
+    }
+
+    @Override
+//#if MC >= 26.3
+    //$$ public boolean mouseReleased(MouseButtonEvent event) {
+//#else
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+//#endif
+        this.problemsPanel.mouseReleased();
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+//#if MC >= 26.3
+    //$$ public boolean keyPressed(KeyEvent event) {
+        //$$ boolean isCopy = event.isCopy();
+        //$$ boolean isSelectAll = event.isSelectAll();
+//#else
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        boolean isCopy = Screen.isCopy(keyCode);
+        boolean isSelectAll = Screen.isSelectAll(keyCode);
+//#endif
+        if (this.problemsPanel.isFocused() && isCopy) {
+            this.minecraft.keyboardHandler.setClipboard(this.problemsPanel.hasSelection() ? this.problemsPanel.selectedText() : this.problemsPanel.text());
+            return true;
+        }
+        if (this.problemsPanel.isFocused() && isSelectAll) {
+            this.problemsPanel.selectAll();
+            return true;
+        }
+//#if MC >= 26.3
+        //$$ return super.keyPressed(event);
+//#else
+        return super.keyPressed(keyCode, scanCode, modifiers);
+//#endif
+    }
+
+    private boolean isShiftDown() {
+//#if MC >= 26.3
+        //$$ return this.minecraft.hasShiftDown();
+//#else
+        return hasShiftDown();
+//#endif
+    }
+
 //#if MC >= 1.21.1
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (this.problemsPanel.isOver(mouseX, mouseY)) {
+            this.problemsPanel.mouseScrolled(scrollX, scrollY, this.isShiftDown());
+            return true;
+        }
         this.scroll = Mth.clamp(this.scroll - scrollY * SCROLL_STEP, 0.0, this.maxScroll());
         return true;
     }
 //#else
     //$$ @Override
     //$$ public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        //$$ if (this.problemsPanel.isOver(mouseX, mouseY)) {
+            //$$ this.problemsPanel.mouseScrolled(0.0, delta, this.isShiftDown());
+            //$$ return true;
+        //$$ }
         //$$ this.scroll = Mth.clamp(this.scroll - delta * SCROLL_STEP, 0.0, this.maxScroll());
         //$$ return true;
     //$$ }
@@ -234,10 +335,6 @@ public class AvelPackScreen extends AvelStyledScreen {
     public void onClose() {
         super.onClose();
         this.onReturnToParent.run();
-    }
-
-    private int visibleProblemLineCount() {
-        return Math.min(MAX_PROBLEM_LINES, this.seenProblems.size());
     }
 
     private int contentHeight() {
@@ -261,6 +358,49 @@ public class AvelPackScreen extends AvelStyledScreen {
 //#else
         Util.getPlatform().openFile(directory.toFile());
 //#endif
+    }
+
+    private void convertToAvelSl() {
+        AvelRuntimeManager manager = AvelRuntimeManager.get();
+        Path pack = manager.shaderpacksDirectory().resolve(manager.selectedPackName());
+        this.isConverting = true;
+        this.conversionError = null;
+        this.rebuildWidgets();
+        CompletableFuture.supplyAsync(() -> {
+            try {
+                return AvslClassicConverter.convert(pack, (step, done, total) -> this.conversionProgress = new ConversionProgress(step, done, total));
+            } catch (Exception exception) {
+                throw new IllegalStateException(exception.getMessage(), exception);
+            }
+        }).whenComplete((converted, failure) -> this.minecraft.execute(() -> {
+            this.isConverting = false;
+            this.conversionProgress = null;
+            if (failure != null) {
+                Avel.LOGGER.warn("Could not convert {} to AVSL", pack, failure);
+                Throwable cause = failure.getCause() != null ? failure.getCause() : failure;
+                this.conversionError = Component.translatable("avel.packs.convert_failed", String.valueOf(cause.getMessage())).withStyle(style -> style.withColor(color(ERROR)));
+            } else {
+                manager.selectPack(converted.getFileName().toString());
+            }
+            this.rebuildWidgets();
+        }));
+    }
+
+    private record ConversionProgress(AvslClassicConverter.Step step, int done, int total) {
+        double fraction() {
+            double stepFraction = (double) this.done / this.total;
+            return switch (this.step) {
+                case READING -> 0.0;
+                case PROGRAMS -> 0.05 + 0.75 * stepFraction;
+                case MODULES -> 0.8;
+                case WRITING -> 0.85 + 0.15 * stepFraction;
+            };
+        }
+
+        Component label() {
+            String key = "avel.packs.converting." + this.step.name().toLowerCase(Locale.ROOT);
+            return Component.translatable(key, this.done + 1, this.total);
+        }
     }
 
     private record PackRow(String packName) {
