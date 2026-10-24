@@ -1,6 +1,7 @@
 package dev.elifian.avel.common.avsl.convert;
 
 import dev.elifian.avel.common.pack.properties.AvelPackProperties;
+import dev.elifian.avel.common.runtime.texture.target.AvelTargets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -11,6 +12,7 @@ import java.util.Set;
 
 final class AvslClassicTextures {
     private static final Map<String, Integer> RAW_TEXTURE_SIZES = Map.of("TEXTURE_2D", 2, "TEXTURE_RECTANGLE", 2, "TEXTURE_3D", 3);
+    private static final String COLOR_TEXTURE_PREFIX = "colortex";
 
     private record Binding(String stage, String sampler, String texture) {
     }
@@ -45,10 +47,16 @@ final class AvslClassicTextures {
         }
     }
 
-    Map<String, String> samplers(String stage) {
+    Map<String, String> samplers(String stage, Set<Integer> writtenColorBuffers) {
         Map<String, String> samplers = new HashMap<>(this.texturesByStage.getOrDefault("", Map.of()));
         samplers.putAll(this.texturesByStage.getOrDefault(stage, Map.of()));
+        samplers.keySet().removeIf(sampler -> writtenColorBuffers.contains(colorBufferIndex(sampler)));
         return samplers;
+    }
+
+    private static int colorBufferIndex(String sampler) {
+        if (sampler.startsWith(COLOR_TEXTURE_PREFIX)) return AvelTargets.parseBufferIndex(sampler.substring(COLOR_TEXTURE_PREFIX.length()));
+        return AvelTargets.legacyColorBufferIndex(sampler);
     }
 
     private static Binding binding(String key) {

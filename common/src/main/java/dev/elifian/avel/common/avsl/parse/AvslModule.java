@@ -36,7 +36,7 @@ public final class AvslModule {
     public record Option(Location location, OptionType type, String name, String value, List<String> values, boolean isRange, boolean isSlider, String role) {
     }
 
-    public record Target(Location location, String name, String format, boolean isShadow, List<String> clear, List<Scale> scales) {
+    public record Target(Location location, String name, String format, boolean isShadow, List<String> clear, List<Scale> scales, List<String> size) {
     }
 
     public record Scale(List<String> size, String when) {
@@ -61,6 +61,15 @@ public final class AvslModule {
     }
 
     public record Declaration(Location location, Set<String> names, List<AvslTokens.Token> tokens, Set<String> references, boolean isFunction, Guard guard) {
+        @Override
+        public boolean equals(Object other) {
+            return this == other;
+        }
+
+        @Override
+        public int hashCode() {
+            return System.identityHashCode(this);
+        }
     }
 
     public record Guard(String open, int depth) {

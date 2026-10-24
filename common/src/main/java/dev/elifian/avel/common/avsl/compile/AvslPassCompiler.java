@@ -27,7 +27,7 @@ final class AvslPassCompiler {
     private static final String WRITTEN_PREFIX = "avsl_written_";
     private static final Set<String> BUILT_IN_SAMPLERS = Set.of("gtexture", "lightmap", "normals", "specular", "noisetex", "depthtex0", "depthtex1", "depthtex2", "shadowtex0", "shadowtex1", "shadowtex0HW", "shadowtex1HW", "shadowcolor0", "shadowcolor1");
     private static final Pattern BRANCH = Pattern.compile("\\s*#\\s*(ifdef|ifndef|if|elif|else|endif)\\b(.*)", Pattern.DOTALL);
-    private static final Pattern DEFINE = Pattern.compile("^\\s*#\\s*define\\s+(\\w+)(\\([^)]*\\))?(.*)$", Pattern.MULTILINE);
+    private static final Pattern TRAILING_COMMENTS = Pattern.compile("/\\*.*?\\*/|//.*");
     private static final Set<String> SHADOW_SAMPLERS = Set.of("shadowtex0HW", "shadowtex1HW");
     private static final Set<String> ASSIGNMENTS = Set.of("=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=", "++", "--");
     private static final Set<String> IMAGE_ACCESS = Set.of("imageStore", "imageLoad", "imageSize", "imageAtomicAdd", "imageAtomicMin", "imageAtomicMax", "imageAtomicAnd", "imageAtomicOr", "imageAtomicXor", "imageAtomicExchange", "imageAtomicCompSwap");
@@ -112,10 +112,8 @@ final class AvslPassCompiler {
         StageWriter writer = new StageWriter(stage, body);
         String main = writer.rewrite(body.tokens(), true);
         StringBuilder source = new StringBuilder(stage == Stage.MENU ? "#version 410 core\n" : "#version 450 core\n");
-        for (String directive : this.names.module().directives) {
-            source.append(directive).append('\n');
-            noteDimensions(directive);
-        }
+        for (String directive : this.names.module().directives) source.append(directive).append('\n');
+        this.testedDimensions.addAll(this.names.macros().testedDimensions());
         appendFlags(source, writer);
         for (String sampler : writer.samplers) {
             boolean isShadow = SHADOW_SAMPLERS.contains(sampler);
@@ -469,18 +467,13 @@ final class AvslPassCompiler {
         }
 
         private void expandMacro(String name) {
-            for (String directive : AvslPassCompiler.this.names.module().directives) {
-                Matcher define = DEFINE.matcher(directive);
-                while (define.find()) {
-                    if (define.group(1).equals(name)) rewrite(AvslTokens.tokenize(define.group(3)), false);
-                }
-            }
+            for (List<Token> body : AvslPassCompiler.this.names.macros().bodies(name)) rewrite(body, false);
         }
 
         private void trackBranch(String directive) {
             Matcher branch = BRANCH.matcher(directive);
             if (!branch.lookingAt()) return;
-            String condition = branch.group(2).replaceAll("/\\*.*?\\*/|//.*", "").strip();
+            String condition = TRAILING_COMMENTS.matcher(branch.group(2)).replaceAll("").strip();
             switch (branch.group(1)) {
                 case "if" -> this.branches.add(new ArrayList<>(List.of(condition)));
                 case "ifdef" -> this.branches.add(new ArrayList<>(List.of("defined(" + condition + ")")));

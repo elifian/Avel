@@ -254,6 +254,101 @@ class AvslClassicConverterTest {
     }
 
     @Test
+    void unknownUniformGoesToRawUnlessAnotherProgramDeclaresTheNameAsVarying() throws Exception {
+        writeClassicPack();
+        write("composite1.fsh", """
+                #version 120
+                uniform sampler2D gcolor;
+                uniform vec4 lightCol;
+                varying vec2 position;
+                void main() {
+                    gl_FragColor = texture2D(gcolor, position) * lightCol;
+                }
+                """);
+        assertTrue(compositeFragment(convertAndLoad(Map.of())).contains("uniform vec4 lightCol;"));
+        write("final.vsh", """
+                #version 120
+                varying vec2 position;
+                varying vec4 lightCol;
+                void main() {
+                    gl_Position = ftransform();
+                    position = gl_MultiTexCoord0.xy;
+                    lightCol = vec4(1.0);
+                }
+                """);
+        write("final.fsh", """
+                #version 120
+                uniform sampler2D colortex0;
+                varying vec2 position;
+                varying vec4 lightCol;
+                void main() {
+                    gl_FragColor = texture2D(colortex0, position) * lightCol;
+                }
+                """);
+        AvelPack pack = convertAndLoad(Map.of());
+        String finalFragment = pack.program(AvelDimension.ROOT, AvelProgramId.of(AvelProgramKind.FINAL)).stage(AvelShaderStage.FRAGMENT);
+        assertTrue(compositeFragment(pack).contains("uniform vec4 lightCol;"), compositeFragment(pack));
+        assertTrue(finalFragment.contains("lightCol_final"), finalFragment);
+    }
+
+    @Test
+    void unknownUniformsOfDifferentTypesDoNotShareOneDeclaration() throws Exception {
+        writeClassicPack();
+        write("composite1.fsh", """
+                #version 120
+                uniform sampler2D gcolor;
+                uniform float strength;
+                varying vec2 position;
+                void main() {
+                    gl_FragColor = texture2D(gcolor, position) * strength;
+                }
+                """);
+        write("final.fsh", """
+                #version 120
+                uniform sampler2D colortex0;
+                uniform vec2 strength;
+                varying vec2 position;
+                void main() {
+                    gl_FragColor = texture2D(colortex0, position + strength);
+                }
+                """);
+        AvelPack pack = convertAndLoad(Map.of());
+        String finalFragment = pack.program(AvelDimension.ROOT, AvelProgramId.of(AvelProgramKind.FINAL)).stage(AvelShaderStage.FRAGMENT);
+        assertTrue(compositeFragment(pack).contains("uniform float strength;"), compositeFragment(pack));
+        assertTrue(finalFragment.contains("strength_final"), finalFragment);
+        assertFalse(finalFragment.contains("uniform vec2 strength;"), finalFragment);
+    }
+
+    @Test
+    void unknownUniformNamedLikeAFunctionIsRenamed() throws Exception {
+        writeClassicPack();
+        write("composite1.fsh", """
+                #version 120
+                uniform sampler2D gcolor;
+                varying vec2 position;
+                float shade(float v) {
+                    return v * 0.5;
+                }
+                void main() {
+                    gl_FragColor = texture2D(gcolor, position) * shade(1.0);
+                }
+                """);
+        write("final.fsh", """
+                #version 120
+                uniform sampler2D colortex0;
+                uniform float shade;
+                varying vec2 position;
+                void main() {
+                    gl_FragColor = texture2D(colortex0, position) * shade;
+                }
+                """);
+        AvelPack pack = convertAndLoad(Map.of());
+        String finalFragment = pack.program(AvelDimension.ROOT, AvelProgramId.of(AvelProgramKind.FINAL)).stage(AvelShaderStage.FRAGMENT);
+        assertFalse(finalFragment.contains("uniform float shade;"), finalFragment);
+        assertTrue(finalFragment.contains("shade_final"), finalFragment);
+    }
+
+    @Test
     void globalShadowingABuiltInUniformStaysInItsProgram() throws Exception {
         writeClassicPack();
         write("lib/view.glsl", """
@@ -494,6 +589,37 @@ class AvslClassicConverterTest {
         assertTrue(compositeFragment(pack).contains("texture(composite_colortex0,"), compositeFragment(pack));
         String last = pack.program(AvelDimension.ROOT, AvelProgramId.of(AvelProgramKind.FINAL)).stage(AvelShaderStage.FRAGMENT);
         assertTrue(last.contains("texture(ctex0,") && !last.contains("composite_colortex0"), last);
+    }
+
+    @Test
+    void stageTextureStopsReplacingAColorBufferOnceAnEarlierPassWritesIt() throws Exception {
+        writeClassicPack();
+        write("shaders.properties", "texture.composite.colortex6=tex/noise.png\n");
+        write("tex/noise.png", "");
+        write("composite.vsh", SCREEN_VERTEX);
+        write("composite.fsh", """
+                #version 120
+                uniform sampler2D colortex6;
+                varying vec2 position;
+                void main() {
+                /* DRAWBUFFERS:6 */
+                    gl_FragData[0] = texture2D(colortex6, position);
+                }
+                """);
+        write("composite2.vsh", SCREEN_VERTEX);
+        write("composite2.fsh", """
+                #version 120
+                uniform sampler2D colortex6;
+                varying vec2 position;
+                void main() {
+                    gl_FragColor = texture2D(colortex6, position);
+                }
+                """);
+        AvelPack pack = convertAndLoad(Map.of());
+        String writer = pack.program(AvelDimension.ROOT, AvelProgramId.of(AvelProgramKind.COMPOSITE)).stage(AvelShaderStage.FRAGMENT);
+        assertTrue(writer.contains("texture(composite_colortex6,"), writer);
+        String reader = pack.program(AvelDimension.ROOT, new AvelProgramId(AvelProgramKind.COMPOSITE, 2)).stage(AvelShaderStage.FRAGMENT);
+        assertTrue(reader.contains("texture(ctex6,") && !reader.contains("composite_colortex6"), reader);
     }
 
     @Test

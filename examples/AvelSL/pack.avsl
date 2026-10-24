@@ -27,6 +27,7 @@ shadow {
     resolution = SHADOW_RESOLUTION;
     distance = SHADOW_DISTANCE;
     entityDistanceMul = 0.25;
+    distortion = SHADOW_DISTORTION;
     hardwareFiltering = true;
     translucent = false;
 }
@@ -43,6 +44,10 @@ image cloudMap : R8 size(512, 512) keep;
 texture ditherNoise = "textures/dither.png";
 texture lavaStill = "minecraft:textures/block/lava_still.png";
 texture stormNoiseTex = "textures/storm_noise.bin" format(R8) size(64, 64, 64) pixel(RED, UNSIGNED_BYTE);
+
+raw {
+uniform sampler2D dhDepthTex1;
+}
 
 const float FAINT_SHADOW_COVERAGE = 0.25;
 
@@ -360,6 +365,8 @@ pass gbuffers.water blend(waterTex: off) {
         out vec2 uv = (textureMatrix * vec4(vertex.uv0, 0.0, 1.0)).xy;
         out vec2 lightUv = vertex.uv2;
         out vec4 tint = vec4(vertex.color.rgb, 1.0);
+        out float vertexAlpha = vertex.color.a;
+        out float lodWater = float(vertex.midTex == vec2(0.0));
         out vec3 viewPosition = (modelViewMatrix * vertex.position).xyz;
         out vec3 viewNormal = normalize(mat3(normalMatrix) * vertex.normal);
         out flat int isWater = vertex.entity.x == 10001 ? 1 : 0;
@@ -367,14 +374,27 @@ pass gbuffers.water blend(waterTex: off) {
     fragment {
         vec4 albedo = texture(gtexture, uv) * tint;
         if (isWater == 1) {
+            bool isLodWater = lodWater > 0.5;
             vec2 screenUv = fragment.coord.xy / vec2(viewWidth, viewHeight);
             float floorDepth = texture(depthtex1, screenUv).r;
+        #ifdef DISTANT_HORIZONS
+            if (isLodWater) {
+                floorDepth = texture(dhDepthTex1, screenUv).r;
+            }
+        #endif
             float thickness = 64.0;
             if (floorDepth < 1.0) {
                 vec4 floorView = gbufferProjectionInverse * vec4(vec3(screenUv, floorDepth) * 2.0 - 1.0, 1.0);
                 thickness = length(floorView.xyz / floorView.w) - length(viewPosition);
             }
-            vec4 water = shadeWater(tint.rgb, texture(gtexture, uv), lightUv, viewPosition, viewNormal, thickness);
+            vec4 texel = texture(gtexture, uv);
+            vec3 waterTint = tint.rgb;
+            if (isLodWater) {
+                const float LOD_WATER_TEXEL = 0.694;
+                texel = vec4(vec3(LOD_WATER_TEXEL), vertexAlpha);
+                waterTint /= LOD_WATER_TEXEL;
+            }
+            vec4 water = shadeWater(waterTint, texel, lightUv, viewPosition, viewNormal, thickness);
             vec3 worldNormal = normalize(mat3(gbufferModelViewInverse) * viewNormal);
             vec3 waveNormal = waterNormal(avel.pixelSnap(avel.toWorld(viewPosition), worldNormal), worldNormal);
             sceneTex = water;

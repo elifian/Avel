@@ -278,6 +278,7 @@ shadow: { resolution: "SHADOW_RESOLUTION", distance: "SHADOW_DISTANCE", hardware
 | `distance` | number | How far shadows reach, in blocks. |
 | `renderDistanceMul` | number | Shadow render distance as a multiple of `distance`. |
 | `entityDistanceMul` | number | Entity shadow distance as a multiple of `distance`. |
+| `distortion` | number | The strength the shadow vertex stage passes to `avel_distortShadow`, in `[0, 1)`. Lets Avel copy back only the region entities drew into on cached shadow frames. Omit it for any other shadow projection. |
 | `hardwareFiltering` | bool | Depth compare sampling, so `sampler2DShadow` works. |
 | `terrain`, `translucent`, `entities`, `player`, `blockEntities` | bool | What goes into the shadow map. |
 | `distant` | bool | Whether Distant Horizons LODs go into the shadow map. |
@@ -336,6 +337,7 @@ A target is a screen-sized texture that passes write and read. Shaders see it un
   sampled by any pass. Up to 8 of them.
 - `scale` sizes a screen target relative to the render size: `[0.5, 0.5]`, or a list of `{ when, scale }` where the
   first entry whose `when` holds (or has none) wins. No match keeps the render size.
+- `size` is a fixed size in pixels instead: `[192, 108]`. Not together with `scale`, not on shadow targets.
 - Up to 16 screen targets.
 - Names that clash with built-in samplers are taken: anything starting with `colortex`, `depthtex`, `shadowtex`,
   `shadowcolor`, `gaux`, `avel` or `gl_`, plus `gtexture`, `lightmap`, `noisetex`, `normals`, `specular` and a few
@@ -473,7 +475,11 @@ list you put the shadow pass, but two `composite` passes run in the order they'r
   `gbuffers/basic`. So a small pack can cover everything with `basic` and `textured`.
 - Distant Horizons LODs: `gbuffers/dh_terrain`, `gbuffers/dh_water` and `shadow/dh`. Without them LODs draw with
   `gbuffers/terrain`, `gbuffers/water` and `shadow`. Avel skips these passes when the mod isn't installed. LOD depth
-  is in the scene depth either way; the vertex shader reads the LOD material as `dhMaterialId`.
+  is in the scene depth unless the pack has `gbuffers/dh_terrain` or `gbuffers/dh_water` and a screen pass declares
+  `dhProjection`: such a pack composes the LODs itself (opaque and translucent) from
+  `dhDepthTex`, as Iris packs do. Screen passes read `gbufferProjection`, `gbufferProjectionInverse` and `far` of the
+  scene depth, and LODs drawn through `gbuffers/terrain` or `gbuffers/water` read the LOD projection under those names.
+  The vertex shader reads the LOD material as `dhMaterialId`, the LOD water transparency is in the vertex color alpha.
 
 ### Shader files
 

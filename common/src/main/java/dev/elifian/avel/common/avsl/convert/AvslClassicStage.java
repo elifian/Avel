@@ -84,6 +84,7 @@ final class AvslClassicStage {
     final Set<Integer> colorTargets = new TreeSet<>();
     final Set<Integer> shadowTargets = new TreeSet<>();
     final Set<String> rawUniforms = new LinkedHashSet<>();
+    final Map<String, String> unknownUniforms = new LinkedHashMap<>();
     final Map<String, String> constants = new HashMap<>();
 
     private final List<Token> tokens;
@@ -272,6 +273,10 @@ final class AvslClassicStage {
         this.declarations.add(new Declaration(name, key, text, guard(), name.equals(this.mainName) ? this.where : this.sourceFile));
     }
 
+    void declareUnknownUniform(String name, String text) {
+        this.declarations.add(new Declaration(name, name, text, null, this.sourceFile));
+    }
+
     private void nextBranch(String condition) {
         if (this.guardFrames.isEmpty()) return;
         GuardFrame frame = this.guardFrames.get(this.guardFrames.size() - 1);
@@ -436,8 +441,7 @@ final class AvslClassicStage {
         if (DRAW_MATRICES.contains(name) || this.pack.customUniforms().contains(name)) return;
         String builtIn = AvelGlslTypes.frameMemberType(name);
         if (builtIn == null) {
-            this.notes.add(this.where + ": uniform " + name + " is not one Avel provides; it stays zero");
-            declare(name, name, type + " " + name + array + ";");
+            this.unknownUniforms.put(name, type + " " + name + array + ";");
         } else if (type.equals("bool") && builtIn.equals("int")) {
             this.replacedNames.put(name, "(" + name + " != 0)");
         } else if (!builtIn.equals(type + array)) {

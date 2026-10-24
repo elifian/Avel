@@ -62,6 +62,7 @@ final class AvslClassicNamespace {
     final List<Entry> order = new ArrayList<>();
     private final Map<String, List<Entry>> entriesByKey = new LinkedHashMap<>();
     private final Set<String> functionNames = new HashSet<>();
+    private final Set<String> reservedUniforms = new HashSet<>();
     private final Set<String> customUniforms;
     private final List<String> notes;
 
@@ -108,6 +109,14 @@ final class AvslClassicNamespace {
         this.order.add(entry);
     }
 
+    boolean declares(String name) {
+        return this.entriesByKey.containsKey(name) || this.functionNames.contains(name);
+    }
+
+    void reserve(String uniform) {
+        this.reservedUniforms.add(uniform);
+    }
+
     String varyingGuard(String name) {
         List<Entry> entries = this.entriesByKey.get(name);
         if (entries == null || entries.isEmpty()) return null;
@@ -131,7 +140,7 @@ final class AvslClassicNamespace {
 
     private boolean clashes(Declaration declaration, String tag, String dimension) {
         if (isDefine(declaration)) return false;
-        if (this.customUniforms.contains(declaration.name()) || AvelGlslTypes.frameMemberType(declaration.name()) != null) return true;
+        if (this.customUniforms.contains(declaration.name()) || this.reservedUniforms.contains(declaration.name()) || AvelGlslTypes.frameMemberType(declaration.name()) != null) return true;
         if (isFunction(declaration) ? this.entriesByKey.containsKey(declaration.name()) : this.functionNames.contains(declaration.name())) return true;
         List<Entry> entries = this.entriesByKey.get(declaration.key());
         if (entries == null) return false;

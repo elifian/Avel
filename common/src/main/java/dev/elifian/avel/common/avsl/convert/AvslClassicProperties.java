@@ -34,6 +34,7 @@ final class AvslClassicProperties {
     private final List<String> notes;
     private final Map<String, String> enabledConditions = new HashMap<>();
     private final Map<Integer, List<TargetScale>> targetScales = new HashMap<>();
+    private final Map<Integer, List<String>> targetSizes = new HashMap<>();
 
     AvslClassicProperties(AvelPackProperties properties, AvslClassicOptions options, List<String> notes) {
         this.properties = properties;
@@ -94,15 +95,33 @@ final class AvslClassicProperties {
     private void readTargetScale(String key, String value, String guard) {
         int index = bufferIndex(key.substring(SIZE_BUFFER.length()));
         String[] size = value.split("\\s+");
-        if (index < 0 || size.length != 2 || !size[0].contains(".") && !size[1].contains(".")) {
-            this.notes.add("shaders.properties: " + key + " = " + value + " is not converted; AvelSL targets only scale with the render size");
+        if (index < 0 || size.length != 2) {
+            this.notes.add("shaders.properties: " + key + " = " + value + " is not converted; it needs a buffer and two numbers");
+            return;
+        }
+        if (!size[0].contains(".") && !size[1].contains(".")) {
+            readTargetSize(key, value, guard, index, size);
             return;
         }
         String when = guard == null ? null : optionCondition(guard, key + " = " + value, "the size is left out");
         if (guard != null && when == null) return;
+        if (guard != null && this.targetSizes.containsKey(index)) {
+            this.notes.add("shaders.properties: " + key + " = " + value + " is not converted; the buffer has a fixed size and AVSL can't combine it with a scale");
+            return;
+        }
+        this.targetSizes.remove(index);
         List<TargetScale> scales = this.targetScales.computeIfAbsent(index, buffer -> new ArrayList<>());
         if (when == null) scales.clear();
         scales.add(0, new TargetScale(size[0], size[1], when));
+    }
+
+    private void readTargetSize(String key, String value, String guard, int index, String[] size) {
+        if (guard != null) {
+            this.notes.add("shaders.properties: " + key + " = " + value + " is not converted; a fixed target size can't depend on options");
+            return;
+        }
+        this.targetScales.remove(index);
+        this.targetSizes.put(index, List.of(size[0], size[1]));
     }
 
     void applyTemporalSwitches(Map<String, String> temporalOptions) {
@@ -115,6 +134,14 @@ final class AvslClassicProperties {
 
     List<TargetScale> targetScales(int buffer) {
         return this.targetScales.getOrDefault(buffer, List.of());
+    }
+
+    List<String> targetSize(int buffer) {
+        return this.targetSizes.getOrDefault(buffer, List.of());
+    }
+
+    boolean isConditional(String program) {
+        return this.enabledConditions.containsKey("program." + program + ".enabled");
     }
 
     String when(String program) {
@@ -146,10 +173,6 @@ final class AvslClassicProperties {
                 continue;
             }
             parts.add(targetPrefix + index + ": " + property.getValue().strip());
-        }
-        if (whole != null && parts.size() > 1) {
-            this.notes.add("shaders.properties: blend." + program + " and per-buffer blending together; kept the per-buffer ones");
-            parts.remove(0);
         }
         return parts.isEmpty() ? null : String.join(", ", parts);
     }

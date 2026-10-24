@@ -138,7 +138,7 @@ public final class AvslCompiler {
     private record CompiledPass(Pass pass, JsonObject json, Set<String> reads, Set<String> writes, Set<String> samplers, Set<String> testedDimensions) {
     }
 
-    record Names(AvslModule module, Map<String, Target> targets, Set<String> images, Set<String> textures, Map<String, String> bufferMembers, Map<String, OptionType> options, Map<String, List<Declaration>> declarations, boolean isHardwareShadow) {
+    record Names(AvslModule module, Map<String, Target> targets, Set<String> images, Set<String> textures, Map<String, String> bufferMembers, Map<String, OptionType> options, Map<String, List<Declaration>> declarations, boolean isHardwareShadow, AvslMacros macros) {
         boolean isDimension(String name) {
             for (AvslModule.Dimension dimension : this.module.dimensions) {
                 if (dimension.name().equals(name)) return true;
@@ -236,7 +236,7 @@ public final class AvslCompiler {
         }
         Setting filtering = module.shadow.get("hardwareFiltering");
         boolean isHardwareShadow = filtering != null && filtering.value().equals("true");
-        return new Names(module, targets, images, textures, members, options, declarations, isHardwareShadow);
+        return new Names(module, targets, images, textures, members, options, declarations, isHardwareShadow, new AvslMacros(module));
     }
 
     private void checkConditions(AvslModule module, Names names) {
@@ -284,15 +284,8 @@ public final class AvslCompiler {
             }
             json.add("mipmaps", strings(pass.mipmaps()));
         }
-        if (pass.blend() != null) {
-            json.addProperty("blend", pass.blend());
-        } else if (!pass.targetBlend().isEmpty()) {
-            JsonObject blend = new JsonObject();
-            pass.targetBlend().forEach((target, mode) -> {
-                if (!unreadTargets.contains(target)) blend.addProperty(target, mode);
-            });
-            json.add("blend", blend);
-        }
+        JsonElement blend = blend(pass, compiler.writes, names, unreadTargets);
+        if (blend != null) json.add("blend", blend);
         if (!pass.groups().isEmpty() || !pass.scale().isEmpty()) {
             JsonObject dispatch = new JsonObject();
             if (!pass.groups().isEmpty()) dispatch.add("groups", numbers(pass.groups()));
@@ -300,6 +293,20 @@ public final class AvslCompiler {
             json.add("dispatch", dispatch);
         }
         return new CompiledPass(pass, json, compiler.reads, compiler.writes, compiler.samplersUsed, compiler.testedDimensions);
+    }
+
+    private static JsonElement blend(Pass pass, Set<String> writes, Names names, Set<String> unreadTargets) {
+        if (pass.targetBlend().isEmpty()) return pass.blend() == null ? null : new JsonPrimitive(pass.blend());
+        JsonObject blend = new JsonObject();
+        if (pass.blend() != null) {
+            for (String target : writes) {
+                if (names.targets().containsKey(target)) blend.addProperty(target, pass.blend());
+            }
+        }
+        pass.targetBlend().forEach((target, mode) -> {
+            if (!unreadTargets.contains(target)) blend.addProperty(target, mode);
+        });
+        return blend;
     }
 
     private static String defining(String source, String macro) {
@@ -496,6 +503,7 @@ public final class AvslCompiler {
             if (target.clear() != null && target.clear().isEmpty()) definition.addProperty("clear", false);
             else if (target.clear() != null) definition.add("clear", numbers(target.clear()));
             if (!target.scales().isEmpty()) definition.add("scale", scales(target.scales()));
+            if (!target.size().isEmpty()) definition.add("size", numbers(target.size()));
             json.add(target.name(), definition);
         }
         return json;

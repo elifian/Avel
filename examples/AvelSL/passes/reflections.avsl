@@ -56,6 +56,9 @@ float traceHit(vec3 viewPosition, vec3 normal, vec3 reflected, out vec3 hit) {
     float snappedDistance = -avel.toView(snapped.xy, texture(depthtex1, snapped.xy).r).z;
     vec2 sampleUv = abs(snappedDistance + hitView.z) < 0.1 - hitView.z * 0.01 ? snapped.xy : hitUv;
     hit = textureLod(sceneTex, sampleUv, 0.0).rgb;
+    if (dimension != -1 && dimension != 1) {
+        hit = atmosphereFog(hit, normalize(hitView), length(hitView), far);
+    }
     return confidence;
 }
 

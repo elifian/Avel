@@ -276,6 +276,7 @@ public final class AvslParser {
         if (isShadow) next();
         List<String> clear = null;
         List<AvslModule.Scale> scales = new ArrayList<>();
+        List<String> fixedSize = List.of();
         while (!peek().is(";")) {
             Token attribute = next();
             switch (attribute.text()) {
@@ -294,12 +295,17 @@ public final class AvslParser {
                     }
                     scales.add(new AvslModule.Scale(size, when));
                 }
-                default -> throw error(attribute, "unknown target attribute '" + attribute.text() + "', expected clear, keep or scale");
+                case "size" -> {
+                    fixedSize = numberList();
+                    if (fixedSize.size() != 2) throw error(attribute, "size needs two numbers");
+                }
+                default -> throw error(attribute, "unknown target attribute '" + attribute.text() + "', expected clear, keep, scale or size");
             }
         }
         expect(";");
-        if (isShadow && !scales.isEmpty()) throw error(this.tokens.get(this.index - 1), "shadow target " + name + " has the size of the shadow map and takes no scale");
-        this.module.targets.add(new AvslModule.Target(location, name, format, isShadow, clear, scales));
+        if (isShadow && (!scales.isEmpty() || !fixedSize.isEmpty())) throw error(this.tokens.get(this.index - 1), "shadow target " + name + " has the size of the shadow map and takes no scale or size");
+        if (!scales.isEmpty() && !fixedSize.isEmpty()) throw error(this.tokens.get(this.index - 1), "target " + name + " takes scale(...) or size(...), not both");
+        this.module.targets.add(new AvslModule.Target(location, name, format, isShadow, clear, scales, fixedSize));
     }
 
     private void parseImage(Location location) {
@@ -729,6 +735,7 @@ public final class AvslParser {
     private String parseBlend(Map<String, String> targetBlend) {
         expect("(");
         List<String> words = new ArrayList<>();
+        String whole = null;
         String target = null;
         while (true) {
             Token token = next();
@@ -736,8 +743,9 @@ public final class AvslParser {
                 target = words.remove(0);
             } else if (token.is(",") || token.is(")")) {
                 if (target != null) targetBlend.put(target, String.join(" ", words));
-                else if (!targetBlend.isEmpty() || token.is(",")) throw error(token, "per-target blend is written blend(target: MODE, other: MODE)");
-                if (token.is(")")) return target == null && targetBlend.isEmpty() ? String.join(" ", words) : null;
+                else if (whole != null || !targetBlend.isEmpty()) throw error(token, "per-target blend is written blend(target: MODE, other: MODE), after an optional MODE for the whole pass");
+                else whole = String.join(" ", words);
+                if (token.is(")")) return whole;
                 words.clear();
                 target = null;
             } else if (token.isIdentifier()) {

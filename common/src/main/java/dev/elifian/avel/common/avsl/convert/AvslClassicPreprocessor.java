@@ -75,12 +75,13 @@ final class AvslClassicPreprocessor {
     private int declarationStart;
     private String guardCandidate;
 
-    AvslClassicPreprocessor(AvelPackSource source, Set<String> optionNames, Map<String, String> macros, List<String> notes) {
+    AvslClassicPreprocessor(AvelPackSource source, Set<String> optionNames, Map<String, String> macros, Set<String> runtimeMacros, List<String> notes) {
         this.source = source;
         this.optionNames = optionNames;
         this.notes = notes;
         this.macros = new AvelMacroTable(new ArrayList<>());
         macros.forEach(this.macros::define);
+        this.keptMacros.addAll(runtimeMacros);
     }
 
     String run(String path) throws IOException {

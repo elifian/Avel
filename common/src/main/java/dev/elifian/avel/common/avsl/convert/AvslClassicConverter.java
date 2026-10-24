@@ -13,6 +13,7 @@ import dev.elifian.avel.common.pack.compat.AvelCompatSections;
 import dev.elifian.avel.common.pack.compat.AvelInferredCompat;
 import dev.elifian.avel.common.pack.compat.AvelPackCompat;
 import dev.elifian.avel.common.pack.compat.AvelPackCompatMapping;
+import dev.elifian.avel.common.pack.compat.AvelPackFile;
 import dev.elifian.avel.common.pack.load.AvelPackLoader;
 import dev.elifian.avel.common.pack.load.include.AvelIncludePaths;
 import dev.elifian.avel.common.pack.load.preprocess.AvelEnvironmentMacros;
@@ -30,8 +31,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -109,8 +112,10 @@ public final class AvslClassicConverter {
     private final Set<Integer> colorTargets = new TreeSet<>();
     private final Set<Integer> shadowTargets = new TreeSet<>();
     private final Set<String> rawUniforms = new LinkedHashSet<>();
+    private final Map<String, String> unknownUniforms = new LinkedHashMap<>();
     private final Map<String, String> codeConstants = new HashMap<>();
     private final StringBuilder passes = new StringBuilder();
+    private final Map<String, Set<Integer>> writtenColorBuffers = new HashMap<>();
 
     private AvslClassicConverter(AvelPackSource source, AvelPack pack, Map<String, String> temporalOptions) {
         this.source = source;
@@ -136,7 +141,7 @@ public final class AvslClassicConverter {
         try (AvelPackSource source = AvelPackLoader.open(packPath)) {
             AvelPack pack = classicPack(source, progress);
             List<AvelPackCompatMapping> mappings = AvelPackCompat.readMappings(packPath.getFileName().toString());
-            conversion = convert(source, pack, AvelPackCompat.section(packPath, pack, mappings, AvelCompatSections.TEMPORAL_UPSCALE), progress);
+            conversion = convert(source, pack, AvelPackCompat.section(new AvelPackFile(packPath), pack, mappings, AvelCompatSections.TEMPORAL_UPSCALE), progress);
         }
         Path output = outputFolder(packPath);
         int written = 0;
@@ -160,7 +165,7 @@ public final class AvslClassicConverter {
 
     private static AvelPack classicPack(AvelPackSource source, Progress progress) throws IOException, AvelPackException {
         progress.update(Step.READING, 0, 1);
-        AvelPack pack = AvelPackLoader.load(source, Map.of(), null);
+        AvelPack pack = AvelPackLoader.load(source, Map.of(), Map.of(), null, AvelDistantHorizonsPrograms.MACROS, AvelPackFeature.all());
         if (pack.isNative()) throw new AvelPackException(source.name() + " is already a native pack", List.of());
         return pack;
     }
@@ -300,9 +305,9 @@ public final class AvslClassicConverter {
     private Variant variant(String program, String folder, String vertexPath, String fragmentPath) throws IOException {
         String dimension = folder.isEmpty() ? "" : this.dimensions.get(folder);
         String tag = program + (dimension.isEmpty() ? "" : "_" + dimension.toLowerCase());
-        AvslClassicStage vertex = stage(vertexPath, AvelShaderStage.VERTEX, tag + "_vsh", program, preprocessor(AvelShaderStage.VERTEX, program));
+        AvslClassicStage vertex = stage(vertexPath, AvelShaderStage.VERTEX, tag + "_vsh", program, folder, preprocessor(AvelShaderStage.VERTEX, program));
         AvslClassicPreprocessor fragmentPreprocessor = preprocessor(AvelShaderStage.FRAGMENT, program);
-        AvslClassicStage fragment = stage(fragmentPath, AvelShaderStage.FRAGMENT, tag + "_fsh", program, fragmentPreprocessor);
+        AvslClassicStage fragment = stage(fragmentPath, AvelShaderStage.FRAGMENT, tag + "_fsh", program, folder, fragmentPreprocessor);
         Map<String, String> vertexRenames = this.namespace.register(vertex, tag, dimension);
         Map<String, String> fragmentRenames = this.namespace.register(fragment, tag, dimension);
         List<GuardedBuffers> drawBuffers = new ArrayList<>();
@@ -310,24 +315,53 @@ public final class AvslClassicConverter {
             int[] buffers = drawBuffers(comment.comment());
             if (buffers != null) drawBuffers.add(new GuardedBuffers(comment.guard(), buffers));
         }
+        markWrittenColorBuffers(program, folder, drawBuffers);
         vertex.renameVaryings(vertexRenames);
         fragment.renameVaryings(fragmentRenames);
         return new Variant(folder, vertex, fragment, drawBuffers, tag + "_vsh", tag + "_fsh");
     }
 
+    private void markWrittenColorBuffers(String program, String folder, List<GuardedBuffers> drawBuffers) {
+        if (isGeometry(program) || this.classicProperties.isConditional(program) || drawBuffers.isEmpty()) return;
+        Set<Integer> written = this.writtenColorBuffers.computeIfAbsent(writtenBuffersKey(program, folder), ignored -> new HashSet<>());
+        for (int buffer : drawBuffers.get(0).buffers()) {
+            if (isWrittenByEveryAlternative(buffer, drawBuffers)) written.add(buffer);
+        }
+    }
+
+    private static boolean isWrittenByEveryAlternative(int buffer, List<GuardedBuffers> drawBuffers) {
+        for (GuardedBuffers alternative : drawBuffers) {
+            if (Arrays.stream(alternative.buffers()).noneMatch(written -> written == buffer)) return false;
+        }
+        return true;
+    }
+
+    private Set<Integer> writtenColorBuffers(String program, String folder) {
+        if (isGeometry(program)) return Set.of();
+        return this.writtenColorBuffers.getOrDefault(writtenBuffersKey(program, folder), Set.of());
+    }
+
+    private static String writtenBuffersKey(String program, String folder) {
+        Matcher screen = SCREEN_PROGRAM.matcher(program);
+        return (screen.matches() ? screen.group(1) : program) + "/" + folder;
+    }
+
     private AvslClassicPreprocessor preprocessor(AvelShaderStage stage, String program) {
         Map<String, String> macros = new LinkedHashMap<>(this.environment);
         macros.put(stage.define(), "");
-        if (isDistantHorizons(program)) macros.putAll(AvelDistantHorizonsPrograms.MACROS);
-        return new AvslClassicPreprocessor(this.source, this.options.defineNames, macros, this.notes);
+        boolean isLodProgram = isDistantHorizons(program);
+        if (isLodProgram) macros.putAll(AvelDistantHorizonsPrograms.MACROS);
+        Set<String> runtimeMacros = isLodProgram ? Set.of() : Set.of(AvelDistantHorizonsPrograms.MACRO);
+        return new AvslClassicPreprocessor(this.source, this.options.defineNames, macros, runtimeMacros, this.notes);
     }
 
-    private AvslClassicStage stage(String path, AvelShaderStage kind, String mainName, String program, AvslClassicPreprocessor preprocessor) throws IOException {
+    private AvslClassicStage stage(String path, AvelShaderStage kind, String mainName, String program, String folder, AvslClassicPreprocessor preprocessor) throws IOException {
         String text = preprocessor.run(path);
         this.options.collectValueMacros(preprocessor);
-        Map<String, String> samplers = this.textures.samplers(textureStage(program));
+        Map<String, String> samplers = this.textures.samplers(textureStage(program), writtenColorBuffers(program, folder));
         AvslClassicStage stage = new AvslClassicStage(text, kind == AvelShaderStage.VERTEX, mainName, AvelIncludePaths.displayName(path), this.stagePack, samplers, this.notes);
         this.rawUniforms.addAll(stage.rawUniforms);
+        claimUnknownUniforms(stage);
         this.codeConstants.putAll(stage.constants);
         return stage;
     }
@@ -510,6 +544,24 @@ public final class AvslClassicConverter {
         return text.toString();
     }
 
+    private void claimUnknownUniforms(AvslClassicStage stage) {
+        for (Map.Entry<String, String> uniform : stage.unknownUniforms.entrySet()) {
+            String name = uniform.getKey();
+            String text = uniform.getValue();
+            String raw = this.unknownUniforms.get(name);
+            if (text.equals(raw)) continue;
+            if (raw == null && !this.namespace.declares(name)) {
+                this.notes.add("uniform " + name + " is not built into Avel; left in raw { } for mods that provide it");
+                this.unknownUniforms.put(name, text);
+                this.rawUniforms.add("uniform " + text);
+                this.namespace.reserve(name);
+            } else {
+                this.notes.add("uniform " + name + " is not built into Avel and clashes with another declaration of " + name + "; it stays zero");
+                stage.declareUnknownUniform(name, text);
+            }
+        }
+    }
+
     private void appendDimensions(StringBuilder text) {
         for (Map.Entry<String, String> dimension : this.dimensions.entrySet()) {
             List<String> ids = this.properties.dimensions().get(dimension.getKey());
@@ -580,6 +632,8 @@ public final class AvslClassicConverter {
             text.append(" scale(").append(scale.width()).append(", ").append(scale.height()).append(')');
             if (scale.when() != null) text.append(" when(").append(scale.when()).append(')');
         }
+        List<String> size = this.classicProperties.targetSize(index);
+        if (!size.isEmpty()) text.append(" size(").append(size.get(0)).append(", ").append(size.get(1)).append(')');
         text.append(";\n");
     }
 

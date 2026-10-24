@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "dev.elifian.avel.fabric.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "minVersion": "0.8",
+  "client": [
+    "gui.KeyMappingMixin",
+    "render.WindowMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

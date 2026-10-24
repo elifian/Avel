@@ -16,6 +16,7 @@ import dev.elifian.avel.common.pack.program.AvelProgramId;
 import dev.elifian.avel.common.pack.program.AvelProgramKind;
 import dev.elifian.avel.common.pack.program.AvelProgramSource;
 import dev.elifian.avel.common.pack.program.AvelShaderStage;
+import dev.elifian.avel.common.pack.properties.directive.AvelPassDirectives;
 import dev.elifian.avel.common.pack.properties.directive.AvelProgramDirectives.BoundResource;
 import dev.elifian.avel.common.pack.source.AvelPackSource;
 import java.io.IOException;
@@ -360,6 +361,28 @@ class AvslPackLoadingTest {
     }
 
     @Test
+    void wholePassBlendCoversTargetsWithoutTheirOwn() throws Exception {
+        writePack("""
+                target sceneTex : RGBA16F;
+                target dataTex : RGBA16;
+                target waterTex : RGBA16F;
+                pass gbuffers.water blend(off, waterTex: ONE ONE_MINUS_SRC_ALPHA ONE ONE_MINUS_SRC_ALPHA) {
+                    vertex { position = projectionMatrix * modelViewMatrix * vertex.position; }
+                    fragment {
+                        dataTex = vec4(0.5);
+                        waterTex = vec4(0.25);
+                    }
+                }
+                pass composite.mix { fragment { sceneTex = texture(dataTex, screen.uv) + texture(waterTex, screen.uv); } }
+                """ + FINAL_PASS);
+        AvelPack pack = load(Map.of());
+        Map<Integer, AvelPassDirectives.Blend> blends = pack.passes().bufferBlends(pack.program(AvelDimension.ROOT, AvelProgramId.of(AvelProgramKind.GBUFFERS_WATER)).name());
+        assertEquals(AvelPassDirectives.Blend.OFF, blends.get(1));
+        assertTrue(blends.get(2).isEnabled());
+        assertFalse(blends.containsKey(0));
+    }
+
+    @Test
     void screenPassWritingOnlyUnreadTargetsIsDropped() throws Exception {
         writePack("""
                 option bool HAZE = false;
@@ -543,6 +566,17 @@ class AvslPackLoadingTest {
         assertEquals("0.75 0.75", load(Map.of()).properties().renderTargets().get("size.buffer.colortex1"));
         assertEquals("0.5 0.5", load(Map.of("VFX", "50")).properties().renderTargets().get("size.buffer.colortex1"));
         assertNull(load(Map.of("VFX", "100")).properties().renderTargets().get("size.buffer.colortex1"));
+    }
+
+    @Test
+    void fixedTargetSizeStaysInPixels() throws Exception {
+        writePack("""
+                target sceneTex : RGBA16F;
+                target skyMap : RGBA16F size(192, 108);
+                pass composite.sky { fragment { skyMap = vec4(1.0); } }
+                pass final { fragment { screen.color = texture(sceneTex, screen.uv) + texture(skyMap, screen.uv); } }
+                """);
+        assertEquals("192 108", load(Map.of()).properties().renderTargets().get("size.buffer.colortex1"));
     }
 
     @Test

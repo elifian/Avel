@@ -104,6 +104,7 @@ target historyTex : RGBA16F keep;                // keeps last frame's content
 target skyTex : RGBA16F clear(0.0, 0.0, 0.0, 1.0);
 target shadowTint : RGBA8 shadow clear(1.0, 1.0, 1.0, 1.0);  // shadow map size
 target glowTex : RGBA16F scale(0.5, 0.5) when(GLOW_QUALITY == 1) scale(0.25, 0.25) when(GLOW_QUALITY == 0);
+target skyMap : RGBA16F size(192, 108);          // fixed size in pixels
 
 image cloudMap : R8 size(512, 512) keep;         // fixed size, 2 or 3 numbers
 image lightTex : RGBA16F scale(0.5, 0.5);        // follows the render size
@@ -117,8 +118,9 @@ texture grain = "textures/grain.png";
 texture lut = "textures/lut.bin" format(RGBA8) size(32, 32, 32) pixel(RGBA, UNSIGNED_BYTE);
 ```
 
-A target is the render size unless a `scale(x, y)` says otherwise. The first `scale` whose `when` holds, or that
-has none, picks the size; with none matching, the target stays at the render size. Shadow targets can't scale.
+A target is the render size unless a `scale(x, y)` or `size(w, h)` says otherwise. The first `scale` whose `when`
+holds, or that has none, picks the size; with none matching, the target stays at the render size. `size` is a fixed
+size in pixels and can't be combined with `scale`. Shadow targets take neither.
 
 Formats, limits, name rules and file lookup are those of the manifest sections of the same name. The members of a
 buffer are global names in every pass, so `average = 0.5;` writes the buffer. Member arrays may be sized by top-level
@@ -156,6 +158,10 @@ shadow {
 The keys are those of the manifest's `world` and `shadow` sections. `shadowtex0/1` always read raw depth; with
 `hardwareFiltering = true`, `shadowtex0HW/1HW` are the same depth as `sampler2DShadow`, for
 `texture(shadowtex0HW, vec3(uv, depth))` comparisons.
+
+`distortion` is the `d` your shadow vertex stage passes to `avel.distortShadow(position, d)`, from 0 up to but not
+including 1. Declaring it lets Avel restore only the part of the cached shadow depth that entities touched, instead
+of the whole map, on frames that reuse cached terrain. Leave it out if the distortion is anything else.
 
 ### Shared code
 
@@ -233,15 +239,16 @@ pass <stage>[.<name>] [when(...)] [blend(...)] [mipmaps(...)] [groups(...) | sca
 |---|---|---|
 | `pass gbuffers.terrain` | `gbuffers/terrain` | Needs `vertex` and `fragment`. Same fallbacks as format 1. |
 | `pass shadow`, `pass shadow.cutout` | `shadow`, `shadow/cutout` | Writes depth, and shadow targets if it assigns any. |
-| `pass gbuffers.dh_terrain`, `gbuffers.dh_water`, `shadow.dh` | `gbuffers/dh_terrain`, `gbuffers/dh_water`, `shadow/dh` | Distant Horizons LODs. Skipped without the mod; LOD depth still joins the scene depth. |
+| `pass gbuffers.dh_terrain`, `gbuffers.dh_water`, `shadow.dh` | `gbuffers/dh_terrain`, `gbuffers/dh_water`, `shadow/dh` | Distant Horizons LODs. Skipped without the mod; LOD depth joins the scene depth unless a screen pass reads `dhProjection` from `raw { }` and either `dh_terrain` or `dh_water` exists (then opaque and translucent LODs are both composed by the pack). |
 | `pass setup.x`, `begin.x`, `shadowcomp.x`, `prepare.x`, `deferred.x`, `composite.x` | screen stage | `fragment`, or `compute`. `setup` must be compute. `shadowcomp` writes shadow targets. |
 | `pass final` | `final` | Writes `screen.color`. |
 
 Two screen passes of the same stage need different names. They run in the order they are written.
 
 - `when(BLOOM && SHADOW_RESOLUTION > 1024)` is the format 1 `when`. A name in it that is not an option is an error.
-- `blend(off)`, `blend(SRC_ALPHA ONE_MINUS_SRC_ALPHA ONE ONE)` for the whole pass, or
-  `blend(waterTex: off, glowTex: ONE ONE ONE ONE)` per target.
+- `blend(off)`, `blend(SRC_ALPHA ONE_MINUS_SRC_ALPHA ONE ONE)` for the whole pass,
+  `blend(waterTex: off, glowTex: ONE ONE ONE ONE)` per target, or `blend(off, glowTex: ONE ONE ONE ONE)` for the
+  whole pass with per-target exceptions.
 - `mipmaps(sceneTex)` builds the mip chain of the targets before the pass runs.
 - Compute passes set the work group count with `groups(64, 64, 1)` or `scale(0.5, 0.5)` and the local size in the
   block: `compute(8, 8) { ... }`.
@@ -349,6 +356,7 @@ and the built-in samplers belong to the world passes and are errors in a layer.
 | `shaders.properties` `profile.*`, `screen.*` | `avel.json5` `profiles`, `screens` |
 | `colortex0..15`, `<buf>Format`, `<buf>Clear`, `<buf>ClearColor` | `target name : FORMAT`, then `keep` or `clear(...)` |
 | `size.buffer.<buf> = 0.5 0.5` | `scale(0.5, 0.5)` on the target, with `when` for each `#if` around it |
+| `size.buffer.<buf> = 192 108` | `size(192, 108)` on the target; not under an `#if` |
 | `dh_terrain`, `dh_water`, `dh_shadow`, `dhMaterialId` | `gbuffers.dh_terrain`, `gbuffers.dh_water`, `shadow.dh`, `vertex.dhMaterial` |
 | `/* RENDERTARGETS: 0,3 */`, `outColorN` | assign the target; outputs follow |
 | ping-pong `flip.<program>.<buffer>` | read and write the same target |
