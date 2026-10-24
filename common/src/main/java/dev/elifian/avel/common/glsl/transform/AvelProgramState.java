@@ -168,7 +168,7 @@ public final class AvelProgramState {
     }
 
     boolean testsDepthEarly() {
-        return declaresBindings() && !isAlphaTested() && OPAQUE_TERRAIN_KINDS.contains(this.context.kind());
+        return declaresBindings() && !isAlphaTested() && !fadesIntoForeignGeometry() && !AvelVertexLayouts.isAddon(this.context.vertexLayout()) && OPAQUE_TERRAIN_KINDS.contains(this.context.kind());
     }
 
     public boolean drawsVanillaEntities() {
@@ -193,13 +193,27 @@ public final class AvelProgramState {
     }
 
     public boolean fadesIntoForeignGeometry() {
-        boolean isFaded = drawsSodiumTerrain() || this.context.vertexLayout() == AvelVertexLayouts.vanillaBlock();
-        return isGbuffersProgram() && isFaded && !this.hasIntermediateStage;
+        boolean isFaded = drawsSodiumTerrain() || AvelVertexLayouts.isVanillaBlock(this.context.vertexLayout());
+        return isGbuffersProgram() && isFaded && !this.hasIntermediateStage && AvelVertexLayouts.hasAddons();
     }
 
     public boolean readsSceneDepth() {
         AvelProgramKind kind = this.context.kind();
         return kind != null && kind.group().isFullscreen();
+    }
+
+    public String frameMemberReadInstead(String name) {
+        if (drawsForeignSceneGeometry()) {
+            String drawMember = AvelFrameLayout.foreignGeometryOverridable(name);
+            if (drawMember != null) return drawMember;
+        }
+        if (readsSceneDepth()) {
+            String sceneMember = AvelFrameLayout.sceneDepthOverridable(name);
+            if (sceneMember != null) return sceneMember;
+        }
+        String skyProgramMember = AvelFrameLayout.skyProgramOverridable(name);
+        boolean readsSkySun = skyProgramMember != null && shadesSkyOrScreen();
+        return readsSkySun ? skyProgramMember : AvelFrameLayout.overridable(name);
     }
 
     boolean replacesVanillaGeometryShader() {

@@ -3,6 +3,7 @@ package dev.elifian.avel.common.pack.load.preprocess;
 import dev.elifian.avel.common.api.control.AvelSkyElement;
 import dev.elifian.avel.common.pack.load.AvelPackLoader;
 import dev.elifian.avel.common.pack.program.AvelAddonPrograms;
+import dev.elifian.avel.common.pack.program.AvelDistantHorizonsPrograms;
 import dev.elifian.avel.common.pack.properties.AvelPackFeature;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -65,7 +66,7 @@ public final class AvelEnvironmentMacros {
     }
 
     public static boolean isEnvironmentMacro(String name) {
-        return name.startsWith("MC_") || name.startsWith(FEATURE_MACRO_PREFIX) || STANDARD_NAMES.contains(name);
+        return name.startsWith("MC_") || name.startsWith(FEATURE_MACRO_PREFIX) || STANDARD_NAMES.contains(name) || name.equals(AvelDistantHorizonsPrograms.MACRO);
     }
 
     public static Map<String, String> forDriver(String vendor, String renderer, int glVersion, int glslVersion) {

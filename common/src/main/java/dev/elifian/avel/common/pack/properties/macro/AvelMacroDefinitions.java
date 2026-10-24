@@ -14,17 +14,40 @@ final class AvelMacroDefinitions {
 
     private final Map<String, AvelMacroDefinition> definitionsByName = new HashMap<>();
     private final AvelMacroProblems problems;
+    private Map<String, AvelMacroDefinition> recordedReads;
 
     AvelMacroDefinitions(AvelMacroProblems problems) {
         this.problems = problems;
     }
 
+    void startRecordingReads() {
+        this.recordedReads = new HashMap<>();
+    }
+
+    Map<String, AvelMacroDefinition> stopRecordingReads() {
+        Map<String, AvelMacroDefinition> reads = this.recordedReads;
+        this.recordedReads = null;
+        return reads;
+    }
+
+    boolean matches(Map<String, AvelMacroDefinition> reads) {
+        for (Map.Entry<String, AvelMacroDefinition> read : reads.entrySet()) {
+            AvelMacroDefinition current = this.definitionsByName.get(read.getKey());
+            AvelMacroDefinition recorded = read.getValue();
+            if (current == recorded) continue;
+            if (current == null || recorded == null || !recorded.isEquivalentTo(current)) return false;
+        }
+        return true;
+    }
+
     boolean isDefined(String name) {
-        return this.definitionsByName.containsKey(name);
+        return find(name) != null;
     }
 
     AvelMacroDefinition find(String name) {
-        return this.definitionsByName.get(name);
+        AvelMacroDefinition definition = this.definitionsByName.get(name);
+        if (this.recordedReads != null) this.recordedReads.put(name, definition);
+        return definition;
     }
 
     void defineObjectLike(String name, String value) {

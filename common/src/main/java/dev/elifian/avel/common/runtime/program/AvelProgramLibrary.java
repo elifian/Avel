@@ -6,6 +6,7 @@ import dev.elifian.avel.common.api.shader.AvelShaderInjection;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayout;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayouts;
 import dev.elifian.avel.common.pack.AvelPack;
+import dev.elifian.avel.common.pack.program.AvelAddonPrograms;
 import dev.elifian.avel.common.pack.program.AvelComputeChain;
 import dev.elifian.avel.common.pack.program.AvelDimension;
 import dev.elifian.avel.common.pack.program.AvelProgramId;
@@ -32,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.regex.Pattern;
 import net.minecraft.resources.ResourceLocation;
 
 public final class AvelProgramLibrary {
@@ -50,6 +52,7 @@ public final class AvelProgramLibrary {
     private final Map<AvelProgramKind, AvelProgram> resolvedPrograms = new EnumMap<>(AvelProgramKind.class);
     private final Map<AvelProgramKind, AvelProgram> terrainPrograms = new EnumMap<>(AvelProgramKind.class);
     private final Map<String, AvelProgram> addonPrograms = new HashMap<>();
+    private final Map<String, Boolean> addonComposition = new HashMap<>();
     private final Map<AvelProgramKind, List<AvelPassStep>> stepsByKind = new EnumMap<>(AvelProgramKind.class);
     private List<AvelProgram> shadowComputePrograms;
     private ResourceLocation dimensionId;
@@ -98,6 +101,7 @@ public final class AvelProgramLibrary {
         this.resolvedPrograms.clear();
         this.terrainPrograms.clear();
         this.addonPrograms.clear();
+        this.addonComposition.clear();
         this.stepsByKind.clear();
         this.shadowComputePrograms = null;
         this.isShadowPassKnown = false;
@@ -154,7 +158,10 @@ public final class AvelProgramLibrary {
         AvelProgramFamily family = AvelVanillaShaderMap.family(kind);
         for (List<AvelShaderInjection> injections : this.familyInjections.selections(family, kind.isShadow())) {
             AvelProgram program = program(kind, injections);
-            if (program != null) warmup.addDraw(program, layout, terrainAlphaTest(program, layer).canDiscard());
+            if (program == null) continue;
+            boolean isAlphaTested = terrainAlphaTest(program, layer).canDiscard();
+            if (this.familyInjections.isActiveSelection(family, kind.isShadow(), injections)) warmup.addDraw(program, layout, isAlphaTested);
+            else warmup.addDeferredDraw(program, layout, isAlphaTested);
         }
     }
 
@@ -340,9 +347,27 @@ public final class AvelProgramLibrary {
         return this.dimension == null || id == null ? null : drawProgram(this.pack.program(this.dimension, id), injections);
     }
 
-    public boolean composesAddonGeometry(String name) {
+    public boolean composesAddonGeometry(String opaqueName, String translucentName) {
+        if (this.dimension == null || !(hasPackAddonProgram(opaqueName) || hasPackAddonProgram(translucentName))) return false;
+        return !this.pack.isNative() || this.addonComposition.computeIfAbsent(opaqueName, this::readsAddonProjection);
+    }
+
+    private boolean hasPackAddonProgram(String name) {
         AvelProgramId id = AvelProgramId.addon(name);
-        return this.dimension != null && id != null && !this.pack.isNative() && this.pack.program(this.dimension, id) != null;
+        return id != null && this.pack.program(this.dimension, id) != null;
+    }
+
+    private boolean readsAddonProjection(String name) {
+        String projection = AvelAddonPrograms.projectionUniform(name);
+        if (projection == null) return false;
+        Pattern reference = Pattern.compile("\\b" + Pattern.quote(projection));
+        for (AvelProgramSource source : this.pack.programs().getOrDefault(this.dimension, Map.of()).values()) {
+            if (!source.id().kind().group().isFullscreen()) continue;
+            for (String stage : source.stages().values()) {
+                if (reference.matcher(stage).find()) return true;
+            }
+        }
+        return false;
     }
 
     private static AvelProgramKind terrainProgramKind(TerrainLayer layer, boolean isShadowPass) {

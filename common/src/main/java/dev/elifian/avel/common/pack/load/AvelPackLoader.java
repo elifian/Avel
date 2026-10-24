@@ -4,6 +4,7 @@ import dev.elifian.avel.common.pack.AvelPack;
 import dev.elifian.avel.common.pack.AvelPackException;
 import dev.elifian.avel.common.pack.load.manifest.AvelManifestLoading;
 import dev.elifian.avel.common.pack.load.preprocess.AvelEnvironmentMacros;
+import dev.elifian.avel.common.pack.load.reuse.AvelPackLoadReuse;
 import dev.elifian.avel.common.pack.properties.AvelPackFeature;
 import dev.elifian.avel.common.pack.source.AvelDirectoryPackSource;
 import dev.elifian.avel.common.pack.source.AvelPackSource;
@@ -56,12 +57,16 @@ public final class AvelPackLoader {
     }
 
     public static AvelPack load(AvelPackSource source, Map<String, String> optionDefaults, Map<String, String> optionValues, String profile, Map<String, String> environmentMacros, Set<AvelPackFeature> supportedFeatures) throws AvelPackException {
+        return load(source, optionDefaults, optionValues, profile, environmentMacros, supportedFeatures, AvelPackLoadReuse.DISABLED);
+    }
+
+    public static AvelPack load(AvelPackSource source, Map<String, String> optionDefaults, Map<String, String> optionValues, String profile, Map<String, String> environmentMacros, Set<AvelPackFeature> supportedFeatures, AvelPackLoadReuse reuse) throws AvelPackException {
         Map<String, String> environment = AvelEnvironmentMacros.standardWithOverrides(environmentMacros, supportedFeatures);
         try {
             if (AvelManifestLoading.isManifestPack(source)) {
                 return new AvelManifestLoading(source, environment).load(optionDefaults, optionValues, profile);
             }
-            return new AvelPackLoading(source, environment, supportedFeatures).load(optionDefaults, optionValues, profile);
+            return new AvelPackLoading(source, environment, supportedFeatures, reuse).load(optionDefaults, optionValues, profile);
         } catch (IOException exception) {
             throw new AvelPackException("Cannot read shader pack " + source.name() + ": " + exception, exception);
         }

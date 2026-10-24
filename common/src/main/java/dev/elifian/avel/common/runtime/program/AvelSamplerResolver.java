@@ -61,6 +61,14 @@ final class AvelSamplerResolver {
         return resolved.sources();
     }
 
+    static boolean samplesAllGeometryShadowDepth(String name, boolean declaresWaterShadow) {
+        return switch (name) {
+            case "shadowtex1", "shadowtex1HW" -> true;
+            case "shadow" -> declaresWaterShadow;
+            default -> false;
+        };
+    }
+
     void clear() {
         this.sourcesByVariant.clear();
     }

@@ -82,9 +82,17 @@ final class AvelStageAssembler {
         for (String error : this.stage.errors()) header.append("#error avel: ").append(error).append('\n');
         boolean declaresBindings = this.program.declaresBindings();
         header.append(declaresBindings ? AvelFrameLayout.boundGlsl() : AvelFrameLayout.glsl());
+        if (declaresBindings) appendFrameMemberOverrides(header);
         appendCustomUniformBlock(header, declaresBindings);
         if (declaresBindings) appendBoundResources(header);
         return header.toString();
+    }
+
+    private void appendFrameMemberOverrides(StringBuilder header) {
+        for (AvelFrameLayout.Member member : AvelFrameLayout.members()) {
+            String readInstead = this.program.frameMemberReadInstead(member.name());
+            if (readInstead != null) header.append("#define ").append(member.name()).append(' ').append(readInstead).append('\n');
+        }
     }
 
     private void appendCustomUniformBlock(StringBuilder header, boolean declaresBinding) {

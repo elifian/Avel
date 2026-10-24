@@ -5,6 +5,7 @@ import dev.elifian.avel.common.pack.properties.macro.AvelMacroTable.Token.Kind;
 import dev.elifian.avel.common.pack.properties.macro.AvelMacroTable.Token;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 final class AvelIfExpressionEvaluator {
     private static final String DEFINED_OPERATOR = "defined";
@@ -16,14 +17,27 @@ final class AvelIfExpressionEvaluator {
     private final AvelMacroDefinitions definitions;
     private final AvelMacroExpander expander;
     private final AvelMacroProblems problems;
+    private final AvelMacroEvaluationCache cache;
 
-    AvelIfExpressionEvaluator(AvelMacroDefinitions definitions, AvelMacroExpander expander, AvelMacroProblems problems) {
+    AvelIfExpressionEvaluator(AvelMacroDefinitions definitions, AvelMacroExpander expander, AvelMacroProblems problems, AvelMacroEvaluationCache cache) {
         this.definitions = definitions;
         this.expander = expander;
         this.problems = problems;
+        this.cache = cache;
     }
 
     boolean evaluate(String expression) {
+        AvelMacroEvaluationCache.Evaluation cached = this.cache.find(expression);
+        if (cached != null && this.definitions.matches(cached.reads())) return cached.result();
+        int reportedBefore = this.problems.count();
+        this.definitions.startRecordingReads();
+        boolean result = evaluateUncached(expression);
+        Map<String, AvelMacroDefinition> reads = this.definitions.stopRecordingReads();
+        if (this.problems.count() == reportedBefore) this.cache.store(expression, result, reads);
+        return result;
+    }
+
+    private boolean evaluateUncached(String expression) {
         List<Token> tokens = AvelMacroLexer.tokenize(expression);
         if (tokens.isEmpty()) {
             this.problems.report("#if with no expression");

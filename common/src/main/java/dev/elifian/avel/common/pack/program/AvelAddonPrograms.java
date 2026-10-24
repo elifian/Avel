@@ -30,6 +30,10 @@ public final class AvelAddonPrograms {
         return BASE_KINDS.get(name);
     }
 
+    public static @Nullable String projectionUniform(String addonName) {
+        return PROJECTION_UNIFORMS.get(addonName);
+    }
+
     public static String drawProjectionMember(String addonName, String uniform) {
         String projection = PROJECTION_UNIFORMS.get(addonName);
         if (projection == null || !uniform.startsWith(projection)) return null;

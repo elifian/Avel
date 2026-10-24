@@ -10,9 +10,9 @@ import dev.elifian.avel.common.pack.load.program.AvelDimensionFolderScanner;
 import dev.elifian.avel.common.pack.load.program.AvelDimensionProgramAssembler;
 import dev.elifian.avel.common.pack.load.program.AvelDimensionPrograms;
 import dev.elifian.avel.common.pack.load.program.AvelProgramToggles;
+import dev.elifian.avel.common.pack.load.reuse.AvelPackLoadReuse;
 import dev.elifian.avel.common.pack.material.AvelMaterials;
 import dev.elifian.avel.common.pack.material.AvelMaterialsParser;
-import dev.elifian.avel.common.pack.option.AvelOptionScanner;
 import dev.elifian.avel.common.pack.option.AvelOptionSet.AvelOption;
 import dev.elifian.avel.common.pack.program.AvelComputeChain;
 import dev.elifian.avel.common.pack.program.AvelDimension;
@@ -46,16 +46,18 @@ public final class AvelPackLoading {
     private final Map<String, String> environment;
     private final Set<AvelPackFeature> supportedFeatures;
     private final List<String> problems = new ArrayList<>();
+    private final AvelPackLoadReuse reuse;
 
-    AvelPackLoading(AvelPackSource source, Map<String, String> environment, Set<AvelPackFeature> supportedFeatures) {
+    AvelPackLoading(AvelPackSource source, Map<String, String> environment, Set<AvelPackFeature> supportedFeatures, AvelPackLoadReuse reuse) {
         this.source = source;
         this.environment = environment;
         this.supportedFeatures = supportedFeatures;
+        this.reuse = reuse;
     }
 
     AvelPack load(Map<String, String> optionDefaults, Map<String, String> userValues, String requestedProfile) throws IOException, AvelPackException {
         List<String> shaderPaths = this.source.list(SHADERS_FOLDER);
-        Map<String, AvelOption> options = AvelOptionScanner.scan(this.source, shaderSourceFiles(shaderPaths));
+        Map<String, AvelOption> options = this.reuse.options(this.source, shaderSourceFiles(shaderPaths));
         AvelPackPropertiesReader propertiesReader = AvelPackPropertiesReader.open(this.source, this.problems);
         AvelOptionSelection selection = AvelOptionSelection.select(options, propertiesReader.profiles(), requestedProfile, optionDefaults, userValues);
         Map<String, String> propertyMacros = selection.propertyMacros(this.environment);
@@ -63,7 +65,7 @@ public final class AvelPackLoading {
         rejectIfGpuLacksRequiredFeatures(properties);
         List<String> diagnostics = new ArrayList<>();
         AvelPassDirectives passes = AvelPassDirectives.parse(properties, diagnostics);
-        AvelIncludeResolver resolver = new AvelIncludeResolver(this.source, selection.options(), selection.values());
+        AvelIncludeResolver resolver = new AvelIncludeResolver(this.source, selection.options(), selection.values(), this.reuse);
         AvelPropertyKeys.check(properties, diagnostics);
         Map<String, String> sourceMacros = AvelEnvironmentMacros.withOptionalFeatures(this.environment, AvelPackFeatures.usableOptionalFeatures(properties, this.supportedFeatures));
         List<AvelDimensionPrograms> programsByDimension = assemblePrograms(shaderPaths, properties, resolver, sourceMacros);

@@ -99,6 +99,10 @@ public final class AvelVertexLayouts {
         return BLOCK;
     }
 
+    public static boolean isVanillaBlock(AvelVertexLayout layout) {
+        return layout != null && layout.name().startsWith(VANILLA_LAYOUT_PREFIX) && layout.attributes().equals(BLOCK.attributes());
+    }
+
     public static AvelVertexLayout vanillaEntity() {
         return NEW_ENTITY;
     }
@@ -169,6 +173,10 @@ public final class AvelVertexLayouts {
 
     public static boolean isAddon(AvelVertexLayout layout) {
         return layout != null && ADDON_LAYOUTS.get(layout.name()) == layout;
+    }
+
+    public static boolean hasAddons() {
+        return !ADDON_LAYOUTS.isEmpty();
     }
 
     public static String addonFragment(AvelVertexLayout layout) {

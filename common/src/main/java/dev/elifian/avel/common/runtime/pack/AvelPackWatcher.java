@@ -66,11 +66,19 @@ public final class AvelPackWatcher {
         this.lastSeen = current;
     }
 
+    static long packFingerprint(Path pack) {
+        return pack == null ? MISSING : fingerprintOf(pack, MISSING);
+    }
+
     private long fingerprint() {
         Path watchedPack = this.pack;
         if (watchedPack == null) return MISSING;
-        long fingerprint = fileStamp(this.optionsFile);
-        try (Stream<Path> files = Files.walk(watchedPack)) {
+        return fingerprintOf(watchedPack, fileStamp(this.optionsFile));
+    }
+
+    private static long fingerprintOf(Path pack, long seed) {
+        long fingerprint = seed;
+        try (Stream<Path> files = Files.walk(pack)) {
             for (Path file : (Iterable<Path>) files::iterator) {
                 fingerprint = fingerprint * 31L + file.hashCode() * 17L + fileStamp(file);
             }

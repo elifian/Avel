@@ -5,13 +5,16 @@ import dev.elifian.avel.common.pack.load.AvelOptionAppliedFiles;
 import dev.elifian.avel.common.pack.load.include.AvelIncludePaths;
 import dev.elifian.avel.common.pack.load.include.AvelIncludedFile;
 import dev.elifian.avel.common.pack.load.include.AvelLineFileIndex;
+import dev.elifian.avel.common.pack.properties.macro.AvelMacroEvaluationCache;
 import dev.elifian.avel.common.pack.properties.macro.AvelMacroTable;
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class AvelStagePreprocessor {
     private static final int MAX_PROCESSED_LINES = 1_000_000;
@@ -23,14 +26,15 @@ public final class AvelStagePreprocessor {
     private final AvelCodeMacroExpander expander;
     private final AvelStageOutput output;
     private final Deque<String> includeStack = new ArrayDeque<>();
+    private final Set<String> includedPaths = new LinkedHashSet<>();
     private int processedLines;
     private boolean isTruncated;
 
-    public AvelStagePreprocessor(AvelOptionAppliedFiles files, AvelLineFileIndex lineFileIndex, List<String> problems) {
+    public AvelStagePreprocessor(AvelOptionAppliedFiles files, AvelLineFileIndex lineFileIndex, AvelMacroEvaluationCache evaluations, List<String> problems) {
         this.files = files;
         this.lineFileIndex = lineFileIndex;
         this.problems = problems;
-        this.macros = new AvelMacroTable(problems);
+        this.macros = new AvelMacroTable(problems, evaluations);
         this.expander = new AvelCodeMacroExpander(this.macros);
         this.output = new AvelStageOutput(lineFileIndex);
     }
@@ -43,8 +47,13 @@ public final class AvelStagePreprocessor {
         return this.output.finish();
     }
 
+    public Set<String> includedPaths() {
+        return this.includedPaths;
+    }
+
     private void preprocessFile(String path) throws IOException {
         List<String> physicalLines = requireLines(path);
+        this.includedPaths.add(path);
         this.includeStack.push(path);
         AvelIncludedFile file = new AvelIncludedFile(path, this.lineFileIndex.indexOf(path), physicalLines);
         while (file.lines().hasNextLine() && !isOverBudget(file)) {

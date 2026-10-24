@@ -49,6 +49,7 @@ public final class AvelProgramCompiler {
     private final AvelGbufferLayout gbuffer;
     private final Consumer<String> problemReporter;
     private final IntConsumer depthSampled;
+    private final Runnable allGeometryShadowDepthSampled;
     private final int maxGlslVersion;
     private final int minimumGlslVersion;
     private final boolean hasComputeShaders;
@@ -57,7 +58,7 @@ public final class AvelProgramCompiler {
     private final Set<String> reportedUnknownUniforms = new HashSet<>();
     private boolean isComputeSkipReported;
 
-    public AvelProgramCompiler(ChaosGpuExecutor executor, AvelCustomUniforms customUniforms, Map<String, String> constantOverrides, AvelGbufferLayout gbuffer, Consumer<String> problemReporter, IntConsumer depthSampled, boolean writesSwayMotion, AvelShaderDump dump) {
+    public AvelProgramCompiler(ChaosGpuExecutor executor, AvelCustomUniforms customUniforms, Map<String, String> constantOverrides, AvelGbufferLayout gbuffer, Consumer<String> problemReporter, IntConsumer depthSampled, Runnable allGeometryShadowDepthSampled, boolean writesSwayMotion, AvelShaderDump dump) {
         this.writesSwayMotion = writesSwayMotion;
         this.dump = dump;
         this.executor = executor;
@@ -66,6 +67,7 @@ public final class AvelProgramCompiler {
         this.gbuffer = gbuffer;
         this.problemReporter = problemReporter;
         this.depthSampled = depthSampled;
+        this.allGeometryShadowDepthSampled = allGeometryShadowDepthSampled;
         this.maxGlslVersion = AvelGpuCapabilities.maxGlslVersion(executor);
         this.minimumGlslVersion = AvelGpuCapabilities.minimumGlslVersion(executor);
         this.hasComputeShaders = AvelGpuCapabilities.hasComputeShaders(executor);
@@ -190,6 +192,7 @@ public final class AvelProgramCompiler {
             samplers.add(new AvelProgram.SamplerUniform(sampler, declared.getValue(), location, binding));
             if (location >= 0 && sampler.equals("depthtex1")) this.depthSampled.accept(1);
             else if (location >= 0 && sampler.equals("depthtex2")) this.depthSampled.accept(2);
+            else if (location >= 0 && AvelSamplerResolver.samplesAllGeometryShadowDepth(sampler, transformed.samplerTypes().containsKey("watershadow"))) this.allGeometryShadowDepthSampled.run();
         }
         reportUnknownUniforms(program, pipeline, transformed);
         return List.copyOf(samplers);

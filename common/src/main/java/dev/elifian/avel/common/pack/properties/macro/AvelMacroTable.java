@@ -83,10 +83,14 @@ public final class AvelMacroTable {
     private final AvelIfExpressionEvaluator ifExpressionEvaluator;
 
     public AvelMacroTable(List<String> problems) {
+        this(problems, new AvelMacroEvaluationCache());
+    }
+
+    public AvelMacroTable(List<String> problems, AvelMacroEvaluationCache evaluations) {
         this.problems = new AvelMacroProblems(problems);
         this.definitions = new AvelMacroDefinitions(this.problems);
         this.expander = new AvelMacroExpander(this.definitions, this.problems);
-        this.ifExpressionEvaluator = new AvelIfExpressionEvaluator(this.definitions, this.expander, this.problems);
+        this.ifExpressionEvaluator = new AvelIfExpressionEvaluator(this.definitions, this.expander, this.problems, evaluations);
     }
 
     public static List<Token> tokenize(String text, int from, int to) {

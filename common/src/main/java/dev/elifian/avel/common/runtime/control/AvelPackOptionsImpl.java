@@ -124,31 +124,24 @@ public final class AvelPackOptionsImpl implements AvelPackOptions {
         }
         String profile = profile();
         reset();
-        store(nonDefaultValues, profile, changedValues);
+        store(pack.name(), nonDefaultValues, profile, changedValues);
     }
 
-    public void applyChosen(Map<String, String> values, String profile) {
-        AvelPack current = this.manager.loadedPack();
+    public void applyChosen(AvelPack current, Map<String, String> values, String profile) {
         Map<String, String> stored = new LinkedHashMap<>(values);
         Map<String, String> changed = new LinkedHashMap<>();
-        if (current != null) {
-            for (String option : current.options().options().keySet()) {
-                String old = current.options().value(option);
-                String value = values.getOrDefault(option, current.options().options().get(option).defaultValue());
-                if (Objects.equals(old, value)) {
-                    continue;
-                }
-                if (this.manager.events().optionChanging(option, old, value)) changed.put(option, value);
-                else if (old.equals(current.options().options().get(option).defaultValue())) stored.remove(option);
-                else stored.put(option, old);
-            }
+        for (String option : current.options().options().keySet()) {
+            String old = current.options().value(option);
+            String value = values.getOrDefault(option, current.options().options().get(option).defaultValue());
+            if (Objects.equals(old, value)) continue;
+            if (this.manager.events().optionChanging(option, old, value)) changed.put(option, value);
+            else if (old.equals(current.options().options().get(option).defaultValue())) stored.remove(option);
+            else stored.put(option, old);
         }
-        store(stored, profile, changed);
+        store(current.name(), stored, profile, changed);
     }
 
-    private void store(Map<String, String> values, String profile, Map<String, String> changed) {
-        String name = this.manager.selectedPackName();
-        if (name == null) return;
+    private void store(String name, Map<String, String> values, String profile, Map<String, String> changed) {
         reset();
         try {
             AvelOptionStore.write(this.manager.packSettingsFile(name), this.manager.withoutForcedOptions(values), profile);

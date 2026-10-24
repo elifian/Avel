@@ -294,6 +294,10 @@ public final class AvelProgram {
             Variant variant = this.pending.finish();
             if (this.variants.putIfAbsent(this.layoutName, variant) != null) variant.close();
         }
+
+        public void cancel() {
+            this.pending.cancel();
+        }
     }
 
     public static final class Variant {

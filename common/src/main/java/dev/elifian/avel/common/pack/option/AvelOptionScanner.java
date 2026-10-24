@@ -49,6 +49,17 @@ public final class AvelOptionScanner {
         return applyValue(line, declaration, value);
     }
 
+    public static String changedMacroOption(String before, String after) {
+        AvelOptionDeclaration previous = AvelOptionDeclarationParser.parse(before, NO_SOURCE_PATH);
+        AvelOptionDeclaration current = AvelOptionDeclarationParser.parse(after, NO_SOURCE_PATH);
+        if (previous == null || current == null) return null;
+        AvelOption previousOption = previous.option();
+        AvelOption currentOption = current.option();
+        boolean isMacro = previousOption.kind() != Kind.CONSTANT;
+        boolean isSameOption = previousOption.name().equals(currentOption.name()) && previousOption.kind() == currentOption.kind();
+        return isMacro && isSameOption ? previousOption.name() : null;
+    }
+
     private static void scanFile(String text, String file, Map<String, AvelOption> options, Set<String> testedMacros) {
         for (String line : AvelTextLines.split(text)) {
             AvelOptionDeclaration declaration = AvelOptionDeclarationParser.parse(line, file);

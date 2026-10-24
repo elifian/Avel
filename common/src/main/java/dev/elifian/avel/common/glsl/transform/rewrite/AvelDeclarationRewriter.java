@@ -145,7 +145,7 @@ public final class AvelDeclarationRewriter {
         String addonName = this.program.source().id().addonName();
         String addonMember = addonName == null ? null : AvelAddonPrograms.drawProjectionMember(addonName, name);
         boolean isCustomUniform = this.program.customUniforms().containsKey(name);
-        String overriddenFrameMember = addonMember != null ? addonMember : isCustomUniform ? null : frameMemberReadInstead(name);
+        String overriddenFrameMember = addonMember != null ? addonMember : isCustomUniform ? null : this.program.frameMemberReadInstead(name);
         if (overriddenFrameMember != null) {
             readFrameMemberInstead(packType, declarator, overriddenFrameMember, keptDeclarators);
             return true;
@@ -172,20 +172,6 @@ public final class AvelDeclarationRewriter {
         }
         keptDeclarators.add(declarator);
         this.program.unknownUniforms().add(declarator.name());
-    }
-
-    private String frameMemberReadInstead(String name) {
-        if (this.program.drawsForeignGeometryWithBaseProgram()) {
-            String drawMember = AvelFrameLayout.foreignGeometryOverridable(name);
-            if (drawMember != null) return drawMember;
-        }
-        if (this.program.readsSceneDepth()) {
-            String sceneMember = AvelFrameLayout.sceneDepthOverridable(name);
-            if (sceneMember != null) return sceneMember;
-        }
-        String skyProgramMember = AvelFrameLayout.skyProgramOverridable(name);
-        boolean readsSkySun = skyProgramMember != null && this.program.shadesSkyOrScreen();
-        return readsSkySun ? skyProgramMember : AvelFrameLayout.overridable(name);
     }
 
     private void readFrameMemberInstead(String packType, Declarator declarator, String frameMember, List<Declarator> keptDeclarators) {

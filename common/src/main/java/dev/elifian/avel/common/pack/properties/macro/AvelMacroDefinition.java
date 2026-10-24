@@ -14,6 +14,16 @@ record AvelMacroDefinition(String name, boolean isFunctionLike, List<String> par
         return new AvelMacroDefinition(name, true, parameters, body);
     }
 
+    boolean isEquivalentTo(AvelMacroDefinition other) {
+        if (this.isFunctionLike != other.isFunctionLike || !this.parameters.equals(other.parameters) || this.body.size() != other.body.size()) return false;
+        for (int i = 0; i < this.body.size(); i++) {
+            Token token = this.body.get(i);
+            Token otherToken = other.body.get(i);
+            if (token.kind != otherToken.kind || !token.text.equals(otherToken.text)) return false;
+        }
+        return true;
+    }
+
     int parameterCount() {
         return this.parameters.size();
     }

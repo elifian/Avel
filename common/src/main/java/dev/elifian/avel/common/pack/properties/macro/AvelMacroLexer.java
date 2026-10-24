@@ -92,7 +92,15 @@ final class AvelMacroLexer {
         this.tokens.add(Token.lexed(punctuator, kind, start));
     }
 
+    private static boolean isMultiCharacterPunctuatorTail(char character) {
+        return switch (character) {
+            case '<', '>', '=', '&', '|', '+', '-', '#', ':' -> true;
+            default -> false;
+        };
+    }
+
     private String multiCharacterPunctuatorAtPosition() {
+        if (this.position + 1 >= this.end || !isMultiCharacterPunctuatorTail(this.text.charAt(this.position + 1))) return null;
         for (String candidate : LONGEST_FIRST_MULTI_CHARACTER_PUNCTUATORS) {
             boolean fitsInRange = this.position + candidate.length() <= this.end;
             if (fitsInRange && this.text.startsWith(candidate, this.position)) return candidate;

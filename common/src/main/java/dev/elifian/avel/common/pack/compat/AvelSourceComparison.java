@@ -22,6 +22,7 @@ final class AvelSourceComparison {
     }
 
     static boolean isSameIgnoringLineDirectives(String first, String second) {
+        if (first == second) return true;
         int firstLine = 0;
         int secondLine = 0;
         while (firstLine < first.length() && secondLine < second.length()) {

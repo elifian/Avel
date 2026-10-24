@@ -16,6 +16,10 @@ final class AvelMacroProblems {
         this.location = location;
     }
 
+    int count() {
+        return this.messages.size();
+    }
+
     void report(String message) {
         this.messages.add(locatedMessage(message));
     }

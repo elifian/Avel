@@ -31,6 +31,7 @@ public final class AvelPackLifecycle {
 
     private final AvelRuntimeManager manager;
     private final List<String> problems = new CopyOnWriteArrayList<>();
+    private final AvelLoadedPackCache loadedPacks = new AvelLoadedPackCache();
     private volatile boolean isReloadRequested;
     private volatile boolean isRebuildRequested;
     private CompletableFuture<AvelLoadedPack> pending;
@@ -161,6 +162,11 @@ public final class AvelPackLifecycle {
     }
 
     public void reload() {
+        this.loadedPacks.clear();
+        requestReload();
+    }
+
+    private void requestReload() {
         discardParked();
         this.isReloadRequested = true;
     }
@@ -198,11 +204,12 @@ public final class AvelPackLifecycle {
         } else if (isIdle && name != null && this.runtime == null && this.parked != null && this.parked.preparation().loaded().name().equals(name)) {
             unpark();
         } else {
-            reload();
+            requestReload();
         }
     }
 
     public void clientResourcesReloaded() {
+        this.loadedPacks.clear();
         discardParked();
         String name = this.manager.selectedPackName();
         boolean hasLoadedOrIsLoading = this.pack != null || this.pending != null || this.loadedAwaitingRuntime != null || this.preparation != null;
@@ -229,7 +236,6 @@ public final class AvelPackLifecycle {
         this.problems.addAll(restored.problems());
         this.compatMappings = restored.compatMappings();
         this.gbufferLayout = loaded.gbuffer();
-        this.manager.materials().install(loaded.pack().materials());
         activate(restored.preparation());
     }
 
@@ -257,20 +263,18 @@ public final class AvelPackLifecycle {
         List<AvelPackCompatMapping> mappings = AvelPackCompat.readMappings(name);
         this.compatMappings = mappings;
         boolean isUpscaling = !this.isTemporalUpscaleDisabled && this.manager.config().effectiveRenderScale(this.manager.gpuTier()) < 1.0F;
-        this.pending = CompletableFuture.supplyAsync(() -> AvelLoadedPack.load(settingsFile, () -> this.manager.openPack(name), packPath, name, macros, supportedFeatures, mappings, isUpscaling), Util.backgroundExecutor());
+        this.pending = CompletableFuture.supplyAsync(() -> this.loadedPacks.load(settingsFile, () -> this.manager.openPack(name), packPath, name, macros, supportedFeatures, mappings, isUpscaling), Util.backgroundExecutor());
     }
 
     private void acceptLoaded(AvelLoadedPack loaded) {
         this.pending = null;
-        if (this.isReloadRequested) loaded.closeSource();
-        else this.loadedAwaitingRuntime = loaded;
+        if (!this.isReloadRequested) this.loadedAwaitingRuntime = loaded;
     }
 
     private void prepareRuntime(AvelLoadedPack loaded) {
         this.problems.clear();
         this.problems.addAll(loaded.problems());
         this.gbufferLayout = loaded.gbuffer();
-        this.manager.materials().install(loaded.pack() == null ? AvelMaterials.EMPTY : loaded.pack().materials());
         if (loaded.pack() == null) {
             deactivate(loaded.name());
             return;
@@ -279,8 +283,6 @@ public final class AvelPackLifecycle {
             this.preparation = new Preparation(loaded, createRuntime(loaded));
         } catch (RuntimeException exception) {
             failPipelineSetup(loaded.name(), exception);
-        } finally {
-            loaded.source().close();
         }
     }
 
@@ -311,6 +313,7 @@ public final class AvelPackLifecycle {
         this.forcedOriginals = prepared.loaded().forcedOriginals();
         this.runtime = prepared.runtime();
         this.activeLoaded = prepared.loaded();
+        this.manager.materials().install(this.pack.materials());
         AvelWorld.install(this.runtime);
         Avel.LOGGER.info("Loaded shader pack {} ({} GPU tier)", prepared.loaded().name(), this.manager.gpuTier());
         this.manager.events().packLoaded(this.manager.currentPack(), previous != null && previous.name().equals(this.pack.name()));
@@ -324,6 +327,7 @@ public final class AvelPackLifecycle {
 
     private void deactivate(String failedPackName) {
         unloadRuntime();
+        this.manager.materials().install(AvelMaterials.EMPTY);
         this.pack = null;
         if (failedPackName != null) this.manager.events().packFailed(failedPackName, List.copyOf(this.problems));
     }
@@ -347,10 +351,7 @@ public final class AvelPackLifecycle {
     }
 
     private void abandonPreparation() {
-        if (this.loadedAwaitingRuntime != null) {
-            this.loadedAwaitingRuntime.closeSource();
-            this.loadedAwaitingRuntime = null;
-        }
+        this.loadedAwaitingRuntime = null;
         if (this.preparation != null) {
             this.preparation.runtime().close();
             this.preparation = null;

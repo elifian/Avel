@@ -42,7 +42,7 @@ final class AvelManifestPasses {
     private static final String SHADOW_TARGET_PREFIX = "shadowcolor";
     private static final int MAX_TARGETS = 16;
     private static final int MAX_SHADOW_TARGETS = 8;
-    private static final Set<String> TARGET_KEYS = Set.of("format", "clear", "shadow", "scale");
+    private static final Set<String> TARGET_KEYS = Set.of("format", "clear", "shadow", "scale", "size");
     private static final String SIZE_PREFIX = "size.buffer.";
     private static final String SCALE_PROBLEM = "must be two numbers or a list of { when, scale: [x, y] }";
     private static final Set<String> PASS_KEYS = Set.of("name", "type", "shader", "when", "reads", "writes", "mipmaps", "blend", "dispatch");
@@ -189,7 +189,9 @@ final class AvelManifestPasses {
             }
             constants.put(prefix + "Format", parsedFormat.name());
             readClear(definition, prefix, constants);
-            if (definition.has("scale")) readScale(definition, isShadow, prefix, entries);
+            if (definition.has("scale") && definition.has("size")) definition.problem("size", "and scale can't both be set");
+            else if (definition.has("scale")) readScale(definition, isShadow, prefix, entries);
+            else if (definition.has("size")) readSize(definition, isShadow, prefix, entries);
             this.targets.put(name, new Target(prefix, index, isShadow, samplerType(parsedFormat)));
         }
     }
@@ -241,6 +243,25 @@ final class AvelManifestPasses {
     private static boolean isScaleAlternative(JsonElement size, JsonElement when) {
         boolean isSize = size != null && size.isJsonArray() && size.getAsJsonArray().size() == 2 && areNumbers(size.getAsJsonArray());
         return isSize && (when == null || when.isJsonPrimitive() && when.getAsJsonPrimitive().isString());
+    }
+
+    private static void readSize(AvelManifestObject definition, boolean isShadow, String prefix, Map<String, String> entries) {
+        if (isShadow) {
+            definition.problem("size", "doesn't apply to shadow targets, they have the size of the shadow map");
+            return;
+        }
+        JsonArray size = definition.get("size").isJsonArray() ? definition.get("size").getAsJsonArray() : new JsonArray();
+        if (size.size() != 2 || !isPixelCount(size.get(0)) || !isPixelCount(size.get(1))) {
+            definition.problem("size", "must be two whole numbers of pixels");
+            return;
+        }
+        entries.put(SIZE_PREFIX + prefix, size.get(0).getAsInt() + " " + size.get(1).getAsInt());
+    }
+
+    private static boolean isPixelCount(JsonElement element) {
+        if (!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isNumber()) return false;
+        double value = element.getAsDouble();
+        return value >= 1.0 && value == Math.floor(value);
     }
 
     private static String sizeEntry(JsonArray scale) {
