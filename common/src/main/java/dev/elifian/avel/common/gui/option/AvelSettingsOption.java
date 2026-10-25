@@ -15,11 +15,13 @@ public sealed interface AvelSettingsOption {
 
     Component tooltip();
 
+    AvelImpact impact();
+
     boolean isActive();
 
     boolean isChanged();
 
-    record Toggle(Component name, Component tooltip, BooleanSupplier value, Consumer<Boolean> apply, BooleanSupplier changed) implements AvelSettingsOption {
+    record Toggle(Component name, Component tooltip, AvelImpact impact, BooleanSupplier value, Consumer<Boolean> apply, BooleanSupplier changed) implements AvelSettingsOption {
         @Override
         public boolean isActive() {
             return true;
@@ -31,7 +33,7 @@ public sealed interface AvelSettingsOption {
         }
     }
 
-    record Slider(Component name, Component tooltip, BooleanSupplier active, DoubleSupplier position, DoubleFunction<Component> label, DoubleConsumer apply, BooleanSupplier checked, Consumer<Boolean> check, DoubleConsumer preview, BooleanSupplier changed) implements AvelSettingsOption {
+    record Slider(Component name, Component tooltip, AvelImpact impact, BooleanSupplier active, DoubleSupplier position, DoubleFunction<Component> label, DoubleConsumer apply, BooleanSupplier checked, Consumer<Boolean> check, DoubleConsumer preview, BooleanSupplier changed) implements AvelSettingsOption {
         public boolean hasCheckBox() {
             return this.checked != null;
         }
@@ -51,10 +53,14 @@ public sealed interface AvelSettingsOption {
         }
     }
 
-    record Cycle(Component name, Component tooltip, BooleanSupplier active, Supplier<Component> label, IntConsumer step, BooleanSupplier changed) implements AvelSettingsOption {
+    record Cycle(Component name, Component tooltip, AvelImpact impact, BooleanSupplier active, Supplier<Component> label, IntConsumer step, BooleanSupplier checked, Consumer<Boolean> check, BooleanSupplier changed) implements AvelSettingsOption {
+        public boolean hasCheckBox() {
+            return this.checked != null;
+        }
+
         @Override
         public boolean isActive() {
-            return this.active.getAsBoolean();
+            return this.active.getAsBoolean() && (!this.hasCheckBox() || this.checked.getAsBoolean());
         }
 
         @Override
@@ -63,7 +69,7 @@ public sealed interface AvelSettingsOption {
         }
     }
 
-    record Action(Component name, Component tooltip, BooleanSupplier active, Supplier<Component> label, Consumer<Screen> open, BooleanSupplier checked, Runnable check, boolean isHighlighted, BooleanSupplier changed) implements AvelSettingsOption {
+    record Action(Component name, Component tooltip, AvelImpact impact, BooleanSupplier active, Supplier<Component> label, Consumer<Screen> open, BooleanSupplier checked, Runnable check, boolean isHighlighted, BooleanSupplier changed) implements AvelSettingsOption {
         public boolean hasCheckBox() {
             return this.checked != null;
         }

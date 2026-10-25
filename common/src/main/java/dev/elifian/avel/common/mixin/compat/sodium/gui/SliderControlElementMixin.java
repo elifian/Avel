@@ -89,7 +89,7 @@ abstract class SliderControlElementMixin extends ControlElement {
     private void avel$flipRowCheckbox(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
 //#endif
         AvelRowCheckbox.Toggle toggle = AvelRowCheckbox.sliderToggle(this.option);
-        if (toggle != null && button == InputConstants.MOUSE_BUTTON_LEFT && AvelRowCheckbox.isOver(this.getDimensions(), mouseX, mouseY)) {
+        if (toggle != null && button == InputConstants.MOUSE_BUTTON_LEFT && AvelRowCheckbox.isOver(AvelRowCheckbox.scrolledRow(this), mouseX, mouseY)) {
             toggle.flip();
             ((SodiumOptionAccessor) (Object) this.option).avel$state().invalidateGlobalRebuildDependents();
             this.playClickSound();
@@ -110,7 +110,7 @@ abstract class SliderControlElementMixin extends ControlElement {
     private void avel$drawRowCheckbox(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         AvelRowCheckbox.Toggle toggle = AvelRowCheckbox.sliderToggle(this.option);
         if (toggle != null) {
-            AvelRowCheckbox.draw(graphics, this.getDimensions(), toggle.isChecked(), true, this.theme.theme);
+            AvelRowCheckbox.draw(graphics, AvelRowCheckbox.scrolledRow(this), toggle.isChecked(), true, this.theme.theme);
         }
     }
 

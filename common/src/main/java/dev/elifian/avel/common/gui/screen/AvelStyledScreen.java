@@ -16,13 +16,18 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.elifian.avel.common.api.menu.AvelMenuColor;
 import dev.elifian.avel.common.api.menu.AvelMenuLayer;
 import dev.elifian.avel.common.api.menu.AvelMenuScreen;
+import dev.elifian.avel.common.gui.AvelKeys;
 import dev.elifian.avel.common.gui.AvelTextEffects;
 import dev.elifian.avel.common.gui.menu.AvelMenuPainter;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.DoubleConsumer;
 import java.util.function.UnaryOperator;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 //#if MC >= 26.3
 //$$ import net.minecraft.client.input.KeyEvent;
@@ -89,6 +94,9 @@ public abstract class AvelStyledScreen extends Screen {
     private static final int SECTION_MARK_WIDTH = 4;
     private static final int SECTION_MARK_GAP = 4;
     private static final Component PREVIEW_HINT = Component.translatable("avel.screen.preview.hint");
+    private static final float PREVIEW_PANEL_OPACITY = 0.5f;
+    private static final int ALPHA_SHIFT = 24;
+    private static final int RGB_MASK = 0x00FFFFFF;
 
     final Screen parent;
     private final UnaryOperator<String> menuOptionValues = this::menuOptionValue;
@@ -114,7 +122,9 @@ public abstract class AvelStyledScreen extends Screen {
             return;
         }
 //#if MC < 1.21.1
-        //$$ if (!this.showsWorld()) {
+        //$$ if (this.showsWorld()) {
+            //$$ this.renderPanelBackground(graphics, mouseX, mouseY);
+        //$$ } else {
             //$$ this.renderBackground(graphics);
             //$$ painter.paint(graphics, AvelMenuLayer.Placement.BACKGROUND, mouseX, mouseY);
         //$$ }
@@ -122,17 +132,29 @@ public abstract class AvelStyledScreen extends Screen {
         super.render(graphics, mouseX, mouseY, partialTick);
         this.renderContents(graphics, mouseX, mouseY, partialTick);
         if (!this.showsWorld()) painter.paint(graphics, AvelMenuLayer.Placement.OVERLAY, mouseX, mouseY);
+        else if (this.panelRight() > 0) painter.paint(graphics, AvelMenuLayer.Placement.OVERLAY, mouseX, mouseY, this.panelRight(), PREVIEW_PANEL_OPACITY);
     }
 
 //#if MC >= 1.21.1
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        if (!this.showsWorld()) {
-            super.renderBackground(graphics, mouseX, mouseY, partialTick);
-            AvelMenuPainter.get().paint(graphics, AvelMenuLayer.Placement.BACKGROUND, mouseX, mouseY);
+        if (this.showsWorld()) {
+            this.renderPanelBackground(graphics, mouseX, mouseY);
+            return;
         }
+        super.renderBackground(graphics, mouseX, mouseY, partialTick);
+        AvelMenuPainter.get().paint(graphics, AvelMenuLayer.Placement.BACKGROUND, mouseX, mouseY);
     }
 //#endif
+
+    private void renderPanelBackground(GuiGraphics graphics, int mouseX, int mouseY) {
+        int right = this.panelRight();
+        if (right <= 0) return;
+        int header = color(HEADER);
+        int alpha = Math.round((header >>> ALPHA_SHIFT) * PREVIEW_PANEL_OPACITY);
+        graphics.fill(0, 0, right, this.height, alpha << ALPHA_SHIFT | header & RGB_MASK);
+        AvelMenuPainter.get().paint(graphics, AvelMenuLayer.Placement.BACKGROUND, mouseX, mouseY, right, PREVIEW_PANEL_OPACITY);
+    }
 
     abstract AvelMenuScreen menuScreen();
 
@@ -159,6 +181,10 @@ public abstract class AvelStyledScreen extends Screen {
 //#endif
         if (this.isPreviewing) {
             this.isPreviewing = false;
+            return true;
+        }
+        if (this.canPreview() && !(this.getFocused() instanceof EditBox) && AvelKeys.PREVIEW.matches(keyCode, scanCode)) {
+            this.togglePreview();
             return true;
         }
 //#if MC >= 26.3
@@ -255,12 +281,31 @@ public abstract class AvelStyledScreen extends Screen {
         this.isPreviewing = true;
     }
 
+    void togglePreview() {
+        this.startPreview();
+    }
+
+    static Component withPreviewKey(Component label) {
+        if (AvelKeys.PREVIEW.isUnbound()) return label;
+        return Component.translatable("avel.screen.key_hint", label, keyLabel(AvelKeys.PREVIEW));
+    }
+
+    public static Component keyLabel(KeyMapping key) {
+        String keyName = key.saveString();
+        if (Language.getInstance().has(keyName)) return Component.translatable(keyName);
+        return Component.literal(keyName.substring(keyName.lastIndexOf('.') + 1).toUpperCase(Locale.ROOT));
+    }
+
     boolean isPreviewing() {
         return this.isPreviewing;
     }
 
     boolean showsWorld() {
         return this.isPreviewing;
+    }
+
+    int panelRight() {
+        return 0;
     }
 
     boolean canPreview() {
@@ -466,7 +511,8 @@ public abstract class AvelStyledScreen extends Screen {
         int wrapWidth = Math.min(areaRight - areaLeft, TOOLTIP_MAX_WIDTH) - 2 * TOOLTIP_PADDING;
         List<FormattedCharSequence> descriptionLines = this.splitLines(description, wrapWidth);
         List<FormattedCharSequence> footerLines = this.splitLines(footer, wrapWidth);
-        int boxWidth = Math.max(this.widestLine(descriptionLines), this.widestLine(footerLines)) + 2 * TOOLTIP_PADDING;
+        int footerWidth = footerLines.size() == 1 ? AvelTextEffects.widthWithEffects(this.font, footer) : this.widestLine(footerLines);
+        int boxWidth = Math.max(this.widestLine(descriptionLines), footerWidth) + 2 * TOOLTIP_PADDING;
         int boxLeft = Mth.clamp(anchorX - boxWidth / 2, areaLeft, areaRight - boxWidth);
         boolean hasBothParagraphs = !descriptionLines.isEmpty() && !footerLines.isEmpty();
         int paragraphGap = hasBothParagraphs ? TOOLTIP_PARAGRAPH_GAP - this.lastLineSpacing() : 0;
@@ -479,7 +525,8 @@ public abstract class AvelStyledScreen extends Screen {
         graphics.fill(boxLeft, boxTop, boxLeft + boxWidth, boxBottom, color(TOOLTIP));
         int textLeft = boxLeft + TOOLTIP_PADDING;
         int textY = this.renderLines(graphics, descriptionLines, textLeft, boxTop + TOOLTIP_PADDING, color(TEXT));
-        this.renderLines(graphics, footerLines, textLeft, textY + paragraphGap, color(MUTED));
+        if (footerLines.size() == 1) AvelTextEffects.drawWithEffects(graphics, this.font, footer, textLeft, textY + paragraphGap, color(MUTED));
+        else this.renderLines(graphics, footerLines, textLeft, textY + paragraphGap, color(MUTED));
         graphics.disableScissor();
         endTooltipLayer(graphics);
     }
@@ -531,8 +578,12 @@ public abstract class AvelStyledScreen extends Screen {
     }
 
     FormattedCharSequence fitToWidth(Component text, int width) {
-        if (this.font.width(text) <= width) return text.getVisualOrderText();
-        FormattedText head = this.font.substrByWidth(text, Math.max(0, width - this.font.width(ELLIPSIS)));
+        return fitToWidth(this.font, text, width);
+    }
+
+    public static FormattedCharSequence fitToWidth(Font font, Component text, int width) {
+        if (font.width(text) <= width) return text.getVisualOrderText();
+        FormattedText head = font.substrByWidth(text, Math.max(0, width - font.width(ELLIPSIS)));
         return Language.getInstance().getVisualOrder(FormattedText.composite(head, ELLIPSIS));
     }
 

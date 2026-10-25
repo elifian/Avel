@@ -24,7 +24,8 @@
   "mixins": [
     "mixins/avel.mixins.json",
     "mixins/avel.sodium.mixins.json",
-    "mixins/avel.fabric.sodium.mixins.json"
+    "mixins/avel.fabric.sodium.mixins.json",
+    "mixins/avel.fabric.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=0.15.0",

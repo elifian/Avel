@@ -29,7 +29,9 @@ public final class AvelKeys {
     public static final KeyMapping RELOAD_PACK = createKey("avel.key.reload", InputConstants.KEY_R);
     public static final KeyMapping NEXT_PACK = createAltCombo("avel.key.next_pack", InputConstants.KEY_DOWN);
     public static final KeyMapping PREVIOUS_PACK = createAltCombo("avel.key.previous_pack", InputConstants.KEY_UP);
-    public static final List<KeyMapping> ALL = List.of(OPEN_PACKS, TOGGLE_PROFILER, RECORD_PROFILE, TOGGLE_SHADERS, RELOAD_PACK, NEXT_PACK, PREVIOUS_PACK);
+    public static final KeyMapping PREVIEW = createScreenKey("avel.key.preview", InputConstants.KEY_Q);
+    public static final KeyMapping TOGGLE_MENU_BUTTON = createScreenKey("avel.key.menu_button", InputConstants.KEY_END);
+    public static final List<KeyMapping> ALL = List.of(OPEN_PACKS, TOGGLE_PROFILER, RECORD_PROFILE, TOGGLE_SHADERS, RELOAD_PACK, NEXT_PACK, PREVIOUS_PACK, PREVIEW, TOGGLE_MENU_BUTTON);
 
     private AvelKeys() {
     }
@@ -43,6 +45,13 @@ public final class AvelKeys {
         addCategoryToVanillaSortOrder();
 //#endif
         return FACTORY.createAltCombo(name, key, CATEGORY);
+    }
+
+    private static KeyMapping createScreenKey(String name, int key) {
+//#if MC < 26.3
+        addCategoryToVanillaSortOrder();
+//#endif
+        return FACTORY.createScreenKey(name, key, CATEGORY);
     }
 
     private static KeyMapping createKey(String name, int key) {

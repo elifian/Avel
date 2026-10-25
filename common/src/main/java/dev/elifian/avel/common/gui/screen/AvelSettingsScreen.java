@@ -14,6 +14,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.elifian.avel.common.api.menu.AvelMenuScreen;
 import dev.elifian.avel.common.compat.sodium.config.AvelPackButtonLabel;
 import dev.elifian.avel.common.gui.AvelTextEffects;
+import dev.elifian.avel.common.gui.option.AvelImpact;
 import dev.elifian.avel.common.gui.option.AvelSettingsChanges;
 import dev.elifian.avel.common.gui.option.AvelSettingsOption;
 import dev.elifian.avel.common.gui.option.AvelSettingsOption.Action;
@@ -346,14 +347,20 @@ public class AvelSettingsScreen extends AvelStyledScreen {
     }
 
     private int renderCycle(GuiGraphics graphics, Cycle cycle, int y, boolean isActive, boolean isHovered) {
+        int tickWidth = 0;
+        if (cycle.hasCheckBox()) {
+            renderTickBox(graphics, this.listRight, y, cycle.checked().getAsBoolean(), cycle.active().getAsBoolean());
+            tickWidth = TICK_BOX_TRIM;
+        }
+        int valueRight = this.listRight - tickWidth;
         Component label = cycle.label().get();
         Component shownLabel = isActive ? label : disabledText(label);
-        int width = this.renderValue(graphics, this.listRight, y, shownLabel, this.valueMaxWidth(), isActive ? color(TEXT) : color(MUTED));
+        int width = this.renderValue(graphics, valueRight, y, shownLabel, this.valueMaxWidth(), isActive ? color(TEXT) : color(MUTED));
         if (isActive && isHovered) {
-            int hintLeft = this.listRight - width - CYCLE_HINT_GAP - this.font.width(CYCLE_HINT);
+            int hintLeft = valueRight - width - CYCLE_HINT_GAP - this.font.width(CYCLE_HINT);
             graphics.drawString(this.font, CYCLE_HINT, hintLeft, y + (ROW_HEIGHT - this.font.lineHeight + 1) / 2, color(MUTED));
         }
-        return width;
+        return width + tickWidth;
     }
 
     private int renderAction(GuiGraphics graphics, Action action, int rowLeft, int y, int rowWidth, boolean isActive) {
@@ -389,7 +396,8 @@ public class AvelSettingsScreen extends AvelStyledScreen {
     }
 
     private void renderOptionTooltip(GuiGraphics graphics, Line line, int mouseX) {
-        this.renderTooltip(graphics, this.rowLeft(), this.lineTop(line), this.listRight - this.rowLeft(), ROW_HEIGHT, this.listTop(), this.listBottom, mouseX, line.option().tooltip(), null);
+        AvelImpact impact = line.option().impact();
+        this.renderTooltip(graphics, this.rowLeft(), this.lineTop(line), this.listRight - this.rowLeft(), ROW_HEIGHT, this.listTop(), this.listBottom, mouseX, line.option().tooltip(), impact == null ? null : impact.label());
     }
 
     @Override
@@ -479,6 +487,8 @@ public class AvelSettingsScreen extends AvelStyledScreen {
             slider.check().accept(!slider.checked().getAsBoolean());
         } else if (option instanceof Action action && action.hasCheckBox() && action.isActive() && isOverTickBox(mouseX, right)) {
             action.check().run();
+        } else if (option instanceof Cycle cycle && cycle.hasCheckBox() && cycle.active().getAsBoolean() && isOverTickBox(mouseX, right)) {
+            cycle.check().accept(!cycle.checked().getAsBoolean());
         } else if (!option.isActive()) {
             return false;
         } else if (option instanceof Toggle toggle) {

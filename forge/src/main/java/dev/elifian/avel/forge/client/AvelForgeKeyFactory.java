@@ -11,4 +11,9 @@ public final class AvelForgeKeyFactory implements AvelKeyFactory {
     public KeyMapping createAltCombo(String name, int key, String category) {
         return new KeyMapping(name, KeyConflictContext.IN_GAME, KeyModifier.ALT, InputConstants.Type.KEYSYM, key, category);
     }
+
+    @Override
+    public KeyMapping createScreenKey(String name, int key, String category) {
+        return new KeyMapping(name, KeyConflictContext.GUI, InputConstants.Type.KEYSYM, key, category);
+    }
 }

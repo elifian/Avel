@@ -11,6 +11,7 @@ import static dev.elifian.avel.common.api.menu.AvelMenuColor.ROW;
 import static dev.elifian.avel.common.api.menu.AvelMenuColor.TEXT;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.Window;
 import dev.elifian.avel.common.api.menu.AvelMenuScreen;
 import dev.elifian.avel.common.gui.AvelTextEffects;
 import dev.elifian.avel.common.gui.menu.AvelMenuPainter;
@@ -24,6 +25,7 @@ import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import java.util.List;
 import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
@@ -49,6 +51,9 @@ public class AvelOptionsScreen extends AvelStyledScreen {
     private static final String PREVIEW_CLOSE_KEY = "avel.options.preview.close";
     private static final String MAIN_PAGE = "main";
     private static final Component CLEAR_SEARCH_LABEL = Component.literal("\u00D7");
+    private static final double MOUSE_SPEED_SCALE = 0.6;
+    private static final double MOUSE_SPEED_BASE = 0.2;
+    private static final double MOUSE_SPEED_CUBE_SCALE = 8.0;
 
     private static final int FONT_GLYPH_HEIGHT = 8;
     private static final int SEARCH_BAR_HEIGHT = 20;
@@ -97,10 +102,13 @@ public class AvelOptionsScreen extends AvelStyledScreen {
     private EditBox searchBox;
     private AvelFlatButton undoButton;
     private AvelFlatButton applyButton;
+    private AvelFlatButton resetButton;
     private boolean isLivePreview;
     private long previewApplyAtMillis;
     private int panelRight;
     private boolean isTurningCamera;
+    private double turnStartCursorX;
+    private double turnStartCursorY;
 
     public AvelOptionsScreen(Screen parent) {
         super(Component.translatable(TITLE_KEY), parent);
@@ -109,6 +117,10 @@ public class AvelOptionsScreen extends AvelStyledScreen {
         this.packHeading = pack == null ? null : Component.literal(pack.name());
         this.rowList = pack == null ? null : new AvelOptionRowList(this, this.state, this.packHeading);
         if (this.hasPack()) this.loadPageTreeKeepingOpenPage();
+    }
+
+    public static boolean isLivePreviewOpen() {
+        return Minecraft.getInstance().screen instanceof AvelOptionsScreen screen && screen.isLivePreview;
     }
 
     @Override
@@ -128,9 +140,6 @@ public class AvelOptionsScreen extends AvelStyledScreen {
         }
         this.renderSearchBar(graphics, mouseX, mouseY, partialTick);
         this.renderPageList(graphics, mouseX, mouseY);
-        if (this.isLivePreview) {
-            graphics.fill(this.pageListWidth, CONTENT_TOP, this.panelRight, this.height, color(HEADER));
-        }
         this.renderRowList(graphics, mouseX, mouseY);
     }
 
@@ -151,16 +160,17 @@ public class AvelOptionsScreen extends AvelStyledScreen {
             return true;
         }
 //#if MC >= 26.3
-        //$$ if (this.isMovementKey(event)) {
-            //$$ KeyMapping.set(InputConstants.getKey(event), true);
-            //$$ return true;
-        //$$ }
-        //$$ return super.keyPressed(event);
+        //$$ KeyMapping movementKey = this.movementKey(event);
 //#else
-        if (this.isMovementKey(keyCode, scanCode)) {
-            KeyMapping.set(InputConstants.getKey(keyCode, scanCode), true);
+        KeyMapping movementKey = this.movementKey(keyCode, scanCode);
+//#endif
+        if (movementKey != null) {
+            movementKey.setDown(true);
             return true;
         }
+//#if MC >= 26.3
+        //$$ return super.keyPressed(event);
+//#else
         return super.keyPressed(keyCode, scanCode, modifiers);
 //#endif
     }
@@ -168,21 +178,21 @@ public class AvelOptionsScreen extends AvelStyledScreen {
     @Override
 //#if MC >= 26.3
     //$$ public boolean keyReleased(KeyEvent event) {
-        //$$ if (this.isMovementKey(event)) {
-            //$$ KeyMapping.set(InputConstants.getKey(event), false);
-            //$$ return true;
-        //$$ }
-        //$$ return super.keyReleased(event);
-    //$$ }
+        //$$ KeyMapping movementKey = this.movementKey(event);
 //#else
     public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
-        if (this.isMovementKey(keyCode, scanCode)) {
-            KeyMapping.set(InputConstants.getKey(keyCode, scanCode), false);
+        KeyMapping movementKey = this.movementKey(keyCode, scanCode);
+//#endif
+        if (movementKey != null) {
+            movementKey.setDown(false);
             return true;
         }
+//#if MC >= 26.3
+        //$$ return super.keyReleased(event);
+//#else
         return super.keyReleased(keyCode, scanCode, modifiers);
-    }
 //#endif
+    }
 
     @Override
     public boolean isPauseScreen() {
@@ -212,6 +222,11 @@ public class AvelOptionsScreen extends AvelStyledScreen {
     }
 
     @Override
+    int panelRight() {
+        return this.isLivePreview ? this.panelRight : 0;
+    }
+
+    @Override
 //#if MC >= 26.3
     //$$ public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         //$$ double mouseX = event.x();
@@ -228,7 +243,7 @@ public class AvelOptionsScreen extends AvelStyledScreen {
         if (mouseY < SEARCH_BAR_HEIGHT && mouseX < this.panelRight) return this.clickSearchBar(mouseX, mouseY);
         if (this.isLivePreview && mouseX >= this.panelRight) {
             this.stopTypingIntoSearch();
-            this.isTurningCamera = true;
+            this.startTurningCamera();
             return true;
         }
         this.stopTypingIntoSearch();
@@ -253,8 +268,7 @@ public class AvelOptionsScreen extends AvelStyledScreen {
             return true;
         }
         if (this.isTurningCamera && this.minecraft.player != null) {
-            double pixelsPerGuiUnit = this.minecraft.getWindow().getGuiScale();
-            this.minecraft.player.turn(dragX * pixelsPerGuiUnit, dragY * pixelsPerGuiUnit);
+            this.turnCamera(dragX, dragY);
             return true;
         }
 //#if MC >= 26.3
@@ -270,7 +284,7 @@ public class AvelOptionsScreen extends AvelStyledScreen {
 //#else
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
 //#endif
-        this.isTurningCamera = false;
+        this.stopTurningCamera();
         if (this.draggedSlider != null) {
             this.draggedSlider = null;
             return true;
@@ -296,6 +310,7 @@ public class AvelOptionsScreen extends AvelStyledScreen {
 
     @Override
     public void onClose() {
+        this.stopTurningCamera();
         KeyMapping.releaseAll();
         if (this.hasPack() && this.state.hasPendingChanges()) this.state.apply();
         super.onClose();
@@ -313,7 +328,7 @@ public class AvelOptionsScreen extends AvelStyledScreen {
         this.addUnrenderedSearchBox();
         this.applyButton = this.addBottomButton(APPLY_BUTTON_SLOT, buttonWidth, Component.translatable(APPLY_KEY), this::applyPendingChanges);
         this.undoButton = this.addBottomButton(UNDO_BUTTON_SLOT, buttonWidth, Component.translatable(UNDO_KEY), this::undoPendingChanges);
-        this.addBottomButton(RESET_BUTTON_SLOT, buttonWidth, Component.translatable(RESET_KEY), this::resetToDefaults);
+        this.resetButton = this.addBottomButton(RESET_BUTTON_SLOT, buttonWidth, Component.translatable(RESET_KEY), this::resetToDefaults);
         this.rebuildRows();
         this.updatePendingChangeButtons();
     }
@@ -369,31 +384,62 @@ public class AvelOptionsScreen extends AvelStyledScreen {
         return Math.max(PREVIEW_ROWS_MIN_WIDTH, this.width / PREVIEW_ROWS_SHARE_OF_SCREEN_WIDTH);
     }
 
+    @Override
+    void togglePreview() {
+        this.toggleLivePreview();
+    }
+
     private void toggleLivePreview() {
         this.isLivePreview = !this.isLivePreview;
-        this.isTurningCamera = false;
+        this.stopTurningCamera();
         KeyMapping.releaseAll();
         this.rebuildWidgets();
     }
 
+    private void startTurningCamera() {
+        this.isTurningCamera = true;
+        this.turnStartCursorX = this.minecraft.mouseHandler.xpos();
+        this.turnStartCursorY = this.minecraft.mouseHandler.ypos();
+        Window window = this.minecraft.getWindow();
 //#if MC >= 26.3
-    //$$ private boolean isMovementKey(KeyEvent event) {
+        //$$ InputConstants.grabMouse(window, this.turnStartCursorX, this.turnStartCursorY);
 //#else
-    private boolean isMovementKey(int keyCode, int scanCode) {
+        InputConstants.grabOrReleaseMouse(window.getWindow(), InputConstants.CURSOR_DISABLED, this.turnStartCursorX, this.turnStartCursorY);
 //#endif
-        if (!this.isLivePreview || this.getFocused() == this.searchBox) return false;
+    }
+
+    private void stopTurningCamera() {
+        if (!this.isTurningCamera) return;
+        this.isTurningCamera = false;
+        Window window = this.minecraft.getWindow();
+//#if MC >= 26.3
+        //$$ InputConstants.releaseMouse(window, this.turnStartCursorX, this.turnStartCursorY);
+//#else
+        InputConstants.grabOrReleaseMouse(window.getWindow(), InputConstants.CURSOR_NORMAL, this.turnStartCursorX, this.turnStartCursorY);
+//#endif
+    }
+
+    private void turnCamera(double dragX, double dragY) {
+        Options options = this.minecraft.options;
+        double speed = options.sensitivity().get() * MOUSE_SPEED_SCALE + MOUSE_SPEED_BASE;
+        double turnPerPixel = speed * speed * speed * MOUSE_SPEED_CUBE_SCALE;
+        double pixelsPerGuiUnit = this.minecraft.getWindow().getGuiScale();
+        double pitchSign = options.invertYMouse().get() ? -1.0 : 1.0;
+        this.minecraft.player.turn(dragX * pixelsPerGuiUnit * turnPerPixel, dragY * pixelsPerGuiUnit * turnPerPixel * pitchSign);
+    }
+
+//#if MC >= 26.3
+    //$$ private KeyMapping movementKey(KeyEvent event) {
+//#else
+    private KeyMapping movementKey(int keyCode, int scanCode) {
+//#endif
+        if (!this.isLivePreview || this.getFocused() == this.searchBox) return null;
         Options options = this.minecraft.options;
         KeyMapping[] movementKeys = {options.keyUp, options.keyDown, options.keyLeft, options.keyRight, options.keyJump, options.keyShift, options.keySprint};
         for (KeyMapping key : movementKeys) {
-//#if MC >= 26.3
-            //$$ if (key.matches(keyCode, scanCode)) {
-//#else
-            if (key.matches(keyCode, scanCode)) {
-//#endif
-                return true;
-            }
+            if (key.matches(keyCode, scanCode)) return key;
         }
-        return false;
+        return null;
     }
 
     private int widestPageEntryWidth() {
@@ -479,6 +525,7 @@ public class AvelOptionsScreen extends AvelStyledScreen {
         boolean hasPendingChanges = this.state.hasPendingChanges();
         this.applyButton.active = hasPendingChanges;
         this.undoButton.active = hasPendingChanges;
+        this.resetButton.active = this.state.hasNonDefaultValues();
         this.previewApplyAtMillis = Util.getMillis() + PREVIEW_APPLY_DELAY_MILLIS;
     }
 
@@ -565,7 +612,7 @@ public class AvelOptionsScreen extends AvelStyledScreen {
     }
 
     private Component previewToggleLabel() {
-        return Component.translatable(this.isLivePreview ? PREVIEW_CLOSE_KEY : PREVIEW_KEY);
+        return withPreviewKey(Component.translatable(this.isLivePreview ? PREVIEW_CLOSE_KEY : PREVIEW_KEY));
     }
 
     private int previewToggleLeft() {

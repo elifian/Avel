@@ -10,6 +10,7 @@ import java.util.function.Consumer;
 //#if MC >= 1.21.1
 import net.caffeinemc.mods.sodium.client.config.structure.ExternalButtonOption;
 import net.caffeinemc.mods.sodium.client.config.structure.Option;
+import net.caffeinemc.mods.sodium.client.gui.options.control.ControlElement;
 import net.caffeinemc.mods.sodium.client.util.Dim2i;
 //#else
 //$$ import me.jellysquid.mods.sodium.client.gui.options.Option;
@@ -63,6 +64,11 @@ public final class AvelRowCheckbox {
 
     public static Toggle sliderToggle(Option option) {
         return SLIDER_TOGGLES.get(((SodiumOptionAccessor) option).avel$id());
+    }
+
+    public static Dim2i scrolledRow(ControlElement element) {
+        Dim2i row = element.getDimensions();
+        return new Dim2i(row.x(), element.getY(), row.width(), row.height());
     }
 
     public static boolean isShaderPackRow(Option option) {

@@ -86,6 +86,13 @@ public final class AvelOptionsState {
         return !option.defaultValue().equals(this.pendingValues.get(option.name()));
     }
 
+    public boolean hasNonDefaultValues() {
+        for (AvelOptionSet.AvelOption option : this.pack.options().options().values()) {
+            if (this.isNonDefault(option)) return true;
+        }
+        return false;
+    }
+
     public List<String> candidates(AvelOptionSet.AvelOption option) {
         List<String> candidates = new ArrayList<>();
         if (option.kind() == AvelOptionSet.Kind.TOGGLE) {
@@ -135,7 +142,7 @@ public final class AvelOptionsState {
     }
 
     public void apply() {
-        AvelRuntimeManager.get().packOptions().applyChosen(this.nonDefaultValues(), this.profile);
+        AvelRuntimeManager.get().packOptions().applyChosen(this.pack, this.nonDefaultValues(), this.profile);
         this.appliedValues.clear();
         this.appliedValues.putAll(this.pendingValues);
         this.appliedProfile = this.profile;

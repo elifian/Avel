@@ -30,6 +30,8 @@
     "render.client.geometry.ItemInHandRendererMixin",
     "render.client.geometry.ItemRendererMixin",
     "gui.client.KeyMappingAccessor",
+    "gui.client.KeyMappingHeldAccessor",
+    "gui.client.KeyMappingLivePreviewMixin",
     "gui.client.LanguageManagerMixin",
     "render.client.texture.LightTextureMixin",
     "render.client.texture.LightTextureAccessor",

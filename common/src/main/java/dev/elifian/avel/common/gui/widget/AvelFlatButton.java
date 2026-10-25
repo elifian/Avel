@@ -10,9 +10,11 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 //$$ import net.minecraft.client.input.InputWithModifiers;
 //#endif
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 
 public final class AvelFlatButton extends AbstractButton {
     private static final int GLYPH_HEIGHT = 8;
+    private static final int TEXT_INSET = 4;
 
     private final Runnable action;
 
@@ -49,6 +51,7 @@ public final class AvelFlatButton extends AbstractButton {
         AvelStyledScreen.renderControl(graphics, left, top, right, bottom, isLit, false);
         Font font = Minecraft.getInstance().font;
         int textTop = top + (this.getHeight() - GLYPH_HEIGHT) / 2;
-        graphics.drawCenteredString(font, this.getMessage(), left + this.getWidth() / 2, textTop, AvelStyledScreen.controlLabelColor(this.active, isLit));
+        FormattedCharSequence message = AvelStyledScreen.fitToWidth(font, this.getMessage(), this.getWidth() - 2 * TEXT_INSET);
+        graphics.drawCenteredString(font, message, left + this.getWidth() / 2, textTop, AvelStyledScreen.controlLabelColor(this.active, isLit));
     }
 }

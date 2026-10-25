@@ -9,6 +9,7 @@ import dev.elifian.avel.common.gui.screen.AvelStyledScreen;
 import dev.elifian.avel.common.profiler.record.AvelProfileReport;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -29,7 +30,6 @@ public final class AvelProfilerOverlay {
 
     private static final int HUD_Z = 3000;
     private static final int ABOVE_CHAT_Z = 3200;
-    private static final int UNMEASURED = -1;
     private static final int NOT_INSPECTED = Integer.MIN_VALUE;
     private static final int SCROLL_BAR_WIDTH = 3;
     private static final int MIN_SCROLL_THUMB_HEIGHT = 4;
@@ -40,18 +40,26 @@ public final class AvelProfilerOverlay {
     private static final int TOOLTIP_TEXT_COLOR = 0xFFFFFFFF;
     private static final int BACKGROUND_COLOR = 0xA0000000;
     private static final int HOVER_COLOR = 0x40FFFFFF;
-    private static final int WAITING_COLOR = 0xFFFFE080;
+    private static final int FRAME_RATE_COLOR = 0xFFFFE080;
     private static final int RECORDING_COLOR = 0xFFFF3B30;
     private static final int RECORDING_DOT_SIZE = 4;
     private static final int RECORDING_SPACE = RECORDING_DOT_SIZE + PADDING;
     private static final long RECORDING_BLINK_MILLIS = 500L;
-    private static final FormattedCharSequence WAITING_TEXT = Component.literal("Avel profiler: waiting for shader pack frames").getVisualOrderText();
+    private static final String FPS_FORMAT = "%.0f FPS";
+    private static final String FRAME_TIME_FORMAT = "%.0f FPS  GPU %.1f ms  CPU %.1f ms";
+    private static final String NO_GPU_TIME_FORMAT = "%.0f FPS  GPU -  CPU %.1f ms";
+    private static final int NO_SAMPLES = -1;
 //#if MC < 26.3
     private static final int NO_BACKGROUND = 0;
     private static final Matrix4f TEXT_MATRIX = new Matrix4f();
 //#endif
 
-    private static int waitingTextWidth = UNMEASURED;
+    private static final AvelFrameRateMeter FRAME_RATE = new AvelFrameRateMeter();
+
+    private static FormattedCharSequence frameRateText;
+    private static int frameRateTextWidth;
+    private static int frameRateTextSamples = NO_SAMPLES;
+    private static int frameRateTextMode;
     private static AvelProfileReport shownReport;
     private static AvelProfilerTable table;
     private static boolean isFullTreeLayout;
@@ -62,6 +70,15 @@ public final class AvelProfilerOverlay {
     private static int inspectedTop = NOT_INSPECTED;
 
     private AvelProfilerOverlay() {
+    }
+
+    public static void beginFrame() {
+        AvelRuntimeManager runtime = AvelRuntimeManager.get();
+        FRAME_RATE.beginFrame(runtime.setting(AvelConfig.PROFILER_OVERLAY) && runtime.setting(AvelConfig.PROFILER_OVERLAY_MODE) != AvelConfig.FPS_PROFILER_OVERLAY);
+    }
+
+    public static void endFrame() {
+        FRAME_RATE.endFrame();
     }
 
     public static void draw(GuiGraphics graphics) {
@@ -77,9 +94,10 @@ public final class AvelProfilerOverlay {
             endLayer(graphics);
             return;
         }
-        AvelProfileReport report = AvelRuntimeManager.get().profiler().overlayReport();
+        int mode = AvelRuntimeManager.get().setting(AvelConfig.PROFILER_OVERLAY_MODE);
+        AvelProfileReport report = mode == AvelConfig.DETAILED_PROFILER_OVERLAY ? AvelRuntimeManager.get().profiler().overlayReport() : null;
         if (report == null) {
-            drawWaitingText(graphics, font, top);
+            drawFrameRate(graphics, font, top, mode);
             return;
         }
         boolean isInspecting = minecraft.screen instanceof ChatScreen;
@@ -205,11 +223,29 @@ public final class AvelProfilerOverlay {
         endLayer(graphics);
     }
 
-    private static void drawWaitingText(GuiGraphics graphics, Font font, int top) {
-        if (waitingTextWidth == UNMEASURED) waitingTextWidth = font.width(WAITING_TEXT);
-        drawPanel(graphics, top, waitingTextWidth, LINE_HEIGHT, HUD_Z);
-        drawLine(graphics, font, WAITING_TEXT, MARGIN + PADDING, top + PADDING, WAITING_COLOR, HUD_Z);
+    private static void drawFrameRate(GuiGraphics graphics, Font font, int top, int mode) {
+        if (FRAME_RATE.samples() == 0) {
+            endLayer(graphics);
+            return;
+        }
+        if (FRAME_RATE.samples() != frameRateTextSamples || mode != frameRateTextMode) {
+            frameRateText = Component.literal(frameRateLine(mode)).getVisualOrderText();
+            frameRateTextWidth = font.width(frameRateText);
+            frameRateTextSamples = FRAME_RATE.samples();
+            frameRateTextMode = mode;
+        }
+        FormattedCharSequence text = frameRateText;
+        boolean isRecording = AvelRuntimeManager.get().profiler().isRecordingToFile();
+        drawPanel(graphics, top, frameRateTextWidth + (isRecording ? RECORDING_SPACE : 0), LINE_HEIGHT - 1, HUD_Z);
+        drawLine(graphics, font, text, MARGIN + PADDING, top + PADDING, FRAME_RATE_COLOR, HUD_Z);
+        if (isRecording) drawRecordingDot(graphics, panelRight(frameRateTextWidth), top + PADDING + 1, HUD_Z);
         endLayer(graphics);
+    }
+
+    private static String frameRateLine(int mode) {
+        if (mode == AvelConfig.FPS_PROFILER_OVERLAY) return String.format(Locale.ROOT, FPS_FORMAT, FRAME_RATE.framesPerSecond());
+        if (Double.isNaN(FRAME_RATE.gpuMillis())) return String.format(Locale.ROOT, NO_GPU_TIME_FORMAT, FRAME_RATE.framesPerSecond(), FRAME_RATE.cpuMillis());
+        return String.format(Locale.ROOT, FRAME_TIME_FORMAT, FRAME_RATE.framesPerSecond(), FRAME_RATE.gpuMillis(), FRAME_RATE.cpuMillis());
     }
 
     private static void drawTable(GuiGraphics graphics, Font font, int top, int hoveredRow, int z) {

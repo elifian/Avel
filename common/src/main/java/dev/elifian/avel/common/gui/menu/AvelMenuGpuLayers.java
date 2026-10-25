@@ -156,10 +156,13 @@ final class AvelMenuGpuLayers {
         this.ensureShaderTarget(frame.width(), frame.height());
         this.executor.captureHostState(this.hostState, ChaosGpuHostState.ALL);
         ChaosGpuRenderPass pass = this.executor.beginRenderPass("avel menu " + layer.label());
+        //#if MC < 26.3
+        pass.retainRenderTarget();
+        //#endif
         try {
             pass.setPipeline(pipeline);
             pass.setRenderTarget(this.shaderTarget);
-            pass.setRenderState(this.state.blend(ChaosGpuBlend.OFF).viewport(0, 0, frame.width(), frame.height()));
+            pass.setRenderState(this.clipped(frame).blend(ChaosGpuBlend.OFF).viewport(0, 0, frame.width(), frame.height()));
             pass.uniformFloat(pipeline.uniform("menuTime"), frame.seconds());
             pass.uniformFloat2(pipeline.uniform("menuResolution"), frame.width(), frame.height());
             pass.uniformFloat2(pipeline.uniform("menuMouse"), frame.mouseX(), frame.mouseY());
@@ -185,10 +188,13 @@ final class AvelMenuGpuLayers {
         int bottom = source == null ? layer.bottomArgb() : 0xFFFFFFFF;
         this.executor.captureHostState(this.hostState, ChaosGpuHostState.ALL);
         ChaosGpuRenderPass pass = this.executor.beginRenderPass("avel menu composite " + layer.label());
+        //#if MC < 26.3
+        pass.retainRenderTarget();
+        //#endif
         try {
             pass.setPipeline(pipeline);
             pass.setRenderTarget(this.executor.mainRenderTarget());
-            pass.setRenderState(this.state.blend(blend(layer.blend())).viewport(0, 0, frame.width(), frame.height()));
+            pass.setRenderState(this.clipped(frame).blend(blend(layer.blend())).viewport(0, 0, frame.width(), frame.height()));
             if (source != null) {
                 pass.bind(this.bindings.clear().texture2D(SOURCE_UNIT, source));
                 pass.uniformInt(pipeline.uniform("menuSource"), SOURCE_UNIT);
@@ -204,6 +210,11 @@ final class AvelMenuGpuLayers {
             pass.close();
             this.executor.restoreHostState(this.hostState);
         }
+    }
+
+    private ChaosGpuRenderState clipped(AvelMenuFrame frame) {
+        if (frame.clipWidth() < frame.width()) return this.state.scissor(0, 0, frame.clipWidth(), frame.height());
+        return this.state.noScissor();
     }
 
     private Image image(AvelMenuLayer layer, long nowMillis) {

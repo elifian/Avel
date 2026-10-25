@@ -59,6 +59,8 @@ public class AvelPackScreen extends AvelStyledScreen {
     private AvelTextPanel problemsPanel;
     private AvelFlatButton copyButton;
     private int problemsTop;
+    private int convertLinkLeft;
+    private int convertLinkRight;
 
     public AvelPackScreen(Screen parent) {
         this(parent, () -> {
@@ -85,7 +87,7 @@ public class AvelPackScreen extends AvelStyledScreen {
         this.listWidth = this.width - 2 * MARGIN - SCROLLBAR_SPACE;
         this.packListBottom = this.layOutProblems();
         this.scroll = Mth.clamp(this.scroll, 0.0, this.maxScroll());
-        this.addBottomButtonsFromRight();
+        this.addBottomButtons();
     }
 
     private int layOutProblems() {
@@ -120,22 +122,32 @@ public class AvelPackScreen extends AvelStyledScreen {
         if (isConfiguredPackMissing) this.rows.add(new PackRow(configured));
     }
 
-    private void addBottomButtonsFromRight() {
-        AvelFlatButton done = this.addButton(this.width - MARGIN, CommonComponents.GUI_DONE, this::onClose);
-        AvelFlatButton options = this.addButton(done.getX() - MARGIN, Component.translatable("avel.packs.options"),
-                () -> this.minecraft.setScreen(new AvelOptionsScreen(this)));
-        options.active = this.seenPack != null;
-        AvelFlatButton openFolder = this.addButton(options.getX() - MARGIN, Component.translatable("avel.packs.open_folder"), this::openPackFolder);
-        AvelFlatButton preview = this.addButton(openFolder.getX() - MARGIN, Component.translatable("avel.screen.preview"), this::startPreview);
+    private void addBottomButtons() {
+        AvelFlatButton preview = this.addButton(withPreviewKey(Component.translatable("avel.screen.preview")), this::startPreview);
         preview.active = this.canPreview();
-        Component convertLabel = Component.translatable(this.isConverting ? "avel.packs.converting" : "avel.packs.convert");
-        AvelFlatButton convert = this.addButton(preview.getX() - MARGIN, convertLabel, this::convertToAvsl);
-        convert.active = this.seenPack != null && !this.seenPack.isNative() && !this.isConverting;
+        AvelFlatButton openFolder = this.addButton(Component.translatable("avel.packs.open_folder"), this::openPackFolder);
+        AvelFlatButton options = this.addButton(Component.translatable("avel.packs.options"), () -> this.minecraft.setScreen(new AvelOptionsScreen(this)));
+        options.active = this.seenPack != null;
+        AvelFlatButton done = this.addButton(CommonComponents.GUI_DONE, this::onClose);
+        this.alignFromRight(List.of(preview, openFolder, options, done));
     }
 
-    private AvelFlatButton addButton(int right, Component message, Runnable action) {
+    private AvelFlatButton addButton(Component message, Runnable action) {
         int width = Math.max(BUTTON_WIDTH, this.font.width(message) + BUTTON_TEXT_PADDING);
-        return this.addRenderableWidget(new AvelFlatButton(right - width, this.buttonTop(), width, BUTTON_HEIGHT, message, action));
+        return this.addRenderableWidget(new AvelFlatButton(0, this.buttonTop(), width, BUTTON_HEIGHT, message, action));
+    }
+
+    private void alignFromRight(List<AvelFlatButton> buttons) {
+        int available = this.width - (buttons.size() + 1) * MARGIN;
+        int wanted = 0;
+        for (AvelFlatButton button : buttons) wanted += button.getWidth();
+        int right = this.width - MARGIN;
+        for (int i = buttons.size() - 1; i >= 0; i--) {
+            AvelFlatButton button = buttons.get(i);
+            if (wanted > available) button.setWidth(button.getWidth() * available / wanted);
+            button.setX(right - button.getWidth());
+            right = button.getX() - MARGIN;
+        }
     }
 
     @Override
@@ -198,7 +210,20 @@ public class AvelPackScreen extends AvelStyledScreen {
         if (isSelected) renderRowMarker(graphics, rowX, y, ROW_HEIGHT);
         Component status = isSelected ? this.loadStatus(row) : null;
         int statusWidth = status == null ? 0 : this.renderValue(graphics, rowX + rowWidth, y, status, rowWidth / 2, color(MUTED));
-        this.renderLabel(graphics, rowX, y, rowWidth, row.label(), isSelected ? color(ACCENT) : color(TEXT), statusWidth);
+        int linkWidth = this.isConvertible(row) ? this.renderConvertLink(graphics, rowX + rowWidth - statusWidth, y, rowWidth / 2) : 0;
+        this.renderLabel(graphics, rowX, y, rowWidth, row.label(), isSelected ? color(ACCENT) : color(TEXT), statusWidth + linkWidth);
+    }
+
+    private boolean isConvertible(PackRow row) {
+        return this.seenPack != null && !this.seenPack.isNative() && this.seenPack.name().equals(row.packName());
+    }
+
+    private int renderConvertLink(GuiGraphics graphics, int right, int y, int maxWidth) {
+        Component label = Component.translatable(this.isConverting ? "avel.packs.converting" : "avel.packs.convert");
+        int linkWidth = this.renderLink(graphics, right, y, label, maxWidth, !this.isConverting);
+        this.convertLinkLeft = right - linkWidth;
+        this.convertLinkRight = right;
+        return linkWidth;
     }
 
     private Component loadStatus(PackRow row) {
@@ -239,7 +264,13 @@ public class AvelPackScreen extends AvelStyledScreen {
         int index = (int) ((mouseY - LIST_TOP + this.scroll) / ROW_HEIGHT);
         if (index < 0 || index >= this.rows.size()) return false;
         this.playClickSound();
-        this.select(this.rows.get(index));
+        PackRow row = this.rows.get(index);
+        boolean isOverConvertLink = mouseX >= this.convertLinkLeft && mouseX < this.convertLinkRight;
+        if (this.isConvertible(row) && isOverConvertLink) {
+            if (!this.isConverting) this.convertToAvsl(row);
+            return true;
+        }
+        this.select(row);
         return true;
     }
 
@@ -360,9 +391,8 @@ public class AvelPackScreen extends AvelStyledScreen {
 //#endif
     }
 
-    private void convertToAvsl() {
-        AvelRuntimeManager manager = AvelRuntimeManager.get();
-        Path pack = manager.shaderpacksDirectory().resolve(manager.selectedPackName());
+    private void convertToAvsl(PackRow row) {
+        Path pack = AvelRuntimeManager.get().shaderpacksDirectory().resolve(row.packName());
         this.isConverting = true;
         this.conversionError = null;
         this.rebuildWidgets();

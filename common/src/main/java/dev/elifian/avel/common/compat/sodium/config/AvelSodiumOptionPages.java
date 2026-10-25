@@ -95,7 +95,7 @@
 //$$
     //$$ private static Page createToolsPage(AvelVideoSettings settings) {
         //$$ OptionGroup profiler = OptionGroup.createBuilder()
-                //$$ .add(profilerOverlayToggle())
+                //$$ .add(profilerOverlaySlider(settings))
                 //$$ .add(profilerRecordingToggle())
                 //$$ .build();
         //$$ OptionGroup modOverrides = OptionGroup.createBuilder().add(modOverridesButton()).build();
@@ -125,14 +125,8 @@
                 //$$ .build();
     //$$ }
 //$$
-    //$$ private static OptionImpl<AvelVideoSettings, Boolean> profilerOverlayToggle() {
-        //$$ return OptionImpl.createBuilder(boolean.class, STORAGE)
-                //$$ .setName(text("profiler_overlay"))
-                //$$ .setTooltip(toggleTooltip("profiler_overlay", AvelConfig.PROFILER_OVERLAY))
-                //$$ .setControl(TickBoxControl::new)
-                //$$ .setBinding(AvelVideoSettings::applyProfilerOverlayEnabled, AvelVideoSettings::loadProfilerOverlayEnabled)
-                //$$ .setImpact(OptionImpact.LOW)
-                //$$ .build();
+    //$$ private static AvelCheckedSliderOption profilerOverlaySlider(AvelVideoSettings settings) {
+        //$$ return checkedSlider(integerOption("profiler_overlay").setBinding(AvelVideoSettings::applyProfilerOverlayMode, AvelVideoSettings::loadProfilerOverlayMode).setImpact(OptionImpact.LOW), AvelVideoSettings.FPS_PROFILER_OVERLAY, AvelVideoSettings.DETAILED_PROFILER_OVERLAY, SLIDER_STEP, settings::profilerOverlayModeLabel, AvelVideoSettings::loadProfilerOverlayEnabled, AvelVideoSettings::applyProfilerOverlayEnabled);
     //$$ }
 //$$
     //$$ private static OptionImpl<AvelVideoSettings, Boolean> menuFollowsCursorToggle() {

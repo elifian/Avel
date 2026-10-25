@@ -31,9 +31,10 @@ public final class AvelLoadingBar {
     private static final int BAR_WIDTH = 140;
     private static final int MAX_WIDGET_SCREEN_SHARE = 4;
     private static final int BAR_HEIGHT = 3;
-    private static final int BACKING_BORDER = 1;
-    private static final int LABEL_GAP = 2;
-    private static final int BACKING_COLOR = 0x80000000;
+    private static final int PANEL_PADDING = 4;
+    private static final int LABEL_GAP = 3;
+    private static final int HUD_PANEL_COLOR = 0x80000000;
+    private static final int SCREEN_PANEL_COLOR = 0xF0101010;
     private static final int TRACK_COLOR = 0x40FFFFFF;
     private static final int FILL_COLOR = 0xFFFFFFFF;
     private static final int LABEL_COLOR = 0xFFFFFFFF;
@@ -63,7 +64,7 @@ public final class AvelLoadingBar {
     private static Screen placedScreen;
     private static int placedWidth;
     private static int placedHeight;
-    private static int placedTop;
+    private static ScreenRectangle placedPanel;
 
     private AvelLoadingBar() {
     }
@@ -143,50 +144,66 @@ public final class AvelLoadingBar {
     }
 
     private static void drawStatus(GuiGraphics graphics, AvelLoadingStatus status, Span filled, float opacity) {
-        int right = graphics.guiWidth() - SCREEN_MARGIN;
-        int barTop = barTopClearOfWidgets(graphics, right);
+        Minecraft minecraft = Minecraft.getInstance();
+        Font font = minecraft.font;
+        Component label = label(status);
+        int width = Math.max(BAR_WIDTH, font.width(label)) + 2 * PANEL_PADDING;
+        int height = 2 * PANEL_PADDING + font.lineHeight + LABEL_GAP + BAR_HEIGHT;
+        ScreenRectangle panel = placePanel(graphics, width, height);
+        int panelColor = minecraft.screen == null ? HUD_PANEL_COLOR : SCREEN_PANEL_COLOR;
+        int contentRight = panel.right() - PANEL_PADDING;
+        int labelTop = panel.top() + PANEL_PADDING;
+        int barTop = labelTop + font.lineHeight + LABEL_GAP;
 //#if MC >= 26.3
         //$$ graphics.nextStratum();
-        //$$ drawBar(graphics, right - BAR_WIDTH, barTop, filled, opacity);
-        //$$ drawLabel(graphics, status, right, barTop, opacity);
+        //$$ graphics.fill(panel.left(), panel.top(), panel.right(), panel.bottom(), withOpacity(panelColor, opacity));
+        //$$ drawLabel(graphics, font, label, contentRight, labelTop, opacity);
+        //$$ drawBar(graphics, contentRight - BAR_WIDTH, barTop, filled, opacity);
 //#else
         PoseStack pose = graphics.pose();
         pose.pushPose();
         pose.translate(0.0f, 0.0f, ABOVE_SCREENS_Z);
-        drawBar(graphics, right - BAR_WIDTH, barTop, filled, opacity);
-        drawLabel(graphics, status, right, barTop, opacity);
+        graphics.fill(panel.left(), panel.top(), panel.right(), panel.bottom(), withOpacity(panelColor, opacity));
+        drawLabel(graphics, font, label, contentRight, labelTop, opacity);
+        drawBar(graphics, contentRight - BAR_WIDTH, barTop, filled, opacity);
         pose.popPose();
 //#endif
     }
 
-    private static int barTopClearOfWidgets(GuiGraphics graphics, int right) {
-        int bottomTop = graphics.guiHeight() - SCREEN_MARGIN - BAR_HEIGHT;
+    private static ScreenRectangle placePanel(GuiGraphics graphics, int width, int height) {
+        int nearLeft = SCREEN_MARGIN;
+        int farLeft = graphics.guiWidth() - SCREEN_MARGIN - width;
+        int nearTop = SCREEN_MARGIN;
+        int farTop = graphics.guiHeight() - SCREEN_MARGIN - height;
+        ScreenRectangle bottomRight = new ScreenRectangle(farLeft, farTop, width, height);
         Screen screen = Minecraft.getInstance().screen;
         if (screen == null) {
             placedScreen = null;
-            return bottomTop;
+            return bottomRight;
         }
-        if (screen == placedScreen && graphics.guiWidth() == placedWidth && graphics.guiHeight() == placedHeight) {
-            return placedTop;
+        if (screen == placedScreen && placedPanel.width() == width && graphics.guiWidth() == placedWidth && graphics.guiHeight() == placedHeight) {
+            return placedPanel;
         }
-        Font font = Minecraft.getInstance().font;
-        int aboveBar = BACKING_BORDER + LABEL_GAP + font.lineHeight;
-        int left = right - BAR_WIDTH - BACKING_BORDER;
         List<ScreenRectangle> widgets = new ArrayList<>();
         collectRectangles(screen.children(), graphics.guiHeight() / MAX_WIDGET_SCREEN_SHARE, widgets);
-        int topTop = SCREEN_MARGIN + aboveBar;
-        placedTop = overlapsAny(widgets, left, right, bottomTop - aboveBar, bottomTop + BAR_HEIGHT + BACKING_BORDER) ? topTop : bottomTop;
+        ScreenRectangle topRight = new ScreenRectangle(farLeft, nearTop, width, height);
+        List<ScreenRectangle> corners = List.of(bottomRight, topRight, new ScreenRectangle(nearLeft, farTop, width, height), new ScreenRectangle(nearLeft, nearTop, width, height));
+        placedPanel = topRight;
+        for (ScreenRectangle corner : corners) {
+            if (!overlapsAny(widgets, corner)) {
+                placedPanel = corner;
+                break;
+            }
+        }
         placedScreen = screen;
         placedWidth = graphics.guiWidth();
         placedHeight = graphics.guiHeight();
-        return placedTop;
+        return placedPanel;
     }
 
-    private static boolean overlapsAny(List<ScreenRectangle> widgets, int left, int right, int top, int bottom) {
+    private static boolean overlapsAny(List<ScreenRectangle> widgets, ScreenRectangle panel) {
         for (ScreenRectangle widget : widgets) {
-            if (widget.left() < right + BACKING_BORDER && widget.right() > left && widget.top() < bottom && widget.bottom() > top) {
-                return true;
-            }
+            if (widget.overlaps(panel)) return true;
         }
         return false;
     }
@@ -205,7 +222,6 @@ public final class AvelLoadingBar {
     private static void drawBar(GuiGraphics graphics, int left, int top, Span filled, float opacity) {
         int right = left + BAR_WIDTH;
         int bottom = top + BAR_HEIGHT;
-        graphics.fill(left - BACKING_BORDER, top - BACKING_BORDER, right + BACKING_BORDER, bottom + BACKING_BORDER, withOpacity(BACKING_COLOR, opacity));
         graphics.fill(left, top, right, bottom, withOpacity(TRACK_COLOR, opacity));
         int filledLeft = left + Math.max(0, Math.round(filled.start() * BAR_WIDTH));
         int filledRight = left + Math.min(BAR_WIDTH, Math.round(filled.end() * BAR_WIDTH));
@@ -214,12 +230,9 @@ public final class AvelLoadingBar {
         }
     }
 
-    private static void drawLabel(GuiGraphics graphics, AvelLoadingStatus status, int right, int barTop, float opacity) {
+    private static void drawLabel(GuiGraphics graphics, Font font, Component label, int right, int top, float opacity) {
         int color = withOpacity(LABEL_COLOR, opacity);
         if (alphaOf(color) < MINIMUM_TEXT_ALPHA) return;
-        Font font = Minecraft.getInstance().font;
-        Component label = label(status);
-        int top = barTop - BACKING_BORDER - LABEL_GAP - font.lineHeight;
         graphics.drawString(font, label, right - font.width(label), top, color, true);
     }
 

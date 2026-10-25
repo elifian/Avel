@@ -11,6 +11,8 @@
     "gui.client.ChatScreenMixin",
     "render.client.pipeline.GameRendererBobbingMixin",
     "gui.client.GuiMixin",
+    "gui.client.KeyMappingHeldAccessor",
+    "gui.client.KeyMappingLivePreviewMixin",
     "gui.client.LanguageManagerMixin",
     "gui.client.MinecraftKeyTickMixin",
     "render.client.pipeline.MinecraftFrameLimitMixin",

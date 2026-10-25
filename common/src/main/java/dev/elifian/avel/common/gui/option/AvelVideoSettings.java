@@ -48,6 +48,9 @@ public final class AvelVideoSettings {
     public static final int MIN_SHADOW_REUSE_FRAMES = AvelConfig.MIN_SHADOW_REUSE_FRAMES;
     public static final int MAX_SHADOW_REUSE_FRAMES = AvelConfig.MAX_SHADOW_REUSE_FRAMES;
     public static final int DEFAULT_SHADOW_REUSE_FRAMES = AvelConfig.DEFAULT_SHADOW_REUSE_FRAMES;
+    public static final int FPS_PROFILER_OVERLAY = AvelConfig.FPS_PROFILER_OVERLAY;
+    public static final int DETAILED_PROFILER_OVERLAY = AvelConfig.DETAILED_PROFILER_OVERLAY;
+    public static final int PROFILER_OVERLAY_MODES = DETAILED_PROFILER_OVERLAY + 1;
 
     private static final int TIER_DEFAULT_STEP = 0;
     private static final int CUSTOM_PROFILE_INDEX = 0;
@@ -339,6 +342,22 @@ public final class AvelVideoSettings {
 
     public void applyProfilerOverlayEnabled(boolean value) {
         AvelRuntimeManager.get().setSetting(AvelConfig.PROFILER_OVERLAY, value);
+    }
+
+    public int loadProfilerOverlayMode() {
+        return AvelRuntimeManager.get().setting(AvelConfig.PROFILER_OVERLAY_MODE);
+    }
+
+    public void applyProfilerOverlayMode(int mode) {
+        AvelRuntimeManager.get().setSetting(AvelConfig.PROFILER_OVERLAY_MODE, mode);
+    }
+
+    public Component profilerOverlayModeLabel(int mode) {
+        return switch (mode) {
+            case AvelConfig.FPS_PROFILER_OVERLAY -> Component.translatable("avel.video.profiler_overlay.fps");
+            case AvelConfig.COMPACT_PROFILER_OVERLAY -> Component.translatable("avel.video.profiler_overlay.compact");
+            default -> Component.translatable("avel.video.profiler_overlay.detailed");
+        };
     }
 
     public boolean loadProfilerRecording() {

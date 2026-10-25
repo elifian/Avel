@@ -157,7 +157,7 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
         }
 
         private OptionPageBuilder createToolsPage() {
-            OptionGroupBuilder profiler = this.builder.createOptionGroup().addOption(profilerOverlayToggle()).addOption(profilerRecordingToggle());
+            OptionGroupBuilder profiler = this.builder.createOptionGroup().addOption(profilerOverlaySlider()).addOption(profilerRecordingToggle());
             OptionGroupBuilder modOverrides = this.builder.createOptionGroup().addOption(modOverridesButton());
             return page("tools", profiler, modOverrides);
         }
@@ -304,8 +304,13 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
                     .setStorageHandler(this.commitSettingsOnce);
         }
 
-        private BooleanOptionBuilder profilerOverlayToggle() {
-            return toggle("profiler_overlay", AvelConfig.PROFILER_OVERLAY, OptionImpact.LOW).setBinding(this.settings::applyProfilerOverlayEnabled, this.settings::loadProfilerOverlayEnabled);
+        private IntegerOptionBuilder profilerOverlaySlider() {
+            return checkedSlider(Avel.id("profiler_overlay"), "profiler_overlay", "profiler_overlay", this.settings::loadProfilerOverlayEnabled, this.settings::applyProfilerOverlayEnabled)
+                    .setDefaultValue(AvelVideoSettings.DETAILED_PROFILER_OVERLAY)
+                    .setRange(AvelVideoSettings.FPS_PROFILER_OVERLAY, AvelVideoSettings.DETAILED_PROFILER_OVERLAY, SLIDER_STEP)
+                    .setValueFormatter(this.settings::profilerOverlayModeLabel)
+                    .setBinding(this.settings::applyProfilerOverlayMode, this.settings::loadProfilerOverlayMode)
+                    .setImpact(OptionImpact.LOW);
         }
 
         private BooleanOptionBuilder menuFollowsCursorToggle() {

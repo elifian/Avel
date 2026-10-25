@@ -11,8 +11,10 @@ import dev.elifian.avel.common.runtime.AvelGpuTier;
 import java.io.IOException;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -47,6 +49,8 @@ public final class AvelConfig {
 
     private static final Gson GSON = new Gson();
     private static final String CLIENT_FILE = "avel-client.json5";
+    private static final String BACKUP_SUFFIX = ".bak";
+    private static final String TEMPORARY_SUFFIX = ".tmp";
     private static final float MIN_RENDER_SCALE = 0.5f;
     private static final float MAX_RENDER_SCALE = 1.0f;
     private static final int MIN_SHADOW_CADENCE = 1;
@@ -70,8 +74,12 @@ public final class AvelConfig {
     public static final AvelSetting<Integer> MENU_FPS = AvelSetting.integer("menuFps", DEFAULT_MENU_FPS, MIN_MENU_FPS, MAX_MENU_FPS, "FPS in menus and on pause, " + MIN_MENU_FPS + ".." + MAX_MENU_FPS + ".");
     public static final AvelSetting<Integer> BACKGROUND_FPS = AvelSetting.integer("backgroundFps", DEFAULT_BACKGROUND_FPS, MIN_BACKGROUND_FPS, MAX_BACKGROUND_FPS, "FPS while the window is unfocused or minimized, " + MIN_BACKGROUND_FPS + ".." + MAX_BACKGROUND_FPS + ".");
     public static final AvelSetting<Boolean> DISTANT_HORIZONS_SHADOWS = AvelSetting.flag("distantHorizonsShadows", true, "With a shader pack and Distant Horizons: LODs cast shadows.");
-    public static final AvelSetting<Boolean> DISTANT_HORIZONS_TRANSLUCENT = AvelSetting.flag("distantHorizonsTranslucent", true, "With a shader pack and Distant Horizons: draw translucent LODs " + "(water).");
+    public static final AvelSetting<Boolean> DISTANT_HORIZONS_TRANSLUCENT = AvelSetting.flag("distantHorizonsTranslucent", true, "With a shader pack and Distant Horizons: draw LOD water as translucent; off draws it opaque.");
     public static final AvelSetting<Boolean> PROFILER_OVERLAY = AvelSetting.flag("profilerOverlay", false, "Show the profiler overlay.");
+    public static final int FPS_PROFILER_OVERLAY = 0;
+    public static final int COMPACT_PROFILER_OVERLAY = 1;
+    public static final int DETAILED_PROFILER_OVERLAY = 2;
+    public static final AvelSetting<Integer> PROFILER_OVERLAY_MODE = AvelSetting.integer("profilerOverlayMode", DETAILED_PROFILER_OVERLAY, FPS_PROFILER_OVERLAY, DETAILED_PROFILER_OVERLAY, "What the profiler overlay shows. 0: FPS only. 1: FPS with GPU and CPU frame time. 2: GPU and CPU time per shader pass.");
     public static final AvelSetting<Boolean> MENU_FOLLOWS_CURSOR = AvelSetting.flag("menuFollowsCursor", true, "Shader pack menu backgrounds react to the mouse cursor.");
     public static final AvelSetting<Boolean> DUMP_SHADERS = AvelSetting.flag("dumpShaders", false, "Write every shader as compiled to shaderpacks/avsl_dump/<pack>/, for pack authors.");
     public static final AvelSetting<Boolean> WATCH_PACK = AvelSetting.flag("watchPack", true, "Reload the selected pack when its files or its option file change on disk, for pack authors.");
@@ -87,8 +95,15 @@ public final class AvelConfig {
     public static final AvelSetting<Boolean> COLOR_CORRECTION_ENABLED = AvelSetting.flag("colorCorrectionEnabled", true, "Apply the calibrated color correction to the whole screen.");
     public static final AvelSetting<Boolean> FLASH_PROTECTION = AvelSetting.flag("flashProtection", false, "Limit how fast parts of the world view may brighten, so flashes and strobing stay soft.");
     public static final AvelSetting<Integer> BRIGHTNESS_LIMIT = AvelSetting.integer("brightnessLimit", MAX_BRIGHTNESS_LIMIT, MIN_BRIGHTNESS_LIMIT, MAX_BRIGHTNESS_LIMIT, "Brightest the world view may get, " + MIN_BRIGHTNESS_LIMIT + ".." + MAX_BRIGHTNESS_LIMIT + " percent; " + MAX_BRIGHTNESS_LIMIT + " = no limit.");
+    public static final AvelSetting<Boolean> MENU_BUTTON_VISIBLE = AvelSetting.flag("menuButton", true, "Without Sodium: show the Avel button on the pause and title screens.");
+    public static final AvelSetting<String> PAUSE_BUTTON_ANCHOR = AvelSetting.name("pauseButtonAnchor", "Pause screen widget (translation key) the Avel button is placed next to, \"screen\" = screen center, null = placed automatically.");
+    public static final AvelSetting<Integer> PAUSE_BUTTON_OFFSET_X = AvelSetting.integer("pauseButtonOffsetX", 0, "Avel button left edge on the pause screen, GUI pixels from the anchor's left edge.");
+    public static final AvelSetting<Integer> PAUSE_BUTTON_OFFSET_Y = AvelSetting.integer("pauseButtonOffsetY", 0, "Avel button top edge on the pause screen, GUI pixels from the anchor's top edge.");
+    public static final AvelSetting<String> TITLE_BUTTON_ANCHOR = AvelSetting.name("titleButtonAnchor", "Title screen widget (translation key) the Avel button is placed next to, \"screen\" = screen center, null = placed automatically.");
+    public static final AvelSetting<Integer> TITLE_BUTTON_OFFSET_X = AvelSetting.integer("titleButtonOffsetX", 0, "Avel button left edge on the title screen, GUI pixels from the anchor's left edge.");
+    public static final AvelSetting<Integer> TITLE_BUTTON_OFFSET_Y = AvelSetting.integer("titleButtonOffsetY", 0, "Avel button top edge on the title screen, GUI pixels from the anchor's top edge.");
 
-    private static final List<AvelSetting<?>> SETTINGS = List.of(SHADERS_ENABLED, PACK_NAME, RENDER_SCALE, UPSCALER_SHARPNESS, SHADOW_CADENCE, SHADOW_DISTANCE, SHADOW_REUSE, SHADOW_REUSE_FRAMES, GPU_TIER, SHOW_LOADING_PROGRESS, WARMUP_ON_WORLD_LOAD, ADAPTIVE_FRAME_PACING, FRAME_PACING_TARGET_FPS, MENU_THROTTLING, MENU_FPS, BACKGROUND_THROTTLING, BACKGROUND_FPS, SPREAD_ENTITY_TICKS, DISTANT_HORIZONS_SHADOWS, DISTANT_HORIZONS_TRANSLUCENT, PROFILER_OVERLAY, MENU_FOLLOWS_CURSOR, DUMP_SHADERS, WATCH_PACK, MOD_OVERRIDES_ENABLED, BLOCKED_OWNERS, BLOCKED_TARGET_KEYS_BY_OWNER, ENABLED_EXAMPLES, COLLAPSED_OVERRIDE_SECTIONS, COLOR_BLINDNESS, COLOR_BLINDNESS_SEVERITY, COLOR_CORRECTION, COLOR_CORRECTION_STRENGTH, COLOR_CORRECTION_ENABLED, FLASH_PROTECTION, BRIGHTNESS_LIMIT);
+    private static final List<AvelSetting<?>> SETTINGS = List.of(SHADERS_ENABLED, PACK_NAME, RENDER_SCALE, UPSCALER_SHARPNESS, SHADOW_CADENCE, SHADOW_DISTANCE, SHADOW_REUSE, SHADOW_REUSE_FRAMES, GPU_TIER, SHOW_LOADING_PROGRESS, WARMUP_ON_WORLD_LOAD, ADAPTIVE_FRAME_PACING, FRAME_PACING_TARGET_FPS, MENU_THROTTLING, MENU_FPS, BACKGROUND_THROTTLING, BACKGROUND_FPS, SPREAD_ENTITY_TICKS, DISTANT_HORIZONS_SHADOWS, DISTANT_HORIZONS_TRANSLUCENT, PROFILER_OVERLAY, PROFILER_OVERLAY_MODE, MENU_FOLLOWS_CURSOR, DUMP_SHADERS, WATCH_PACK, MOD_OVERRIDES_ENABLED, BLOCKED_OWNERS, BLOCKED_TARGET_KEYS_BY_OWNER, ENABLED_EXAMPLES, COLLAPSED_OVERRIDE_SECTIONS, COLOR_BLINDNESS, COLOR_BLINDNESS_SEVERITY, COLOR_CORRECTION, COLOR_CORRECTION_STRENGTH, COLOR_CORRECTION_ENABLED, FLASH_PROTECTION, BRIGHTNESS_LIMIT, MENU_BUTTON_VISIBLE, PAUSE_BUTTON_ANCHOR, PAUSE_BUTTON_OFFSET_X, PAUSE_BUTTON_OFFSET_Y, TITLE_BUTTON_ANCHOR, TITLE_BUTTON_OFFSET_X, TITLE_BUTTON_OFFSET_Y);
 
     private final Map<AvelSetting<?>, Object> values = new HashMap<>();
 
@@ -116,7 +131,9 @@ public final class AvelConfig {
         Path file = directory.resolve(CLIENT_FILE);
         try {
             Files.createDirectories(file.getParent());
-            Files.writeString(file, text, StandardCharsets.UTF_8);
+            Path temporary = file.resolveSibling(file.getFileName() + TEMPORARY_SUFFIX);
+            Files.writeString(temporary, text, StandardCharsets.UTF_8);
+            replaceAtomically(temporary, file);
         } catch (IOException exception) {
             Avel.LOGGER.error("Cannot write {}", file, exception);
         }
@@ -177,10 +194,29 @@ public final class AvelConfig {
         try (JsonReader reader = new JsonReader(new StringReader(Files.readString(file, StandardCharsets.UTF_8)))) {
             reader.setLenient(true);
             JsonElement element = JsonParser.parseReader(reader);
-            return element.isJsonObject() ? element.getAsJsonObject() : new JsonObject();
+            if (element.isJsonObject()) return element.getAsJsonObject();
+            throw new IllegalStateException("not a JSON object");
         } catch (IOException | RuntimeException exception) {
-            Avel.LOGGER.error("Unreadable {}, using defaults", file, exception);
+            Path backup = file.resolveSibling(file.getFileName() + BACKUP_SUFFIX);
+            Avel.LOGGER.error("Unreadable {}, using defaults and keeping the old file as {}", file, backup, exception);
+            keepBackup(file, backup);
             return new JsonObject();
+        }
+    }
+
+    private static void keepBackup(Path file, Path backup) {
+        try {
+            Files.move(file, backup, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException exception) {
+            Avel.LOGGER.error("Cannot back up {}", file, exception);
+        }
+    }
+
+    private static void replaceAtomically(Path temporary, Path file) throws IOException {
+        try {
+            Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException exception) {
+            Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
         }
     }
 

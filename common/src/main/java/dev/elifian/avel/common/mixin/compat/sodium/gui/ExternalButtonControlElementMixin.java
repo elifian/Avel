@@ -69,7 +69,7 @@ abstract class ExternalButtonControlElementMixin extends ControlElement {
 //#endif
     private void avel$drawShadersCheckbox(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         if (AvelRowCheckbox.isShaderPackRow(this.option)) {
-            AvelRowCheckbox.draw(graphics, this.getDimensions(), AvelVideoSettings.get().areShadersEnabled(), this.option.isEnabled(), this.theme.theme);
+            AvelRowCheckbox.draw(graphics, AvelRowCheckbox.scrolledRow(this), AvelVideoSettings.get().areShadersEnabled(), this.option.isEnabled(), this.theme.theme);
         }
     }
 
@@ -82,7 +82,7 @@ abstract class ExternalButtonControlElementMixin extends ControlElement {
 //#else
     private void avel$toggleShaders(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
 //#endif
-        boolean isOverCheckbox = AvelRowCheckbox.isShaderPackRow(this.option) && this.option.isEnabled() && AvelRowCheckbox.isOver(this.getDimensions(), mouseX, mouseY);
+        boolean isOverCheckbox = AvelRowCheckbox.isShaderPackRow(this.option) && this.option.isEnabled() && AvelRowCheckbox.isOver(AvelRowCheckbox.scrolledRow(this), mouseX, mouseY);
         if (button == InputConstants.MOUSE_BUTTON_LEFT && isOverCheckbox) {
             AvelVideoSettings.get().toggleShaders();
             this.playClickSound();

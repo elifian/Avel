@@ -86,6 +86,10 @@ public final class AvelMenuPainter {
     }
 
     public void paint(GuiGraphics graphics, AvelMenuLayer.Placement placement, int mouseX, int mouseY) {
+        this.paint(graphics, placement, mouseX, mouseY, graphics.guiWidth(), FULL_WEIGHT);
+    }
+
+    public void paint(GuiGraphics graphics, AvelMenuLayer.Placement placement, int mouseX, int mouseY, int clipRight, float opacity) {
         if (!AvelRuntimeManager.get().setting(AvelConfig.MENU_FOLLOWS_CURSOR)) {
             mouseX = graphics.guiWidth() / 2;
             mouseY = graphics.guiHeight() / 2;
@@ -93,7 +97,7 @@ public final class AvelMenuPainter {
         AvelMenuFrame frame = null;
         for (PlacedLayer placed : this.layers) {
             if (placed.layer().placement() != placement) continue;
-            if (frame == null) frame = this.frame(mouseX, mouseY);
+            if (frame == null) frame = this.frame(mouseX, mouseY, clipRight, opacity);
             this.paintLayer(graphics, placed, frame, mouseX, mouseY);
         }
     }
@@ -111,7 +115,7 @@ public final class AvelMenuPainter {
         if (placed.layer().kind() == AvelMenuLayer.Kind.CUSTOM) {
             this.paintCustom(graphics, placed, frame, mouseX, mouseY);
         } else {
-            this.gpuLayers.draw(placed.layer(), placed.opacity(), frame);
+            this.gpuLayers.draw(placed.layer(), placed.opacity() * frame.opacity(), frame);
         }
     }
 
@@ -129,22 +133,27 @@ public final class AvelMenuPainter {
     private void paintCustom(GuiGraphics graphics, PlacedLayer placed, AvelMenuFrame frame, int mouseX, int mouseY) {
         AvelMenuLayer layer = placed.layer();
         if (this.failedRenderers.contains(layer)) return;
-        AvelMenuContext context = new AvelMenuContext(this.screen, this.page, graphics.guiWidth(), graphics.guiHeight(), mouseX, mouseY, frame.seconds(), placed.opacity());
+        AvelMenuContext context = new AvelMenuContext(this.screen, this.page, graphics.guiWidth(), graphics.guiHeight(), mouseX, mouseY, frame.seconds(), placed.opacity() * frame.opacity());
+        boolean isClipped = frame.clipWidth() < frame.width();
+        if (isClipped) graphics.enableScissor(0, 0, Math.round(frame.clipWidth() / frame.guiScale()), graphics.guiHeight());
         try {
             layer.renderer().render(graphics, context);
         } catch (RuntimeException exception) {
             this.failedRenderers.add(layer);
             Avel.LOGGER.error("Menu layer {} failed and is disabled", layer.label(), exception);
+        } finally {
+            if (isClipped) graphics.disableScissor();
         }
     }
 
-    private AvelMenuFrame frame(int mouseX, int mouseY) {
+    private AvelMenuFrame frame(int mouseX, int mouseY, int clipRight, float opacity) {
         Minecraft minecraft = Minecraft.getInstance();
         RenderTarget target = minecraft.getMainRenderTarget();
         float guiScale = (float) minecraft.getWindow().getGuiScale();
         long nowMillis = Util.getMillis();
         this.updateHoverLevels(nowMillis);
-        return new AvelMenuFrame(target.width, target.height, guiScale, mouseX * guiScale, target.height - mouseY * guiScale, (nowMillis - this.startMillis) / MILLIS_PER_SECOND, this.color(AvelMenuColor.ACCENT), nowMillis, this.optionNumbers, this.optionHovers);
+        int clipWidth = Math.min(target.width, Math.round(clipRight * guiScale));
+        return new AvelMenuFrame(target.width, target.height, clipWidth, opacity, guiScale, mouseX * guiScale, target.height - mouseY * guiScale, (nowMillis - this.startMillis) / MILLIS_PER_SECOND, this.color(AvelMenuColor.ACCENT), nowMillis, this.optionNumbers, this.optionHovers);
     }
 
     private void updateHoverLevels(long nowMillis) {

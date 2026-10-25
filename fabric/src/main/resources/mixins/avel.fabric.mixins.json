@@ -4,8 +4,7 @@
   "compatibilityLevel": "JAVA_17",
   "minVersion": "0.8",
   "client": [
-    "gui.KeyMappingMixin",
-    "render.WindowMixin"
+    "gui.KeyMappingMixin"
   ],
   "injectors": {
     "defaultRequire": 1
