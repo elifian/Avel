@@ -24,13 +24,14 @@ public final class AvelCompatMixinPlugin implements IMixinConfigPlugin {
     private static final String FABRIC_INDIGO_BLOCK_RENDER_CONTEXT = "net.fabricmc.fabric.impl.client.indigo.renderer.render.AbstractBlockRenderContext";
     private static final String FLYWHEEL_LIB_LINK = "dev.engine_room.flywheel.impl.FlwLibLinkImpl";
     private static final String SABLE_SINGLE_BLOCK_RENDER_DATA = "dev.ryanhcode.sable.sublevel.render.vanilla.VanillaSingleSubLevelRenderData";
+    private static final String VEIL_FRAMEBUFFER_STACK = "foundry.veil.api.client.render.framebuffer.FramebufferStack";
     private static final Map<String, List<String>> MARKER_CLASSES_BY_MODULE = Map.of(
 //#if MC >= 1.21.1
             "sodium", List.of(SODIUM_08_WORLD_RENDERER),
 //#else
             //$$ "sodium", List.of(SODIUM_05_OR_EMBEDDIUM_WORLD_RENDERER), "embeddium", List.of(EMBEDDIUM_SHADER_MOD_BRIDGE),
 //#endif
-            "catnip", List.of(CATNIP_SUPER_BYTE_BUFFER), "chaoslib", List.of(CHAOSLIB_ENGINE), "distanthorizons", List.of(DISTANT_HORIZONS_LWJGL_SERVICE), "flywheel", List.of(FLYWHEEL_LIB_LINK), "indigo", List.of(FABRIC_INDIGO_BLOCK_RENDER_CONTEXT), "sable", List.of(SABLE_SINGLE_BLOCK_RENDER_DATA));
+            "catnip", List.of(CATNIP_SUPER_BYTE_BUFFER), "chaoslib", List.of(CHAOSLIB_ENGINE), "distanthorizons", List.of(DISTANT_HORIZONS_LWJGL_SERVICE), "flywheel", List.of(FLYWHEEL_LIB_LINK), "indigo", List.of(FABRIC_INDIGO_BLOCK_RENDER_CONTEXT), "sable", List.of(SABLE_SINGLE_BLOCK_RENDER_DATA), "veil", List.of(VEIL_FRAMEBUFFER_STACK));
 
     @Override
     public void onLoad(String mixinPackage) {

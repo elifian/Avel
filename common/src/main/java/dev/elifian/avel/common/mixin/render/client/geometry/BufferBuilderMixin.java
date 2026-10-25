@@ -33,10 +33,11 @@ import org.spongepowered.asm.mixin.Mutable;
 //$$ import org.lwjgl.system.MemoryUtil;
 //#endif
 
-@Mixin(BufferBuilder.class)
 //#if MC >= 1.21.1
+@Mixin(BufferBuilder.class)
 abstract class BufferBuilderMixin implements VertexConsumer {
 //#else
+//$$ @Mixin(value = BufferBuilder.class, priority = 900)
 //$$ abstract class BufferBuilderMixin extends DefaultedVertexConsumer {
 //#endif
 //#if MC < 26.3
@@ -173,6 +174,13 @@ abstract class BufferBuilderMixin implements VertexConsumer {
 //$$
     //$$ @Override
     //$$ public void putBulkData(PoseStack.Pose pose, BakedQuad quad, float[] brightness, float red, float green, float blue, int[] lightmap, int packedOverlay, boolean readExistingColor) {
+        //$$ super.putBulkData(pose, quad, brightness, red, green, blue, lightmap, packedOverlay, readExistingColor);
+    //$$ }
+//$$
+    //$$ @Inject(method = {"putBulkData(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lnet/minecraft/client/renderer/block/model/BakedQuad;[FFFF[IIZ)V", "m_85995_(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lnet/minecraft/client/renderer/block/model/BakedQuad;[FFFF[IIZ)V", "method_22920(Lnet/minecraft/class_4587$class_4665;Lnet/minecraft/class_777;[FFFF[IIZ)V"}, at = @At("HEAD"), cancellable = true, remap = false)
+    //$$ private void avel$putExtendedBulkData(PoseStack.Pose pose, BakedQuad quad, float[] brightness, float red, float green, float blue, int[] lightmap, int packedOverlay, boolean readExistingColor, CallbackInfo ci) {
+        //$$ if (!this.avel$extended) return;
+        //$$ ci.cancel();
         //$$ if (!avel$shouldMoveBrightnessIntoAlpha(quad, brightness)) {
             //$$ super.putBulkData(pose, quad, brightness, red, green, blue, lightmap, packedOverlay, readExistingColor);
             //$$ return;

@@ -1,13 +1,19 @@
 package dev.elifian.avel.common.compat.distanthorizons;
 
+//#if MC < 26.3
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.vertex.BufferUploader;
+//#endif
 import com.seibel.distanthorizons.api.DhApi;
 import com.seibel.distanthorizons.api.enums.rendering.EDhApiRenderPass;
+import com.seibel.distanthorizons.api.enums.rendering.EDhApiTransparency;
 import com.seibel.distanthorizons.api.interfaces.config.IDhApiConfigValue;
 import com.seibel.distanthorizons.api.interfaces.override.rendering.IDhApiCullingFrustum;
+//#if MC < 26.3
+import com.seibel.distanthorizons.api.interfaces.override.rendering.IDhApiShaderProgram;
+//#endif
 import com.seibel.distanthorizons.api.methods.events.abstractEvents.DhApiAfterDhInitEvent;
 import com.seibel.distanthorizons.api.methods.events.abstractEvents.DhApiBeforeApplyShaderRenderEvent;
-import com.seibel.distanthorizons.api.methods.events.abstractEvents.DhApiBeforeBufferRenderEvent;
-import com.seibel.distanthorizons.api.methods.events.abstractEvents.DhApiBeforeDeferredRenderEvent;
 import com.seibel.distanthorizons.api.methods.events.abstractEvents.DhApiBeforeFogRenderEvent;
 import com.seibel.distanthorizons.api.methods.events.abstractEvents.DhApiBeforeRenderCleanupEvent;
 import com.seibel.distanthorizons.api.methods.events.abstractEvents.DhApiBeforeRenderPassEvent;
@@ -16,8 +22,8 @@ import com.seibel.distanthorizons.api.methods.events.abstractEvents.DhApiBeforeT
 import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhApiCancelableEventParam;
 import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhApiEventParam;
 import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhApiRenderParam;
-import com.seibel.distanthorizons.api.objects.math.DhApiVec3f;
 //#if MC < 26.3
+import com.seibel.distanthorizons.api.objects.math.DhApiVec3f;
 import com.seibel.distanthorizons.common.render.openGl.terrain.GlBlockTextureAtlas;
 //#endif
 import com.seibel.distanthorizons.core.api.internal.ClientApi;
@@ -48,6 +54,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import org.joml.Matrix4f;
+//#if MC < 26.3
+import org.lwjgl.opengl.GL;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL20;
+import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GL43;
+//#endif
 
 public final class AvelDhIntegration {
     private static final String SOURCE_ID = "distanthorizons";
@@ -63,6 +76,16 @@ public final class AvelDhIntegration {
     private static final List<Block> MATERIAL_BLOCKS = List.of(Blocks.STONE, Blocks.OAK_LEAVES, Blocks.STONE, Blocks.OAK_LOG, Blocks.IRON_BLOCK, Blocks.DIRT, Blocks.LAVA, Blocks.DEEPSLATE, Blocks.SNOW_BLOCK, Blocks.SAND, Blocks.TERRACOTTA, Blocks.NETHERRACK, Blocks.WATER, Blocks.GRASS_BLOCK, Blocks.AIR, Blocks.GLOWSTONE);
     private static final String[] MATERIAL_BLOCK_UNIFORMS = IntStream.range(0, MATERIAL_BLOCKS.size()).mapToObj("avel_dhMaterialBlocks[%d]"::formatted).toArray(String[]::new);
     private static final float AUTO_OVERDRAW_PREVENTION = -1.0f;
+    //#if MC < 26.3
+    private static final int VERTEX_STRIDE = 16;
+    private static final int VERTEX_BINDING = 0;
+    private static final int POSITION_ATTRIBUTE = 0;
+    private static final int COLOR_ATTRIBUTE = 1;
+    private static final int DATA_ATTRIBUTE = 2;
+    private static final int ATTRIBUTE_COMPONENTS = 4;
+    private static final int COLOR_OFFSET = 8;
+    private static final int DATA_OFFSET = 12;
+    //#endif
 
     private final AvelApi api;
     private final AvelGeometry geometry;
@@ -80,9 +103,12 @@ public final class AvelDhIntegration {
     private boolean isPackActive;
     private boolean isNativePack;
     private float overdrawPrevention = AUTO_OVERDRAW_PREVENTION;
+    private boolean isOpaqueOnly;
     private boolean isDrawingShadow;
     private AvelGeometryDraw draw;
     private int modelOffset = -1;
+    private boolean isDrawUnavailable;
+    private boolean isVertexArrayBound;
     private boolean isRenderListFromShadow;
     private static AvelDhIntegration instance;
 
@@ -110,6 +136,7 @@ public final class AvelDhIntegration {
                     @Override
                     public void packLoaded(AvelPackInfo pack, boolean isReload) {
                         integration.isNativePack = pack.isNative();
+                        integration.isDrawUnavailable = false;
                     }
 
                     @Override
@@ -160,12 +187,9 @@ public final class AvelDhIntegration {
                 beginPass(event.value.renderPass);
             }
         });
-        DhApi.events.bind(DhApiBeforeBufferRenderEvent.class, new DhApiBeforeBufferRenderEvent() {
-            @Override
-            public void beforeRender(DhApiEventParam<EventParam> event) {
-                beforeBuffer(event.value.modelPos);
-            }
-        });
+        //#if MC < 26.3
+        DhApi.overrides.bind(IDhApiShaderProgram.class, new TerrainProgram());
+        //#endif
         DhApi.events.bind(DhApiBeforeRenderCleanupEvent.class, new DhApiBeforeRenderCleanupEvent() {
             @Override
             public void beforeCleanup(DhApiEventParam<DhApiRenderParam> event) {
@@ -190,12 +214,6 @@ public final class AvelDhIntegration {
                 cancelWhilePackActive(event);
             }
         });
-        DhApi.events.bind(DhApiBeforeDeferredRenderEvent.class, new DhApiBeforeDeferredRenderEvent() {
-            @Override
-            public void beforeRender(DhApiCancelableEventParam<DhApiRenderParam> event) {
-                if (isPackActive && !setting(AvelConfig.DISTANT_HORIZONS_TRANSLUCENT)) event.cancelEvent();
-            }
-        });
     }
 
     private void beginFrame(DhApiRenderParam params) {
@@ -207,6 +225,7 @@ public final class AvelDhIntegration {
     private void syncPackState() {
         boolean isActive = this.api.isActive();
         syncOverdrawPrevention(isActive && this.isNativePack);
+        syncTransparency(isActive && !setting(AvelConfig.DISTANT_HORIZONS_TRANSLUCENT));
         if (isActive == this.isPackActive) return;
         this.isPackActive = isActive;
         DhApi.Delayed.renderProxy.setDeferTransparentRendering(isActive);
@@ -226,6 +245,14 @@ public final class AvelDhIntegration {
         this.overdrawPrevention = wanted;
         if (wanted == AUTO_OVERDRAW_PREVENTION) config.clearValue();
         else config.setValue(wanted);
+    }
+
+    private void syncTransparency(boolean isOpaqueOnly) {
+        if (isOpaqueOnly == this.isOpaqueOnly) return;
+        this.isOpaqueOnly = isOpaqueOnly;
+        IDhApiConfigValue<EDhApiTransparency> config = DhApi.Delayed.configs.graphics().transparency();
+        if (isOpaqueOnly) config.setValue(EDhApiTransparency.DISABLED);
+        else config.clearValue();
     }
 
     private static float vanillaOverdrawPrevention(int renderDistance) {
@@ -252,12 +279,15 @@ public final class AvelDhIntegration {
 
     private void open(AvelGeometryLayer layer, Matrix4f modelView, Matrix4f projection) {
         this.draw = this.geometry.begin(SOURCE_ID, layer);
-        if (this.draw != null) {
-            this.draw.setMatrices(modelView, projection);
-            this.modelOffset = this.draw.uniform(MODEL_OFFSET);
-            for (int material = 0; material < MATERIAL_BLOCKS.size(); material++) {
-                this.draw.uniform1f(this.draw.uniform(MATERIAL_BLOCK_UNIFORMS[material]), this.api.materials().blockId(MATERIAL_BLOCKS.get(material)));
-            }
+        this.isVertexArrayBound = false;
+        if (this.draw == null) {
+            this.isDrawUnavailable = true;
+            return;
+        }
+        this.draw.setMatrices(modelView, projection);
+        this.modelOffset = this.draw.uniform(MODEL_OFFSET);
+        for (int material = 0; material < MATERIAL_BLOCKS.size(); material++) {
+            this.draw.uniform1f(this.draw.uniform(MATERIAL_BLOCK_UNIFORMS[material]), this.api.materials().blockId(MATERIAL_BLOCKS.get(material)));
         }
     }
 
@@ -287,15 +317,11 @@ public final class AvelDhIntegration {
         }
     }
 
-    private void beforeBuffer(DhApiVec3f modelPos) {
-        if (this.draw != null) this.draw.uniform3f(this.modelOffset, modelPos.x, modelPos.y, modelPos.z);
-    }
-
     private void endPass() {
-        if (this.draw != null) {
-            this.draw.close();
-            this.draw = null;
-        }
+        this.isVertexArrayBound = false;
+        if (this.draw == null) return;
+        this.draw.close();
+        this.draw = null;
     }
 
     private void cancelWhilePackActive(DhApiCancelableEventParam<?> event) {
@@ -328,6 +354,82 @@ public final class AvelDhIntegration {
             return -1;
         }
     }
+
+    //#if MC < 26.3
+    private final class TerrainProgram implements IDhApiShaderProgram {
+        private int vertexArray;
+        private boolean hasVertexBinding;
+
+        @Override
+        public boolean overrideThisFrame() {
+            return isPackActive && !isDrawUnavailable;
+        }
+
+        @Override
+        public int getId() {
+            return 0;
+        }
+
+        @Override
+        public void free() {
+            if (this.vertexArray == 0) return;
+            GL30.glDeleteVertexArrays(this.vertexArray);
+            this.vertexArray = 0;
+        }
+
+        @Override
+        public void bind() {
+            if (isVertexArrayBound) return;
+            isVertexArrayBound = true;
+            if (this.vertexArray == 0) this.vertexArray = createVertexArray();
+            BufferUploader.invalidate();
+            GlStateManager._glBindVertexArray(this.vertexArray);
+        }
+
+        @Override
+        public void unbind() {
+            isVertexArrayBound = false;
+            GlStateManager._glBindVertexArray(0);
+        }
+
+        @Override
+        public void fillUniformData(DhApiRenderParam params) {
+        }
+
+        @Override
+        public void setModelOffsetPos(DhApiVec3f modelPos) {
+            if (draw != null) draw.uniform3f(modelOffset, modelPos.x, modelPos.y, modelPos.z);
+        }
+
+        @Override
+        public void bindVertexBuffer(int buffer) {
+            if (this.hasVertexBinding) {
+                GL43.glBindVertexBuffer(VERTEX_BINDING, buffer, 0, VERTEX_STRIDE);
+                return;
+            }
+            GL30.glVertexAttribIPointer(POSITION_ATTRIBUTE, ATTRIBUTE_COMPONENTS, GL11.GL_UNSIGNED_SHORT, VERTEX_STRIDE, 0);
+            GL20.glVertexAttribPointer(COLOR_ATTRIBUTE, ATTRIBUTE_COMPONENTS, GL11.GL_UNSIGNED_BYTE, true, VERTEX_STRIDE, COLOR_OFFSET);
+            GL30.glVertexAttribIPointer(DATA_ATTRIBUTE, ATTRIBUTE_COMPONENTS, GL11.GL_UNSIGNED_BYTE, VERTEX_STRIDE, DATA_OFFSET);
+        }
+
+        private int createVertexArray() {
+            this.hasVertexBinding = GL.getCapabilities().OpenGL43;
+            int array = GL30.glGenVertexArrays();
+            GlStateManager._glBindVertexArray(array);
+            GL20.glEnableVertexAttribArray(POSITION_ATTRIBUTE);
+            GL20.glEnableVertexAttribArray(COLOR_ATTRIBUTE);
+            GL20.glEnableVertexAttribArray(DATA_ATTRIBUTE);
+            if (!this.hasVertexBinding) return array;
+            GL43.glVertexAttribIFormat(POSITION_ATTRIBUTE, ATTRIBUTE_COMPONENTS, GL11.GL_UNSIGNED_SHORT, 0);
+            GL43.glVertexAttribFormat(COLOR_ATTRIBUTE, ATTRIBUTE_COMPONENTS, GL11.GL_UNSIGNED_BYTE, true, COLOR_OFFSET);
+            GL43.glVertexAttribIFormat(DATA_ATTRIBUTE, ATTRIBUTE_COMPONENTS, GL11.GL_UNSIGNED_BYTE, DATA_OFFSET);
+            GL43.glVertexAttribBinding(POSITION_ATTRIBUTE, VERTEX_BINDING);
+            GL43.glVertexAttribBinding(COLOR_ATTRIBUTE, VERTEX_BINDING);
+            GL43.glVertexAttribBinding(DATA_ATTRIBUTE, VERTEX_BINDING);
+            return array;
+        }
+    }
+    //#endif
 
     private final class Uniforms implements AvelUniformProvider {
         @Override

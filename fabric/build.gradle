@@ -57,7 +57,7 @@ dependencies {
 
     compatMods(chaosLibRunMod) { transitive = false }
     compatMods "maven.modrinth:sodium:${project.sodium_fabric_version}"
-    compatMods distantHorizonsMod
+    modLocalRuntime distantHorizonsMod
 }
 
 tasks.register('installCompatMods', Sync) {

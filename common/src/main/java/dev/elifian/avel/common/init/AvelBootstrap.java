@@ -19,7 +19,9 @@ import dev.elifian.avel.common.compat.chaoslib.AvelChaosLib;
 //#if MC < 26.3
 import dev.elifian.avel.common.compat.chaoslib.AvelChaosShaderPackRenderer;
 //#endif
+//#if MC < 26.3
 import dev.elifian.avel.common.compat.distanthorizons.AvelDistantHorizons;
+//#endif
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.runtime.pack.AvelExampleSwitch;
 
@@ -33,7 +35,9 @@ public final class AvelBootstrap {
         if (isClientInitialised) return;
         isClientInitialised = true;
         Avel.LOGGER.info("Avel client bootstrap");
+//#if MC < 26.3
         AvelDistantHorizons.register(AvelRuntimeManager.get());
+//#endif
         AvelRuntimeManager.get().initialise();
         if (AvelChaosLib.isPresent()) {
             AvelChaosColoredLight.register(AvelRuntimeManager.get());

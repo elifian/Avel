@@ -21,5 +21,5 @@ vec3 avel_foreignShade(vec3 color) {
     if (avel_dhTextureTile == 0u) return color;
     vec2 tileOrigin = vec2(float(avel_dhTextureTile % 256u), float(avel_dhTextureTile / 256u)) * 16.0;
     vec4 tile = texture(avel_dhBlockAtlas, (tileOrigin + avel_dhFaceUv() * 16.0) / vec2(textureSize(avel_dhBlockAtlas, 0)));
-    return mix(color, clamp(color * tile.rgb * 2.0, 0.0, 1.0), tile.a);
+    return color * mix(vec3(1.0), tile.rgb * 2.0, tile.a);
 }
