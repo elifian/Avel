@@ -10,10 +10,14 @@ const vec3 LUMA = vec3(0.5, 1.0, 0.5);
 
 void main() {
     ivec2 p = ivec2(gl_FragCoord.xy);
+    vec3 e = texelFetch(avel_source, p, 0).rgb;
+    if (avel_sharpness <= 0.0) {
+        avel_fragColor = vec4(max(e, vec3(0.0)), 1.0);
+        return;
+    }
     ivec2 maxTexel = textureSize(avel_source, 0) - 1;
     vec3 b = texelFetch(avel_source, clamp(p + ivec2(0, -1), ivec2(0), maxTexel), 0).rgb;
     vec3 d = texelFetch(avel_source, clamp(p + ivec2(-1, 0), ivec2(0), maxTexel), 0).rgb;
-    vec3 e = texelFetch(avel_source, p, 0).rgb;
     vec3 f = texelFetch(avel_source, clamp(p + ivec2(1, 0), ivec2(0), maxTexel), 0).rgb;
     vec3 h = texelFetch(avel_source, clamp(p + ivec2(0, 1), ivec2(0), maxTexel), 0).rgb;
 
@@ -32,5 +36,5 @@ void main() {
     lobe *= 1.0 - 0.5 * clamp(noise, 0.0, 1.0);
 
     vec3 color = (lobe * (b + d + f + h) + e) / (4.0 * lobe + 1.0);
-    avel_fragColor = vec4(color, 1.0);
+    avel_fragColor = vec4(max(color, vec3(0.0)), 1.0);
 }

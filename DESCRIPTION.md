@@ -20,7 +20,7 @@ Every pack is turned into a render graph once, when it loads. After that, each f
 
 ### Performance
 
-- **Render scale with upscaling.** Render the world at a lower resolution and upscale it with AMD FSR, from Performance to Native, with adjustable sharpness.
+- **Render scale with upscaling.** Render the world at a lower resolution and rebuild it with Avel's temporal upscaler (techniques from AMD FSR 3.1, AMD FSR 1 for packs without temporal support), from Performance to Native, with adjustable sharpness.
 - **Cheaper shadows.** Update the shadow map every few frames, reuse it while nothing changes, and cap the shadow distance.
 - **Adaptive frame pacing.** Keeps frame times even, targeting your monitor or a frame rate you choose.
 - **Quieter menus.** Separate frame rate limits for menus and for the game in the background.
@@ -70,4 +70,4 @@ Minecraft 1.20.1 on Forge and Fabric, Minecraft 1.21.1 on NeoForge and Fabric.
 
 ## License
 
-Avel is licensed under CC BY-NC-SA 4.0 with additional terms. Non-commercial use, modification and redistribution are allowed with attribution under the same license. Commercial use needs written permission. Parts of the upscaler are based on AMD FidelityFX Super Resolution, under the MIT license.
+Avel is licensed under CC BY-NC-SA 4.0 with additional terms. Non-commercial use, modification and redistribution are allowed with attribution under the same license. Commercial use needs written permission. Parts of the upscaler are ported or adapted from AMD FidelityFX Super Resolution 1 and 3.1, under the MIT license (see NOTICE).

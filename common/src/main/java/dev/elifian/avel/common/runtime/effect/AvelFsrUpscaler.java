@@ -86,6 +86,9 @@ public final class AvelFsrUpscaler {
             this.upscaledTarget = this.executor.createRenderTarget("avel fsr upscaled", new ChaosGpuTexture[] {this.upscaled}, null);
         }
         ChaosGpuRenderPass pass = this.executor.beginRenderPass("avel fsr");
+        //#if MC < 26.3
+        pass.retainRenderTarget();
+        //#endif
         try {
             pass.setPipeline(this.easu);
             pass.setRenderTarget(this.upscaledTarget);
@@ -111,6 +114,9 @@ public final class AvelFsrUpscaler {
 
     private void sharpenToMainTarget(ChaosGpuTexture source, int outputWidth, int outputHeight, float sharpness) {
         ChaosGpuRenderPass pass = this.executor.beginRenderPass("avel fsr sharpen");
+        //#if MC < 26.3
+        pass.retainRenderTarget();
+        //#endif
         try {
             pass.setPipeline(this.rcas);
             pass.setRenderTarget(this.executor.mainRenderTarget());

@@ -1,10 +1,16 @@
 This project includes portions based on the following third-party works.
 
 -----------------------------------------------------------------------
-AMD FidelityFX Super Resolution (FSR 1 and FSR 2)
+AMD FidelityFX Super Resolution 1 and FidelityFX Super Resolution 3.1
 Used in: assets/avel/shaders/runtime/fsr/
 
-Copyright (c) 2021-2022 Advanced Micro Devices, Inc. All rights reserved.
+easu.fsh and rcas.fsh are ports of FSR 1 EASU and RCAS (ffx_fsr1.h).
+reconstruct.glsl and accumulate.glsl are Avel's own temporal upscaler; its
+thin feature locks and luma instability detection are adapted from the FSR 3.1
+upscaler (ffx_fsr3upscaler_prepare_reactivity.h, ffx_fsr3upscaler_accumulate.h,
+ffx_fsr3upscaler_luma_instability.h).
+
+Copyright (c) 2021-2024 Advanced Micro Devices, Inc. All rights reserved.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

@@ -6,7 +6,10 @@ uniform sampler2D avel_depthSolid;
 uniform sampler2D avel_depthTerrain;
 uniform sampler2D avel_sway;
 uniform sampler2D avel_distantDepth;
+uniform sampler2D avel_previousMotion;
+uniform sampler2D avel_previousLumas;
 uniform bool avel_hasDistantDepth;
+uniform float avel_hasHistory;
 uniform mat4 avel_viewReprojection;
 uniform mat4 avel_inverseProjection;
 uniform mat4 avel_distantInverseProjection;
@@ -16,13 +19,15 @@ uniform vec2 avel_jitter;
 #ifdef AVEL_COMPUTE
 layout(local_size_x = 8, local_size_y = 8) in;
 layout(rgba16f, binding = 0) writeonly uniform image2D avel_motionImage;
-layout(r8, binding = 1) writeonly uniform image2D avel_reactiveImage;
+layout(rgba8, binding = 1) writeonly uniform image2D avel_reactiveImage;
+layout(rgba8, binding = 3) writeonly uniform image2D avel_lumaHistoryImage;
 #ifdef AVEL_SCATTERED_DEPTH
 layout(r32ui, binding = 2) writeonly uniform uimage2D avel_previousDepthImage;
 #endif
 #else
 out vec4 avel_motion;
 out vec4 avel_reactive;
+out vec4 avel_lumaHistory;
 #ifdef AVEL_SCATTERED_DEPTH
 out uint avel_previousDepthClear;
 #endif
@@ -38,17 +43,94 @@ const float DEPTH_EPSILON = 1.0e-5;
 const float HAND_REACTIVE = 0.8;
 const float ENTITY_REACTIVE = 0.6;
 const float TRANSLUCENT_REACTIVE = 0.4;
+const vec3 LUMA_WEIGHTS = vec3(0.25, 0.5, 0.25);
+const float LUMA_DISOCCLUSION = 0.06;
+const vec2 VELOCITY_SCALE = vec2(3840.0, 2160.0);
+const float STABLE_VELOCITY = 20.0;
+const float THIN_FEATURE_SIMILARITY = 0.9;
+const int NUCLEUS = 4;
+const uint UPPER_LEFT = 0x1Bu;
+const uint UPPER_RIGHT = 0x36u;
+const uint LOWER_LEFT = 0xD8u;
+const uint LOWER_RIGHT = 0x1B0u;
+
+float minOverMax(float first, float second, float bothZero) {
+    float largest = max(first, second);
+    return largest > 0.0 ? min(first, second) / largest : bothZero;
+}
+
+vec4 previousLumas(ivec2 texel, vec4 motion, float reactive) {
+    vec2 previousUv = (vec2(texel) + 0.5) / avel_inputSize + motion.xy;
+    bool isInside = all(greaterThanEqual(previousUv, vec2(0.0))) && all(lessThanEqual(previousUv, vec2(1.0)));
+    if (avel_hasHistory < 0.5 || !isInside || reactive > 0.0) return vec4(0.0);
+    float previousDistance = texelFetch(avel_previousMotion, ivec2(previousUv * avel_inputSize), 0).z;
+    if (abs(motion.w - previousDistance) > LUMA_DISOCCLUSION * motion.w) return vec4(0.0);
+    return texture(avel_previousLumas, previousUv);
+}
+
+float lumaInstability(float luma, vec4 history, vec2 motion) {
+    float similarity = minOverMax(luma, history.x, 1.0);
+    if (similarity >= 1.0 || history.z <= 0.0) return 0.0;
+    float difference = luma - history.x;
+    float maxSimilarity = similarity;
+    for (int index = 1; index < 4; index++) {
+        if (sign(difference) == sign(luma - history[index])) maxSimilarity = max(maxSimilarity, minOverMax(luma, history[index], 0.0));
+    }
+    if (maxSimilarity <= similarity) return 0.0;
+    return 1.0 - clamp(length(motion * VELOCITY_SCALE) / STABLE_VELOCITY, 0.0, 1.0);
+}
+
+float thinFeatureConfidence(float lumas[9]) {
+    float lumaMin = lumas[0];
+    float lumaMax = lumas[0];
+    for (int index = 1; index < 9; index++) {
+        lumaMin = min(lumaMin, lumas[index]);
+        lumaMax = max(lumaMax, lumas[index]);
+    }
+    float range = lumaMax - lumaMin;
+    if (range <= 1.0e-5) return 0.0;
+    float nucleus = lumas[NUCLEUS];
+    uint similar = 1u << NUCLEUS;
+    float dissimilarMin = 1.0e4;
+    float dissimilarMax = -1.0e4;
+    for (int index = 0; index < 9; index++) {
+        if (index == NUCLEUS) continue;
+        if (abs(lumas[index] - nucleus) / range < THIN_FEATURE_SIMILARITY) {
+            similar |= 1u << index;
+        } else {
+            dissimilarMin = min(dissimilarMin, lumas[index]);
+            dissimilarMax = max(dissimilarMax, lumas[index]);
+        }
+    }
+    if (nucleus <= dissimilarMax && nucleus >= dissimilarMin) return 0.0;
+    if ((similar & UPPER_LEFT) == UPPER_LEFT || (similar & UPPER_RIGHT) == UPPER_RIGHT) return 0.0;
+    if ((similar & LOWER_LEFT) == LOWER_LEFT || (similar & LOWER_RIGHT) == LOWER_RIGHT) return 0.0;
+    return 1.0 - lumaMin / max(lumaMax, 1.0e-5);
+}
 
 void store(ivec2 texel, vec4 motion, float reactive) {
+    ivec2 maxTexel = ivec2(avel_inputSize) - 1;
+    float lumas[9];
+    for (int y = -1; y <= 1; y++) {
+        for (int x = -1; x <= 1; x++) {
+            lumas[(y + 1) * 3 + x + 1] = dot(texelFetch(avel_color, clamp(texel + ivec2(x, y), ivec2(0), maxTexel), 0).rgb, LUMA_WEIGHTS);
+        }
+    }
+    float luma = lumas[NUCLEUS];
+    vec4 history = previousLumas(texel, motion, reactive);
+    vec4 lumaHistory = vec4(luma, history.xyz);
+    vec4 reactiveMasks = vec4(reactive, lumaInstability(luma, history, motion.xy), thinFeatureConfidence(lumas) * (1.0 - reactive), 0.0);
 #ifdef AVEL_COMPUTE
     imageStore(avel_motionImage, texel, motion);
-    imageStore(avel_reactiveImage, texel, vec4(reactive));
+    imageStore(avel_reactiveImage, texel, reactiveMasks);
+    imageStore(avel_lumaHistoryImage, texel, lumaHistory);
 #ifdef AVEL_SCATTERED_DEPTH
     imageStore(avel_previousDepthImage, texel, uvec4(FAR_DISTANCE_BITS));
 #endif
 #else
     avel_motion = motion;
-    avel_reactive = vec4(reactive);
+    avel_reactive = reactiveMasks;
+    avel_lumaHistory = lumaHistory;
 #ifdef AVEL_SCATTERED_DEPTH
     avel_previousDepthClear = FAR_DISTANCE_BITS;
 #endif

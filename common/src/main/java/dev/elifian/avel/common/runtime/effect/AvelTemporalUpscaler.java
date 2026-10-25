@@ -45,21 +45,28 @@ public final class AvelTemporalUpscaler {
     private static final int SWAY_UNIT = 4;
     private static final int DISTANT_DEPTH_UNIT = 5;
     private static final int TAA_HISTORY_UNIT = 6;
+    private static final int PREVIOUS_MOTION_UNIT = 6;
+    private static final int LUMA_HISTORY_UNIT = 7;
     private static final int MOTION_UNIT = 1;
     private static final int REACTIVE_UNIT = 2;
     private static final int HISTORY_UNIT = 3;
     private static final int PREVIOUS_DEPTH_UNIT = 4;
     private static final int PREVIOUS_REACTIVE_UNIT = 5;
+    private static final int PREVIOUS_LOCK_UNIT = 6;
     private static final int SCATTER_IMAGE = 0;
     private static final int MOTION_IMAGE = 0;
     private static final int REACTIVE_IMAGE = 1;
     private static final int PREVIOUS_DEPTH_IMAGE = 2;
+    private static final int LUMA_HISTORY_IMAGE = 3;
     private static final int OUTPUT_IMAGE = 0;
+    private static final int LOCK_IMAGE = 1;
     private static final int WORK_GROUP_SIZE = 8;
-    private static final int RECONSTRUCT_OUTPUTS = 2;
-    private static final int ACCUMULATE_OUTPUTS = 1;
+    private static final int RECONSTRUCT_OUTPUTS = 3;
+    private static final int ACCUMULATE_OUTPUTS = 2;
+    private static final int TAA_OUTPUTS = 1;
     private static final int SINGLE_LEVEL = 1;
     private static final int HISTORY_COUNT = 2;
+    private static final float LOCK_LIFETIME = 0.1F;
     private static final float BASE_ACCUMULATION = 16.0F;
     private static final float MIN_ACCUMULATION = 4.0F;
     private static final float MAX_ACCUMULATION = 64.0F;
@@ -79,9 +86,11 @@ public final class AvelTemporalUpscaler {
     private final ChaosGpuBindings bindings = new ChaosGpuBindings();
     private final ChaosGpuRenderState state = AvelPassStates.overlayState(ChaosGpuBlend.OFF);
     private final ChaosGpuTexture[] history = new ChaosGpuTexture[HISTORY_COUNT];
+    private final ChaosGpuTexture[] locks = new ChaosGpuTexture[HISTORY_COUNT];
     private final ChaosGpuRenderTarget[] historyTargets = new ChaosGpuRenderTarget[HISTORY_COUNT];
     private final ChaosGpuTexture[] motion = new ChaosGpuTexture[HISTORY_COUNT];
     private final ChaosGpuTexture[] reactive = new ChaosGpuTexture[HISTORY_COUNT];
+    private final ChaosGpuTexture[] lumaHistory = new ChaosGpuTexture[HISTORY_COUNT];
     private final ChaosGpuRenderTarget[] reconstructTargets = new ChaosGpuRenderTarget[HISTORY_COUNT];
     private final Matrix4f inverseProjection = new Matrix4f();
     private final Matrix4f distantInverseProjection = new Matrix4f();
@@ -104,6 +113,7 @@ public final class AvelTemporalUpscaler {
     private boolean hasPreviousFrame;
     private int current;
     private int phase;
+    private float lockDecay;
     private float jitterX;
     private float jitterY;
     private float maxAccumulation = BASE_ACCUMULATION;
@@ -130,6 +140,7 @@ public final class AvelTemporalUpscaler {
         float ratio = (float) outputWidth / Math.max(1, inputWidth);
         int phaseCount = Math.max(BASE_PHASE_COUNT, (int) Math.ceil(BASE_PHASE_COUNT * ratio * ratio));
         this.phase = (this.phase + 1) % phaseCount;
+        this.lockDecay = LOCK_LIFETIME / phaseCount;
         updateFrameTiming();
         this.maxAccumulation = Mth.clamp(BASE_ACCUMULATION * ratio * ratio / this.frameScale, MIN_ACCUMULATION, MAX_ACCUMULATION);
         this.clipGamma = Math.min(staticClipGamma() * Math.max(1.0F, CLIP_GAMMA_REFERENCE_SCALE * ratio), MAX_CLIP_GAMMA);
@@ -207,27 +218,27 @@ public final class AvelTemporalUpscaler {
         if (this.isCompute) {
             resolveInCompute(color, targets, previous, isScaled, outputWidth, outputHeight);
         } else if (isScaled) {
-            drawFullscreen("avel fsr2 reconstruct", this.reconstructTargets[this.current], RECONSTRUCT_OUTPUTS, color.width(), color.height(), pass -> reconstruct(pass, color, targets));
-            drawFullscreen("avel fsr2 accumulate", this.historyTargets[this.current], ACCUMULATE_OUTPUTS, outputWidth, outputHeight, pass -> accumulate(pass, color, previous, outputWidth, outputHeight));
+            drawFullscreen("avel temporal upscale reconstruct", this.reconstructTargets[this.current], RECONSTRUCT_OUTPUTS, color.width(), color.height(), pass -> reconstruct(pass, color, targets, previous));
+            drawFullscreen("avel temporal upscale accumulate", this.historyTargets[this.current], ACCUMULATE_OUTPUTS, outputWidth, outputHeight, pass -> accumulate(pass, color, previous, outputWidth, outputHeight));
         } else {
-            drawFullscreen("avel taa", this.historyTargets[this.current], ACCUMULATE_OUTPUTS, color.width(), color.height(), pass -> antiAlias(pass, color, targets, previous));
+            drawFullscreen("avel taa", this.historyTargets[this.current], TAA_OUTPUTS, color.width(), color.height(), pass -> antiAlias(pass, color, targets, previous));
         }
         this.hasHistory = true;
         return this.history[this.current];
     }
 
     private void resolveInCompute(ChaosGpuTexture color, AvelTargets targets, int previous, boolean isScaled, int outputWidth, int outputHeight) {
-        ChaosGpuComputePass pass = this.executor.beginComputePass(isScaled ? "avel fsr2" : "avel taa");
+        ChaosGpuComputePass pass = this.executor.beginComputePass(isScaled ? "avel temporal upscale" : "avel taa");
         try {
             if (isScaled) {
-                reconstruct(pass, color, targets);
-                pass.bind(this.bindings.clear().image(MOTION_IMAGE, this.motion[this.current], 0, true, ChaosGpuTextureFormat.RGBA16F).image(REACTIVE_IMAGE, this.reactive[this.current], 0, true, ChaosGpuTextureFormat.R8).image(PREVIOUS_DEPTH_IMAGE, this.scatteredDepth, 0, true, ChaosGpuTextureFormat.R32UI));
+                reconstruct(pass, color, targets, previous);
+                pass.bind(this.bindings.clear().image(MOTION_IMAGE, this.motion[this.current], 0, true, ChaosGpuTextureFormat.RGBA16F).image(REACTIVE_IMAGE, this.reactive[this.current], 0, true, ChaosGpuTextureFormat.RGBA8).image(PREVIOUS_DEPTH_IMAGE, this.scatteredDepth, 0, true, ChaosGpuTextureFormat.R32UI).image(LUMA_HISTORY_IMAGE, this.lumaHistory[this.current], 0, true, ChaosGpuTextureFormat.RGBA8));
                 dispatch(pass, color.width(), color.height());
                 pass.barrier(ChaosGpuBarrier.SHADER_IMAGE_ACCESS | ChaosGpuBarrier.TEXTURE_FETCH);
                 scatterPreviousDepth(pass, color.width(), color.height());
                 pass.barrier(ChaosGpuBarrier.SHADER_IMAGE_ACCESS | ChaosGpuBarrier.TEXTURE_FETCH);
                 accumulate(pass, color, previous, outputWidth, outputHeight);
-                bindOutput(pass);
+                pass.bind(this.bindings.clear().image(OUTPUT_IMAGE, this.history[this.current], 0, true, ChaosGpuTextureFormat.RGBA16F).image(LOCK_IMAGE, this.locks[this.current], 0, true, ChaosGpuTextureFormat.R16F));
                 dispatch(pass, outputWidth, outputHeight);
             } else {
                 antiAlias(pass, color, targets, previous);
@@ -250,6 +261,9 @@ public final class AvelTemporalUpscaler {
 
     private void drawFullscreen(String label, ChaosGpuRenderTarget target, int outputs, int width, int height, Consumer<ChaosGpuPass> setup) {
         ChaosGpuRenderPass pass = this.executor.beginRenderPass(label);
+        //#if MC < 26.3
+        pass.retainRenderTarget();
+        //#endif
         try {
             setup.accept(pass);
             pass.setRenderTarget(target);
@@ -261,12 +275,15 @@ public final class AvelTemporalUpscaler {
         }
     }
 
-    private void reconstruct(ChaosGpuPass pass, ChaosGpuTexture color, AvelTargets targets) {
+    private void reconstruct(ChaosGpuPass pass, ChaosGpuTexture color, AvelTargets targets, int previous) {
         TemporalUniforms uniforms = this.reconstructUniforms;
         pass.setPipeline(this.reconstructPipeline);
         ChaosGpuTexture depth = targets.depthTexture(AvelTargets.MAIN_DEPTH);
         ChaosGpuTexture distantDepth = targets.takeCurrentGeometryDepth(this.distantInverseProjection);
-        pass.bind(this.bindings.clear().texture2D(COLOR_UNIT, color).texture2D(DEPTH_UNIT, depth).texture2D(SOLID_DEPTH_UNIT, targets.depthTexture(AvelTargets.DEPTH_WITHOUT_TRANSLUCENTS)).texture2D(TERRAIN_DEPTH_UNIT, targets.depthTexture(AvelTargets.DEPTH_OPAQUE_TERRAIN)).texture2D(SWAY_UNIT, targets.swayMotionTexture()).texture2D(DISTANT_DEPTH_UNIT, distantDepth != null ? distantDepth : depth));
+        pass.bind(this.bindings.clear().texture2D(COLOR_UNIT, color).texture2D(DEPTH_UNIT, depth).texture2D(SOLID_DEPTH_UNIT, targets.depthTexture(AvelTargets.DEPTH_WITHOUT_TRANSLUCENTS)).texture2D(TERRAIN_DEPTH_UNIT, targets.depthTexture(AvelTargets.DEPTH_OPAQUE_TERRAIN)).texture2D(SWAY_UNIT, targets.swayMotionTexture()).texture2D(DISTANT_DEPTH_UNIT, distantDepth != null ? distantDepth : depth).texture2D(PREVIOUS_MOTION_UNIT, this.motion[previous]).texture2D(LUMA_HISTORY_UNIT, this.lumaHistory[previous]));
+        pass.uniformInt(uniforms.previousMotion, PREVIOUS_MOTION_UNIT);
+        pass.uniformInt(uniforms.previousLumas, LUMA_HISTORY_UNIT);
+        pass.uniformFloat(uniforms.hasHistory, this.hasHistory ? 1.0F : 0.0F);
         pass.uniformInt(uniforms.distantDepth, DISTANT_DEPTH_UNIT);
         pass.uniformInt(uniforms.hasDistantDepth, distantDepth != null ? 1 : 0);
         pass.uniformMatrix4(uniforms.distantInverseProjection, this.distantInverseProjection);
@@ -314,7 +331,9 @@ public final class AvelTemporalUpscaler {
         TemporalUniforms uniforms = this.accumulateUniforms;
         ChaosGpuTexture previousDepth = this.isCompute ? this.scatteredDepth : this.motion[previous];
         pass.setPipeline(this.pipeline);
-        pass.bind(this.bindings.clear().texture2D(COLOR_UNIT, color).texture2D(MOTION_UNIT, this.motion[this.current]).texture2D(REACTIVE_UNIT, this.reactive[this.current]).texture2D(HISTORY_UNIT, this.history[previous]).texture2D(PREVIOUS_DEPTH_UNIT, previousDepth).texture2D(PREVIOUS_REACTIVE_UNIT, this.reactive[previous]));
+        pass.bind(this.bindings.clear().texture2D(COLOR_UNIT, color).texture2D(MOTION_UNIT, this.motion[this.current]).texture2D(REACTIVE_UNIT, this.reactive[this.current]).texture2D(HISTORY_UNIT, this.history[previous]).texture2D(PREVIOUS_DEPTH_UNIT, previousDepth).texture2D(PREVIOUS_REACTIVE_UNIT, this.reactive[previous]).texture2D(PREVIOUS_LOCK_UNIT, this.locks[previous]));
+        pass.uniformInt(uniforms.previousLock, PREVIOUS_LOCK_UNIT);
+        pass.uniformFloat(uniforms.lockDecay, this.lockDecay);
         pass.uniformInt(uniforms.color, COLOR_UNIT);
         pass.uniformInt(uniforms.motion, MOTION_UNIT);
         pass.uniformInt(uniforms.reactive, REACTIVE_UNIT);
@@ -345,8 +364,10 @@ public final class AvelTemporalUpscaler {
         for (int index = 0; index < HISTORY_COUNT; index++) {
             this.history[index] = this.executor.createTexture2D("avel temporal history", ChaosGpuTextureFormat.RGBA16F, width, height, SINGLE_LEVEL);
             this.executor.setSampler(this.history[index], ChaosGpuSampler.LINEAR_CLAMP);
+            this.locks[index] = this.executor.createTexture2D("avel temporal locks", ChaosGpuTextureFormat.R16F, width, height, SINGLE_LEVEL);
+            this.executor.setSampler(this.locks[index], ChaosGpuSampler.LINEAR_CLAMP);
             if (!this.isCompute) {
-                this.historyTargets[index] = this.executor.createRenderTarget("avel temporal history", new ChaosGpuTexture[] {this.history[index]}, null);
+                this.historyTargets[index] = this.executor.createRenderTarget("avel temporal history", new ChaosGpuTexture[] {this.history[index], this.locks[index]}, null);
             }
         }
         this.hasHistory = false;
@@ -356,13 +377,15 @@ public final class AvelTemporalUpscaler {
         if (this.motion[0] != null && this.motion[0].width() == width && this.motion[0].height() == height) return;
         closeInputTextures();
         if (this.isCompute) {
-            this.scatteredDepth = inputTexture("avel fsr2 previous depth", ChaosGpuTextureFormat.R32UI, width, height);
+            this.scatteredDepth = inputTexture("avel temporal upscale previous depth", ChaosGpuTextureFormat.R32UI, width, height);
         }
         for (int index = 0; index < HISTORY_COUNT; index++) {
-            this.motion[index] = inputTexture("avel fsr2 motion", ChaosGpuTextureFormat.RGBA16F, width, height);
-            this.reactive[index] = inputTexture("avel fsr2 reactive", ChaosGpuTextureFormat.R8, width, height);
+            this.motion[index] = inputTexture("avel temporal upscale motion", ChaosGpuTextureFormat.RGBA16F, width, height);
+            this.reactive[index] = inputTexture("avel temporal upscale reactive", ChaosGpuTextureFormat.RGBA8, width, height);
+            this.lumaHistory[index] = this.executor.createTexture2D("avel temporal upscale luma history", ChaosGpuTextureFormat.RGBA8, width, height, SINGLE_LEVEL);
+            this.executor.setSampler(this.lumaHistory[index], ChaosGpuSampler.LINEAR_CLAMP);
             if (!this.isCompute) {
-                this.reconstructTargets[index] = this.executor.createRenderTarget("avel fsr2 reconstruct", new ChaosGpuTexture[] {this.motion[index], this.reactive[index]}, null);
+                this.reconstructTargets[index] = this.executor.createRenderTarget("avel temporal upscale reconstruct", new ChaosGpuTexture[] {this.motion[index], this.reactive[index], this.lumaHistory[index]}, null);
             }
         }
         this.hasHistory = false;
@@ -379,6 +402,7 @@ public final class AvelTemporalUpscaler {
             this.reconstructTargets[index] = closeIfOpen(this.reconstructTargets[index]);
             this.motion[index] = closeIfOpen(this.motion[index]);
             this.reactive[index] = closeIfOpen(this.reactive[index]);
+            this.lumaHistory[index] = closeIfOpen(this.lumaHistory[index]);
         }
         this.scatteredDepth = closeIfOpen(this.scatteredDepth);
     }
@@ -387,6 +411,7 @@ public final class AvelTemporalUpscaler {
         for (int index = 0; index < HISTORY_COUNT; index++) {
             this.historyTargets[index] = closeIfOpen(this.historyTargets[index]);
             this.history[index] = closeIfOpen(this.history[index]);
+            this.locks[index] = closeIfOpen(this.locks[index]);
         }
         this.hasHistory = false;
     }
@@ -403,23 +428,23 @@ public final class AvelTemporalUpscaler {
             String reconstruct = AvelShaderResources.load(RECONSTRUCT_SHADER);
             String taa = AvelShaderResources.load(TAA_SHADER);
             if (this.isCompute) {
-                this.scatterPipeline = computePipeline("avel fsr2 previous depth", AvelShaderResources.load(SCATTER_SHADER));
-                this.reconstructPipeline = computePipeline("avel fsr2 reconstruct", asCompute(reconstruct));
-                this.pipeline = computePipeline("avel fsr2 accumulate", asCompute(accumulate));
+                this.scatterPipeline = computePipeline("avel temporal upscale previous depth", AvelShaderResources.load(SCATTER_SHADER));
+                this.reconstructPipeline = computePipeline("avel temporal upscale reconstruct", asCompute(reconstruct));
+                this.pipeline = computePipeline("avel temporal upscale accumulate", asCompute(accumulate));
                 this.taaPipeline = computePipeline("avel taa", asCompute(taa));
                 this.scatterUniforms = new TemporalUniforms(this.scatterPipeline);
             } else {
                 String vertex = AvelShaderResources.load(VERTEX_SHADER);
-                this.reconstructPipeline = this.executor.createPipeline(ChaosGpuPipelineDescriptor.draw("avel fsr2 reconstruct", ChaosGpuShaderSource.raw("avel fsr2 vertex", vertex), ChaosGpuShaderSource.raw("avel fsr2 reconstruct", reconstruct)).fragmentOutput("avel_motion", 0).fragmentOutput("avel_reactive", 1));
-                this.pipeline = this.executor.createPipeline(ChaosGpuPipelineDescriptor.draw("avel fsr2 accumulate", ChaosGpuShaderSource.raw("avel fsr2 vertex", vertex), ChaosGpuShaderSource.raw("avel fsr2 accumulate", accumulate)).fragmentOutput("avel_fragColor", 0));
-                this.taaPipeline = this.executor.createPipeline(ChaosGpuPipelineDescriptor.draw("avel taa", ChaosGpuShaderSource.raw("avel fsr2 vertex", vertex), ChaosGpuShaderSource.raw("avel taa", taa)).fragmentOutput("avel_fragColor", 0));
+                this.reconstructPipeline = this.executor.createPipeline(ChaosGpuPipelineDescriptor.draw("avel temporal upscale reconstruct", ChaosGpuShaderSource.raw("avel temporal upscale vertex", vertex), ChaosGpuShaderSource.raw("avel temporal upscale reconstruct", reconstruct)).fragmentOutput("avel_motion", 0).fragmentOutput("avel_reactive", 1).fragmentOutput("avel_lumaHistory", 2));
+                this.pipeline = this.executor.createPipeline(ChaosGpuPipelineDescriptor.draw("avel temporal upscale accumulate", ChaosGpuShaderSource.raw("avel temporal upscale vertex", vertex), ChaosGpuShaderSource.raw("avel temporal upscale accumulate", accumulate)).fragmentOutput("avel_fragColor", 0).fragmentOutput("avel_lock", 1));
+                this.taaPipeline = this.executor.createPipeline(ChaosGpuPipelineDescriptor.draw("avel taa", ChaosGpuShaderSource.raw("avel temporal upscale vertex", vertex), ChaosGpuShaderSource.raw("avel taa", taa)).fragmentOutput("avel_fragColor", 0));
             }
             this.reconstructUniforms = new TemporalUniforms(this.reconstructPipeline);
             this.accumulateUniforms = new TemporalUniforms(this.pipeline);
             this.taaUniforms = new TemporalUniforms(this.taaPipeline);
         } catch (RuntimeException exception) {
-            Avel.LOGGER.error("Cannot build the FSR 2 upscaler", exception);
-            this.problemReporter.accept("FSR 2 is unavailable, using FSR 1: " + exception.getMessage());
+            Avel.LOGGER.error("Cannot build the temporal upscaler", exception);
+            this.problemReporter.accept("Temporal upscaling is unavailable, using FSR 1: " + exception.getMessage());
             this.hasFailed = true;
             closePipelines();
             AvelRuntimeManager.get().disableTemporalUpscale();
@@ -460,6 +485,10 @@ public final class AvelTemporalUpscaler {
         private final int distantDepth;
         private final int hasDistantDepth;
         private final int distantInverseProjection;
+        private final int previousMotion;
+        private final int previousLumas;
+        private final int previousLock;
+        private final int lockDecay;
         private final int viewReprojection;
         private final int inverseProjection;
         private final int motion;
@@ -487,6 +516,10 @@ public final class AvelTemporalUpscaler {
             this.distantDepth = pipeline.uniform("avel_distantDepth");
             this.hasDistantDepth = pipeline.uniform("avel_hasDistantDepth");
             this.distantInverseProjection = pipeline.uniform("avel_distantInverseProjection");
+            this.previousMotion = pipeline.uniform("avel_previousMotion");
+            this.previousLumas = pipeline.uniform("avel_previousLumas");
+            this.previousLock = pipeline.uniform("avel_previousLock");
+            this.lockDecay = pipeline.uniform("avel_lockDecay");
             this.viewReprojection = pipeline.uniform("avel_viewReprojection");
             this.inverseProjection = pipeline.uniform("avel_inverseProjection");
             this.motion = pipeline.uniform("avel_motion");

@@ -5,6 +5,7 @@ uniform sampler2D avel_motion;
 uniform sampler2D avel_reactive;
 uniform sampler2D avel_history;
 uniform sampler2D avel_previousReactive;
+uniform sampler2D avel_previousLock;
 #ifdef AVEL_SCATTERED_DEPTH
 uniform usampler2D avel_previousDepth;
 #else
@@ -20,15 +21,18 @@ uniform float avel_clipGamma;
 uniform float avel_clampFloor;
 uniform float avel_projectionScale;
 uniform float avel_relight;
+uniform float avel_lockDecay;
 
 #ifdef AVEL_COMPUTE
 layout(local_size_x = 8, local_size_y = 8) in;
 layout(rgba16f, binding = 0) writeonly uniform image2D avel_output;
+layout(r16f, binding = 1) writeonly uniform image2D avel_lockImage;
 #else
 out vec4 avel_fragColor;
+out vec4 avel_lock;
 #endif
 
-const float PI = 3.14159265;
+const float LANCZOS_RADIUS_SQUARED = 4.0;
 const float MIN_WEIGHT = 0.05;
 const float REACTIVE_ACCUMULATION = 2.0;
 const float DEPTH_CLIP_START = 0.02;
@@ -54,6 +58,10 @@ const float SUBPIXEL_ACCUMULATION_BOOST = 3.0;
 const float SUBPIXEL_REJECT_START_SIGMA = 10.0;
 const float SUBPIXEL_REJECT_FULL_SIGMA = 30.0;
 const float RELIGHT_ACCUMULATION = 2.0;
+const float LOCK_THRESHOLD = 1.0;
+const float LOCK_MAX = 2.0;
+const float MIN_NEW_LOCK = 0.01;
+const float TRUSTED_COUNT = 3.0;
 
 vec3 toYCoCg(vec3 rgb) {
     return vec3(dot(rgb, vec3(0.25, 0.5, 0.25)), dot(rgb, vec3(0.5, 0.0, -0.5)), dot(rgb, vec3(-0.25, 0.5, -0.25)));
@@ -64,15 +72,10 @@ vec3 toRgb(vec3 ycocg) {
 }
 
 float lanczos2(float x) {
-    x = abs(x);
-    if (x >= 2.0) {
-        return 0.0;
-    }
-    if (x < 1.0e-4) {
-        return 1.0;
-    }
-    float px = PI * x;
-    return 2.0 * sin(px) * sin(px * 0.5) / (px * px);
+    float squared = min(x * x, LANCZOS_RADIUS_SQUARED);
+    float a = 0.4 * squared - 1.0;
+    float b = 0.25 * squared - 1.0;
+    return (1.5625 * a * a - 0.5625) * b * b;
 }
 
 vec3 fetchColor(ivec2 texel) {
@@ -101,25 +104,32 @@ vec4 historyCatmullRom(vec2 uv) {
     return max(sum / weight, vec4(0.0));
 }
 
-float storedDistance(ivec2 texel) {
-    texel = clamp(texel, ivec2(0), ivec2(avel_inputSize) - 1);
 #ifdef AVEL_SCATTERED_DEPTH
-    return uintBitsToFloat(texelFetch(avel_previousDepth, texel, 0).r);
-#else
-    return texelFetch(avel_previousDepth, texel, 0).z;
-#endif
+uint storedBits(ivec2 texel) {
+    return texelFetch(avel_previousDepth, clamp(texel, ivec2(0), ivec2(avel_inputSize) - 1), 0).r;
 }
 
 float previousDistance(vec2 previousUv) {
     ivec2 center = ivec2(previousUv * avel_inputSize);
+    uvec4 upperLeft = textureGather(avel_previousDepth, vec2(center) / avel_inputSize);
+    uvec4 lowerRight = textureGather(avel_previousDepth, vec2(center + 1) / avel_inputSize);
+    uvec4 quads = max(upperLeft, lowerRight);
+    uint corners = max(storedBits(center + ivec2(1, -1)), storedBits(center + ivec2(-1, 1)));
+    return uintBitsToFloat(max(max(max(quads.x, quads.y), max(quads.z, quads.w)), corners));
+}
+#else
+float previousDistance(vec2 previousUv) {
+    ivec2 center = ivec2(previousUv * avel_inputSize);
+    ivec2 maxTexel = ivec2(avel_inputSize) - 1;
     float farthest = 0.0;
     for (int y = -1; y <= 1; y++) {
         for (int x = -1; x <= 1; x++) {
-            farthest = max(farthest, storedDistance(center + ivec2(x, y)));
+            farthest = max(farthest, texelFetch(avel_previousDepth, clamp(center + ivec2(x, y), ivec2(0), maxTexel), 0).z);
         }
     }
     return farthest;
 }
+#endif
 
 vec3 clipTowardsCentre(vec3 color, vec3 centre, vec3 extents) {
     vec3 offset = color - centre;
@@ -128,11 +138,17 @@ vec3 clipTowardsCentre(vec3 color, vec3 centre, vec3 extents) {
     return farthest > 1.0 ? centre + offset / farthest : color;
 }
 
-void store(ivec2 texel, vec4 color) {
+bool isInsideScreen(vec2 uv) {
+    return all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)));
+}
+
+void store(ivec2 texel, vec4 color, float lock) {
 #ifdef AVEL_COMPUTE
     imageStore(avel_output, texel, color);
+    imageStore(avel_lockImage, texel, vec4(lock));
 #else
     avel_fragColor = color;
+    avel_lock = vec4(lock);
 #endif
 }
 
@@ -181,10 +197,10 @@ void main() {
     float currentWeight = max(lanczos2(nearestOffset.x) * lanczos2(nearestOffset.y), MIN_WEIGHT);
 
     vec4 motion = texelFetch(avel_motion, nearest, 0);
-    float reactive = texelFetch(avel_reactive, nearest, 0).r;
+    vec3 reactiveMasks = texelFetch(avel_reactive, nearest, 0).rgb;
+    float reactive = reactiveMasks.r;
     vec2 previousUv = uv + motion.xy;
-    bool isInside = all(greaterThanEqual(previousUv, vec2(0.0))) && all(lessThanEqual(previousUv, vec2(1.0)));
-    bool hasHistory = avel_hasHistory > 0.5 && isInside;
+    bool hasHistory = avel_hasHistory > 0.5 && isInsideScreen(previousUv);
     bool isEntity = reactive >= ENTITY_REACTIVE;
 
     float disocclusion = 0.0;
@@ -201,6 +217,19 @@ void main() {
     float motionRamp = max(smoothstep(0.0, MOTION_FULL_PIXELS, travelPixels / avel_frameScale),
             smoothstep(0.0, MOTION_WINDOW_PIXELS, travelPixels * avel_maxAccumulation));
 
+    float lock = hasHistory ? texture(avel_previousLock, previousUv).r : 0.0;
+    float lockDecrease = max(max(reactive, disocclusion), avel_relight);
+    lock = max(lock - lockDecrease * LOCK_MAX, 0.0);
+    float lockContribution = clamp(lock - LOCK_THRESHOLD, 0.0, 1.0);
+    ivec2 lockTexel = ivec2(floor((vec2(nearest) + 0.5 - avel_jitter) / avel_inputSize * avel_outputSize));
+    float newLock = all(equal(lockTexel, texel)) ? reactiveMasks.b : 0.0;
+    lock = min(lock + (newLock > MIN_NEW_LOCK ? newLock : 0.0), LOCK_MAX);
+    lock = max(lock - avel_lockDecay * (1.0 - lockDecrease), 0.0);
+    lock = isInsideScreen(uv - motion.xy) ? lock : 0.0;
+
+    float previousCount = hasHistory ? texture(avel_history, previousUv).a : 0.0;
+    float trust = isEntity ? 0.0 : max(reactiveMasks.g, lockContribution) * (1.0 - disocclusion) * clamp(previousCount / TRUSTED_COUNT, 0.0, 1.0);
+
     float historyCount = 0.0;
     vec3 history = current;
     float maxAccumulation = avel_maxAccumulation;
@@ -216,21 +245,21 @@ void main() {
         vec3 clipped = clipTowardsCentre(raw, centre, extents);
         vec3 sigmas = abs(raw - centre) / max(deviation, vec3(REACTIVE_MIN_SIGMA));
         float rejected = smoothstep(mix(REACTIVE_START_SIGMA, SUBPIXEL_REJECT_START_SIGMA, subpixel),
-                mix(REACTIVE_FULL_SIGMA, SUBPIXEL_REJECT_FULL_SIGMA, subpixel), max(sigmas.x, max(sigmas.y, sigmas.z)));
+                mix(REACTIVE_FULL_SIGMA, SUBPIXEL_REJECT_FULL_SIGMA, subpixel), max(sigmas.x, max(sigmas.y, sigmas.z))) * (1.0 - trust);
         reactive = max(reactive, rejected);
         float staticSubpixel = isEntity ? 0.0 : subpixel * (1.0 - motionRamp) * (1.0 - reactive);
         float clampStrength = isEntity ? 1.0
                 : mix(avel_clampFloor, 1.0, max(max(motionRamp, reactive), max(disocclusion, avel_relight)));
-        clampStrength *= 1.0 - staticSubpixel * (1.0 - disocclusion);
+        clampStrength *= (1.0 - staticSubpixel * (1.0 - disocclusion)) * (1.0 - trust);
         history = mix(raw, clipped, clampStrength);
         maxAccumulation = mix(maxAccumulation, max(maxAccumulation * MOTION_ACCUMULATION_SCALE, REACTIVE_ACCUMULATION),
                 motionRamp);
         maxAccumulation *= 1.0 + SUBPIXEL_ACCUMULATION_BOOST * staticSubpixel;
         maxAccumulation = isEntity ? ENTITY_ACCUMULATION : mix(maxAccumulation, REACTIVE_ACCUMULATION, reactive);
         maxAccumulation = min(maxAccumulation, mix(maxAccumulation, RELIGHT_ACCUMULATION, avel_relight));
-        historyCount = min(texture(avel_history, previousUv).a, maxAccumulation) * (1.0 - disocclusion);
+        historyCount = min(previousCount, maxAccumulation) * (1.0 - disocclusion);
     }
     float count = min(historyCount + currentWeight, maxAccumulation);
     vec3 resolved = mix(history, current, currentWeight / max(count, currentWeight));
-    store(texel, vec4(clamp(toRgb(resolved), 0.0, 1.0), count));
+    store(texel, vec4(clamp(toRgb(resolved), 0.0, 1.0), count), lock);
 }
