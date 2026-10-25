@@ -100,7 +100,7 @@ public final class AvelRuntimeManager implements AvelApi {
     private final List<AvelInjectionProvider> injectionProviders = new CopyOnWriteArrayList<>();
     private final List<AvelUniformProvider> uniformProviders = new CopyOnWriteArrayList<>();
     private final AvelFramePacer framePacer = new AvelFramePacer(this::config, this::isActive);
-    private final AvelProfiler profiler = new AvelProfiler(() -> setting(AvelConfig.PROFILER_OVERLAY), this.framePacer::pacedFrameNanos, this::selectedPackName, () -> configDirectory().resolve("profiles"));
+    private final AvelProfiler profiler = new AvelProfiler(() -> setting(AvelConfig.PROFILER_OVERLAY) && setting(AvelConfig.PROFILER_OVERLAY_MODE) == AvelConfig.DETAILED_PROFILER_OVERLAY, this.framePacer::pacedFrameNanos, this::selectedPackName, () -> configDirectory().resolve("profiles"));
     private final AvelExampleSwitch examples = new AvelExampleSwitch(this);
     private final AvelShadowControlImpl shadows = new AvelShadowControlImpl();
     private final AvelPhaseRenderers phaseRenderers = new AvelPhaseRenderers(this::problem);

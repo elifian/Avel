@@ -43,10 +43,8 @@ public final class AvelTargets implements AutoCloseable {
     private static final int SURFACE_DETAIL_LEVELS = 7;
     private static final int SURFACE_DETAIL_DARKEST = 225;
     private static final long SURFACE_DETAIL_SEED = 0x5EED_D157L;
-    //#if MC >= 26.3
-    //$$ private static final int MAX_CLEAR_ATTACHMENTS = 8;
-    //$$ private static final int RGBA_COMPONENTS = 4;
-    //#endif
+    private static final int MAX_CLEAR_ATTACHMENTS = 8;
+    private static final int RGBA_COMPONENTS = 4;
 
     private final ChaosGpuExecutor executor;
     private final AvelPack pack;
@@ -58,10 +56,8 @@ public final class AvelTargets implements AutoCloseable {
     private final AvelColorBufferSpec[] colorBufferSpecs = new AvelColorBufferSpec[MAX_COLOR_BUFFERS];
     private final ChaosGpuTexture[] depthTextures = new ChaosGpuTexture[DEPTH_TEXTURE_COUNT];
     private final boolean[] sampledDepth = new boolean[DEPTH_TEXTURE_COUNT];
-    //#if MC >= 26.3
-    //$$ private final ChaosGpuTexture[][] clearGroups = clearGroups();
-    //$$ private final float[] clearColors = new float[MAX_CLEAR_ATTACHMENTS * RGBA_COMPONENTS];
-    //#endif
+    private final ChaosGpuTexture[][] clearGroups = clearGroups();
+    private final float[] clearColors = new float[MAX_CLEAR_ATTACHMENTS * RGBA_COMPONENTS];
     //#if MC < 26.3
     private final Int2ObjectOpenHashMap<ChaosGpuTexture> minecraftTextures = new Int2ObjectOpenHashMap<>();
     //#endif
@@ -187,37 +183,25 @@ public final class AvelTargets implements AutoCloseable {
     }
 
     public void clearFrame(float[] fogColor) {
-        //#if MC >= 26.3
-        //$$ ChaosGpuTexture[] group = this.clearGroups[MAX_CLEAR_ATTACHMENTS];
-        //$$ int grouped = 0;
-        //$$ for (AvelColorBuffer buffer : this.colorBuffers) {
-            //$$ if (buffer == null) {
-                //$$ continue;
-            //$$ }
-            //$$ buffer.restoreSamplerAfterMipmapping(this.executor);
-            //$$ if (buffer.spec().shouldClear()) {
-                //$$ ChaosGpuTexture texture = buffer.readTexture();
-                //$$ if (grouped == MAX_CLEAR_ATTACHMENTS || grouped > 0 && (texture.width() != group[0].width() || texture.height() != group[0].height())) {
-                    //$$ clearGroup(grouped);
-                    //$$ grouped = 0;
-                //$$ }
-                //$$ group[grouped] = texture;
-                //$$ System.arraycopy(buffer.spec().frameClearColor(fogColor), 0, this.clearColors, grouped * RGBA_COMPONENTS, RGBA_COMPONENTS);
-                //$$ grouped++;
-            //$$ }
-        //$$ }
-        //$$ clearGroup(grouped);
-        //#else
+        ChaosGpuTexture[] group = this.clearGroups[MAX_CLEAR_ATTACHMENTS];
+        int grouped = 0;
         for (AvelColorBuffer buffer : this.colorBuffers) {
             if (buffer == null) {
                 continue;
             }
             buffer.restoreSamplerAfterMipmapping(this.executor);
             if (buffer.spec().shouldClear()) {
-                this.framebuffers.clearColor(buffer.readTexture(), buffer.spec().frameClearColor(fogColor));
+                ChaosGpuTexture texture = buffer.readTexture();
+                if (grouped == MAX_CLEAR_ATTACHMENTS || grouped > 0 && (texture.width() != group[0].width() || texture.height() != group[0].height())) {
+                    clearGroup(grouped);
+                    grouped = 0;
+                }
+                group[grouped] = texture;
+                System.arraycopy(buffer.spec().frameClearColor(fogColor), 0, this.clearColors, grouped * RGBA_COMPONENTS, RGBA_COMPONENTS);
+                grouped++;
             }
         }
-        //#endif
+        clearGroup(grouped);
         this.framebuffers.clearDepthToFar(this.depthTextures[MAIN_DEPTH]);
         if (this.swayMotion != null) this.framebuffers.clearColor(this.swayMotion, NO_SWAY);
         this.drewForeignSceneGeometry = false;
@@ -233,21 +217,18 @@ public final class AvelTargets implements AutoCloseable {
         this.isSceneDepthMerged = false;
     }
 
-    //#if MC >= 26.3
-    //$$ private void clearGroup(int count) {
-        //$$ if (count == 0) return;
-        //$$ ChaosGpuTexture[] colors = this.clearGroups[count];
-        //$$ System.arraycopy(this.clearGroups[MAX_CLEAR_ATTACHMENTS], 0, colors, 0, count);
-        //$$ this.framebuffers.clearColors(colors, this.clearColors);
-    //$$ }
-//$$
-    //$$ private static ChaosGpuTexture[][] clearGroups() {
-        //$$ ChaosGpuTexture[][] groups = new ChaosGpuTexture[MAX_CLEAR_ATTACHMENTS + 1][];
-        //$$ for (int count = 0; count <= MAX_CLEAR_ATTACHMENTS; count++) groups[count] = new ChaosGpuTexture[count];
-        //$$ return groups;
-    //$$ }
-//$$
-    //#endif
+    private void clearGroup(int count) {
+        if (count == 0) return;
+        ChaosGpuTexture[] colors = this.clearGroups[count];
+        System.arraycopy(this.clearGroups[MAX_CLEAR_ATTACHMENTS], 0, colors, 0, count);
+        this.framebuffers.clearColors(colors, this.clearColors);
+    }
+
+    private static ChaosGpuTexture[][] clearGroups() {
+        ChaosGpuTexture[][] groups = new ChaosGpuTexture[MAX_CLEAR_ATTACHMENTS + 1][];
+        for (int count = 0; count <= MAX_CLEAR_ATTACHMENTS; count++) groups[count] = new ChaosGpuTexture[count];
+        return groups;
+    }
 
     public ChaosGpuTexture swayMotionTexture() {
         if (this.swayMotion == null) {
@@ -270,6 +251,14 @@ public final class AvelTargets implements AutoCloseable {
 
     public void markDepthSampled(int index) {
         if (index > MAIN_DEPTH && index < DEPTH_TEXTURE_COUNT) this.sampledDepth[index] = true;
+    }
+
+    public boolean isDepthSampled(int index) {
+        return index > MAIN_DEPTH && index < DEPTH_TEXTURE_COUNT && this.sampledDepth[index];
+    }
+
+    public void markShadowAllGeometryDepthSampled() {
+        this.shadow.markAllGeometryDepthSampled();
     }
 
     public ChaosGpuTexture translucentDepthTexture() {
@@ -449,8 +438,12 @@ public final class AvelTargets implements AutoCloseable {
         this.shadow.cache().promoteBack();
     }
 
-    public void restoreShadowCache(int minimumColorBuffers) {
-        this.shadow.restoreCache(minimumColorBuffers);
+    public void restoreShadowCache(int minimumColorBuffers, boolean mayRestoreRegion) {
+        this.shadow.restoreCache(minimumColorBuffers, mayRestoreRegion);
+    }
+
+    public AvelShadowDirtyRegion shadowDirtyRegion() {
+        return this.shadow.dirtyRegion();
     }
 
     public void mergeShadowCache() {

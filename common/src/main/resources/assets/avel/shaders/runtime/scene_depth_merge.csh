@@ -11,6 +11,7 @@ uniform sampler2D avel_geometryDepth;
 uniform sampler2D avel_geometryOpaqueDepth;
 uniform vec4 avel_sceneDepthPlanes;
 uniform ivec2 avel_size;
+uniform int avel_writesWithoutHand;
 
 float linearDepth(float depth, float near, float far) {
     float ndc = depth * 2.0 - 1.0;
@@ -42,5 +43,7 @@ void main() {
     float opaqueGeometry = texelFetch(avel_geometryOpaqueDepth, texel, 0).r;
     imageStore(avel_sceneDepth0, texel, vec4(sceneDepth(texelFetch(avel_mainDepth0, texel, 0).r, geometry)));
     imageStore(avel_sceneDepth1, texel, vec4(sceneDepth(texelFetch(avel_mainDepth1, texel, 0).r, opaqueGeometry)));
-    imageStore(avel_sceneDepth2, texel, vec4(sceneDepth(texelFetch(avel_mainDepth2, texel, 0).r, geometry)));
+    if (avel_writesWithoutHand != 0) {
+        imageStore(avel_sceneDepth2, texel, vec4(sceneDepth(texelFetch(avel_mainDepth2, texel, 0).r, geometry)));
+    }
 }

@@ -18,6 +18,7 @@ final class AvelShadowTargets {
     private static final int MIN_RESOLUTION = 16;
     private static final int DEFAULT_RESOLUTION = 1024;
     private static final String RESOLUTION_CONSTANT = "shadowMapResolution";
+    private static final String DISTORTION_CONSTANT = "shadowDistortion";
     private static final String[] FEATURE_LIST_KEYS = {"iris.features.required", "iris.features.optional"};
 
     private final ChaosGpuExecutor executor;
@@ -35,6 +36,8 @@ final class AvelShadowTargets {
     private final boolean[] colorMipmaps = new boolean[SHADOW_COLOR_BUFFERS];
     private final boolean[] depthMipmaps = new boolean[SHADOW_DEPTH_TEXTURES];
     private final AvelShadowCache cache;
+    private final AvelShadowDirtyRegion dirtyRegion;
+    private boolean samplesAllGeometryDepth;
 
     AvelShadowTargets(ChaosGpuExecutor executor, AvelPack pack, AvelFramebuffers framebuffers, int maxResolution, AvelRenderableFormats renderableFormats, Consumer<String> problemReporter) {
         this.executor = executor;
@@ -50,6 +53,7 @@ final class AvelShadowTargets {
         for (int i = 0; i < SHADOW_DEPTH_TEXTURES; i++) this.depthMipmaps[i] = isDepthMipmapped(i);
         this.usesSeparateHardwareSamplers = packRequestsFeature(pack, "SEPARATE_HARDWARE_SAMPLERS");
         this.cache = new AvelShadowCache(executor, framebuffers, this.resolution, this.colorFormats, this.colorClearColors, problemReporter);
+        this.dirtyRegion = new AvelShadowDirtyRegion(this.resolution, this.constants.number(DISTORTION_CONSTANT, Float.NaN));
     }
 
     int resolution() {
@@ -65,7 +69,15 @@ final class AvelShadowTargets {
 
     ChaosGpuTexture depthTexture(int index) {
         createDepthTexturesOnFirstUse();
-        return index == ALL_GEOMETRY_DEPTH_INDEX ? this.depthTextures[ALL_GEOMETRY_DEPTH_INDEX] : this.depthTextures[OPAQUE_DEPTH_INDEX];
+        ChaosGpuTexture allGeometryDepth = this.depthTextures[ALL_GEOMETRY_DEPTH_INDEX];
+        return index == ALL_GEOMETRY_DEPTH_INDEX && allGeometryDepth != null ? allGeometryDepth : this.depthTextures[OPAQUE_DEPTH_INDEX];
+    }
+
+    void markAllGeometryDepthSampled() {
+        this.samplesAllGeometryDepth = true;
+        if (this.depthTextures[OPAQUE_DEPTH_INDEX] == null || this.depthTextures[ALL_GEOMETRY_DEPTH_INDEX] != null) return;
+        this.depthTextures[ALL_GEOMETRY_DEPTH_INDEX] = createDepthTexture(ALL_GEOMETRY_DEPTH_INDEX);
+        copyOpaqueDepthToAllGeometryDepth();
     }
 
     ChaosGpuTexture hardwareDepthTexture(int index) {
@@ -135,17 +147,24 @@ final class AvelShadowTargets {
         return this.cache;
     }
 
-    void restoreCache(int minimumColorBuffers) {
+    void restoreCache(int minimumColorBuffers, boolean mayRestoreRegion) {
         resetColors(minimumColorBuffers, true);
-        this.cache.restoreOpaqueDepth(this.depthTextures[OPAQUE_DEPTH_INDEX]);
+        this.cache.restoreOpaqueDepth(this.depthTextures[OPAQUE_DEPTH_INDEX], this.dirtyRegion, mayRestoreRegion);
     }
 
     void mergeCachedTranslucents() {
+        if (this.cache.hasTranslucent()) this.dirtyRegion.markUnbounded();
         this.cache.mergeTranslucent(this.depthTextures[OPAQUE_DEPTH_INDEX], this.colorTextures);
     }
 
+    AvelShadowDirtyRegion dirtyRegion() {
+        return this.dirtyRegion;
+    }
+
     void copyOpaqueDepthToAllGeometryDepth() {
-        this.executor.copyTexture(this.depthTextures[OPAQUE_DEPTH_INDEX], this.depthTextures[ALL_GEOMETRY_DEPTH_INDEX]);
+        ChaosGpuTexture allGeometryDepth = this.depthTextures[ALL_GEOMETRY_DEPTH_INDEX];
+        if (allGeometryDepth == null) return;
+        this.executor.copyTexture(this.depthTextures[OPAQUE_DEPTH_INDEX], allGeometryDepth);
     }
 
     void finishShadowPass() {
@@ -179,14 +198,16 @@ final class AvelShadowTargets {
     }
 
     private void refreshDepthDerivatives(int index) {
-        ChaosGpuTexture depth = depthTexture(index);
+        if (this.depthTextures[index] == null) return;
+        ChaosGpuTexture depth = this.depthTextures[index];
         if (this.depthMipmaps[index]) this.executor.generateMipmaps(depth);
         if (this.hardwareDepthCopies[index] != null) this.executor.copyTexture(depth, this.hardwareDepthCopies[index]);
     }
 
     private void createDepthTexturesOnFirstUse() {
         if (this.depthTextures[OPAQUE_DEPTH_INDEX] != null) return;
-        for (int i = 0; i < SHADOW_DEPTH_TEXTURES; i++) this.depthTextures[i] = createDepthTexture(i);
+        this.depthTextures[OPAQUE_DEPTH_INDEX] = createDepthTexture(OPAQUE_DEPTH_INDEX);
+        if (this.samplesAllGeometryDepth) this.depthTextures[ALL_GEOMETRY_DEPTH_INDEX] = createDepthTexture(ALL_GEOMETRY_DEPTH_INDEX);
     }
 
     private ChaosGpuTexture createDepthTexture(int index) {

@@ -13,7 +13,6 @@ import dev.elifian.avel.common.runtime.texture.target.AvelTargets;
 import dev.elifian.avel.common.runtime.uniform.AvelBlendTracker;
 //#endif
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuHostState;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderState;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderTarget;
@@ -34,9 +33,7 @@ public final class AvelFullscreenPass {
     private final AvelProgramResources resources;
     private final AvelFsrUpscaler upscaler;
     private final ChaosGpuTexture[][] attachmentsByCount = AvelAttachments.reusableTextureArrays();
-    private final ChaosGpuHostState framebufferBeforeChain = new ChaosGpuHostState();
     private boolean isInChain;
-    private boolean hasCapturedFramebuffer;
 
     AvelFullscreenPass(ChaosGpuExecutor executor, AvelTargets targets, AvelPassDirectives passDirectives, AvelPassStates passStates, AvelProgramResources resources, AvelFsrUpscaler upscaler) {
         this.executor = executor;
@@ -65,16 +62,11 @@ public final class AvelFullscreenPass {
 
     void beginChain() {
         this.isInChain = true;
-        this.hasCapturedFramebuffer = false;
     }
 
     void endChain() {
         this.isInChain = false;
         this.executor.releaseVertexInput();
-        if (this.hasCapturedFramebuffer) {
-            this.hasCapturedFramebuffer = false;
-            this.executor.restoreHostState(this.framebufferBeforeChain);
-        }
     }
 
     public void renderToMainTarget(AvelProgram program, AvelProgram.Variant variant, ChaosGpuRenderState state, String label) {
@@ -137,6 +129,9 @@ public final class AvelFullscreenPass {
 
     private void renderToTarget(AvelProgram program, AvelProgram.Variant variant, ChaosGpuRenderTarget target, ChaosGpuRenderState state, int attachments, String label) {
         ChaosGpuRenderPass pass = this.executor.beginRenderPass(label);
+        //#if MC < 26.3
+        pass.retainRenderTarget();
+        //#endif
         try {
             pass.setPipeline(variant.pipeline());
             pass.setRenderTarget(target);
@@ -171,10 +166,6 @@ public final class AvelFullscreenPass {
     }
 
     private void retainTargetAndInputUntilChainEnd(ChaosGpuRenderPass pass) {
-        if (!this.hasCapturedFramebuffer) {
-            this.executor.captureHostState(this.framebufferBeforeChain, ChaosGpuHostState.FRAMEBUFFER);
-            this.hasCapturedFramebuffer = true;
-        }
         pass.retainRenderTarget();
         pass.retainVertexInput();
     }
@@ -183,7 +174,13 @@ public final class AvelFullscreenPass {
         int[] drawBuffers = variant.drawBuffers();
         ChaosGpuTexture[] colors = writeTextures(drawBuffers, isShadowComposite);
         ChaosGpuRenderPass pass = this.executor.beginRenderPass(program.stem());
-        if (this.isInChain) retainTargetAndInputUntilChainEnd(pass);
+        if (this.isInChain) {
+            retainTargetAndInputUntilChainEnd(pass);
+        } else {
+            //#if MC < 26.3
+            pass.retainRenderTarget();
+            //#endif
+        }
         try {
             pass.setPipeline(variant.pipeline());
             pass.setRenderTarget(this.targets.framebuffer(colors, null));

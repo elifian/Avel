@@ -90,6 +90,9 @@ public final class AvelColorCorrection {
         try {
             this.executor.blitColor(this.executor.mainRenderTarget(), COLOR_ATTACHMENT, this.copyTarget, COLOR_ATTACHMENT, false);
             pass = this.executor.beginRenderPass(LABEL);
+            //#if MC < 26.3
+            pass.retainRenderTarget();
+            //#endif
             pass.setPipeline(this.pipeline);
             pass.setRenderTarget(this.executor.mainRenderTarget());
             pass.setRenderState(this.state.viewport(0, 0, main.width, main.height));

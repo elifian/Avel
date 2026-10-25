@@ -6,7 +6,7 @@ import org.joml.Matrix4fc;
 /**
  * A bound pack program; the caller binds its own vertex array and issues GL draws until {@link #close()}.
  * Uniform locations refer to names from {@link AvelVertexFormat#declarations()}; -1 means the name is unused.
- * Every setter first rebinds the pack program if the caller's GL calls replaced it.
+ * The first setter rebinds the pack program and its framebuffer; the caller must not replace either until {@link #close()}.
  */
 @ChaosApi.Since("0.1.0")
 public interface AvelGeometryDraw extends AutoCloseable {

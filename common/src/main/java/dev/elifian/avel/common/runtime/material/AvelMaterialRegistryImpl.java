@@ -38,6 +38,7 @@ public final class AvelMaterialRegistryImpl implements AvelMaterialRegistry {
     private volatile Map<Fluid, Fluid> fluidLikeReferences = Map.of();
     private volatile Map<Fluid, Integer> fluidIdOverrides = Map.of();
     private AvelPackMaterialMatchers packMatchers = AvelPackMaterialMatchers.EMPTY;
+    private AvelMaterials installedMaterials = AvelMaterials.EMPTY;
     private volatile AvelMaterialDefaults defaults = AvelMaterialDefaults.EMPTY;
     private volatile ResolvedIds resolvedIds;
     private volatile int changeCount;
@@ -46,6 +47,8 @@ public final class AvelMaterialRegistryImpl implements AvelMaterialRegistry {
     }
 
     public synchronized void install(AvelMaterials materials) {
+        if (materials.equals(this.installedMaterials)) return;
+        this.installedMaterials = materials;
         this.packMatchers = AvelPackMaterialMatchers.parse(materials);
         markChanged();
     }

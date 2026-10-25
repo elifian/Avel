@@ -138,8 +138,12 @@ final class AvelShadowCache {
         return this.front.colors[index];
     }
 
-    void restoreOpaqueDepth(ChaosGpuTexture liveDepth) {
-        this.executor.copyTexture(this.front.opaqueDepth, liveDepth);
+    boolean hasTranslucent() {
+        return this.front.hasTranslucent;
+    }
+
+    void restoreOpaqueDepth(ChaosGpuTexture liveDepth, AvelShadowDirtyRegion dirtyRegion, boolean mayRestoreRegion) {
+        dirtyRegion.restore(this.executor, this.front.opaqueDepth, liveDepth, mayRestoreRegion);
     }
 
     void mergeTranslucent(ChaosGpuTexture liveDepth, ChaosGpuTexture[] liveColors) {

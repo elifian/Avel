@@ -1,7 +1,6 @@
 package dev.elifian.avel.common.runtime.effect;
 
 //#if MC < 26.3
-import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 //#else
 //$$ import com.mojang.renderpearl.api.textures.GpuTextureView;
@@ -20,7 +19,6 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
 //#if MC < 26.3
 import dev.elifian.chaoslib.common.engine.gpu.gl.ChaosGlInterop;
-import org.lwjgl.opengl.GL30;
 //#endif
 
 public final class AvelSkyOverride {
@@ -146,14 +144,14 @@ public final class AvelSkyOverride {
             this.isUsedThisFrame = true;
             clear(framebuffer);
         }
-        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, ChaosGlInterop.id(framebuffer));
+        ChaosGlInterop.bindFramebuffer(framebuffer);
         RenderSystem.viewport(0, 0, width, height);
         RenderSystem.colorMask(true, true, true, shouldWriteAlpha);
         this.isBound = true;
     }
 
     private void clear(ChaosGpuRenderTarget framebuffer) {
-        this.executor.captureHostState(this.hostStateBeforeClear, ChaosGpuHostState.ALL);
+        this.executor.captureHostState(this.hostStateBeforeClear, ChaosGpuHostState.WITHOUT_FRAMEBUFFER);
         try {
             this.executor.clearRenderTarget(framebuffer, COLOR_ATTACHMENT, 0.0f, 0.0f, 0.0f, 0.0f);
         } finally {

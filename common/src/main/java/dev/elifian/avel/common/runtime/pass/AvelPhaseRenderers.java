@@ -130,6 +130,10 @@ package dev.elifian.avel.common.runtime.pass;
         //$$ }
     //$$ }
 //$$
+    //$$ public boolean hasShadowCasters() {
+        //$$ return !this.shadowCasters.isEmpty();
+    //$$ }
+//$$
     //$$ public void drawShadowCasters(boolean isTranslucentPass, Camera camera, Matrix4fc shadowModelView, Matrix4fc projection, Consumer<AvelWorldPhase> enterShadowPhase) {
         //$$ if (this.shadowCasters.isEmpty()) return;
         //$$ AvelRuntime runtime = AvelWorld.runtime();
@@ -409,6 +413,10 @@ public final class AvelPhaseRenderers {
         if (entered == AvelPhase.TERRAIN_TRANSLUCENT && !this.registrations.isEmpty()) {
             drawAll(this.byLayer.get(AvelTranslucentLayer.BEFORE_WATER), entered, AvelTranslucentLayer.BEFORE_WATER);
         }
+    }
+
+    public boolean hasShadowCasters() {
+        return !this.shadowCasters.isEmpty();
     }
 
     public void drawShadowCasters(boolean isTranslucentPass, Camera camera, Matrix4fc shadowModelView, Matrix4fc projection, Consumer<AvelWorldPhase> enterShadowPhase) {

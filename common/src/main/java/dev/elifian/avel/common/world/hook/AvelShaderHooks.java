@@ -76,9 +76,9 @@ public final class AvelShaderHooks {
         runtime.uploadInterceptedUniforms(boundStaticBuffer);
     }
 
-    public static void onTargetBound(RenderTarget target) {
+    public static boolean redirectTarget(RenderTarget target) {
         boolean isMainTarget = target == Minecraft.getInstance().getMainRenderTarget();
-        if (isMainTarget && AvelFrameHooks.isInFrame()) AvelWorld.runtime().redirectMainTarget();
+        return isMainTarget && AvelFrameHooks.isInFrame() && AvelWorld.runtime().redirectMainTarget();
     }
 
     public static int sceneDepthFor(RenderTarget target) {

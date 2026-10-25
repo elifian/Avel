@@ -196,7 +196,7 @@ public final class AvelPipelineRuntime implements AvelRuntime {
         AvelPassStates passStates = new AvelPassStates(passDirectives, executor.supports(ChaosGpuFeature.PER_ATTACHMENT_BLEND));
         AvelProgramResources resources = new AvelProgramResources(executor, this.targets, this.pbrTextures, customUniforms, this.storageBuffers, this.uniformBlocks, this.frameState, this.skyOverride, this.screenCopy);
         this.gbufferBinding = createGbufferBinding(passStates, resources);
-        AvelProgramCompiler compiler = new AvelProgramCompiler(executor, customUniforms, this.targets.packConstantOverrides(), gbufferLayout, problemReporter, this.targets::markDepthSampled, temporalUpscale, shaderDump(manager, pack));
+        AvelProgramCompiler compiler = new AvelProgramCompiler(executor, customUniforms, this.targets.packConstantOverrides(), gbufferLayout, problemReporter, this.targets::markDepthSampled, this.targets::markShadowAllGeometryDepthSampled, temporalUpscale, shaderDump(manager, pack));
         this.variantSelector = new AvelElementVariantSelector(elementVariants, this.elementControl::currentMode);
         this.library = new AvelProgramLibrary(pack, compiler, this.gbufferBinding, familyInjections, problemReporter, this.variantSelector);
         this.imageClears = new AvelImageClears(executor, imagesClearedEachFrame, problemReporter);
@@ -265,7 +265,7 @@ public final class AvelPipelineRuntime implements AvelRuntime {
         this.vanillaShaderBinding.release();
         //#endif
         this.frameState.setFrameActive(false);
-        this.frameScheduler.finishShaderWarmup();
+        this.frameScheduler.cancelShaderWarmup();
         this.library.close();
         this.imageClears.close();
         this.skyOverride.close();
@@ -658,8 +658,8 @@ public final class AvelPipelineRuntime implements AvelRuntime {
         this.gbufferBinding.overrideDepth(source == null ? null : this.targets.drawGeometryDepth(source));
     }
 
-    public void markGeometryInScene(String source, String programName) {
-        if (!this.library.composesAddonGeometry(programName)) this.targets.markGeometryInScene(source);
+    public void markGeometryInScene(String source, String opaqueProgram, String translucentProgram) {
+        if (!this.library.composesAddonGeometry(opaqueProgram, translucentProgram)) this.targets.markGeometryInScene(source);
     }
 
     public void setBindingForeignGeometry(boolean isBindingForeignGeometry, boolean isForeignSurfaceDetail) {

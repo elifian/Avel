@@ -11,6 +11,21 @@ import dev.elifian.avel.common.api.event.AvelListener;
 import dev.elifian.avel.common.api.example.AvelExample;
 import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
 import dev.elifian.chaoslib.common.api.tick.ChaosTicks;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBindings;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBlend;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuCompare;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuHostState;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipelineDescriptor;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderState;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderTarget;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuSampler;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuShaderSource;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
 import java.nio.ByteBuffer;
 import java.time.Duration;
 import net.minecraft.client.Minecraft;
@@ -36,33 +51,11 @@ import org.lwjgl.system.MemoryUtil;
 //$$ import com.mojang.renderpearl.api.textures.FilterMode;
 //$$ import dev.elifian.avel.common.world.AvelFrameInput;
 //$$ import dev.elifian.avel.common.world.hook.AvelFrameHooks;
-//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
-//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBindings;
-//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBlend;
-//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuCompare;
-//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
-//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuHostState;
-//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
-//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipelineDescriptor;
-//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
-//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderState;
-//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderTarget;
-//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuSampler;
-//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuShaderSource;
-//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
-//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
 //$$ import java.util.Optional;
 //$$ import net.minecraft.client.renderer.BindGroupLayouts;
 //$$ import net.minecraft.world.attribute.EnvironmentAttributes;
 //#else
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL12;
-import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL14;
-import org.lwjgl.opengl.GL15;
-import org.lwjgl.opengl.GL20;
-import org.lwjgl.opengl.GL21;
-import org.lwjgl.opengl.GL30;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuDepthTarget;
 //#endif
 
 public final class AvelExampleAurora implements AvelExample, AvelListener, AvelElementRenderer {
@@ -204,9 +197,7 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
     }
 
     private AuroraRenderer compiledRenderer() {
-//#if MC >= 26.3
-        //$$ if (this.renderer != null && this.renderer.executor != ChaosGpu.executor()) this.renderer = null;
-//#endif
+        if (this.renderer != null && this.renderer.executor != ChaosGpu.executor()) this.renderer = null;
         if (this.renderer == null) {
             try {
                 this.renderer = AuroraRenderer.create();
@@ -223,17 +214,18 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
         private static final ResourceLocation MARCH_FRAGMENT_SHADER = Avel.id("shaders/example/aurora.fsh");
         private static final ResourceLocation UPSAMPLE_VERTEX_SHADER = Avel.id("shaders/example/aurora_upsample.vsh");
         private static final ResourceLocation UPSAMPLE_FRAGMENT_SHADER = Avel.id("shaders/example/aurora_upsample.fsh");
-        private static final int SCREEN_TRIANGLE_VERTICES = 3;
         private static final double NEAR_PLANE_DEPTH = -1.0;
         private static final double FAR_PLANE_DEPTH = 1.0;
         private static final float NDC_SPAN = 2.0f;
+        private static final String MARCH_LABEL = "avel aurora march";
+        private static final String UPSAMPLE_LABEL = "avel aurora upsample";
+        private static final int NOISE_UNIT = 0;
+        private static final int LIGHT_UNIT = 0;
+        private static final int SINGLE_LEVEL = 1;
+        private static final int NO_TARGETS = 0;
 //#if MC >= 26.3
-        //$$ private static final String MARCH_LABEL = "avel aurora march";
-        //$$ private static final String UPSAMPLE_LABEL = "avel aurora upsample";
-        //$$ private static final int NOISE_UNIT = 0;
-        //$$ private static final int LIGHT_UNIT = 0;
+        //$$ private static final int SCREEN_TRIANGLE_VERTICES = 3;
         //$$ private static final int COLOR_ATTACHMENT = 0;
-        //$$ private static final int SINGLE_LEVEL = 1;
         //$$ private static final RenderPipeline SKY_LIGHT_PIPELINE = RenderPipeline.builder()
                 //$$ .withBindGroupLayout(BindGroupLayouts.GLOBALS)
                 //$$ .withBindGroupLayout(BindGroupLayouts.IN_SAMPLER)
@@ -243,42 +235,25 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
                 //$$ .withColorTargetState(new ColorTargetState(Optional.of(BlendFunction.ADDITIVE), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_COLOR))
                 //$$ .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
                 //$$ .build();
-//$$
-        //$$ final ChaosGpuExecutor executor;
-        //$$ private final ChaosGpuPipeline marchPipeline;
-        //$$ private final ChaosGpuPipeline upsamplePipeline;
-        //$$ private final ChaosGpuTexture noiseTexture;
-        //$$ private final ChaosGpuBindings bindings = new ChaosGpuBindings();
-        //$$ private final ChaosGpuHostState hostState = new ChaosGpuHostState();
-        //$$ private final ChaosGpuRenderState state = ChaosGpuRenderState.create()
-                //$$ .colorWrite(true)
-                //$$ .depthTest(ChaosGpuCompare.ALWAYS)
-                //$$ .cullMode(ChaosGpuRenderState.CullMode.NONE)
-                //$$ .noScissor()
-                //$$ .blend(ChaosGpuBlend.OFF);
-        //$$ private ChaosGpuTexture halfResolutionLight;
-        //$$ private ChaosGpuRenderTarget halfResolutionTarget;
-        //$$ private ChaosGpuTexture skyLight;
-        //$$ private ChaosGpuRenderTarget skyLightTarget;
 //#else
-        private static final int AURORA_TEXTURE_UNIT = 0;
-        private static final int MATRIX4_VALUES = 16;
+        private static final ChaosGpuBlend LIGHT_BLEND = new ChaosGpuBlend(ChaosGpuBlend.Factor.ONE, ChaosGpuBlend.Factor.ONE, ChaosGpuBlend.Factor.ZERO, ChaosGpuBlend.Factor.ONE);
+//#endif
 
-        private final int marchProgramId;
-        private final int upsampleProgramId;
-        private final int emptyVertexArrayId;
-        private final int noiseTextureId;
-        private final int screenToRayDirectionLocation;
-        private final int noiseSamplerLocation;
-        private final int noiseTileBlocksLocation;
-        private final int cameraPositionLocation;
-        private final int animationSecondsLocation;
-        private final int radiansPerPixelLocation;
-        private final int visibilityLocation;
-        private final int lightSamplerLocation;
-        private final float[] screenToRayDirectionValues = new float[MATRIX4_VALUES];
-        private final HalfResolutionLight halfResolutionLight = new HalfResolutionLight();
-        private final SavedGlState savedState = new SavedGlState();
+        final ChaosGpuExecutor executor;
+        private final ChaosGpuPipeline marchPipeline;
+        private final ChaosGpuPipeline upsamplePipeline;
+        private final ChaosGpuTexture noiseTexture;
+        private final ChaosGpuBindings bindings = new ChaosGpuBindings();
+        private final ChaosGpuHostState hostState = new ChaosGpuHostState();
+        private final ChaosGpuRenderState state = ChaosGpuRenderState.create()
+                .colorWrite(true)
+                .depthWrite(false)
+                .depthTest(ChaosGpuCompare.ALWAYS)
+                .cullMode(ChaosGpuRenderState.CullMode.NONE)
+                .noScissor()
+                .blend(ChaosGpuBlend.OFF);
+//#if MC < 26.3
+        private final ChaosGpuRenderState lightState = ChaosGpuRenderState.create().blend(LIGHT_BLEND);
 //#endif
         private final Matrix4d inverseViewProjection = new Matrix4d();
         private final Vector3d nearPoint = new Vector3d();
@@ -286,61 +261,57 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
         private final Vector3d screenXStep = new Vector3d();
         private final Vector3d screenYStep = new Vector3d();
         private final Matrix4f screenToRayDirection = new Matrix4f();
+        private ChaosGpuTexture halfResolutionLight;
+        private ChaosGpuRenderTarget halfResolutionTarget;
+        private int targetWidth = NO_TARGETS;
+        private int targetHeight;
+//#if MC >= 26.3
+        //$$ private ChaosGpuTexture skyLight;
+        //$$ private ChaosGpuRenderTarget skyLightTarget;
+//#endif
+
+        private AuroraRenderer(ChaosGpuExecutor executor, ChaosGpuPipeline marchPipeline, ChaosGpuPipeline upsamplePipeline) {
+            this.executor = executor;
+            this.marchPipeline = marchPipeline;
+            this.upsamplePipeline = upsamplePipeline;
+            this.noiseTexture = AuroraNoiseTexture.create(executor);
+        }
+
+        static AuroraRenderer create() {
+            ChaosGpuExecutor executor = ChaosGpu.executor();
+            ChaosGpuPipeline marchPipeline = compile(executor, MARCH_LABEL, MARCH_VERTEX_SHADER, MARCH_FRAGMENT_SHADER);
+            try {
+                return new AuroraRenderer(executor, marchPipeline, compile(executor, UPSAMPLE_LABEL, UPSAMPLE_VERTEX_SHADER, UPSAMPLE_FRAGMENT_SHADER));
+            } catch (RuntimeException exception) {
+                marchPipeline.close();
+                throw exception;
+            }
+        }
+
+        private static ChaosGpuPipeline compile(ChaosGpuExecutor executor, String label, ResourceLocation vertexShader, ResourceLocation fragmentShader) {
+            return executor.createPipeline(ChaosGpuPipelineDescriptor.draw(label, ChaosGpuShaderSource.raw(label + " vertex", AvelShaderResources.load(vertexShader)), ChaosGpuShaderSource.raw(label, AvelShaderResources.load(fragmentShader))));
+        }
 
 //#if MC >= 26.3
-        //$$ private AuroraRenderer(ChaosGpuExecutor executor, ChaosGpuPipeline marchPipeline, ChaosGpuPipeline upsamplePipeline) {
-            //$$ this.executor = executor;
-            //$$ this.marchPipeline = marchPipeline;
-            //$$ this.upsamplePipeline = upsamplePipeline;
-            //$$ this.noiseTexture = AuroraNoiseTexture.create(executor);
-        //$$ }
-//$$
-        //$$ static AuroraRenderer create() {
-            //$$ ChaosGpuExecutor executor = ChaosGpu.executor();
-            //$$ ChaosGpuPipeline marchPipeline = compile(executor, MARCH_LABEL, MARCH_VERTEX_SHADER, MARCH_FRAGMENT_SHADER);
+        //$$ void marchLight(Matrix4fc projection, Matrix4fc modelView, Vector3fc cameraInNoiseTile, float animationSeconds, float visibility, int width, int height) {
+            //$$ this.executor.captureHostState(this.hostState, ChaosGpuHostState.ALL);
             //$$ try {
-                //$$ return new AuroraRenderer(executor, marchPipeline, compile(executor, UPSAMPLE_LABEL, UPSAMPLE_VERTEX_SHADER, UPSAMPLE_FRAGMENT_SHADER));
-            //$$ } catch (RuntimeException exception) {
-                //$$ marchPipeline.close();
-                //$$ throw exception;
+                //$$ marchHalfResolution(projection, modelView, cameraInNoiseTile, animationSeconds, visibility, width, height);
+                //$$ this.executor.clearRenderTarget(this.skyLightTarget, COLOR_ATTACHMENT, 0.0f, 0.0f, 0.0f, 0.0f);
+                //$$ upsampleToSkyLight(width, height);
+            //$$ } finally {
+                //$$ this.executor.restoreHostState(this.hostState);
             //$$ }
         //$$ }
 //$$
-        //$$ private static ChaosGpuPipeline compile(ChaosGpuExecutor executor, String label, ResourceLocation vertexShader, ResourceLocation fragmentShader) {
-            //$$ return executor.createPipeline(ChaosGpuPipelineDescriptor.draw(label, ChaosGpuShaderSource.raw(label + " vertex", AvelShaderResources.load(vertexShader)), ChaosGpuShaderSource.raw(label, AvelShaderResources.load(fragmentShader))));
-        //$$ }
-//$$
-        //$$ void marchLight(Matrix4fc projection, Matrix4fc modelView, Vector3fc cameraInNoiseTile, float animationSeconds, float visibility, int width, int height) {
-            //$$ aimRaysThroughScreen(projection, modelView);
-            //$$ ensureTargets(width, height);
-            //$$ float radiansPerPixel = NDC_SPAN / (Math.abs(projection.m11()) * this.halfResolutionLight.height());
-            //$$ this.executor.captureHostState(this.hostState, ChaosGpuHostState.ALL);
-            //$$ try {
-                //$$ try (ChaosGpuRenderPass pass = this.executor.beginRenderPass(MARCH_LABEL)) {
-                    //$$ pass.setPipeline(this.marchPipeline);
-                    //$$ pass.setRenderTarget(this.halfResolutionTarget);
-                    //$$ pass.setRenderState(this.state.viewport(0, 0, this.halfResolutionLight.width(), this.halfResolutionLight.height()));
-                    //$$ pass.bind(this.bindings.clear().texture2D(NOISE_UNIT, this.noiseTexture));
-                    //$$ pass.uniformMatrix4(this.marchPipeline.uniform("screenToRayDirection"), this.screenToRayDirection);
-                    //$$ pass.uniformInt(this.marchPipeline.uniform("auroraNoise"), NOISE_UNIT);
-                    //$$ pass.uniformFloat(this.marchPipeline.uniform("noiseTileBlocks"), AuroraNoiseTexture.TILE_BLOCKS);
-                    //$$ pass.uniformFloat3(this.marchPipeline.uniform("cameraPosition"), cameraInNoiseTile.x(), cameraInNoiseTile.y(), cameraInNoiseTile.z());
-                    //$$ pass.uniformFloat(this.marchPipeline.uniform("animationSeconds"), animationSeconds);
-                    //$$ pass.uniformFloat(this.marchPipeline.uniform("radiansPerPixel"), radiansPerPixel);
-                    //$$ pass.uniformFloat(this.marchPipeline.uniform("visibility"), visibility);
-                    //$$ pass.drawFullscreen();
-                //$$ }
-                //$$ this.executor.clearRenderTarget(this.skyLightTarget, COLOR_ATTACHMENT, 0.0f, 0.0f, 0.0f, 0.0f);
-                //$$ try (ChaosGpuRenderPass pass = this.executor.beginRenderPass(UPSAMPLE_LABEL)) {
-                    //$$ pass.setPipeline(this.upsamplePipeline);
-                    //$$ pass.setRenderTarget(this.skyLightTarget);
-                    //$$ pass.setRenderState(this.state.viewport(0, 0, width, height));
-                    //$$ pass.bind(this.bindings.clear().texture2D(LIGHT_UNIT, this.halfResolutionLight));
-                    //$$ pass.uniformInt(this.upsamplePipeline.uniform("auroraLight"), LIGHT_UNIT);
-                    //$$ pass.drawFullscreen();
-                //$$ }
-            //$$ } finally {
-                //$$ this.executor.restoreHostState(this.hostState);
+        //$$ private void upsampleToSkyLight(int width, int height) {
+            //$$ try (ChaosGpuRenderPass pass = this.executor.beginRenderPass(UPSAMPLE_LABEL)) {
+                //$$ pass.setPipeline(this.upsamplePipeline);
+                //$$ pass.setRenderTarget(this.skyLightTarget);
+                //$$ pass.setRenderState(this.state.viewport(0, 0, width, height));
+                //$$ pass.bind(this.bindings.clear().texture2D(LIGHT_UNIT, this.halfResolutionLight));
+                //$$ pass.uniformInt(this.upsamplePipeline.uniform("auroraLight"), LIGHT_UNIT);
+                //$$ pass.drawFullscreen();
             //$$ }
         //$$ }
 //$$
@@ -349,137 +320,88 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
             //$$ renderPass.setUniform("InSampler", this.executor.hostView(this.skyLight), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
             //$$ renderPass.draw(SCREEN_TRIANGLE_VERTICES, 1, 0, 0);
         //$$ }
-//$$
-        //$$ void delete() {
-            //$$ this.marchPipeline.close();
-            //$$ this.upsamplePipeline.close();
-            //$$ this.noiseTexture.close();
-            //$$ closeTargets();
-        //$$ }
-//$$
-        //$$ private void ensureTargets(int width, int height) {
-            //$$ if (this.skyLight != null && this.skyLight.width() == width && this.skyLight.height() == height) {
-                //$$ return;
-            //$$ }
-            //$$ closeTargets();
-            //$$ this.halfResolutionLight = this.executor.createTexture2D(MARCH_LABEL, ChaosGpuTextureFormat.RGBA16F, halved(width), halved(height), SINGLE_LEVEL);
-            //$$ this.executor.setSampler(this.halfResolutionLight, ChaosGpuSampler.LINEAR_CLAMP);
-            //$$ this.halfResolutionTarget = this.executor.createRenderTarget(MARCH_LABEL, new ChaosGpuTexture[] {this.halfResolutionLight}, null);
-            //$$ this.skyLight = this.executor.createHostTexture2D(UPSAMPLE_LABEL, ChaosGpuTextureFormat.RGBA8, width, height);
-            //$$ this.skyLightTarget = this.executor.createRenderTarget(UPSAMPLE_LABEL, new ChaosGpuTexture[] {this.skyLight}, null);
-        //$$ }
-//$$
-        //$$ private void closeTargets() {
-            //$$ if (this.skyLight != null) {
-                //$$ this.skyLightTarget.close();
-                //$$ this.skyLight.close();
-                //$$ this.halfResolutionTarget.close();
-                //$$ this.halfResolutionLight.close();
-            //$$ }
-        //$$ }
-//$$
-        //$$ private static int halved(int fullSize) {
-            //$$ return Math.max(1, (fullSize + 1) / 2);
-        //$$ }
 //#else
-        private AuroraRenderer(int marchProgramId, int upsampleProgramId) {
-            this.marchProgramId = marchProgramId;
-            this.upsampleProgramId = upsampleProgramId;
-            this.emptyVertexArrayId = GL30.glGenVertexArrays();
-            this.noiseTextureId = AuroraNoiseTexture.create();
-            this.screenToRayDirectionLocation = GL20.glGetUniformLocation(marchProgramId, "screenToRayDirection");
-            this.noiseSamplerLocation = GL20.glGetUniformLocation(marchProgramId, "auroraNoise");
-            this.noiseTileBlocksLocation = GL20.glGetUniformLocation(marchProgramId, "noiseTileBlocks");
-            this.cameraPositionLocation = GL20.glGetUniformLocation(marchProgramId, "cameraPosition");
-            this.animationSecondsLocation = GL20.glGetUniformLocation(marchProgramId, "animationSeconds");
-            this.radiansPerPixelLocation = GL20.glGetUniformLocation(marchProgramId, "radiansPerPixel");
-            this.visibilityLocation = GL20.glGetUniformLocation(marchProgramId, "visibility");
-            this.lightSamplerLocation = GL20.glGetUniformLocation(upsampleProgramId, "auroraLight");
-        }
-
-        static AuroraRenderer create() {
-            int marchProgramId = linkProgram(MARCH_VERTEX_SHADER, MARCH_FRAGMENT_SHADER);
-            try {
-                return new AuroraRenderer(marchProgramId, linkProgram(UPSAMPLE_VERTEX_SHADER, UPSAMPLE_FRAGMENT_SHADER));
-            } catch (IllegalStateException exception) {
-                GL20.glDeleteProgram(marchProgramId);
-                throw exception;
-            }
-        }
-        private static int linkProgram(ResourceLocation vertexShader, ResourceLocation fragmentShader) {
-            int programId = GL20.glCreateProgram();
-            String compileLogs = attachShader(programId, GL20.GL_VERTEX_SHADER, vertexShader) + attachShader(programId, GL20.GL_FRAGMENT_SHADER, fragmentShader);
-            GL20.glLinkProgram(programId);
-            if (GL20.glGetProgrami(programId, GL20.GL_LINK_STATUS) == GL11.GL_FALSE) {
-                String linkLog = GL20.glGetProgramInfoLog(programId);
-                GL20.glDeleteProgram(programId);
-                throw new IllegalStateException("aurora shaders failed to build: " + compileLogs + linkLog);
-            }
-            return programId;
-        }
-
-        private static String attachShader(int programId, int stage, ResourceLocation file) {
-            int shaderId = GL20.glCreateShader(stage);
-            GL20.glShaderSource(shaderId, AvelShaderResources.load(file));
-            GL20.glCompileShader(shaderId);
-            String compileLog = GL20.glGetShaderInfoLog(shaderId);
-            GL20.glAttachShader(programId, shaderId);
-            GL20.glDeleteShader(shaderId);
-            return compileLog;
-        }
-
         void draw(Matrix4fc projection, Matrix4fc modelView, Vector3fc cameraInNoiseTile, float animationSeconds, float visibility) {
+            ChaosGpuDepthTarget hostDepth = this.executor.currentDepthTarget();
+            ChaosGpuRenderTarget mainTarget = hostDepth == null ? this.executor.mainRenderTarget() : null;
+            int width = hostDepth == null ? mainTarget.width() : hostDepth.width();
+            int height = hostDepth == null ? mainTarget.height() : hostDepth.height();
+            this.executor.captureHostState(this.hostState, ChaosGpuHostState.ALL | ChaosGpuHostState.RENDER_STATE);
+            try {
+                marchHalfResolution(projection, modelView, cameraInNoiseTile, animationSeconds, visibility, width, height);
+                addLightToHostTarget(width, height);
+            } finally {
+                this.executor.restoreHostState(this.hostState);
+            }
+        }
+
+        private void addLightToHostTarget(int width, int height) {
+            try (ChaosGpuRenderPass pass = this.executor.beginRenderPass(UPSAMPLE_LABEL)) {
+                pass.retainRenderTarget();
+                pass.setPipeline(this.upsamplePipeline);
+                pass.setRenderState(this.lightState.viewport(0, 0, width, height));
+                pass.bind(this.bindings.clear().texture2D(LIGHT_UNIT, this.halfResolutionLight));
+                pass.uniformInt(this.upsamplePipeline.uniform("auroraLight"), LIGHT_UNIT);
+                pass.drawFullscreen();
+            }
+        }
+//#endif
+
+        private void marchHalfResolution(Matrix4fc projection, Matrix4fc modelView, Vector3fc cameraInNoiseTile, float animationSeconds, float visibility, int width, int height) {
             aimRaysThroughScreen(projection, modelView);
-            this.savedState.capture(AURORA_TEXTURE_UNIT);
-            setFullScreenDrawState();
-            GL30.glBindVertexArray(this.emptyVertexArrayId);
-            marchCurtainsAtHalfResolution(projection, cameraInNoiseTile, animationSeconds, visibility);
-            addLightToSky();
-            this.savedState.restore();
+            ensureTargets(width, height);
+            float radiansPerPixel = NDC_SPAN / (Math.abs(projection.m11()) * this.halfResolutionLight.height());
+            try (ChaosGpuRenderPass pass = this.executor.beginRenderPass(MARCH_LABEL)) {
+                pass.setPipeline(this.marchPipeline);
+                pass.setRenderTarget(this.halfResolutionTarget);
+                pass.setRenderState(this.state.viewport(0, 0, this.halfResolutionLight.width(), this.halfResolutionLight.height()));
+                pass.bind(this.bindings.clear().texture2D(NOISE_UNIT, this.noiseTexture));
+                pass.uniformMatrix4(this.marchPipeline.uniform("screenToRayDirection"), this.screenToRayDirection);
+                pass.uniformInt(this.marchPipeline.uniform("auroraNoise"), NOISE_UNIT);
+                pass.uniformFloat(this.marchPipeline.uniform("noiseTileBlocks"), AuroraNoiseTexture.TILE_BLOCKS);
+                pass.uniformFloat3(this.marchPipeline.uniform("cameraPosition"), cameraInNoiseTile.x(), cameraInNoiseTile.y(), cameraInNoiseTile.z());
+                pass.uniformFloat(this.marchPipeline.uniform("animationSeconds"), animationSeconds);
+                pass.uniformFloat(this.marchPipeline.uniform("radiansPerPixel"), radiansPerPixel);
+                pass.uniformFloat(this.marchPipeline.uniform("visibility"), visibility);
+                pass.drawFullscreen();
+            }
         }
 
         void delete() {
-            GL20.glDeleteProgram(this.marchProgramId);
-            GL20.glDeleteProgram(this.upsampleProgramId);
-            GL30.glDeleteVertexArrays(this.emptyVertexArrayId);
-            GL11.glDeleteTextures(this.noiseTextureId);
-            this.halfResolutionLight.delete();
+            this.marchPipeline.close();
+            this.upsamplePipeline.close();
+            this.noiseTexture.close();
+            closeTargets();
         }
 
-        private void marchCurtainsAtHalfResolution(Matrix4fc projection, Vector3fc cameraInNoiseTile, float animationSeconds, float visibility) {
-            this.halfResolutionLight.bindForDrawing(this.savedState.viewportWidth(), this.savedState.viewportHeight());
-            float radiansPerPixel = NDC_SPAN / (Math.abs(projection.m11()) * this.halfResolutionLight.height());
-            GL11.glDisable(GL11.GL_BLEND);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, this.noiseTextureId);
-            GL20.glUseProgram(this.marchProgramId);
-            GL20.glUniformMatrix4fv(this.screenToRayDirectionLocation, false, this.screenToRayDirection.get(this.screenToRayDirectionValues));
-            GL20.glUniform1i(this.noiseSamplerLocation, AURORA_TEXTURE_UNIT);
-            GL20.glUniform1f(this.noiseTileBlocksLocation, AuroraNoiseTexture.TILE_BLOCKS);
-            GL20.glUniform3f(this.cameraPositionLocation, cameraInNoiseTile.x(), cameraInNoiseTile.y(), cameraInNoiseTile.z());
-            GL20.glUniform1f(this.animationSecondsLocation, animationSeconds);
-            GL20.glUniform1f(this.radiansPerPixelLocation, radiansPerPixel);
-            GL20.glUniform1f(this.visibilityLocation, visibility);
-            GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, SCREEN_TRIANGLE_VERTICES);
-        }
-
-        private void addLightToSky() {
-            this.savedState.bindCapturedTarget();
-            GL11.glEnable(GL11.GL_BLEND);
-            GL20.glBlendEquationSeparate(GL14.GL_FUNC_ADD, GL14.GL_FUNC_ADD);
-            GL14.glBlendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, this.halfResolutionLight.textureId());
-            GL20.glUseProgram(this.upsampleProgramId);
-            GL20.glUniform1i(this.lightSamplerLocation, AURORA_TEXTURE_UNIT);
-            GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, SCREEN_TRIANGLE_VERTICES);
-        }
-
-        private static void setFullScreenDrawState() {
-            GL11.glDisable(GL11.GL_DEPTH_TEST);
-            GL11.glDepthMask(false);
-            GL11.glDisable(GL11.GL_CULL_FACE);
-            GL11.glDisable(GL11.GL_SCISSOR_TEST);
-        }
+        private void ensureTargets(int width, int height) {
+            if (this.targetWidth == width && this.targetHeight == height) return;
+            closeTargets();
+            this.halfResolutionLight = this.executor.createTexture2D(MARCH_LABEL, ChaosGpuTextureFormat.RGBA16F, halved(width), halved(height), SINGLE_LEVEL);
+            this.executor.setSampler(this.halfResolutionLight, ChaosGpuSampler.LINEAR_CLAMP);
+            this.halfResolutionTarget = this.executor.createRenderTarget(MARCH_LABEL, new ChaosGpuTexture[] {this.halfResolutionLight}, null);
+//#if MC >= 26.3
+            //$$ this.skyLight = this.executor.createHostTexture2D(UPSAMPLE_LABEL, ChaosGpuTextureFormat.RGBA8, width, height);
+            //$$ this.skyLightTarget = this.executor.createRenderTarget(UPSAMPLE_LABEL, new ChaosGpuTexture[] {this.skyLight}, null);
 //#endif
+            this.targetWidth = width;
+            this.targetHeight = height;
+        }
+
+        private void closeTargets() {
+            if (this.targetWidth == NO_TARGETS) return;
+//#if MC >= 26.3
+            //$$ this.skyLightTarget.close();
+            //$$ this.skyLight.close();
+//#endif
+            this.halfResolutionTarget.close();
+            this.halfResolutionLight.close();
+            this.targetWidth = NO_TARGETS;
+        }
+
+        private static int halved(int fullSize) {
+            return Math.max(1, (fullSize + 1) / 2);
+        }
 
         private void aimRaysThroughScreen(Matrix4fc projection, Matrix4fc modelView) {
             this.inverseViewProjection.set(projection).mul(modelView, this.inverseViewProjection).invert();
@@ -494,64 +416,6 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
             return this.inverseViewProjection.transformProject(screenX, screenY, FAR_PLANE_DEPTH, dest).sub(this.nearPoint);
         }
     }
-
-//#if MC < 26.3
-    private static final class HalfResolutionLight {
-        private static final int NONE = 0;
-        private static final int SMALLEST_SIZE = 1;
-
-        private int framebufferId;
-        private int textureId;
-        private int width;
-        private int height;
-
-        int textureId() {
-            return this.textureId;
-        }
-
-        int height() {
-            return this.height;
-        }
-
-        void bindForDrawing(int fullWidth, int fullHeight) {
-            if (this.framebufferId == NONE) {
-                this.framebufferId = GL30.glGenFramebuffers();
-                this.textureId = GL11.glGenTextures();
-            }
-            GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, this.framebufferId);
-            int halfWidth = halved(fullWidth);
-            int halfHeight = halved(fullHeight);
-            if (halfWidth != this.width || halfHeight != this.height) allocate(halfWidth, halfHeight);
-            GL11.glViewport(0, 0, halfWidth, halfHeight);
-        }
-
-        void delete() {
-            if (this.framebufferId != NONE) {
-                GL30.glDeleteFramebuffers(this.framebufferId);
-                GL11.glDeleteTextures(this.textureId);
-            }
-        }
-
-        private static int halved(int fullSize) {
-            return Math.max(SMALLEST_SIZE, (fullSize + 1) / 2);
-        }
-
-        private void allocate(int halfWidth, int halfHeight) {
-            int previousUnpackBuffer = GL11.glGetInteger(GL21.GL_PIXEL_UNPACK_BUFFER_BINDING);
-            GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, NONE);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, this.textureId);
-            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_RGBA16F, halfWidth, halfHeight, 0, GL11.GL_RGBA, GL11.GL_FLOAT, (ByteBuffer) null);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
-            GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, this.textureId, 0);
-            GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, previousUnpackBuffer);
-            this.width = halfWidth;
-            this.height = halfHeight;
-        }
-    }
-//#endif
 
     private static final class AuroraNoiseTexture {
         static final float TILE_BLOCKS = 8192.0f;
@@ -578,41 +442,25 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
         private static final int HASH_FRACTION_BITS = 24;
         private static final float HASH_FRACTION_RANGE = 1 << HASH_FRACTION_BITS;
         private static final float BYTE_MAXIMUM = 255.0f;
-//#if MC >= 26.3
-        //$$ private static final String LABEL = "avel aurora noise";
-        //$$ private static final int MIP_LEVELS = Integer.numberOfTrailingZeros(SIZE) + 1;
-//#else
-        private static final int NO_BUFFER = 0;
-//#endif
+        private static final String LABEL = "avel aurora noise";
+        private static final int MIP_LEVELS = Integer.numberOfTrailingZeros(SIZE) + 1;
 
         private AuroraNoiseTexture() {
         }
 
-//#if MC >= 26.3
-        //$$ static ChaosGpuTexture create(ChaosGpuExecutor executor) {
-            //$$ ByteBuffer texels = MemoryUtil.memAlloc(SIZE * SIZE * CHANNELS);
-            //$$ try {
-                //$$ fillTexels(texels);
-                //$$ ChaosGpuTexture texture = executor.createTexture2D(LABEL, ChaosGpuTextureFormat.RGBA8, SIZE, SIZE, MIP_LEVELS);
-                //$$ executor.writeTexture2D(texture, 0, 0, SIZE, SIZE, ChaosGpuTextureFormat.RGBA8, texels);
-                //$$ executor.generateMipmaps(texture);
-                //$$ executor.setSampler(texture, ChaosGpuSampler.LINEAR_REPEAT.withMipmap(true));
-                //$$ return texture;
-            //$$ } finally {
-                //$$ MemoryUtil.memFree(texels);
-            //$$ }
-        //$$ }
-//#else
-        static int create() {
+        static ChaosGpuTexture create(ChaosGpuExecutor executor) {
             ByteBuffer texels = MemoryUtil.memAlloc(SIZE * SIZE * CHANNELS);
             try {
                 fillTexels(texels);
-                return upload(texels);
+                ChaosGpuTexture texture = executor.createTexture2D(LABEL, ChaosGpuTextureFormat.RGBA8, SIZE, SIZE, MIP_LEVELS);
+                executor.writeTexture2D(texture, 0, 0, SIZE, SIZE, ChaosGpuTextureFormat.RGBA8, texels);
+                executor.generateMipmaps(texture);
+                executor.setSampler(texture, ChaosGpuSampler.LINEAR_REPEAT.withMipmap(true));
+                return texture;
             } finally {
                 MemoryUtil.memFree(texels);
             }
         }
-//#endif
 
         private static void fillTexels(ByteBuffer texels) {
             for (int row = 0; row < SIZE; row++) {
@@ -684,128 +532,5 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
         private static byte toByte(float unitValue) {
             return (byte) Math.round(Mth.clamp(unitValue, 0.0f, 1.0f) * BYTE_MAXIMUM);
         }
-
-//#if MC < 26.3
-        private static int upload(ByteBuffer texels) {
-            int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-            int previousUnpackBuffer = GL11.glGetInteger(GL21.GL_PIXEL_UNPACK_BUFFER_BINDING);
-            UnpackLayout previousUnpackLayout = UnpackLayout.current();
-            UnpackLayout.TIGHTLY_PACKED.apply();
-            GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, NO_BUFFER);
-            int textureId = GL11.glGenTextures();
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, textureId);
-            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, SIZE, SIZE, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, texels);
-            GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_REPEAT);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, previousTexture);
-            GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, previousUnpackBuffer);
-            previousUnpackLayout.apply();
-            return textureId;
-        }
-
-        private record UnpackLayout(int rowLength, int skipRows, int skipPixels, int alignment) {
-            private static final int RGBA_ROW_ALIGNMENT = 4;
-            static final UnpackLayout TIGHTLY_PACKED = new UnpackLayout(0, 0, 0, RGBA_ROW_ALIGNMENT);
-
-            static UnpackLayout current() {
-                return new UnpackLayout(GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH), GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS), GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS), GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT));
-            }
-
-            void apply() {
-                GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, this.rowLength);
-                GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, this.skipRows);
-                GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, this.skipPixels);
-                GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, this.alignment);
-            }
-        }
-//#endif
     }
-
-//#if MC < 26.3
-    private static final class SavedGlState {
-        private static final int VIEWPORT_VALUES = 4;
-        private static final int VIEWPORT_X = 0;
-        private static final int VIEWPORT_Y = 1;
-        private static final int VIEWPORT_WIDTH = 2;
-        private static final int VIEWPORT_HEIGHT = 3;
-
-        private final int[] viewport = new int[VIEWPORT_VALUES];
-        private int programId;
-        private int vertexArrayId;
-        private int drawFramebufferId;
-        private int readFramebufferId;
-        private int activeTextureUnit;
-        private int textureOnAuroraUnit;
-        private boolean isBlendEnabled;
-        private int blendEquationRgb;
-        private int blendEquationAlpha;
-        private int blendSourceRgb;
-        private int blendDestinationRgb;
-        private int blendSourceAlpha;
-        private int blendDestinationAlpha;
-        private boolean isDepthTestEnabled;
-        private boolean isDepthWriteEnabled;
-        private boolean isCullFaceEnabled;
-        private boolean isScissorTestEnabled;
-
-        int viewportWidth() {
-            return this.viewport[VIEWPORT_WIDTH];
-        }
-
-        int viewportHeight() {
-            return this.viewport[VIEWPORT_HEIGHT];
-        }
-
-        void bindCapturedTarget() {
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.drawFramebufferId);
-            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.readFramebufferId);
-            GL11.glViewport(this.viewport[VIEWPORT_X], this.viewport[VIEWPORT_Y], this.viewport[VIEWPORT_WIDTH], this.viewport[VIEWPORT_HEIGHT]);
-        }
-
-        void capture(int auroraTextureUnit) {
-            this.programId = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
-            this.vertexArrayId = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
-            this.drawFramebufferId = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-            this.readFramebufferId = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
-            GL11.glGetIntegerv(GL11.GL_VIEWPORT, this.viewport);
-            this.isScissorTestEnabled = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
-            this.isBlendEnabled = GL11.glIsEnabled(GL11.GL_BLEND);
-            this.blendEquationRgb = GL11.glGetInteger(GL20.GL_BLEND_EQUATION_RGB);
-            this.blendEquationAlpha = GL11.glGetInteger(GL20.GL_BLEND_EQUATION_ALPHA);
-            this.blendSourceRgb = GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB);
-            this.blendDestinationRgb = GL11.glGetInteger(GL14.GL_BLEND_DST_RGB);
-            this.blendSourceAlpha = GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA);
-            this.blendDestinationAlpha = GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA);
-            this.isDepthTestEnabled = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
-            this.isDepthWriteEnabled = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
-            this.isCullFaceEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
-            this.activeTextureUnit = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-            GL13.glActiveTexture(GL13.GL_TEXTURE0 + auroraTextureUnit);
-            this.textureOnAuroraUnit = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        }
-
-        void restore() {
-            bindCapturedTarget();
-            GL20.glUseProgram(this.programId);
-            GL30.glBindVertexArray(this.vertexArrayId);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, this.textureOnAuroraUnit);
-            GL13.glActiveTexture(this.activeTextureUnit);
-            setCapability(GL11.GL_BLEND, this.isBlendEnabled);
-            GL20.glBlendEquationSeparate(this.blendEquationRgb, this.blendEquationAlpha);
-            GL14.glBlendFuncSeparate(this.blendSourceRgb, this.blendDestinationRgb, this.blendSourceAlpha, this.blendDestinationAlpha);
-            setCapability(GL11.GL_DEPTH_TEST, this.isDepthTestEnabled);
-            GL11.glDepthMask(this.isDepthWriteEnabled);
-            setCapability(GL11.GL_CULL_FACE, this.isCullFaceEnabled);
-            setCapability(GL11.GL_SCISSOR_TEST, this.isScissorTestEnabled);
-        }
-
-        private static void setCapability(int capability, boolean isEnabled) {
-            if (isEnabled) GL11.glEnable(capability);
-            else GL11.glDisable(capability);
-        }
-    }
-//#endif
 }

@@ -89,6 +89,9 @@ public final class AvelComfortFilter {
             this.executor.blitColor(this.executor.mainRenderTarget(), COLOR_ATTACHMENT, this.copyTarget, COLOR_ATTACHMENT, false);
             if (limitsFlashes) this.measure(frameSeconds);
             try (ChaosGpuRenderPass pass = this.executor.beginRenderPass(APPLY_LABEL)) {
+                //#if MC < 26.3
+                pass.retainRenderTarget();
+                //#endif
                 pass.setPipeline(this.applyPipeline);
                 pass.setRenderTarget(this.executor.mainRenderTarget());
                 pass.setRenderState(this.state.viewport(0, 0, main.width, main.height));
@@ -107,6 +110,9 @@ public final class AvelComfortFilter {
     private void measure(float frameSeconds) {
         int next = 1 - this.current;
         try (ChaosGpuRenderPass pass = this.executor.beginRenderPass(COUNT_LABEL)) {
+            //#if MC < 26.3
+            pass.retainRenderTarget();
+            //#endif
             pass.setPipeline(this.countPipeline);
             pass.setRenderTarget(this.counts[next].target);
             pass.setRenderState(this.state.viewport(0, 0, SINGLE_TEXEL, SINGLE_TEXEL));
@@ -119,6 +125,9 @@ public final class AvelComfortFilter {
             pass.drawFullscreen();
         }
         try (ChaosGpuRenderPass pass = this.executor.beginRenderPass(STRENGTH_LABEL)) {
+            //#if MC < 26.3
+            pass.retainRenderTarget();
+            //#endif
             pass.setPipeline(this.strengthPipeline);
             pass.setRenderTarget(this.strength[next].target);
             pass.setRenderState(this.state.viewport(0, 0, SINGLE_TEXEL, SINGLE_TEXEL));

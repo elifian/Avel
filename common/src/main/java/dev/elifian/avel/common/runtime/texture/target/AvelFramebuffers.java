@@ -41,12 +41,10 @@ final class AvelFramebuffers {
         this.executor.clearRenderTarget(framebuffer, FIRST_ATTACHMENT, rgba[0], rgba[1], rgba[2], rgba[3]);
     }
 
-    //#if MC >= 26.3
-    //$$ void clearColors(ChaosGpuTexture[] colors, float[] rgba) {
-        //$$ this.executor.clearColorAttachments(framebuffer(colors, null), rgba);
-    //$$ }
-//$$
-    //#endif
+    void clearColors(ChaosGpuTexture[] colors, float[] rgba) {
+        this.executor.clearColorAttachments(framebuffer(colors, null), rgba);
+    }
+
     void clearDepthToFar(ChaosGpuTexture depth) {
         this.executor.clearDepth(framebuffer(NO_COLORS, depth), FAR_DEPTH);
     }

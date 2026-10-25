@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.elifian.avel.common.features.colorblindness.AvelColorCorrection;
 import dev.elifian.avel.common.features.comfort.AvelComfortFilter;
+import dev.elifian.avel.common.profiler.overlay.AvelProfilerOverlay;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.world.hook.AvelFrameHooks;
 import dev.elifian.avel.common.world.hook.AvelHandHooks;
@@ -37,12 +38,14 @@ public abstract class GameRendererMixin {
 
     @Inject(method = "render", at = @At("HEAD"))
     private void avel$onRenderTick(CallbackInfo ci) {
+        AvelProfilerOverlay.beginFrame();
         AvelRuntimeManager.get().renderTick();
     }
 
     @Inject(method = "render", at = @At("TAIL"))
-    private void avel$correctColorBlindness(CallbackInfo ci) {
+    private void avel$finishRenderFrame(CallbackInfo ci) {
         AvelColorCorrection.get().applyToFrame();
+        AvelProfilerOverlay.endFrame();
     }
 
 //#if MC >= 26.3

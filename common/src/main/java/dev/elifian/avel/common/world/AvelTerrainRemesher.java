@@ -7,18 +7,24 @@ import dev.elifian.avel.common.compat.sodium.AvelSodiumCompat;
 import net.minecraft.client.Minecraft;
 
 public final class AvelTerrainRemesher {
-    private static AvelRuntime meshedRuntime;
-    private static int meshedMaterialVersion;
+    private static MeshInputs meshedInputs;
     private static boolean hadSodiumFormatMismatch;
+
+    private record MeshInputs(boolean isInstalled, boolean hasSeparateAo, boolean hasDirectionalShading, boolean voxelizesLightBlocks, int materialVersion) {
+        static MeshInputs current() {
+            boolean isInstalled = AvelWorld.isInstalled();
+            if (!isInstalled) return new MeshInputs(false, false, false, false, 0);
+            return new MeshInputs(true, AvelWorld.hasSeparateAo(), AvelWorld.hasDirectionalShading(), AvelWorld.voxelizesLightBlocks(), AvelWorld.control().materialVersion());
+        }
+    }
 
     private AvelTerrainRemesher() {
     }
 
     public static void remeshIfStale() {
-        AvelRuntime runtime = AvelWorld.runtime();
-        int materialVersion = AvelWorld.control().materialVersion();
-        if (meshedRuntime == null) rememberMeshedState(runtime, materialVersion);
-        boolean isStale = runtime != meshedRuntime || haveMaterialIdsMoved(materialVersion);
+        MeshInputs inputs = MeshInputs.current();
+        if (meshedInputs == null) meshedInputs = inputs;
+        boolean isStale = !inputs.equals(meshedInputs);
 //#if MC >= 26.3
         //$$ isStale |= AvelVanillaBlockVertex.useExtendedTerrainFormat(AvelWorld.isInstalled());
 //#endif
@@ -26,7 +32,7 @@ public final class AvelTerrainRemesher {
         if (hasSodiumFormatMismatch && !hadSodiumFormatMismatch) isStale = true;
         hadSodiumFormatMismatch = hasSodiumFormatMismatch;
         if (isStale) {
-            rememberMeshedState(runtime, materialVersion);
+            meshedInputs = inputs;
 //#if MC >= 26.3
             //$$ Minecraft.getInstance().levelExtractor.allChanged();
 //#else
@@ -35,16 +41,7 @@ public final class AvelTerrainRemesher {
         }
     }
 
-    private static boolean haveMaterialIdsMoved(int materialVersion) {
-        return AvelWorld.isInstalled() && materialVersion != meshedMaterialVersion;
-    }
-
     private static boolean hasSodiumFormatMismatch() {
         return AvelSodiumCompat.isSodiumPresent() && AvelSodiumCompat.usesExtendedVertexFormat() != AvelWorld.isInstalled();
-    }
-
-    private static void rememberMeshedState(AvelRuntime runtime, int materialVersion) {
-        meshedRuntime = runtime;
-        meshedMaterialVersion = materialVersion;
     }
 }

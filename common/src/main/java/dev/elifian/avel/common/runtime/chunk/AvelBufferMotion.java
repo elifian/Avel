@@ -41,13 +41,14 @@ public final class AvelBufferMotion {
 
     public Matrix4fc motionOf(Object buffer, Matrix4fc modelView, FloatBuffer chunkOffset) {
         Matrix4d model = this.spareModels.isEmpty() ? new Matrix4d() : this.spareModels.pop();
-        model.translation(this.camera).mul(this.cameraViewInverse).mul(this.drawModelView.set(modelView));
+        boolean isInCameraSpace = this.cameraView.equals(modelView, SAME_VIEW_EPSILON);
+        if (isInCameraSpace) model.translation(this.camera);
+        else model.translation(this.camera).mul(this.cameraViewInverse).mul(this.drawModelView.set(modelView));
         if (chunkOffset != null) model.translate(chunkOffset.get(0), chunkOffset.get(1), chunkOffset.get(2));
         Matrix4d replaced = this.current.put(buffer, model);
         if (replaced != null) this.spareModels.push(replaced);
         Matrix4d last = this.previous.get(buffer);
         if (last == null) last = model;
-        boolean isInCameraSpace = this.cameraView.equals(modelView, SAME_VIEW_EPSILON);
         if (isInCameraSpace && last.equals(model, STILL_EPSILON)) return null;
         this.composition.translation(-this.previousCamera.x, -this.previousCamera.y, -this.previousCamera.z)
                 .mul(last)

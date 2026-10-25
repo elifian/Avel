@@ -87,6 +87,9 @@ public final class AvelColorStimulus {
         if (this.pipeline == null) return null;
         this.executor.captureHostState(this.hostState, ChaosGpuHostState.ALL);
         ChaosGpuRenderPass pass = this.executor.beginRenderPass(LABEL);
+        //#if MC < 26.3
+        pass.retainRenderTarget();
+        //#endif
         pass.setPipeline(this.pipeline);
         pass.setRenderTarget(this.executor.mainRenderTarget());
         pass.setRenderState(this.state.viewport(viewport.x(), viewport.y(), viewport.width(), viewport.height()).scissor(viewport.x(), viewport.y(), viewport.width(), viewport.height()));

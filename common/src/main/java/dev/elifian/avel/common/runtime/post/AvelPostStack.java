@@ -199,7 +199,7 @@ public final class AvelPostStack {
     //$$ }
     //#else
     private boolean renderPostChain(AppliedPostEffect applied) {
-        this.executor.captureHostState(this.hostStateBeforeChain, ChaosGpuHostState.ALL);
+        this.executor.captureHostState(this.hostStateBeforeChain, ChaosGpuHostState.WITHOUT_FRAMEBUFFER);
         try {
             if (applied.sequence() == VANILLA_SEQUENCE) {
                 Minecraft.getInstance().gameRenderer.currentEffect().process(AvelPostChains.frameTime());

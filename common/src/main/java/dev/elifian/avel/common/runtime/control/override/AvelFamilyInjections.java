@@ -52,6 +52,10 @@ public final class AvelFamilyInjections {
         return selections;
     }
 
+    public boolean isActiveSelection(AvelProgramFamily family, boolean isShadowPass, List<AvelShaderInjection> selection) {
+        return selection.equals(get(family, isShadowPass));
+    }
+
     public boolean selectForFrame() {
         boolean hasChanged = false;
         for (AvelShaderInjection injection : this.conditionalInjections) {

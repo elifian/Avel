@@ -6,6 +6,7 @@ package dev.elifian.avel.common.world.render;
 //$$ import dev.elifian.avel.common.api.shadow.AvelShadowControl;
 //$$ import dev.elifian.avel.common.compat.chaoslib.AvelChaosLib;
 //$$ import dev.elifian.avel.common.mixin.entity.client.EntityRendererInvoker;
+//$$ import dev.elifian.avel.common.runtime.texture.target.AvelShadowDirtyRegion;
 //$$ import dev.elifian.chaoslib.common.engine.ChaosEngine;
 //$$ import dev.elifian.chaoslib.common.engine.entity.ChaosRetainedEntityDispatcher;
 //$$ import net.minecraft.client.Camera;
@@ -54,7 +55,7 @@ package dev.elifian.avel.common.world.render;
         //$$ return preparingCasters != null && !preparingCasters.castsShadow(renderType);
     //$$ }
 //$$
-    //$$ public static void renderEntities(Camera camera, Matrix4fc modelView, Matrix4fc projection, PackCasters packCasters, double distance, AvelShadowControl casters) {
+    //$$ public static void renderEntities(Camera camera, Matrix4fc modelView, Matrix4fc projection, PackCasters packCasters, double distance, AvelShadowControl casters, AvelShadowDirtyRegion dirtyRegion) {
         //$$ Minecraft minecraft = Minecraft.getInstance();
         //$$ ClientLevel level = minecraft.level;
         //$$ if (level == null) return;
@@ -89,7 +90,7 @@ package dev.elifian.avel.common.world.render;
         //$$ ChaosEngine.renderEntityShadow(camera, SHADOW_PROJECTION.set(projection), SHADOW_MODEL_VIEW.set(modelView), Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true), (float) distance);
     //$$ }
 //$$
-    //$$ public static void renderBlockEntities(Camera camera, Matrix4fc modelView, Matrix4fc projection, PackCasters packCasters, double distance, AvelShadowControl casters) {
+    //$$ public static void renderBlockEntities(Camera camera, Matrix4fc modelView, Matrix4fc projection, PackCasters packCasters, double distance, AvelShadowControl casters, AvelShadowDirtyRegion dirtyRegion) {
         //$$ Minecraft minecraft = Minecraft.getInstance();
         //$$ ClientLevel level = minecraft.level;
         //$$ if (level == null) return;
@@ -241,6 +242,7 @@ import com.mojang.blaze3d.vertex.VertexSorting;
 import dev.elifian.avel.common.api.shadow.AvelShadowControl;
 import dev.elifian.avel.common.compat.chaoslib.AvelChaosLib;
 import dev.elifian.avel.common.mixin.render.client.pipeline.LevelRendererInvoker;
+import dev.elifian.avel.common.runtime.texture.target.AvelShadowDirtyRegion;
 import dev.elifian.chaoslib.common.engine.ChaosEngine;
 import dev.elifian.chaoslib.common.engine.entity.ChaosRetainedEntityDispatcher;
 import net.minecraft.client.Camera;
@@ -254,8 +256,20 @@ import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+//#if MC >= 1.21.1
+import net.minecraft.world.entity.Leashable;
+//#else
+//$$ import net.minecraft.world.entity.Mob;
+//#endif
+import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.monster.Guardian;
+import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -270,6 +284,8 @@ import org.joml.Matrix4fStack;
 public final class AvelShadowEntities {
     private static final int CHUNK_SIZE = 16;
     private static final double BLOCK_ENTITY_CULL_MARGIN = 1.0;
+    private static final double CASTER_MOTION_MARGIN = 2.0;
+    private static final String VANILLA_NAMESPACE = "minecraft";
     private static final double CULLING_BOX_MARGIN = 64.0;
     private static final double MIN_SHADOW_ANGULAR_SIZE = 0.004;
     private static final PoseStack SHADOW_POSE = new PoseStack();
@@ -283,7 +299,7 @@ public final class AvelShadowEntities {
     private AvelShadowEntities() {
     }
 
-    public static void renderEntities(Camera camera, Matrix4fc modelView, Matrix4fc projection, PackCasters packCasters, double distance, AvelShadowControl casters) {
+    public static void renderEntities(Camera camera, Matrix4fc modelView, Matrix4fc projection, PackCasters packCasters, double distance, AvelShadowControl casters, AvelShadowDirtyRegion dirtyRegion) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
         if (level == null) return;
@@ -295,11 +311,13 @@ public final class AvelShadowEntities {
         boolean drawsRetainedEntities = drawsRetainedEntities(packCasters);
         try {
             for (Entity entity : level.entitiesForRendering()) {
+                if (drawsRetainedEntities && view.isNear(entity)) addRetainedBounds(dirtyRegion, dispatcher, entity);
                 if (entity.isSpectator() || !view.isNear(entity) || drawsRetainedEntities && drawsOwnShadow(dispatcher, entity)) {
                     continue;
                 }
                 boolean isPackCaster = packCasters.includes(entity, minecraft.player);
                 if (casters.castsShadow(entity, isPackCaster) && view.contains(entity, dispatcher)) {
+                    addEntityBounds(dirtyRegion, dispatcher, entity);
                     renderEntity(minecraft, level, entity, view.cameraPosition(), castingBuffers);
                 }
             }
@@ -316,7 +334,7 @@ public final class AvelShadowEntities {
         ChaosEngine.renderEntityShadow(camera, SHADOW_PROJECTION.set(projection), SHADOW_MODEL_VIEW.set(modelView), movingEntityPartialTick(Minecraft.getInstance()), (float) distance);
     }
 
-    public static void renderBlockEntities(Camera camera, Matrix4fc modelView, Matrix4fc projection, PackCasters packCasters, double distance, AvelShadowControl casters) {
+    public static void renderBlockEntities(Camera camera, Matrix4fc modelView, Matrix4fc projection, PackCasters packCasters, double distance, AvelShadowControl casters, AvelShadowDirtyRegion dirtyRegion) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
         if (level == null) return;
@@ -328,7 +346,7 @@ public final class AvelShadowEntities {
         int centerChunkZ = SectionPos.blockToSectionCoord(Mth.floor(view.cameraPosition().z));
         float partialTick = blockEntityPartialTick(minecraft);
         MultiBufferSource.BufferSource buffers = beginShadowDraw(modelView);
-        BlockEntityPass pass = new BlockEntityPass(level, view, dispatcher, packCasters, casters, partialTick, buffers, castingBuffers(buffers, casters));
+        BlockEntityPass pass = new BlockEntityPass(level, view, dispatcher, packCasters, casters, dirtyRegion, partialTick, buffers, castingBuffers(buffers, casters));
         try {
             for (int chunkX = centerChunkX - chunkRadius; chunkX <= centerChunkX + chunkRadius; chunkX++) {
                 for (int chunkZ = centerChunkZ - chunkRadius; chunkZ <= centerChunkZ + chunkRadius; chunkZ++) {
@@ -432,6 +450,38 @@ public final class AvelShadowEntities {
         }
     }
 
+    private static boolean isVanilla(ResourceLocation key) {
+        return VANILLA_NAMESPACE.equals(key.getNamespace());
+    }
+
+    private static boolean isLeashed(Entity entity) {
+//#if MC >= 1.21.1
+        return entity instanceof Leashable leashable && leashable.isLeashed();
+//#else
+        //$$ return entity instanceof Mob mob && mob.isLeashed();
+//#endif
+    }
+
+    private static boolean hasContainedGeometry(Entity entity) {
+        if (isLeashed(entity) || entity instanceof EndCrystal || entity instanceof EnderDragon || entity instanceof Guardian || entity instanceof FishingHook || entity instanceof LightningBolt) return false;
+        return isVanilla(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()));
+    }
+
+    private static void addRetainedBounds(AvelShadowDirtyRegion dirtyRegion, EntityRenderDispatcher dispatcher, Entity entity) {
+        if (dispatcher.getRenderer(entity) instanceof ChaosRetainedEntityDispatcher<?> retained) addMovingBounds(dirtyRegion, entity, retained.renderBounds(entity));
+    }
+
+    private static void addEntityBounds(AvelShadowDirtyRegion dirtyRegion, EntityRenderDispatcher dispatcher, Entity entity) {
+        if (AvelChaosLib.isPresent() && dispatcher.getRenderer(entity) instanceof ChaosRetainedEntityDispatcher<?> retained) addMovingBounds(dirtyRegion, entity, retained.renderBounds(entity));
+        else if (hasContainedGeometry(entity)) addMovingBounds(dirtyRegion, entity, entity.getBoundingBoxForCulling());
+        else dirtyRegion.markUnbounded();
+    }
+
+    private static void addMovingBounds(AvelShadowDirtyRegion dirtyRegion, Entity entity, AABB box) {
+        dirtyRegion.addBox(box, CASTER_MOTION_MARGIN);
+        dirtyRegion.addBox(box.move(entity.xOld - entity.getX(), entity.yOld - entity.getY(), entity.zOld - entity.getZ()), CASTER_MOTION_MARGIN);
+    }
+
     private record ShadowView(Frustum frustum, Vec3 cameraPosition, double maxDistance) {
         static ShadowView of(Camera camera, Matrix4fc modelView, Matrix4fc projection, double maxDistance) {
             Vec3 cameraPosition = camera.getPosition();
@@ -468,7 +518,7 @@ public final class AvelShadowEntities {
         }
     }
 
-    private record BlockEntityPass(ClientLevel level, ShadowView view, BlockEntityRenderDispatcher dispatcher, PackCasters packCasters, AvelShadowControl casters, float partialTick, MultiBufferSource.BufferSource buffers, MultiBufferSource castingBuffers) {
+    private record BlockEntityPass(ClientLevel level, ShadowView view, BlockEntityRenderDispatcher dispatcher, PackCasters packCasters, AvelShadowControl casters, AvelShadowDirtyRegion dirtyRegion, float partialTick, MultiBufferSource.BufferSource buffers, MultiBufferSource castingBuffers) {
         void renderChunk(int chunkX, int chunkZ) {
             LevelChunk chunk = this.level.getChunkSource().getChunkNow(chunkX, chunkZ);
             if (chunk == null || chunk.getBlockEntities().isEmpty()) return;
@@ -476,7 +526,7 @@ public final class AvelShadowEntities {
             for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
                 BlockEntityRenderer<BlockEntity> renderer = this.dispatcher.getRenderer(blockEntity);
                 if (renderer != null && isSelected(blockEntity) && isInView(blockEntity, renderer, isChunkVisible)) {
-                    render(blockEntity);
+                    render(blockEntity, renderer);
                 }
             }
         }
@@ -498,13 +548,24 @@ public final class AvelShadowEntities {
             return isChunkVisible && this.view.contains(box);
         }
 
-        private void render(BlockEntity blockEntity) {
+        private void render(BlockEntity blockEntity, BlockEntityRenderer<BlockEntity> renderer) {
+            addBounds(blockEntity, renderer);
             BlockPos pos = blockEntity.getBlockPos();
             Vec3 cameraPosition = this.view.cameraPosition();
             SHADOW_POSE.pushPose();
             SHADOW_POSE.translate(pos.getX() - cameraPosition.x, pos.getY() - cameraPosition.y, pos.getZ() - cameraPosition.z);
             this.dispatcher.render(blockEntity, this.partialTick, SHADOW_POSE, this.castingBuffers);
             SHADOW_POSE.popPose();
+        }
+
+        private void addBounds(BlockEntity blockEntity, BlockEntityRenderer<BlockEntity> renderer) {
+            if (renderer.shouldRenderOffScreen(blockEntity) || !isVanilla(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(blockEntity.getType()))) {
+                this.dirtyRegion.markUnbounded();
+                return;
+            }
+            BlockPos pos = blockEntity.getBlockPos();
+            double margin = BLOCK_ENTITY_CULL_MARGIN + CASTER_MOTION_MARGIN;
+            this.dirtyRegion.addBox(pos.getX() - margin, pos.getY() - margin, pos.getZ() - margin, pos.getX() + 1 + margin, pos.getY() + 1 + margin, pos.getZ() + 1 + margin);
         }
     }
 

@@ -3,7 +3,6 @@ package dev.elifian.avel.common.runtime.view;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 //#if MC < 26.3
 import com.mojang.blaze3d.pipeline.TextureTarget;
-import com.mojang.blaze3d.platform.GlStateManager;
 //#endif
 import dev.elifian.avel.common.api.view.AvelView;
 import dev.elifian.avel.common.api.view.AvelViewCameraSource;
@@ -14,12 +13,13 @@ import dev.elifian.avel.common.api.view.AvelViewCameraSource;
 //$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderTarget;
 //$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 //$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
+//#else
+import dev.elifian.chaoslib.common.engine.gpu.gl.ChaosGlInterop;
 //#endif
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 //#if MC < 26.3
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
 //#endif
 
 final class AvelViewImpl implements AvelView {
@@ -201,10 +201,8 @@ final class AvelViewImpl implements AvelView {
     //#else
     void copyImageFrom(RenderTarget source) {
         applyPendingSize();
-        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, source.frameBufferId);
-        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.target.frameBufferId);
-        GlStateManager._glBlitFrameBuffer(0, 0, source.width, source.height, 0, 0, this.target.width, this.target.height, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR);
-        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, DEFAULT_FRAMEBUFFER);
+        ChaosGlInterop.blitColor(source, this.target, true);
+        ChaosGlInterop.bindFramebuffer(DEFAULT_FRAMEBUFFER);
         this.hasImage = true;
     }
 

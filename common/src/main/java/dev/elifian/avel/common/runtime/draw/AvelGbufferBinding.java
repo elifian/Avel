@@ -13,10 +13,14 @@ import dev.elifian.avel.common.runtime.texture.target.AvelTargets;
 //$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBlend;
 //#endif
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderTarget;
 //#if MC >= 26.3
 //$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderState;
 //#endif
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+//#if MC < 26.3
+import dev.elifian.chaoslib.common.engine.gpu.gl.ChaosGlInterop;
+//#endif
 import org.joml.Matrix4fc;
 
 public final class AvelGbufferBinding {
@@ -31,6 +35,7 @@ public final class AvelGbufferBinding {
     private final AvelProgramResources resources;
     private final ChaosGpuTexture[][] attachmentsByCount = AvelAttachments.reusableTextureArrays();
     private ChaosGpuTexture depthOverride;
+    private ChaosGpuRenderTarget drawTarget;
 
     //#if MC >= 26.3
     //$$ public AvelGbufferBinding(AvelTargets targets, AvelFrameState frameState, AvelPassStates passStates, AvelDrawUniforms drawUniforms, AvelProgramResources resources) {
@@ -59,7 +64,8 @@ public final class AvelGbufferBinding {
         int attachmentCount = writesSway ? drawBuffers.length + 1 : drawBuffers.length;
         ChaosGpuTexture[] colors = colorAttachments(drawBuffers, attachmentCount);
         if (writesSway) colors[drawBuffers.length] = this.targets.swayMotionTexture();
-        pass.setRenderTarget(this.targets.framebuffer(colors, depth));
+        this.drawTarget = this.targets.framebuffer(colors, depth);
+        pass.setRenderTarget(this.drawTarget);
         pass.setDrawBuffers(AvelAttachments.sequential(attachmentCount));
         pass.setRenderState(this.passStates.drawState(program, variant).viewport(0, 0, depth.width(), depth.height()));
         this.resources.bind(pass, program, variant);
@@ -94,7 +100,7 @@ public final class AvelGbufferBinding {
     public void unbindDraw() {
         //#if MC < 26.3
         this.passStates.restoreBlendBeforeDraw();
-        this.mainTarget.restoreMainTarget();
+        this.mainTarget.restoreMainTargetBeforeHostUse(ChaosGlInterop.id(this.drawTarget));
         //#endif
     }
 

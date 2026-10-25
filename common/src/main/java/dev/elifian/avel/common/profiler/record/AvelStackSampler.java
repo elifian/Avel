@@ -67,7 +67,7 @@ final class AvelStackSampler {
     private synchronized void record(StackTraceElement[] trace, long nowNanos) {
         int depth = Math.min(trace.length, MAX_DEPTH);
         int[] frames = new int[depth];
-        for (int i = 0; i < depth; i++) frames[i] = frameId(trace[trace.length - 1 - i]);
+        for (int i = 0; i < depth; i++) frames[i] = frameId(trace[depth - 1 - i]);
         Stack stack = new Stack(frames);
         int id = this.stackIdsByStack.getInt(stack);
         if (id == UNKNOWN) {

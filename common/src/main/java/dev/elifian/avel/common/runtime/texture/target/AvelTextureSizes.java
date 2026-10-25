@@ -1,5 +1,8 @@
 package dev.elifian.avel.common.runtime.texture.target;
 
+//#if MC < 26.3
+import com.mojang.blaze3d.platform.GlStateManager;
+//#endif
 import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 
 public final class AvelTextureSizes {
@@ -29,7 +32,17 @@ public final class AvelTextureSizes {
 
     public static void deleted(int id) {
         PACKED_SIZE_BY_TEXTURE.remove(id);
+        for (int unit = 0; unit < TRACKED_TEXTURE_UNITS; unit++) {
+            if (BOUND_TEXTURE_BY_UNIT[unit] == id) BOUND_TEXTURE_BY_UNIT[unit] = NO_TEXTURE;
+        }
     }
+
+    //#if MC < 26.3
+    public static int boundTexture() {
+        int unit = textureUnitOf(GlStateManager._getActiveTexture());
+        return isTrackedUnit(unit) ? BOUND_TEXTURE_BY_UNIT[unit] : NO_TEXTURE;
+    }
+    //#endif
 
     public static long size(int id) {
         return PACKED_SIZE_BY_TEXTURE.get(id);

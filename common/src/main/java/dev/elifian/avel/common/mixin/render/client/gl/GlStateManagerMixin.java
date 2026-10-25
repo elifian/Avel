@@ -2,8 +2,10 @@
 package dev.elifian.avel.common.mixin.render.client.gl;
 
 import com.mojang.blaze3d.platform.GlStateManager;
+import dev.elifian.avel.common.runtime.frame.AvelMainTargetRedirect;
 import dev.elifian.avel.common.runtime.uniform.AvelBlendTracker;
 import dev.elifian.avel.common.world.hook.AvelShaderHooks;
+import org.lwjgl.opengl.GL30;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -34,10 +36,22 @@ public abstract class GlStateManagerMixin {
     @Inject(method = "_glUseProgram", at = @At("HEAD"))
     private static void avel$trackForeignProgram(int program, CallbackInfo ci) {
         AvelShaderHooks.onProgramBound();
+        if (program != 0) AvelMainTargetRedirect.restorePendingMainTarget();
     }
 
     @Inject(method = "_drawElements", at = @At("HEAD"))
     private static void avel$uploadInterceptedUniforms(int mode, int count, int type, long indices, CallbackInfo ci) {
+        AvelMainTargetRedirect.restorePendingMainTarget();
         AvelShaderHooks.beforeDraw();
+    }
+
+    @Inject(method = "_clear", at = @At("HEAD"))
+    private static void avel$restoreMainTargetBeforeClear(int mask, boolean checkError, CallbackInfo ci) {
+        AvelMainTargetRedirect.restorePendingMainTarget();
+    }
+
+    @Inject(method = "_glBindFramebuffer", at = @At("HEAD"))
+    private static void avel$trackBoundFramebuffer(int target, int framebuffer, CallbackInfo ci) {
+        if (target != GL30.GL_READ_FRAMEBUFFER) AvelMainTargetRedirect.onFramebufferBound(framebuffer);
     }
 }

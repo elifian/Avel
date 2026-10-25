@@ -34,6 +34,7 @@ public final class AvelSceneDepthMerge {
     private static final String LABEL = "avel scene depth merge";
     private static final int WORK_GROUP_SIZE = 8;
     private static final int GEOMETRY_UNIT = AvelTargets.SCENE_DEPTH_COUNT;
+    private static final int WITHOUT_HAND = 2;
     private static final int GEOMETRY_OPAQUE_UNIT = GEOMETRY_UNIT + 1;
 
     private final ChaosGpuExecutor executor;
@@ -64,7 +65,7 @@ public final class AvelSceneDepthMerge {
     public void merge() {
         float[] geometryDepthRange = this.targets.sceneGeometryDepthRange();
         if (geometryDepthRange == null) return;
-        for (int index = 1; index < AvelTargets.SCENE_DEPTH_COUNT; index++) this.targets.markDepthSampled(index);
+        this.targets.markDepthSampled(1);
         int reach = this.sceneReach.getAsInt();
         if (computePipeline() != null) {
             this.standardUniforms.writeSceneDepthUniforms(this.uniformBlocks.frame(), geometryDepthRange, reach);
@@ -87,10 +88,12 @@ public final class AvelSceneDepthMerge {
         try {
             pass.setPipeline(pipeline);
             this.bindings.clear();
+            boolean writesWithoutHand = this.targets.isDepthSampled(WITHOUT_HAND);
             for (int index = 0; index < AvelTargets.SCENE_DEPTH_COUNT; index++) {
                 this.bindings.texture2D(index, this.targets.depthTexture(index)).image(index, merged[index], 0, true, ChaosGpuTextureFormat.R32F);
                 pass.uniformInt(pipeline.uniform("avel_mainDepth" + index), index);
             }
+            pass.uniformInt(pipeline.uniform("avel_writesWithoutHand"), writesWithoutHand ? 1 : 0);
             pass.bind(this.bindings.texture2D(GEOMETRY_UNIT, this.targets.drawnGeometryDepth()).texture2D(GEOMETRY_OPAQUE_UNIT, this.targets.drawnGeometryOpaqueDepth()));
             pass.uniformInt(pipeline.uniform("avel_geometryDepth"), GEOMETRY_UNIT);
             pass.uniformInt(pipeline.uniform("avel_geometryOpaqueDepth"), GEOMETRY_OPAQUE_UNIT);

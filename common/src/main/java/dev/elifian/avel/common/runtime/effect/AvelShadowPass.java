@@ -26,7 +26,9 @@ import dev.elifian.avel.common.runtime.draw.AvelVanillaShaderBinding;
 //#endif
 import dev.elifian.avel.common.runtime.frame.AvelFrameState;
 import dev.elifian.avel.common.runtime.pass.AvelPassChains;
+import dev.elifian.avel.common.runtime.pass.AvelPhaseRenderers;
 import dev.elifian.avel.common.runtime.pass.AvelRenderStage;
+import dev.elifian.avel.common.runtime.texture.target.AvelShadowDirtyRegion;
 import dev.elifian.avel.common.runtime.texture.target.AvelTargets;
 import dev.elifian.avel.common.runtime.uniform.AvelFrameLayout;
 import dev.elifian.avel.common.runtime.uniform.AvelFrameWriter;
@@ -117,6 +119,7 @@ public final class AvelShadowPass {
         if (update == CacheUpdate.DIRECT) {
             this.targets.releaseShadowCache();
             this.targets.clearShadowTargets(MINIMUM_SHADOW_COLOR_BUFFERS);
+            this.targets.shadowDirtyRegion().invalidate();
         }
         enterShadowPass();
         //#if MC >= 26.3
@@ -173,9 +176,15 @@ public final class AvelShadowPass {
 
     private void drawCachedShadowCasters(Camera camera, ShadowView view, CacheUpdate update) {
         AvelShadowControlImpl casters = AvelRuntimeManager.get().shadowControl();
-        if (update != CacheUpdate.KEEP) drawStaticCasters(view.cameraPosition(), update, casters);
+        AvelShadowDirtyRegion dirtyRegion = this.targets.shadowDirtyRegion();
+        Vec3 cameraPosition = view.cameraPosition();
+        dirtyRegion.begin(view.modelView(), view.projection(), cameraPosition.x, cameraPosition.y, cameraPosition.z);
+        //#if MC >= 26.3
+        //$$ dirtyRegion.markUnbounded();
+        //#endif
+        if (update != CacheUpdate.KEEP) drawStaticCasters(cameraPosition, update, casters);
         int restoreScope = this.profiler.begin(AvelProfileKind.SHADOW, "copies");
-        this.targets.restoreShadowCache(MINIMUM_SHADOW_COLOR_BUFFERS);
+        this.targets.restoreShadowCache(MINIMUM_SHADOW_COLOR_BUFFERS, update == CacheUpdate.KEEP);
         this.profiler.end(restoreScope);
         drawEntities(camera, view, casters);
         drawModCasters(camera, view, false);
@@ -187,6 +196,7 @@ public final class AvelShadowPass {
         drawModCasters(camera, view, true);
         releaseVanillaShader();
         finishShadowPass();
+        dirtyRegion.end();
     }
 
     private void drawStaticCasters(Vec3 cameraPosition, CacheUpdate update, AvelShadowControlImpl casters) {
@@ -256,7 +266,9 @@ public final class AvelShadowPass {
     }
 
     private void drawModCasters(Camera camera, ShadowView view, boolean isTranslucentPass) {
-        AvelRuntimeManager.get().phaseRenderers().drawShadowCasters(isTranslucentPass, camera, view.modelView(), view.projection(), phase -> enterCasterPhase(phase, renderStageOf(phase)));
+        AvelPhaseRenderers phaseRenderers = AvelRuntimeManager.get().phaseRenderers();
+        if (phaseRenderers.hasShadowCasters()) this.targets.shadowDirtyRegion().markUnbounded();
+        phaseRenderers.drawShadowCasters(isTranslucentPass, camera, view.modelView(), view.projection(), phase -> enterCasterPhase(phase, renderStageOf(phase)));
     }
 
     private static AvelRenderStage renderStageOf(AvelWorldPhase phase) {
@@ -387,7 +399,7 @@ public final class AvelShadowPass {
         if (packEntities != PackCasters.NONE || casters.hasForcedEntityCasters()) {
             int scope = this.profiler.begin(AvelProfileKind.SHADOW, "entities");
             enterCasterPhase(AvelWorldPhase.ENTITIES, AvelRenderStage.ENTITIES);
-            AvelShadowEntities.renderEntities(camera, view.modelView(), view.projection(), packEntities, this.entityShadowDistance, casters);
+            AvelShadowEntities.renderEntities(camera, view.modelView(), view.projection(), packEntities, this.entityShadowDistance, casters, this.targets.shadowDirtyRegion());
             releaseVanillaShader();
             if (AvelShadowEntities.drawsRetainedEntities(packEntities)) {
                 AvelShadowEntities.renderRetainedEntities(camera, view.modelView(), view.projection(), this.entityShadowDistance);
@@ -398,7 +410,7 @@ public final class AvelShadowPass {
         if (packBlockEntities != PackCasters.NONE || casters.hasForcedBlockEntityCasters()) {
             int scope = this.profiler.begin(AvelProfileKind.SHADOW, "block_entities");
             enterCasterPhase(AvelWorldPhase.BLOCK_ENTITIES, AvelRenderStage.BLOCK_ENTITIES);
-            AvelShadowEntities.renderBlockEntities(camera, view.modelView(), view.projection(), packBlockEntities, this.entityShadowDistance, casters);
+            AvelShadowEntities.renderBlockEntities(camera, view.modelView(), view.projection(), packBlockEntities, this.entityShadowDistance, casters, this.targets.shadowDirtyRegion());
             releaseVanillaShader();
             this.profiler.end(scope);
         }

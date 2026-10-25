@@ -1,7 +1,6 @@
 package dev.elifian.avel.common.runtime;
 
 //#if MC < 26.3
-import com.mojang.blaze3d.platform.GlStateManager;
 import dev.elifian.avel.common.Avel;
 //#endif
 import dev.elifian.avel.common.api.geometry.AvelGeometry;
@@ -30,6 +29,7 @@ import dev.elifian.avel.common.world.hook.AvelFrameHooks;
 //#if MC < 26.3
 import dev.elifian.avel.common.world.terrain.AvelTerrainProgram;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuHostState;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
 //#endif
@@ -50,12 +50,6 @@ import net.minecraft.client.Minecraft;
 //#endif
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
-//#if MC < 26.3
-import org.lwjgl.opengl.GL;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL20;
-import org.lwjgl.opengl.GL45;
-//#endif
 
 public final class AvelGeometryImpl implements AvelGeometry {
     private final Map<String, AvelGeometrySource> sources = new ConcurrentHashMap<>();
@@ -127,16 +121,19 @@ public final class AvelGeometryImpl implements AvelGeometry {
         AvelProfiler profiler = AvelRuntimeManager.get().profiler();
         int scope = profiler.begin(AvelProfileKind.EXTERNAL, this.scopeNames.get(sourceId)[layer.ordinal()]);
         if (isOpaque) runtime.clearGeometryDepth(sourceId);
+        boolean restoresMainTarget = !isShadow && !Minecraft.useShaderTransparency();
         ChaosGpuRenderPass pass = ChaosGpu.executor().beginRenderPass("avel " + sourceId);
+        if (restoresMainTarget) pass.retainRenderTarget();
         if (!isShadow) {
             runtime.drawIntoGeometryDepth(sourceId);
-            runtime.markGeometryInScene(sourceId, programName);
+            runtime.markGeometryInScene(sourceId, source.opaqueProgram(), source.translucentProgram());
         }
         Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
         runtime.setBindingForeignGeometry(true, source.format().usesSurfaceDetail());
         try {
             program.bind(pass, layout);
         } catch (RuntimeException exception) {
+            if (restoresMainTarget) program.unbind();
             runtime.drawIntoGeometryDepth(null);
             pass.close();
             profiler.end(scope);
@@ -248,10 +245,8 @@ public final class AvelGeometryImpl implements AvelGeometry {
         private AvelTerrainProgram program;
         private ChaosGpuRenderPass pass;
         private ChaosGpuPipeline pipeline;
-        private boolean isHostDepthSaved;
-        private int hostClipOrigin;
-        private int hostClipDepth;
-        private int hostDepthFunc;
+        private boolean isHostStateSaved;
+        private final ChaosGpuHostState hostState = new ChaosGpuHostState();
         private AvelProfiler profiler;
         private int scope;
 
@@ -275,24 +270,17 @@ public final class AvelGeometryImpl implements AvelGeometry {
         }
 
         private void restore() {
+            if (this.isHostStateSaved) return;
             this.pass.restorePipeline();
-            if (this.isHostDepthSaved) return;
-            this.isHostDepthSaved = true;
-            this.hostDepthFunc = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
-            if (GL.getCapabilities().glClipControl != 0) {
-                this.hostClipOrigin = GL11.glGetInteger(GL45.GL_CLIP_ORIGIN);
-                this.hostClipDepth = GL11.glGetInteger(GL45.GL_CLIP_DEPTH_MODE);
-                GL45.glClipControl(GL20.GL_LOWER_LEFT, GL45.GL_NEGATIVE_ONE_TO_ONE);
-            }
-            GlStateManager._depthFunc(GL11.GL_LEQUAL);
-            GL11.glDepthFunc(GL11.GL_LEQUAL);
+            this.isHostStateSaved = true;
+            ChaosGpu.executor().captureHostState(this.hostState, ChaosGpuHostState.RENDER_STATE);
+            ChaosGlInterop.useStandardDepth();
         }
 
-        private void restoreHostDepth() {
-            if (!this.isHostDepthSaved) return;
-            this.isHostDepthSaved = false;
-            GlStateManager._depthFunc(this.hostDepthFunc);
-            if (GL.getCapabilities().glClipControl != 0) GL45.glClipControl(this.hostClipOrigin, this.hostClipDepth);
+        private void restoreHostState() {
+            if (!this.isHostStateSaved) return;
+            this.isHostStateSaved = false;
+            ChaosGpu.executor().restoreHostState(this.hostState);
         }
 
         @Override
@@ -338,7 +326,7 @@ public final class AvelGeometryImpl implements AvelGeometry {
             try {
                 this.program.unbind();
             } finally {
-                restoreHostDepth();
+                restoreHostState();
                 openPass.close();
                 this.runtime.drawIntoGeometryDepth(null);
                 if (this.isOpaque) this.runtime.copyGeometryOpaqueDepth(this.sourceId);

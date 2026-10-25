@@ -70,6 +70,7 @@ public final class AvelFrameScheduler {
     private static final int MINIMUM_VIEW_SIZE = 1;
     private static final float OPAQUE_ALPHA = 1.0f;
     private static final float BLOCKS_PER_CHUNK = 16.0f;
+    private static final int HOST_STATE_BEFORE_PASSES = ChaosGpuHostState.TEXTURE_UNIT | ChaosGpuHostState.RESET_BINDINGS;
 
     private final float renderScale;
     private final int shadowCadence;
@@ -247,7 +248,7 @@ public final class AvelFrameScheduler {
         } else {
             this.drawUniforms.setJitter(0.0F, 0.0F);
         }
-        this.executor.captureHostState(this.hostStateBeforePasses, ChaosGpuHostState.ALL);
+        this.executor.captureHostState(this.hostStateBeforePasses, HOST_STATE_BEFORE_PASSES);
         try {
             resizeTargets(width, height);
             int uniformsScope = this.profiler.beginCpu(AvelCpuWork.FRAME_UNIFORMS);
@@ -289,8 +290,8 @@ public final class AvelFrameScheduler {
         }
     }
 
-    public void finishShaderWarmup() {
-        this.shaderWarmup.finishStarted();
+    public void cancelShaderWarmup() {
+        this.shaderWarmup.cancelStarted();
     }
 
     private AvelShaderWarmup collectShaderWarmup() {
@@ -427,7 +428,7 @@ public final class AvelFrameScheduler {
     private void runDeferredPasses() {
         releaseVanillaShader();
         this.events.afterPass(OPAQUE_GBUFFERS_PASS, AvelStage.GBUFFERS_OPAQUE);
-        this.executor.captureHostState(this.hostStateBeforePasses, ChaosGpuHostState.ALL);
+        this.executor.captureHostState(this.hostStateBeforePasses, HOST_STATE_BEFORE_PASSES);
         try {
             this.targets.copyDepthInto(AvelTargets.DEPTH_WITHOUT_TRANSLUCENTS);
             this.sceneDepthMerge.merge();
@@ -481,7 +482,7 @@ public final class AvelFrameScheduler {
         releaseVanillaShader();
         this.frameState.setGbuffersPhase(false);
         this.frameState.setWorldPhase(AvelWorldPhase.FINAL);
-        this.executor.captureHostState(this.hostStateBeforePasses, ChaosGpuHostState.ALL);
+        this.executor.captureHostState(this.hostStateBeforePasses, HOST_STATE_BEFORE_PASSES);
         try {
             if (this.centerDepth != null) this.centerDepth.sample();
             this.sceneDepthMerge.merge();
@@ -502,12 +503,8 @@ public final class AvelFrameScheduler {
 
     private void copyDepthOutsideHostPass(int depthIndex) {
         releaseVanillaShader();
-        this.executor.captureHostState(this.hostStateBeforePasses, ChaosGpuHostState.ALL);
-        try {
-            this.targets.copyDepthInto(depthIndex);
-        } finally {
-            restoreStateAfterPasses();
-        }
+        this.targets.copyDepthInto(depthIndex);
+        restoreMainTarget();
     }
 
     private void restoreStateAfterPasses() {

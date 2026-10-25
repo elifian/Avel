@@ -11,9 +11,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(RenderTarget.class)
 public abstract class RenderTargetMixin {
-    @Inject(method = "bindWrite", at = @At("TAIL"))
+    @Inject(method = "bindWrite", at = @At("HEAD"), cancellable = true)
     private void avel$redirectMainTargetIntoPack(boolean setViewport, CallbackInfo ci) {
-        AvelShaderHooks.onTargetBound((RenderTarget) (Object) this);
+        if (AvelShaderHooks.redirectTarget((RenderTarget) (Object) this)) ci.cancel();
     }
 
     @Inject(method = "getDepthTextureId", at = @At("HEAD"), cancellable = true)

@@ -108,6 +108,8 @@ if (draw != null) {                          // null = no pack, not a world fram
 
 - besides `uniform1f`/`uniform3f` there are `uniform4f`, `uniform1i` and `uniformMatrix4` (API version 1), e.g. a
   per-chunk model matrix for geometry that moves;
+- the first setter rebinds the pack program and its framebuffer; after that they stay bound until `close()`, so
+  between `begin` and `close` bind only vertex arrays and buffers, never another program or framebuffer;
 - the pack programs are picked by file name: if the pack has `dh_terrain`/`dh_water`, they're used. Otherwise Avel
   draws the source with the pack's terrain and water programs, drops it wherever vanilla geometry was drawn, applies
   vanilla side shading by `avel_normal`, and, when the format's `fragment` is not empty, passes the color the pack

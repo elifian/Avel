@@ -179,7 +179,7 @@ public final class AvelModPasses {
         //$$ disable(pass, "callback passes receive OpenGL object ids, which this renderer does not have");
         //#else
         this.callbackContext.pointAt(pass.id(), stage, active.weight());
-        this.executor.captureHostState(this.hostStateBeforeCallback, ChaosGpuHostState.ALL);
+        this.executor.captureHostState(this.hostStateBeforeCallback, ChaosGpuHostState.WITHOUT_FRAMEBUFFER);
         try {
             RenderSystem.viewport(0, 0, this.targets.width(), this.targets.height());
             pass.callback().run(this.callbackContext);
