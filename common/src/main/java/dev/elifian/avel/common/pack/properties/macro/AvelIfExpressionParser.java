@@ -22,9 +22,7 @@ final class AvelIfExpressionParser {
 
     AvelIfExpressionValue parseCompleteExpression() {
         AvelIfExpressionValue value = parseConditional();
-        if (this.position != this.tokens.size()) {
-            throw new MalformedExpressionException();
-        }
+        if (this.position != this.tokens.size()) throw new MalformedExpressionException();
         return value;
     }
 
@@ -176,9 +174,7 @@ final class AvelIfExpressionParser {
     }
 
     private void expect(String punctuator) {
-        if (!accept(punctuator)) {
-            throw new MalformedExpressionException();
-        }
+        if (!accept(punctuator)) throw new MalformedExpressionException();
     }
 
     static final class MalformedExpressionException extends RuntimeException {

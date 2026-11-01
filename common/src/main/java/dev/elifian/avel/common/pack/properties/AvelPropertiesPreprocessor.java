@@ -75,9 +75,7 @@ public final class AvelPropertiesPreprocessor {
             handleDirectiveOrComment(line);
             return;
         }
-        if (!isActive() || this.continuedLine == null && line.startsWith(PROPERTIES_COMMENT_MARKER)) {
-            return;
-        }
+        if (!isActive() || this.continuedLine == null && line.startsWith(PROPERTIES_COMMENT_MARKER)) return;
         if (LogicalLineJoiner.endsWithLineContinuation(line)) {
             if (this.continuedLine == null) this.continuedLine = new StringBuilder();
             this.continuedLine.append(LogicalLineJoiner.withoutLineContinuation(line));
@@ -137,18 +135,14 @@ public final class AvelPropertiesPreprocessor {
 
     private void handleElif(String expression) {
         AvelConditionalBlock block = innermostBlock("elif");
-        if (block == null) {
-            return;
-        }
+        if (block == null) return;
         if (block.canTakeAnotherBranch()) block.enterElifBranch(this.table.evaluate(expression));
         else block.skipElifBranch();
     }
 
     private void handleElse() {
         AvelConditionalBlock block = innermostBlock("else");
-        if (block == null) {
-            return;
-        }
+        if (block == null) return;
         if (block.hasSeenElse()) this.table.reportProblem("duplicate #else");
         block.enterElseBranch();
     }

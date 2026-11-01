@@ -144,9 +144,7 @@ public final class AvelProgramControlImpl implements AvelProgramControl {
 
     private static String requireProgramName(String program) {
         Objects.requireNonNull(program, "program");
-        if (program.isEmpty()) {
-            throw new IllegalArgumentException("Program name must not be empty");
-        }
+        if (program.isEmpty()) throw new IllegalArgumentException("Program name must not be empty");
         return program;
     }
 

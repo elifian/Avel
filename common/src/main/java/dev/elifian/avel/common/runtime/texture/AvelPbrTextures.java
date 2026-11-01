@@ -216,9 +216,7 @@ public final class AvelPbrTextures implements AutoCloseable {
         int[] atlasPixels = null;
         for (TextureAtlasSprite sprite : sprites) {
             SpriteCompanion companion = loadSpriteCompanion(resources, companionLocation(sprite, suffix), sprite);
-            if (companion == null || !companion.fitsInside(entry.width, entry.height)) {
-                continue;
-            }
+            if (companion == null || !companion.fitsInside(entry.width, entry.height)) continue;
             if (atlasPixels == null) {
                 atlasPixels = new int[entry.width * entry.height];
                 Arrays.fill(atlasPixels, backgroundPixel);

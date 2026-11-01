@@ -98,9 +98,7 @@ public final class AvelReservedNames {
 
     private static int argumentCount(List<Token> source, int nameIndex) {
         int open = AvelGlslLexer.nextSignificant(source, nameIndex + 1);
-        if (!source.get(open).isPunctuation("(")) {
-            return NOT_A_CALL;
-        }
+        if (!source.get(open).isPunctuation("(")) return NOT_A_CALL;
         int close = AvelGlslLexer.matchingClose(source, open);
         int commas = 0;
         int depth = 0;
@@ -109,13 +107,9 @@ public final class AvelReservedNames {
             Token token = source.get(i);
             if (token.isTrivia()) continue;
             hasArgument |= !token.isIdentifier("void");
-            if (token.isPunctuation("(") || token.isPunctuation("[") || token.isPunctuation("{")) {
-                depth++;
-            } else if (token.isPunctuation(")") || token.isPunctuation("]") || token.isPunctuation("}")) {
-                depth--;
-            } else if (depth == 0 && token.isPunctuation(",")) {
-                commas++;
-            }
+            if (token.isPunctuation("(") || token.isPunctuation("[") || token.isPunctuation("{")) depth++;
+            else if (token.isPunctuation(")") || token.isPunctuation("]") || token.isPunctuation("}")) depth--;
+            else if (depth == 0 && token.isPunctuation(",")) commas++;
         }
         return hasArgument ? commas + 1 : 0;
     }

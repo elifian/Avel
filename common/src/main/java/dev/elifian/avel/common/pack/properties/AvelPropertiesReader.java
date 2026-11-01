@@ -99,9 +99,7 @@ final class AvelPropertiesReader {
 
     private static void appendEscapedCharacter(AvelTextCursor line, StringBuilder out) {
         char escaped = line.current();
-        if (escaped == UNICODE_ESCAPE && tryAppendUnicodeCharacter(line, out)) {
-            return;
-        }
+        if (escaped == UNICODE_ESCAPE && tryAppendUnicodeCharacter(line, out)) return;
         out.append(translateEscape(escaped));
         line.advance();
     }

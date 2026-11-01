@@ -78,13 +78,13 @@ abstract class LevelRendererPhaseMixin {
         AvelPhaseHooks.onParticlesSection();
     }
 
-    @WrapWithCondition(method = CLASSIC_TRANSPARENCY, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/CloudRenderer;" + "render(Lnet/minecraft/client/CloudStatus;Lcom/mojang/renderpearl/api/commands/RenderPass;)V"))
+    @WrapWithCondition(method = CLASSIC_TRANSPARENCY, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/CloudRenderer;render(Lnet/minecraft/client/CloudStatus;Lcom/mojang/renderpearl/api/commands/RenderPass;)V"))
     private boolean avel$drawClouds(CloudRenderer renderer, CloudStatus cloudStatus, RenderPass renderPass) {
         AvelPhaseHooks.enterPhase(AvelWorldPhase.CLOUDS);
         return AvelSkyHooks.shouldDrawClouds(renderPass);
     }
 
-    @WrapOperation(method = CLASSIC_TRANSPARENCY, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/WeatherEffectRenderer;render(" + "Lnet/minecraft/client/renderer/state/level/WeatherRenderState;" + "Lcom/mojang/renderpearl/api/commands/RenderPass;)V"))
+    @WrapOperation(method = CLASSIC_TRANSPARENCY, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/WeatherEffectRenderer;render(Lnet/minecraft/client/renderer/state/level/WeatherRenderState;Lcom/mojang/renderpearl/api/commands/RenderPass;)V"))
     private void avel$drawWeather(WeatherEffectRenderer renderer, WeatherRenderState weatherState, RenderPass renderPass, Operation<Void> original) {
         AvelPhaseHooks.enterPhase(AvelWorldPhase.WEATHER);
         if (AvelSkyHooks.shouldDrawWeather(renderPass)) original.call(renderer, weatherState, renderPass);

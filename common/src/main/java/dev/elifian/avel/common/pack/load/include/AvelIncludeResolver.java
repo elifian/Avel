@@ -28,7 +28,9 @@ public final class AvelIncludeResolver {
 
     public String resolve(String stagePath, Map<String, String> macros, List<String> problems) throws IOException {
         AvelPackLoadReuse.Stage previous = this.reuse.stage(stagePath);
-        if (previous != null && previous.macros().equals(macros) && this.reuseCheck.allowsReuseOf(previous)) return previous.text();
+        if (previous != null && previous.macros().equals(macros) && this.reuseCheck.allowsReuseOf(previous)) {
+            return previous.text();
+        }
         int problemCount = problems.size();
         AvelStagePreprocessor preprocessor = new AvelStagePreprocessor(this.files, this.lineFileIndex, this.evaluations, problems);
         String text = preprocessor.preprocess(stagePath, macros);

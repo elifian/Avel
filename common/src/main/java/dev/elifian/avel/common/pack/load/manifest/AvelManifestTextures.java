@@ -24,7 +24,7 @@ final class AvelManifestTextures {
         Map<String, BoundResource> textures = new LinkedHashMap<>();
         for (String name : section.keys()) {
             if (!isUsableName.test(name)) {
-                section.problem(name, "is not a usable texture name; it is taken by another resource or a " + "built-in sampler");
+                section.problem(name, "is not a usable texture name; it is taken by another resource or a built-in sampler");
                 continue;
             }
             AvelManifestObject definition = section.isString(name) ? null : section.object(name);

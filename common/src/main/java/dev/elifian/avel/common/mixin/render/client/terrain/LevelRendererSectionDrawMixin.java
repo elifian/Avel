@@ -32,13 +32,13 @@ abstract class LevelRendererSectionDrawMixin {
     @Final
     LevelRenderState levelRenderState;
 
-    @WrapOperation(method = "extractSectionDrawGroups", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionLayer;" + "values()[Lnet/minecraft/client/renderer/chunk/ChunkSectionLayer;"))
+    @WrapOperation(method = "extractSectionDrawGroups", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionLayer;values()[Lnet/minecraft/client/renderer/chunk/ChunkSectionLayer;"))
     private ChunkSectionLayer[] avel$reuseLayers(Operation<ChunkSectionLayer[]> original) {
         if (avel$layers == null) avel$layers = original.call();
         return avel$layers;
     }
 
-    @WrapOperation(method = "extractSectionDrawGroups", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher;getRenderSectionSlice(" + "Lnet/minecraft/client/renderer/chunk/SectionMesh;" + "Lnet/minecraft/client/renderer/chunk/ChunkSectionLayer;)" + "Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSectionBufferSlice;"))
+    @WrapOperation(method = "extractSectionDrawGroups", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher;getRenderSectionSlice(Lnet/minecraft/client/renderer/chunk/SectionMesh;Lnet/minecraft/client/renderer/chunk/ChunkSectionLayer;)Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSectionBufferSlice;"))
     private SectionRenderDispatcher.RenderSectionBufferSlice avel$reuseSectionSlices(SectionRenderDispatcher dispatcher, SectionMesh mesh, ChunkSectionLayer layer, Operation<SectionRenderDispatcher.RenderSectionBufferSlice> original, @Local SectionMesh.SectionDraw draw) {
         if (draw == null) return null;
         if (!(mesh instanceof AvelSectionSliceCache cache)) return original.call(dispatcher, mesh, layer);
@@ -64,13 +64,13 @@ abstract class LevelRendererSectionDrawMixin {
         return true;
     }
 
-    @WrapOperation(method = "prepareChunkRendersIndirect", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/DynamicGpuData;writeChunkSectionCommands(Ljava/util/List;)" + "[Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;"))
+    @WrapOperation(method = "prepareChunkRendersIndirect", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/DynamicGpuData;writeChunkSectionCommands(Ljava/util/List;)[Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;"))
     private GpuBufferSlice[] avel$captureOpaqueCommands(DynamicGpuData data, List<List<DynamicGpuData.IndexedDraw>> batchedDraws, Operation<GpuBufferSlice[]> original) {
         AvelTerrainOcclusion.beginBatch(!AvelVanillaTerrain.isShadowPass());
         return original.call(data, batchedDraws);
     }
 
-    @WrapOperation(method = "prepareChunkRendersIndirect", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/DynamicGpuData;writeChunkSectionsInstanced(Ljava/util/List;)" + "Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;"))
+    @WrapOperation(method = "prepareChunkRendersIndirect", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/DynamicGpuData;writeChunkSectionsInstanced(Ljava/util/List;)Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;"))
     private GpuBufferSlice avel$captureSectionOrigins(DynamicGpuData data, List<DynamicGpuData.ChunkSectionInfo> infos, Operation<GpuBufferSlice> original) {
         AvelTerrainOcclusion.captureSections(infos);
         return original.call(data, infos);

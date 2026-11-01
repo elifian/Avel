@@ -517,9 +517,7 @@ public final class AvelRuntimeManager implements AvelApi {
     @Override
     public void registerOwner(String owner) {
         Objects.requireNonNull(owner, "owner");
-        if (owner.isEmpty()) {
-            throw new IllegalArgumentException("Override owner must not be empty");
-        }
+        if (owner.isEmpty()) throw new IllegalArgumentException("Override owner must not be empty");
         this.clock.registerOwner(owner);
     }
 

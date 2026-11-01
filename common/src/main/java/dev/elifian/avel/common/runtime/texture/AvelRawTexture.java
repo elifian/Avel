@@ -77,9 +77,7 @@ record AvelRawTexture(String path, int dimensions, ChaosGpuTextureFormat format,
     }
 
     private static TextureType parseTextureType(String[] words) {
-        if (words.length <= TEXTURE_TYPE_WORD) {
-            throw new IllegalArgumentException("missing texture type");
-        }
+        if (words.length <= TEXTURE_TYPE_WORD) throw new IllegalArgumentException("missing texture type");
         return parseGlEnum(TextureType.class, words[TEXTURE_TYPE_WORD], "texture type");
     }
 
@@ -110,9 +108,7 @@ record AvelRawTexture(String path, int dimensions, ChaosGpuTextureFormat format,
         } catch (NumberFormatException exception) {
             throw new IllegalArgumentException("malformed size " + word);
         }
-        if (size <= 0) {
-            throw new IllegalArgumentException("non-positive size " + word);
-        }
+        if (size <= 0) throw new IllegalArgumentException("non-positive size " + word);
         return size;
     }
 

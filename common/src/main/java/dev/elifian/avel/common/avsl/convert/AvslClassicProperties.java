@@ -65,7 +65,9 @@ final class AvslClassicProperties {
             case "ifdef" -> blocks.add(Block.opening("defined(" + argument + ")"));
             case "ifndef" -> blocks.add(Block.opening("!defined(" + argument + ")"));
             case "elif", "else" -> {
-                if (!blocks.isEmpty()) blocks.add(blocks.remove(blocks.size() - 1).nextBranch(argument, keyword.equals("elif")));
+                if (!blocks.isEmpty()) {
+                    blocks.add(blocks.remove(blocks.size() - 1).nextBranch(argument, keyword.equals("elif")));
+                }
             }
             case "endif" -> {
                 if (!blocks.isEmpty()) blocks.remove(blocks.size() - 1);
@@ -182,7 +184,9 @@ final class AvslClassicProperties {
             for (String prefix : UNCONVERTED_PROPERTIES) {
                 if (key.startsWith(prefix)) this.notes.add("shaders.properties: " + key + " is not converted");
             }
-            if (key.startsWith("program.") && key.contains("/")) this.notes.add("shaders.properties: " + key + " is not converted; AvelSL passes are the same in every dimension");
+            if (key.startsWith("program.") && key.contains("/")) {
+                this.notes.add("shaders.properties: " + key + " is not converted; AvelSL passes are the same in every dimension");
+            }
         }
     }
 }

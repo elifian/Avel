@@ -166,9 +166,7 @@ public final class AvelElementControlImpl implements AvelElementControl {
     }
 
     private void setRenderer(AvelOverride override, AvelScope scope, AvelSkyElement element, AvelElementRenderer renderer, boolean packShaded) {
-        if (renderer == null) {
-            throw new IllegalArgumentException("renderer must not be null; use clear()");
-        }
+        if (renderer == null) throw new IllegalArgumentException("renderer must not be null; use clear()");
         addOverride(override, scope, element, new ElementOverride(AvelElementMode.MOD, renderer, packShaded));
     }
 

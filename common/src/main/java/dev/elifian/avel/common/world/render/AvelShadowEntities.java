@@ -489,18 +489,26 @@ public final class AvelShadowEntities {
     }
 
     private static boolean hasContainedGeometry(Entity entity) {
-        if (isLeashed(entity) || entity instanceof EndCrystal || entity instanceof EnderDragon || entity instanceof Guardian || entity instanceof FishingHook || entity instanceof LightningBolt) return false;
+        if (isLeashed(entity) || entity instanceof EndCrystal || entity instanceof EnderDragon || entity instanceof Guardian || entity instanceof FishingHook || entity instanceof LightningBolt) {
+            return false;
+        }
         return isVanilla(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()));
     }
 
     private static void addRetainedBounds(AvelShadowDirtyRegion dirtyRegion, EntityRenderDispatcher dispatcher, Entity entity) {
-        if (dispatcher.getRenderer(entity) instanceof ChaosRetainedEntityDispatcher<?> retained) addMovingBounds(dirtyRegion, entity, retained.renderBounds(entity));
+        if (dispatcher.getRenderer(entity) instanceof ChaosRetainedEntityDispatcher<?> retained) {
+            addMovingBounds(dirtyRegion, entity, retained.renderBounds(entity));
+        }
     }
 
     private static void addEntityBounds(AvelShadowDirtyRegion dirtyRegion, EntityRenderDispatcher dispatcher, Entity entity) {
-        if (AvelChaosLib.isPresent() && dispatcher.getRenderer(entity) instanceof ChaosRetainedEntityDispatcher<?> retained) addMovingBounds(dirtyRegion, entity, retained.renderBounds(entity));
-        else if (hasContainedGeometry(entity)) addMovingBounds(dirtyRegion, entity, entity.getBoundingBoxForCulling());
-        else dirtyRegion.markUnbounded();
+        if (AvelChaosLib.isPresent() && dispatcher.getRenderer(entity) instanceof ChaosRetainedEntityDispatcher<?> retained) {
+            addMovingBounds(dirtyRegion, entity, retained.renderBounds(entity));
+        } else if (hasContainedGeometry(entity)) {
+            addMovingBounds(dirtyRegion, entity, entity.getBoundingBoxForCulling());
+        } else {
+            dirtyRegion.markUnbounded();
+        }
     }
 
     private static void addMovingBounds(AvelShadowDirtyRegion dirtyRegion, Entity entity, AABB box) {

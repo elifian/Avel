@@ -113,9 +113,7 @@ public final class AvelFrameLayout {
 
     public static int offset(String name) {
         Member member = MEMBERS_BY_NAME.get(name);
-        if (member == null) {
-            throw new IllegalArgumentException("Unknown AvelFrame member " + name);
-        }
+        if (member == null) throw new IllegalArgumentException("Unknown AvelFrame member " + name);
         return member.offset();
     }
 

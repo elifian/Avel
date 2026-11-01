@@ -77,7 +77,9 @@ final class AvelShadowTargets {
 
     void markAllGeometryDepthSampled() {
         this.samplesAllGeometryDepth = true;
-        if (this.depthTextures[OPAQUE_DEPTH_INDEX] == null || this.depthTextures[ALL_GEOMETRY_DEPTH_INDEX] != null) return;
+        if (this.depthTextures[OPAQUE_DEPTH_INDEX] == null || this.depthTextures[ALL_GEOMETRY_DEPTH_INDEX] != null) {
+            return;
+        }
         this.depthTextures[ALL_GEOMETRY_DEPTH_INDEX] = createDepthTexture(ALL_GEOMETRY_DEPTH_INDEX);
         copyOpaqueDepthToAllGeometryDepth();
     }
@@ -233,7 +235,9 @@ final class AvelShadowTargets {
     private void createDepthTexturesOnFirstUse() {
         if (this.depthTextures[OPAQUE_DEPTH_INDEX] != null) return;
         this.depthTextures[OPAQUE_DEPTH_INDEX] = createDepthTexture(OPAQUE_DEPTH_INDEX);
-        if (this.samplesAllGeometryDepth) this.depthTextures[ALL_GEOMETRY_DEPTH_INDEX] = createDepthTexture(ALL_GEOMETRY_DEPTH_INDEX);
+        if (this.samplesAllGeometryDepth) {
+            this.depthTextures[ALL_GEOMETRY_DEPTH_INDEX] = createDepthTexture(ALL_GEOMETRY_DEPTH_INDEX);
+        }
     }
 
     private ChaosGpuTexture createDepthTexture(int index) {

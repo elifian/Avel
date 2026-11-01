@@ -53,33 +53,33 @@ abstract class LevelRendererWeatherMixin {
         AvelWeatherColumns.onSectionOrNeighborsChanged(sectionX, sectionZ);
     }
 
-    @WrapOperation(method = RENDER_SNOW_AND_RAIN, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getBiome(Lnet/minecraft/core/BlockPos;" + ")Lnet/minecraft/core/Holder;"))
+    @WrapOperation(method = RENDER_SNOW_AND_RAIN, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getBiome(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/core/Holder;"))
     private Holder<Biome> avel$cachedColumnBiome(Level level, BlockPos position, Operation<Holder<Biome>> original) {
         Holder<Biome> cached = AvelWeatherColumns.cachedBiome(position);
         return cached != null ? cached : AvelWeatherColumns.rememberBiome(position, original.call(level, position));
     }
 
-    @WrapOperation(method = RENDER_SNOW_AND_RAIN, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getHeight(Lnet/minecraft/world/level/levelgen/Heightmap$Types;" + "II)I"))
+    @WrapOperation(method = RENDER_SNOW_AND_RAIN, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getHeight(Lnet/minecraft/world/level/levelgen/Heightmap$Types;II)I"))
     private int avel$cachedColumnHeight(Level level, Heightmap.Types type, int x, int z, Operation<Integer> original) {
         if (type != Heightmap.Types.MOTION_BLOCKING) return original.call(level, type, x, z);
         if (AvelWeatherColumns.hasMotionBlockingHeight(x, z)) return AvelWeatherColumns.motionBlockingHeight(x, z);
         return AvelWeatherColumns.rememberMotionBlockingHeight(x, z, original.call(level, type, x, z));
     }
 
-    @WrapOperation(method = RENDER_SNOW_AND_RAIN, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/biome/Biome;getPrecipitationAt(Lnet/minecraft/core/BlockPos;" + ")Lnet/minecraft/world/level/biome/Biome$Precipitation;"))
+    @WrapOperation(method = RENDER_SNOW_AND_RAIN, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/biome/Biome;getPrecipitationAt(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/biome/Biome$Precipitation;"))
     private Biome.Precipitation avel$cachedColumnPrecipitation(Biome biome, BlockPos position, Operation<Biome.Precipitation> original) {
         Biome.Precipitation cached = AvelWeatherColumns.cachedPrecipitation(biome, position);
         if (cached != null) return cached;
         return AvelWeatherColumns.rememberPrecipitation(biome, position, original.call(biome, position));
     }
 
-    @WrapOperation(method = RENDER_SNOW_AND_RAIN, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;" + "getLightColor(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;)I"))
+    @WrapOperation(method = RENDER_SNOW_AND_RAIN, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;getLightColor(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;)I"))
     private int avel$cachedColumnLightColor(BlockAndTintGetter level, BlockPos position, Operation<Integer> original) {
         if (AvelWeatherColumns.hasLightColor(position)) return AvelWeatherColumns.lightColor(position);
         return AvelWeatherColumns.rememberLightColor(position, original.call(level, position));
     }
 
-    @WrapWithCondition(method = "tickRain", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;" + "addParticle(Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)V"))
+    @WrapWithCondition(method = "tickRain", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;addParticle(Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)V"))
     private boolean avel$askRainSplash(ClientLevel level, ParticleOptions particle, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
         return AvelSkyHooks.shouldSpawnWeatherParticles() && AvelRuntimeManager.get().events().rainSplash(level, particle, x, y, z);
     }

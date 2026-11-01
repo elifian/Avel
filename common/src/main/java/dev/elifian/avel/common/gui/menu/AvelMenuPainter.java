@@ -126,7 +126,9 @@ public final class AvelMenuPainter {
         if (this.failedRenderers.contains(layer)) return;
         AvelMenuContext context = new AvelMenuContext(this.screen, this.page, graphics.guiWidth(), graphics.guiHeight(), mouseX, mouseY, frame.seconds(), placed.opacity() * frame.opacity());
         boolean isClipped = frame.clipWidth() < frame.width();
-        if (isClipped) graphics.enableScissor(0, 0, Math.round(frame.clipWidth() / frame.guiScale()), graphics.guiHeight());
+        if (isClipped) {
+            graphics.enableScissor(0, 0, Math.round(frame.clipWidth() / frame.guiScale()), graphics.guiHeight());
+        }
         try {
             layer.renderer().render(graphics, context);
         } catch (RuntimeException exception) {

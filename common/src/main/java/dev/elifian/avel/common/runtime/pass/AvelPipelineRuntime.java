@@ -632,9 +632,7 @@ public final class AvelPipelineRuntime implements AvelRuntime {
     private static List<AvelImage> imagesClearedEachFrame(AvelPackProperties properties, AvelTargets targets) {
         List<AvelImage> images = new ArrayList<>();
         for (String flag : properties.flags().keySet()) {
-            if (!flag.startsWith(IMAGE_FLAG_PREFIX)) {
-                continue;
-            }
+            if (!flag.startsWith(IMAGE_FLAG_PREFIX)) continue;
             AvelImage image = targets.image(flag.substring(IMAGE_FLAG_PREFIX.length()));
             if (image != null && image.shouldClear()) images.add(image);
         }

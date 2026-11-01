@@ -72,9 +72,7 @@ record AvelMaterialDefaults(Map<Block, Block> blockLike, Map<Block, Integer> blo
             if (!root.has(section)) return;
             for (Map.Entry<String, JsonElement> entry : root.getAsJsonObject(section).entrySet()) {
                 Optional<T> target = lookup(registry, entry.getKey());
-                if (target.isEmpty()) {
-                    continue;
-                }
+                if (target.isEmpty()) continue;
                 JsonObject mapping = entry.getValue().getAsJsonObject();
                 if (mapping.has(LIKE)) {
                     Optional<T> reference = lookup(registry, mapping.get(LIKE).getAsString());
@@ -83,9 +81,7 @@ record AvelMaterialDefaults(Map<Block, Block> blockLike, Map<Block, Integer> blo
                 }
                 if (mapping.has(ID)) ids.put(target.get(), mapping.get(ID).getAsInt());
                 if (mapping.has(EMISSION)) {
-                    if (emissions == null) {
-                        throw new IllegalArgumentException(section + " do not take an emission");
-                    }
+                    if (emissions == null) throw new IllegalArgumentException(section + " do not take an emission");
                     float threshold = mapping.has(EMISSION_THRESHOLD) ? mapping.get(EMISSION_THRESHOLD).getAsFloat() : 0.0f;
                     emissions.put(target.get(), new AvelEmission(mapping.get(EMISSION).getAsFloat(), threshold));
                 }

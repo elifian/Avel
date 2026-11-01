@@ -56,7 +56,9 @@ public final class AvelZipPackSource implements AvelPackSource {
     public static boolean isPack(Path file) {
         try (ZipFile zip = new ZipFile(file.toFile(), StandardCharsets.UTF_8)) {
             for (ZipEntry entry : Collections.list(zip.entries())) {
-                if (shadersFolderStart(entry.getName()) != NOT_FOUND || manifestStart(entry.getName()) != NOT_FOUND) return true;
+                if (shadersFolderStart(entry.getName()) != NOT_FOUND || manifestStart(entry.getName()) != NOT_FOUND) {
+                    return true;
+                }
             }
             return false;
         } catch (IOException exception) {

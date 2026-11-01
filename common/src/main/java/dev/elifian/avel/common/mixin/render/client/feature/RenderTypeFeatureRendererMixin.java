@@ -24,10 +24,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(RenderTypeFeatureRenderer.class)
 abstract class RenderTypeFeatureRendererMixin {
-    private static final String BUILD_GROUP = "Lnet/minecraft/client/renderer/feature/RenderTypeFeatureRenderer;" + "buildGroup(Lnet/minecraft/client/renderer/feature/FeatureFrameContext;Ljava/util/List;)V";
+    private static final String BUILD_GROUP = "Lnet/minecraft/client/renderer/feature/RenderTypeFeatureRenderer;buildGroup(Lnet/minecraft/client/renderer/feature/FeatureFrameContext;Ljava/util/List;)V";
     private static final String LIST_GET = "Ljava/util/List;get(I)Ljava/lang/Object;";
-    private static final String DRAW = "Lnet/minecraft/client/renderer/rendertype/PreparedRenderType;" + "drawFromBuffer(Lnet/minecraft/client/renderer/StagedVertexBuffer$ExecuteInfo;" + "Lcom/mojang/renderpearl/api/commands/RenderPass;)V";
-    private static final String DRAW_OIT = "Lnet/minecraft/client/renderer/rendertype/PreparedRenderType;" + "drawFromBufferOit(Lnet/minecraft/client/renderer/StagedVertexBuffer$ExecuteInfo;" + "Lnet/minecraft/client/renderer/oit/OitStage;Lcom/mojang/renderpearl/api/commands/RenderPass;)V";
+    private static final String DRAW = "Lnet/minecraft/client/renderer/rendertype/PreparedRenderType;drawFromBuffer(Lnet/minecraft/client/renderer/StagedVertexBuffer$ExecuteInfo;Lcom/mojang/renderpearl/api/commands/RenderPass;)V";
+    private static final String DRAW_OIT = "Lnet/minecraft/client/renderer/rendertype/PreparedRenderType;drawFromBufferOit(Lnet/minecraft/client/renderer/StagedVertexBuffer$ExecuteInfo;Lnet/minecraft/client/renderer/oit/OitStage;Lcom/mojang/renderpearl/api/commands/RenderPass;)V";
 
     @Unique
     private AvelSubmitIds.DrawGroup avel$executingGroup;

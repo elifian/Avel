@@ -83,7 +83,9 @@ public final class AvelButtonLayoutScreen extends AvelStyledScreen {
         this.addRenderableWidget(new AvelFlatButton(this.bottomButtonLeft(DONE_BUTTON_SLOT), this.buttonTop(), BUTTON_WIDTH, BUTTON_HEIGHT, CommonComponents.GUI_DONE, this::onClose));
         this.resetButton = this.addRenderableWidget(new AvelFlatButton(this.bottomButtonLeft(RESET_BUTTON_SLOT), this.buttonTop(), BUTTON_WIDTH, BUTTON_HEIGHT, RESET, this::resetPosition));
         this.resetButton.active = AvelPauseButton.hasCustomPosition(this.parent);
-        if (this.continuesHold && AvelPauseButton.isRightButtonHeld()) this.startMoving(this.buttonX + SIZE / 2.0, this.buttonY + SIZE / 2.0);
+        if (this.continuesHold && AvelPauseButton.isRightButtonHeld()) {
+            this.startMoving(this.buttonX + SIZE / 2.0, this.buttonY + SIZE / 2.0);
+        }
         this.continuesHold = false;
     }
 
@@ -118,7 +120,9 @@ public final class AvelButtonLayoutScreen extends AvelStyledScreen {
 
     @Override
     void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        for (AbstractWidget widget : this.parentWidgets) renderWidget(graphics, widget, NO_CURSOR, NO_CURSOR, partialTick);
+        for (AbstractWidget widget : this.parentWidgets) {
+            renderWidget(graphics, widget, NO_CURSOR, NO_CURSOR, partialTick);
+        }
         if (this.guideX != NO_GUIDE) graphics.fill(this.guideX, 0, this.guideX + 1, this.height, color(ACCENT));
         if (this.guideY != NO_GUIDE) graphics.fill(0, this.guideY, this.width, this.guideY + 1, color(ACCENT));
         this.preview.setX(this.buttonX);
@@ -140,10 +144,14 @@ public final class AvelButtonLayoutScreen extends AvelStyledScreen {
     private void renderHints(GuiGraphics graphics) {
         int textWidth = this.width - 2 * MARGIN;
         List<FormattedCharSequence> lines = new ArrayList<>(this.font.split(MOVE_HINT, textWidth));
-        if (!AvelKeys.TOGGLE_MENU_BUTTON.isUnbound()) lines.addAll(this.font.split(Component.translatable("avel.button_layout.toggle_hint", keyLabel(AvelKeys.TOGGLE_MENU_BUTTON)), textWidth));
+        if (!AvelKeys.TOGGLE_MENU_BUTTON.isUnbound()) {
+            lines.addAll(this.font.split(Component.translatable("avel.button_layout.toggle_hint", keyLabel(AvelKeys.TOGGLE_MENU_BUTTON)), textWidth));
+        }
         int y = this.hintTop((lines.size() + 1) * HINT_LINE_HEIGHT);
         graphics.drawCenteredString(this.font, TITLE, this.width / 2, y, color(ACCENT_LIGHT));
-        for (int line = 0; line < lines.size(); line++) graphics.drawCenteredString(this.font, lines.get(line), this.width / 2, y + (line + 1) * HINT_LINE_HEIGHT, color(TEXT));
+        for (int line = 0; line < lines.size(); line++) {
+            graphics.drawCenteredString(this.font, lines.get(line), this.width / 2, y + (line + 1) * HINT_LINE_HEIGHT, color(TEXT));
+        }
     }
 
     private int hintTop(int blockHeight) {

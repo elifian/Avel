@@ -99,9 +99,7 @@ public final class AvelProgramResources {
         for (int i = 0; i < samplers.size(); i++) {
             AvelProgram.SamplerUniform sampler = samplers.get(i);
             AvelSamplerSource source = sources.get(i);
-            if (!sampler.isActive() || source == CallerBound.CHAOSLIB) {
-                continue;
-            }
+            if (!sampler.isActive() || source == CallerBound.CHAOSLIB) continue;
             int unit = bindSampler(source, sampler.binding());
             if (variant.replaceSamplerUnit(i, unit)) pass.uniformInt(sampler.location(), unit);
         }

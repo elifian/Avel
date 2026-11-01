@@ -78,9 +78,7 @@ public final class AvelPackLoading {
 
     private void rejectIfGpuLacksRequiredFeatures(AvelPackProperties properties) throws AvelPackException {
         Set<AvelPackFeature> missingFeatures = AvelPackFeatures.missingRequiredFeatures(properties, this.supportedFeatures);
-        if (missingFeatures.isEmpty()) {
-            return;
-        }
+        if (missingFeatures.isEmpty()) return;
         List<String> featureNames = missingFeatures.stream().map(AvelPackFeature::name).toList();
         String message = "Shader pack " + this.source.name() + " requires " + String.join(", ", featureNames) + ", which this GPU (GL " + glVersionLabel() + ") does not support";
         throw new AvelPackException(message, List.of(message));
@@ -122,9 +120,7 @@ public final class AvelPackLoading {
     }
 
     public static void throwIfAnyProblem(String packName, List<String> problems) throws AvelPackException {
-        if (problems.isEmpty()) {
-            return;
-        }
+        if (problems.isEmpty()) return;
         List<String> uniqueProblems = List.copyOf(new LinkedHashSet<>(problems));
         throw new AvelPackException("Shader pack " + packName + " has " + uniqueProblems.size() + " problem(s): " + uniqueProblems.get(0), uniqueProblems);
     }

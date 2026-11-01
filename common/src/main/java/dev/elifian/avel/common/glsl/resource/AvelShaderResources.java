@@ -58,9 +58,7 @@ public final class AvelShaderResources {
 
     private static String read(String classpathPath) {
         try (InputStream stream = open(classpathPath)) {
-            if (stream == null) {
-                throw new IllegalStateException("missing shader resource " + classpathPath);
-            }
+            if (stream == null) throw new IllegalStateException("missing shader resource " + classpathPath);
             return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException exception) {
             throw new UncheckedIOException("cannot read shader resource " + classpathPath, exception);

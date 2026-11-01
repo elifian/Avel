@@ -60,9 +60,7 @@ final class AvelStageAssembler {
         if (packCode.contains(AvelTrigonometry.REDUCED_SINE + "(") || packCode.contains(AvelTrigonometry.REDUCED_COSINE + "(")) {
             prelude += AvelShaderResources.load(REDUCED_TRIGONOMETRY);
         }
-        if (packCode.contains(AvelTrigonometry.LATTICE_HASH + "(")) {
-            prelude += AvelShaderResources.load(LATTICE_HASH);
-        }
+        if (packCode.contains(AvelTrigonometry.LATTICE_HASH + "(")) prelude += AvelShaderResources.load(LATTICE_HASH);
         return prelude;
     }
 
@@ -91,15 +89,15 @@ final class AvelStageAssembler {
     private void appendFrameMemberOverrides(StringBuilder header) {
         for (AvelFrameLayout.Member member : AvelFrameLayout.members()) {
             String readInstead = this.program.frameMemberReadInstead(member.name());
-            if (readInstead != null) header.append("#define ").append(member.name()).append(' ').append(readInstead).append('\n');
+            if (readInstead != null) {
+                header.append("#define ").append(member.name()).append(' ').append(readInstead).append('\n');
+            }
         }
     }
 
     private void appendCustomUniformBlock(StringBuilder header, boolean declaresBinding) {
         Map<String, String> customUniforms = this.program.customUniforms();
-        if (customUniforms.isEmpty()) {
-            return;
-        }
+        if (customUniforms.isEmpty()) return;
         String blockLayout = declaresBinding ? "layout(std140, binding = " + AvelGlslTransformer.CUSTOM_BLOCK_BINDING + ")" : "layout(std140)";
         header.append(blockLayout)
                 .append(" uniform ")

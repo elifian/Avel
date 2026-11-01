@@ -12,8 +12,8 @@ final class AvelChlorideFpsOverlay {
     private AvelChlorideFpsOverlay() {
     }
 
-    static int occupiedTopHeight(Minecraft minecraft) {
 //#if MC >= 1.21.1
+    static int occupiedTopHeight(Minecraft minecraft) {
         if (SETTINGS == null) return NOT_OCCUPIED;
         try {
             return SETTINGS.occupiedTopHeight(minecraft);

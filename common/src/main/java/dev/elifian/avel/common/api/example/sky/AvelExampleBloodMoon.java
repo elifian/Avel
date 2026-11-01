@@ -220,7 +220,6 @@ public final class AvelExampleBloodMoon implements AvelExample, AvelListener {
         //$$ builder.vertex(pose, size, below, -size).uv(0.0f, 0.0f).endVertex();
         //$$ builder.vertex(pose, -size, below, -size).uv(FULL_MOON_U_END, 0.0f).endVertex();
         //$$ BufferUploader.drawWithShader(builder.end());
-//#endif
-    }
+    //$$ }
 //#endif
 }

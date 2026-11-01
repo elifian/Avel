@@ -31,17 +31,11 @@ final class AvelConstDeclarations {
     private static void parseConstDeclaration(String line, Map<String, String> constants) {
         AvelTextCursor cursor = new AvelTextCursor(line);
         cursor.skipSpaces();
-        if (!cursor.consume(CONST_KEYWORD) || !cursor.isAtSpace()) {
-            return;
-        }
+        if (!cursor.consume(CONST_KEYWORD) || !cursor.isAtSpace()) return;
         cursor.skipSpaces();
-        if (!CONST_TYPES.contains(cursor.readResourceLocation())) {
-            return;
-        }
+        if (!CONST_TYPES.contains(cursor.readResourceLocation())) return;
         cursor.skipSpaces();
-        if (!cursor.isAtIdentifierStart()) {
-            return;
-        }
+        if (!cursor.isAtIdentifierStart()) return;
         String name = cursor.readResourceLocation();
         cursor.skipSpaces();
         String initializer = readInitializer(cursor);

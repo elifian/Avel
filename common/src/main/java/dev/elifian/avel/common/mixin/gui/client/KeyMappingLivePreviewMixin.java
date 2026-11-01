@@ -12,6 +12,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class KeyMappingLivePreviewMixin {
     @Inject(method = "isDown", at = @At("RETURN"), cancellable = true, require = 0)
     private void avel$keepHeldInLivePreview(CallbackInfoReturnable<Boolean> cir) {
-        if (((KeyMappingHeldAccessor) this).avel$isHeld() && AvelOptionsScreen.isLivePreviewOpen()) cir.setReturnValue(true);
+        if (((KeyMappingHeldAccessor) this).avel$isHeld() && AvelOptionsScreen.isLivePreviewOpen()) {
+            cir.setReturnValue(true);
+        }
     }
 }

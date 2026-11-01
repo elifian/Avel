@@ -112,9 +112,7 @@ public final class AvelProgramCompiler {
     private AvelTransformedProgram transform(AvelProgramSource source, AvelTransformContext context, String label) {
         AvelTransformedProgram transformed = AvelGlslTransformer.transform(source, context);
         for (String warning : transformed.warnings()) Avel.LOGGER.debug("{}: {}", label, warning);
-        if (!transformed.errors().isEmpty()) {
-            throw new IllegalStateException(String.join("; ", transformed.errors()));
-        }
+        if (!transformed.errors().isEmpty()) throw new IllegalStateException(String.join("; ", transformed.errors()));
         if (this.dump != null) this.dump.write(label, transformed.stages());
         return transformed;
     }
@@ -195,9 +193,13 @@ public final class AvelProgramCompiler {
             int location = pipeline.uniform(sampler);
             int binding = transformed.bindings().getOrDefault(sampler, AvelProgram.SamplerUniform.NO_BINDING);
             samplers.add(new AvelProgram.SamplerUniform(sampler, declared.getValue(), location, binding));
-            if (location >= 0 && sampler.equals("depthtex1")) this.depthSampled.accept(1);
-            else if (location >= 0 && sampler.equals("depthtex2")) this.depthSampled.accept(2);
-            else if (location >= 0 && AvelSamplerResolver.samplesAllGeometryShadowDepth(sampler, transformed.samplerTypes().containsKey("watershadow"))) this.allGeometryShadowDepthSampled.run();
+            if (location >= 0 && sampler.equals("depthtex1")) {
+                this.depthSampled.accept(1);
+            } else if (location >= 0 && sampler.equals("depthtex2")) {
+                this.depthSampled.accept(2);
+            } else if (location >= 0 && AvelSamplerResolver.samplesAllGeometryShadowDepth(sampler, transformed.samplerTypes().containsKey("watershadow"))) {
+                this.allGeometryShadowDepthSampled.run();
+            }
         }
         reportUnknownUniforms(program, pipeline, transformed);
         return List.copyOf(samplers);
@@ -286,7 +288,9 @@ public final class AvelProgramCompiler {
         String message = firstLine(exception);
         String location = null;
         for (Map.Entry<AvelShaderStage, String> stage : stages.entrySet()) {
-            if (location == null && message.contains(label + " " + stage.getKey().extension())) location = AvslSourceLines.locate(message, stage.getValue());
+            if (location == null && message.contains(label + " " + stage.getKey().extension())) {
+                location = AvslSourceLines.locate(message, stage.getValue());
+            }
         }
         this.problemReporter.accept(label + ": " + (location == null ? "" : location + ": ") + message);
         return AvelProgram.Variant.failed();

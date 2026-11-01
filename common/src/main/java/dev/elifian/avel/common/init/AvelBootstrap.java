@@ -16,14 +16,12 @@ import dev.elifian.avel.common.api.example.terrain.AvelExampleWindSway;
 import dev.elifian.avel.common.api.example.weather.AvelExampleToxicFog;
 import dev.elifian.avel.common.compat.chaoslib.AvelChaosColoredLight;
 import dev.elifian.avel.common.compat.chaoslib.AvelChaosLib;
+import dev.elifian.avel.common.compat.distanthorizons.AvelDistantHorizons;
+import dev.elifian.avel.common.runtime.AvelRuntimeManager;
+import dev.elifian.avel.common.runtime.pack.AvelExampleSwitch;
 //#if MC < 26.3
 import dev.elifian.avel.common.compat.chaoslib.AvelChaosShaderPackRenderer;
 //#endif
-//#if MC < 26.3
-import dev.elifian.avel.common.compat.distanthorizons.AvelDistantHorizons;
-//#endif
-import dev.elifian.avel.common.runtime.AvelRuntimeManager;
-import dev.elifian.avel.common.runtime.pack.AvelExampleSwitch;
 
 public final class AvelBootstrap {
     private static boolean isClientInitialised;

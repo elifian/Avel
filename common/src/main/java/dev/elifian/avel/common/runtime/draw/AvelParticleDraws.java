@@ -52,9 +52,7 @@ final class AvelParticleDraws {
         AvelProgramFamily family = null;
         for (AvelProgramProvider provider : this.programProviders.get()) {
             family = provider.familyFor(renderType);
-            if (family != null) {
-                break;
-            }
+            if (family != null) break;
         }
         this.providedFamilies.put(renderType, family);
         return family;

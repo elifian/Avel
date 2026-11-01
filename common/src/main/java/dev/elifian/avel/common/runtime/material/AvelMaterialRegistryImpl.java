@@ -152,9 +152,7 @@ public final class AvelMaterialRegistryImpl implements AvelMaterialRegistry {
             Integer pinned = fluidPin(current.getType());
             if (pinned != null) return pinned;
             Fluid reference = fluidReference(current.getType());
-            if (reference == null) {
-                break;
-            }
+            if (reference == null) break;
             current = equivalentState(current, reference);
         }
         return blockStateId(current.createLegacyBlock());

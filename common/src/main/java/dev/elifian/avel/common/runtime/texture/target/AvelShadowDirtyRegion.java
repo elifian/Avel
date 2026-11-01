@@ -88,8 +88,11 @@ public final class AvelShadowDirtyRegion {
     }
 
     void restore(ChaosGpuExecutor executor, ChaosGpuTexture source, ChaosGpuTexture target, boolean mayRestoreRegion) {
-        if (!mayRestoreRegion || this.wasUnbounded) executor.copyTexture(source, target);
-        else if (this.previousRight > this.previousLeft) executor.copyTexture(source, target, this.previousLeft, this.previousBottom, this.previousRight - this.previousLeft, this.previousTop - this.previousBottom);
+        if (!mayRestoreRegion || this.wasUnbounded) {
+            executor.copyTexture(source, target);
+        } else if (this.previousRight > this.previousLeft) {
+            executor.copyTexture(source, target, this.previousLeft, this.previousBottom, this.previousRight - this.previousLeft, this.previousTop - this.previousBottom);
+        }
         this.wasUnbounded = true;
     }
 

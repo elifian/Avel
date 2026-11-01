@@ -90,7 +90,9 @@ public final class AvslCompiler {
                 keptPasses.add(compiled.pass());
             }
             removeDimensionFiles(files, keptPasses);
-            if (manifest.has("dimensions")) manifest.getAsJsonObject("dimensions").keySet().removeIf(dimension -> !tested.contains(dimension));
+            if (manifest.has("dimensions")) {
+                manifest.getAsJsonObject("dimensions").keySet().removeIf(dimension -> !tested.contains(dimension));
+            }
             return new Compilation(this.compiler, this.names, kept, manifest, files);
         }
 
@@ -229,7 +231,9 @@ public final class AvslCompiler {
                 List<Declaration> named = declarations.computeIfAbsent(name, key -> new ArrayList<>());
                 for (Declaration other : named) {
                     boolean isOtherBranch = !declaration.guard().isNone() && !other.guard().isNone() && !declaration.guard().equals(other.guard());
-                    if (!isOtherBranch && (!declaration.isFunction() || !other.isFunction())) problem(declaration.location(), name + " is already declared at " + other.location());
+                    if (!isOtherBranch && (!declaration.isFunction() || !other.isFunction())) {
+                        problem(declaration.location(), name + " is already declared at " + other.location());
+                    }
                 }
                 named.add(declaration);
             }
@@ -253,7 +257,9 @@ public final class AvslCompiler {
             for (AvslTokens.Token token : AvslTokens.tokenize(expression)) {
                 String name = token.text();
                 boolean isKnown = name.equals("defined") || names.options().containsKey(name) || names.isDimension(name) || defined.contains(name) || AvelEnvironmentMacros.isEnvironmentMacro(name);
-                if (token.isIdentifier() && !isKnown) problem(condition.location(), name + " is not an option, a dimension, a #define of the pack or a macro Avel defines");
+                if (token.isIdentifier() && !isKnown) {
+                    problem(condition.location(), name + " is not an option, a dimension, a #define of the pack or a macro Avel defines");
+                }
             }
         }
     }
@@ -280,7 +286,9 @@ public final class AvslCompiler {
         json.add("writes", strings(new ArrayList<>(compiler.writes)));
         if (!pass.mipmaps().isEmpty()) {
             for (String target : pass.mipmaps()) {
-                if (!names.targets().containsKey(target)) problem(pass.location(), "mipmaps names " + target + ", which is not a target");
+                if (!names.targets().containsKey(target)) {
+                    problem(pass.location(), "mipmaps names " + target + ", which is not a target");
+                }
             }
             json.add("mipmaps", strings(pass.mipmaps()));
         }
@@ -328,22 +336,30 @@ public final class AvslCompiler {
         boolean isScreen = !pass.isGeometry() && !pass.isShadow();
         if (pass.compute() != null) {
             if (!isScreen || pass.isFinal()) problem(pass.location(), "pass " + name + " can't be a compute pass");
-            if (pass.groups().isEmpty() == pass.scale().isEmpty()) problem(pass.location(), "compute pass " + name + " needs exactly one of groups(x, y, z) and scale(x, y)");
+            if (pass.groups().isEmpty() == pass.scale().isEmpty()) {
+                problem(pass.location(), "compute pass " + name + " needs exactly one of groups(x, y, z) and scale(x, y)");
+            }
             return;
         }
         if (pass.type().equals("setup")) problem(pass.location(), "setup passes must be compute passes");
         if (pass.fragment() == null) problem(pass.location(), "pass " + name + " needs a fragment block");
         if (!isScreen && pass.vertex() == null) problem(pass.location(), "pass " + name + " needs a vertex block");
         boolean hasPrimitiveStage = pass.tessEvaluation() != null || pass.geometry() != null;
-        if (isScreen && hasPrimitiveStage) problem(pass.location(), "pass " + name + " can't have tessellation or geometry blocks; gbuffers and shadow passes can");
-        if (!pass.groups().isEmpty() || !pass.scale().isEmpty()) problem(pass.location(), "groups and scale are for compute passes");
+        if (isScreen && hasPrimitiveStage) {
+            problem(pass.location(), "pass " + name + " can't have tessellation or geometry blocks; gbuffers and shadow passes can");
+        }
+        if (!pass.groups().isEmpty() || !pass.scale().isEmpty()) {
+            problem(pass.location(), "groups and scale are for compute passes");
+        }
     }
 
     private void validateCondition(String condition, Location location, String subject, Names names) {
         Set<String> options = new HashSet<>();
         for (Option option : names.module().options) options.add(option.name());
         for (AvelGlslLexer.Token token : AvelGlslLexer.tokenize(condition)) {
-            if (token.kind() != AvelGlslLexer.Kind.IDENTIFIER || options.contains(token.text()) || CONDITION_WORDS.contains(token.text())) continue;
+            if (token.kind() != AvelGlslLexer.Kind.IDENTIFIER || options.contains(token.text()) || CONDITION_WORDS.contains(token.text())) {
+                continue;
+            }
             if (names.isDimension(token.text())) {
                 problem(location, "when(...) of " + subject + " names dimension " + token.text() + ", but it is the same in every dimension; test it inside the blocks with #ifdef " + token.text() + " or if (" + token.text() + ")");
             } else {
@@ -366,7 +382,9 @@ public final class AvslCompiler {
         JsonArray layers = new JsonArray();
         Set<String> layerNames = new HashSet<>();
         for (Layer layer : module.layers) {
-            if (!layerNames.add(layer.name())) problem(layer.location(), "layer " + layer.name() + " is declared twice");
+            if (!layerNames.add(layer.name())) {
+                problem(layer.location(), "layer " + layer.name() + " is declared twice");
+            }
             layers.add(layer(layer, names, files));
         }
         menu.add("layers", layers);
@@ -386,21 +404,29 @@ public final class AvslCompiler {
             validateHex(layer.location(), layer.color().get(0));
             json.addProperty("color", layer.color().get(0));
         } else {
-            if (layer.color().size() != 2) problem(layer.location(), "color of layer " + layer.name() + " is one colour or top and bottom");
+            if (layer.color().size() != 2) {
+                problem(layer.location(), "color of layer " + layer.name() + " is one colour or top and bottom");
+            }
             for (String color : layer.color()) validateHex(layer.location(), color);
             json.add("color", strings(layer.color()));
         }
         addChoice(json, layer, "place", layer.place(), AvelMenuLayer.Placement.class);
         addChoice(json, layer, "blend", layer.blend(), AvelMenuLayer.Blend.class);
         addChoice(json, layer, "fit", layer.fit(), AvelMenuLayer.Fit.class);
-        if (layer.fit() != null && layer.texture() == null) problem(layer.location(), "fit only applies to texture layers");
+        if (layer.fit() != null && layer.texture() == null) {
+            problem(layer.location(), "fit only applies to texture layers");
+        }
         if (layer.opacity() != null) {
             BigDecimal opacity = new BigDecimal(layer.opacity());
-            if (opacity.signum() < 0 || opacity.compareTo(BigDecimal.ONE) > 0) problem(layer.location(), "opacity of layer " + layer.name() + " must be from 0 to 1");
+            if (opacity.signum() < 0 || opacity.compareTo(BigDecimal.ONE) > 0) {
+                problem(layer.location(), "opacity of layer " + layer.name() + " must be from 0 to 1");
+            }
             json.add("opacity", new JsonPrimitive(opacity));
         }
         for (String page : layer.pages()) {
-            if (!this.pages.contains(page)) problem(layer.location(), "layer " + layer.name() + " names page " + page + ", which is not a screen; use main or a key of screens in avel.json5");
+            if (!this.pages.contains(page)) {
+                problem(layer.location(), "layer " + layer.name() + " names page " + page + ", which is not a screen; use main or a key of screens in avel.json5");
+            }
         }
         if (!layer.pages().isEmpty()) json.add("pages", strings(layer.pages()));
         return json;
@@ -409,12 +435,16 @@ public final class AvslCompiler {
     private <E extends Enum<E>> void addChoice(JsonObject json, Layer layer, String key, String word, Class<E> type) {
         if (word == null) return;
         List<String> allowed = Arrays.stream(type.getEnumConstants()).map(value -> value.name().toLowerCase(Locale.ROOT)).toList();
-        if (!allowed.contains(word)) problem(layer.location(), key + " of layer " + layer.name() + " must be one of " + String.join(", ", allowed));
+        if (!allowed.contains(word)) {
+            problem(layer.location(), key + " of layer " + layer.name() + " must be one of " + String.join(", ", allowed));
+        }
         json.addProperty(key, word);
     }
 
     private void validateHex(Location location, String color) {
-        if (!HEX_COLOR.matcher(color).matches()) problem(location, "colours are written \"#RRGGBB\" or \"#AARRGGBB\", got " + color);
+        if (!HEX_COLOR.matcher(color).matches()) {
+            problem(location, "colours are written \"#RRGGBB\" or \"#AARRGGBB\", got " + color);
+        }
     }
 
     private JsonObject options(AvslModule module) {
@@ -469,7 +499,9 @@ public final class AvslCompiler {
         settings.forEach((key, setting) -> {
             String value = setting.value();
             if (setting.isName()) {
-                if (!options.contains(value) && !key.equals("clouds")) problem(setting.location(), key + " = " + value + ": " + value + " is not an option");
+                if (!options.contains(value) && !key.equals("clouds")) {
+                    problem(setting.location(), key + " = " + value + ": " + value + " is not an option");
+                }
                 json.addProperty(key, value);
             } else if (value.equals("true") || value.equals("false")) {
                 json.addProperty(key, Boolean.parseBoolean(value));

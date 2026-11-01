@@ -148,17 +148,23 @@ final class AvslPassCompiler {
             case FRAGMENT -> {
                 if (writer.usesScreenUv) source.append("layout(location = 0) in vec2 texcoord;\n");
                 appendOutputs(source, writer);
-                if (writer.writesScreen) source.append("layout(location = 0) out vec4 ").append(SCREEN_OUTPUT).append(";\n");
+                if (writer.writesScreen) {
+                    source.append("layout(location = 0) out vec4 ").append(SCREEN_OUTPUT).append(";\n");
+                }
             }
             case MENU -> {
                 for (String uniform : writer.menuUniforms) source.append("uniform ").append(uniform).append(";\n");
                 if (writer.usesScreenUv) source.append("layout(location = 0) in vec2 texcoord;\n");
-                if (writer.writesScreen) source.append("layout(location = 0) out vec4 ").append(SCREEN_OUTPUT).append(";\n");
+                if (writer.writesScreen) {
+                    source.append("layout(location = 0) out vec4 ").append(SCREEN_OUTPUT).append(";\n");
+                }
             }
             case COMPUTE -> {
                 String[] axes = {"x", "y", "z"};
                 source.append("layout(");
-                for (int i = 0; i < layout.size(); i++) source.append(i == 0 ? "" : ", ").append("local_size_").append(axes[i]).append(" = ").append(layout.get(i));
+                for (int i = 0; i < layout.size(); i++) {
+                    source.append(i == 0 ? "" : ", ").append("local_size_").append(axes[i]).append(" = ").append(layout.get(i));
+                }
                 source.append(") in;\n");
             }
             case VERTEX -> {
@@ -167,7 +173,9 @@ final class AvslPassCompiler {
     }
 
     private void appendInterface(StringBuilder source, Stage stage, StageWriter writer) {
-        for (String input : this.previousOutputs) source.append("in ").append(stage.isPerPrimitive() ? perVertex(input) : input).append(";\n");
+        for (String input : this.previousOutputs) {
+            source.append("in ").append(stage.isPerPrimitive() ? perVertex(input) : input).append(";\n");
+        }
         for (String output : writer.outputs) source.append("out ").append(output).append(";\n");
         this.previousOutputs = writer.outputs;
     }
@@ -175,7 +183,9 @@ final class AvslPassCompiler {
     private void appendBuffers(StringBuilder source, StageWriter writer) {
         for (AvslModule.Buffer buffer : this.names.module().buffers) {
             String members = writer.buffers.get(buffer.name());
-            if (members != null) source.append("buffer ").append(buffer.name()).append(' ').append(members.strip()).append(";\n");
+            if (members != null) {
+                source.append("buffer ").append(buffer.name()).append(' ').append(members.strip()).append(";\n");
+            }
         }
     }
 
@@ -350,9 +360,13 @@ final class AvslPassCompiler {
         private String image(String word, Token token, List<Token> tokens, int index) {
             int open = AvslTokens.previousSignificant(tokens, index);
             boolean isAccessed = open >= 1 && tokens.get(open).is("(") && IMAGE_ACCESS.contains(tokens.get(AvslTokens.previousSignificant(tokens, open)).text());
-            if (isAccessed && this.stage == Stage.COMPUTE) AvslPassCompiler.this.writes.add(word);
-            else if (isAccessed) problem(this.location, token.line(), "image " + word + " is written by compute passes; sample it with texture() here");
-            else AvslPassCompiler.this.reads.add(word);
+            if (isAccessed && this.stage == Stage.COMPUTE) {
+                AvslPassCompiler.this.writes.add(word);
+            } else if (isAccessed) {
+                problem(this.location, token.line(), "image " + word + " is written by compute passes; sample it with texture() here");
+            } else {
+                AvslPassCompiler.this.reads.add(word);
+            }
             return word;
         }
 
@@ -364,7 +378,9 @@ final class AvslPassCompiler {
                 }
             }
             AvslPassCompiler.this.buffersUsed.add(buffer);
-            if (isAssigned(tokens, index) || isAtomicTarget(tokens, index)) AvslPassCompiler.this.buffersWritten.add(buffer);
+            if (isAssigned(tokens, index) || isAtomicTarget(tokens, index)) {
+                AvslPassCompiler.this.buffersWritten.add(buffer);
+            }
             return word;
         }
 
@@ -391,9 +407,13 @@ final class AvslPassCompiler {
                     case FLOAT -> uniform;
                 };
             }
-            if (names.isDimension(word)) problem(this.location, token.line(), "menu layers are drawn outside any world, so they can't test dimension " + word);
+            if (names.isDimension(word)) {
+                problem(this.location, token.line(), "menu layers are drawn outside any world, so they can't test dimension " + word);
+            }
             boolean isResource = names.targets().containsKey(word) || names.images().contains(word) || names.textures().contains(word) || names.bufferMembers().containsKey(word) || BUILT_IN_SAMPLERS.contains(word);
-            if (isResource) problem(this.location, token.line(), word + " belongs to the world passes and is not available in menu layers");
+            if (isResource) {
+                problem(this.location, token.line(), word + " belongs to the world passes and is not available in menu layers");
+            }
             return isResource ? word : null;
         }
 
@@ -429,7 +449,9 @@ final class AvslPassCompiler {
             int arguments = AvslTokens.argumentCount(tokens, open);
             List<Declaration> matching = new ArrayList<>();
             for (Declaration declaration : declared) {
-                if (!declaration.isFunction() || parameterCount(declaration, name) == arguments) matching.add(declaration);
+                if (!declaration.isFunction() || parameterCount(declaration, name) == arguments) {
+                    matching.add(declaration);
+                }
             }
             return matching.isEmpty() ? declared : matching;
         }
@@ -576,7 +598,9 @@ final class AvslPassCompiler {
             }
             String name = tokens.get(nameIndex).text();
             for (String input : AvslPassCompiler.this.previousOutputs) {
-                if (declaredName(input).equals(name)) problem(this.location, tokens.get(nameIndex).line(), "out " + name + " has the name of an input of this block; give it its own name and read the input as " + name + "[i]");
+                if (declaredName(input).equals(name)) {
+                    problem(this.location, tokens.get(nameIndex).line(), "out " + name + " has the name of an input of this block; give it its own name and read the input as " + name + "[i]");
+                }
             }
             int declarationEnd = AvslTokens.previousSignificant(tokens, end) + 1;
             String declaration = AvslTokens.text(tokens, AvslTokens.skipTrivia(tokens, start + 1), declarationEnd).strip();
@@ -591,7 +615,9 @@ final class AvslPassCompiler {
             String name = declaredName(declaration);
             List<Token> tokens = AvslTokens.tokenize(declaration);
             for (int i = 0; i < tokens.size(); i++) {
-                if (tokens.get(i).isIdentifier() && !tokens.get(i).text().equals(name)) declared(tokens.get(i).text(), tokens, i);
+                if (tokens.get(i).isIdentifier() && !tokens.get(i).text().equals(name)) {
+                    declared(tokens.get(i).text(), tokens, i);
+                }
             }
         }
 
@@ -648,13 +674,9 @@ final class AvslPassCompiler {
         int next = AvslTokens.skipTrivia(tokens, index + 1);
         while (next < tokens.size()) {
             Token token = tokens.get(next);
-            if (token.is(".")) {
-                next = AvslTokens.skipTrivia(tokens, AvslTokens.skipTrivia(tokens, next + 1) + 1);
-            } else if (token.is("[")) {
-                next = AvslTokens.skipTrivia(tokens, AvslTokens.matchingClose(tokens, next) + 1);
-            } else {
-                return ASSIGNMENTS.contains(token.text());
-            }
+            if (token.is(".")) next = AvslTokens.skipTrivia(tokens, AvslTokens.skipTrivia(tokens, next + 1) + 1);
+            else if (token.is("[")) next = AvslTokens.skipTrivia(tokens, AvslTokens.matchingClose(tokens, next) + 1);
+            else return ASSIGNMENTS.contains(token.text());
         }
         return false;
     }

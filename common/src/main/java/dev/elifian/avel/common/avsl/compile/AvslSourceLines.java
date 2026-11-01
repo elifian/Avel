@@ -10,12 +10,7 @@ public final class AvslSourceLines {
     private static final String END_MARKER = ORIGIN_MARKER + "-";
     private static final Pattern LINE_DIRECTIVE = Pattern.compile("\\s*#\\s*line\\s+(\\d+)(?:\\s+(\\d+))?.*");
     private static final int ANY_SOURCE_STRING = -1;
-    private static final List<Pattern> ERROR_REFERENCES = List.of(
-            Pattern.compile("\\b(\\d+):(\\d+)\\(\\d+\\)"),
-            Pattern.compile("\\b(\\d+)\\((\\d+)\\) ?:"),
-            Pattern.compile("ERROR: (\\d+):(\\d+):"),
-            Pattern.compile("()(?<![\\d(]):(\\d+): error"));
-
+    private static final List<Pattern> ERROR_REFERENCES = List.of(Pattern.compile("\\b(\\d+):(\\d+)\\(\\d+\\)"), Pattern.compile("\\b(\\d+)\\((\\d+)\\) ?:"), Pattern.compile("ERROR: (\\d+):(\\d+):"), Pattern.compile("()(?<![\\d(]):(\\d+): error")); 
     private AvslSourceLines() {
     }
 

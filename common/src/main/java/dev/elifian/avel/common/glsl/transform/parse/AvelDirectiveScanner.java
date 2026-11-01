@@ -45,9 +45,7 @@ public final class AvelDirectiveScanner {
     private static void keepExtension(AvelStageContext stage, String arguments) {
         int colon = arguments.indexOf(':');
         String name = (colon < 0 ? arguments : arguments.substring(0, colon)).trim();
-        if (UNNEEDED_EXTENSIONS.contains(name)) {
-            return;
-        }
+        if (UNNEEDED_EXTENSIONS.contains(name)) return;
         String line = "#extension " + arguments;
         if (!stage.extensions().contains(line)) stage.extensions().add(line);
     }

@@ -58,7 +58,7 @@ public final class AvelProgramState {
         }
         this.legacyVaryings = AvelLegacyVaryings.find(tokensByStage);
         if (this.hasIntermediateStage && this.legacyVaryings.isReadByFragmentStage()) {
-            this.warnings.add("legacy varyings (gl_Color/gl_FogFragCoord/gl_TexCoord) are not forwarded through " + "geometry or tessellation stages");
+            this.warnings.add("legacy varyings (gl_Color/gl_FogFragCoord/gl_TexCoord) are not forwarded through geometry or tessellation stages");
         }
     }
 
@@ -267,9 +267,7 @@ public final class AvelProgramState {
     }
 
     private void collectCustomUniforms(Map<String, String> requested) {
-        if (requested == null) {
-            return;
-        }
+        if (requested == null) return;
         requested.forEach((name, type) -> {
             if (AvelFrameLayout.contains(name)) {
                 this.warnings.add("custom uniform " + name + " shadows an AvelFrame value; the frame value is used");

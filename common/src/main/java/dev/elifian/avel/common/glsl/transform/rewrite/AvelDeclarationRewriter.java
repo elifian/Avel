@@ -261,7 +261,7 @@ public final class AvelDeclarationRewriter {
         int nextLocation = FIRST_OUTPUT_LOCATION;
         for (ParsedStatement parsed : this.unlocatedOutputs) {
             if (parsed.declarators().size() != 1) {
-                this.stage.warn("fragment output declaration with several names has no layout(location); left " + "unlocated");
+                this.stage.warn("fragment output declaration with several names has no layout(location); left unlocated");
                 continue;
             }
             while (usedLocations.contains(nextLocation)) nextLocation++;

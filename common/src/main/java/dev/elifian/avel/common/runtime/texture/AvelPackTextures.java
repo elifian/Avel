@@ -41,9 +41,7 @@ public final class AvelPackTextures {
             String declaration = entry.getValue();
             String[] fields = declaration.trim().split("\\s+");
             String path = fields[0];
-            if (path.contains(":")) {
-                continue;
-            }
+            if (path.contains(":")) continue;
             String shadersPath = path.startsWith("/") ? SHADERS_DIRECTORY + path : SHADERS_DIRECTORY + "/" + path;
             try {
                 String found = source.exists(shadersPath) ? shadersPath : path;

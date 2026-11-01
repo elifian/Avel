@@ -71,9 +71,7 @@ public final class AvelOptionScanner {
     private static void collectTestedMacros(String text, Set<String> testedMacros) {
         AvelTextCursor line = new AvelTextCursor(text);
         line.skipSpaces();
-        if (!line.consume(DIRECTIVE_MARKER)) {
-            return;
-        }
+        if (!line.consume(DIRECTIVE_MARKER)) return;
         line.skipSpaces();
         String directive = line.readResourceLocation();
         if (MACRO_TESTING_DIRECTIVES.contains(directive)) collectTestedMacro(line, testedMacros);

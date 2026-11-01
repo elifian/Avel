@@ -133,9 +133,13 @@ final class AvslClassicPreprocessor {
 
     private void comment(AvslTokens.Token token) {
         if (!isLive()) return;
-        if (token.text().contains("DRAWBUFFERS") || token.text().contains("RENDERTARGETS")) this.drawBuffers.add(new DrawBuffers(keptGuard(), token.text()));
+        if (token.text().contains("DRAWBUFFERS") || token.text().contains("RENDERTARGETS")) {
+            this.drawBuffers.add(new DrawBuffers(keptGuard(), token.text()));
+        }
         Matcher disabledOption = DISABLED_OPTION.matcher(token.text());
-        if (disabledOption.lookingAt() && this.optionNames.contains(disabledOption.group(1))) this.seenOptions.add(disabledOption.group(1));
+        if (disabledOption.lookingAt() && this.optionNames.contains(disabledOption.group(1))) {
+            this.seenOptions.add(disabledOption.group(1));
+        }
         this.code.append(token.text().contains("\n") ? "\n" : " ");
     }
 
@@ -155,13 +159,17 @@ final class AvslClassicPreprocessor {
 
     private void markSource(String path) {
         flushCode();
-        if (this.braceDepth == 0 && this.isBetweenDeclarations) emitLine("#" + SOURCE_MARKER + " " + AvelIncludePaths.displayName(path));
+        if (this.braceDepth == 0 && this.isBetweenDeclarations) {
+            emitLine("#" + SOURCE_MARKER + " " + AvelIncludePaths.displayName(path));
+        }
     }
 
     private void flushCode() {
         if (this.code.isEmpty()) return;
         String text = this.code.toString();
-        if (text.startsWith("\n") && (this.output.isEmpty() || this.output.charAt(this.output.length() - 1) == '\n')) text = text.substring(1);
+        if (text.startsWith("\n") && (this.output.isEmpty() || this.output.charAt(this.output.length() - 1) == '\n')) {
+            text = text.substring(1);
+        }
         this.output.append(expandMacros(text));
         this.code.setLength(0);
     }
@@ -181,7 +189,9 @@ final class AvslClassicPreprocessor {
             case "endif" -> close();
             default -> {
                 boolean isIncludeGuard = name.equals("define") && arguments.equals(ifndefMacro);
-                if (isLive() && !(isIncludeGuard && isInsideKeptBranch())) activeDirective(path, token.line(), name, arguments, line);
+                if (isLive() && !(isIncludeGuard && isInsideKeptBranch())) {
+                    activeDirective(path, token.line(), name, arguments, line);
+                }
             }
         }
     }
@@ -369,7 +379,9 @@ final class AvslClassicPreprocessor {
 
     private static String conditionLine(String directive, String condition) {
         Matcher single = SINGLE_DEFINED.matcher(condition);
-        if (directive.equals("#if ") && single.matches()) return (single.group(1).isEmpty() ? "#ifdef " : "#ifndef ") + single.group(2);
+        if (directive.equals("#if ") && single.matches()) {
+            return (single.group(1).isEmpty() ? "#ifdef " : "#ifndef ") + single.group(2);
+        }
         return directive + condition;
     }
 

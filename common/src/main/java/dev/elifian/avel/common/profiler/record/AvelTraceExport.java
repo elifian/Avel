@@ -145,7 +145,7 @@ public final class AvelTraceExport {
                 event("{\"name\":\"GC pause\",\"ph\":\"C\",\"pid\":%d,\"ts\":%s,\"args\":{\"ms\":%s}}", PROCESS, micros(end), millis(gc));
             }
             if (isLag) {
-                event("{\"name\":\"lag\",\"ph\":\"i\",\"s\":\"g\",\"pid\":%d,\"tid\":%d,\"ts\":%s," + "\"args\":{\"frame ms\":%s}}", PROCESS, FRAMES_THREAD, micros(end), millis(duration));
+                event("{\"name\":\"lag\",\"ph\":\"i\",\"s\":\"g\",\"pid\":%d,\"tid\":%d,\"ts\":%s,\"args\":{\"frame ms\":%s}}", PROCESS, FRAMES_THREAD, micros(end), millis(duration));
             }
         }
     }
@@ -175,7 +175,7 @@ public final class AvelTraceExport {
             draws[i] = in.readInt();
             states[i] = in.readInt();
         }
-        event("{\"name\":%s,\"ph\":\"X\",\"pid\":%d,\"tid\":%d,\"ts\":%s,\"dur\":%s,\"args\":{\"frame\":%d," + "\"frame ms\":%s,\"typical ms\":%s,\"lag threshold ms\":%s,\"GC ms\":%s,\"paced ms\":%s}}", quote(isLag ? "LAG frame" : "frame"), PROCESS, FRAMES_THREAD, micros(start), micros(end - start), index, millis(end - start), millis(baseline), millis(threshold), millis(gc), millis(paced));
+        event("{\"name\":%s,\"ph\":\"X\",\"pid\":%d,\"tid\":%d,\"ts\":%s,\"dur\":%s,\"args\":{\"frame\":%d,\"frame ms\":%s,\"typical ms\":%s,\"lag threshold ms\":%s,\"GC ms\":%s,\"paced ms\":%s}}", quote(isLag ? "LAG frame" : "frame"), PROCESS, FRAMES_THREAD, micros(start), micros(end - start), index, millis(end - start), millis(baseline), millis(threshold), millis(gc), millis(paced));
         FrameScopes frame = new FrameScopes(scopes, runs, draws, states);
         writeScopeTree(frame, cpu, CPU_THREAD, start);
         if (hasGpu) writeScopeTree(frame, gpu, GPU_THREAD, start);
@@ -211,7 +211,7 @@ public final class AvelTraceExport {
         long end = Math.min(limit, start + durations[entry]);
         if (end <= start) return start;
         int scope = frame.scopes[entry];
-        event("{\"name\":%s,\"cat\":%s,\"ph\":\"X\",\"pid\":%d,\"tid\":%d,\"ts\":%s,\"dur\":%s,\"args\":{" + "\"ms\":%s,\"runs\":%d,\"draws\":%d,\"state changes\":%d}}", quote(scopeName(scope)), quote(scopeKind(scope)), PROCESS, thread, micros(start), micros(end - start), millis(durations[entry]), frame.runs[entry], frame.draws[entry], frame.states[entry]);
+        event("{\"name\":%s,\"cat\":%s,\"ph\":\"X\",\"pid\":%d,\"tid\":%d,\"ts\":%s,\"dur\":%s,\"args\":{\"ms\":%s,\"runs\":%d,\"draws\":%d,\"state changes\":%d}}", quote(scopeName(scope)), quote(scopeKind(scope)), PROCESS, thread, micros(start), micros(end - start), millis(durations[entry]), frame.runs[entry], frame.draws[entry], frame.states[entry]);
         long cursor = start;
         boolean isFrameTotal = isFrameTotal(scope);
         for (int child = 0; child < frame.scopes.length; child++) {

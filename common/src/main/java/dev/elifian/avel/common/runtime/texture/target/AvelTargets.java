@@ -183,9 +183,7 @@ public final class AvelTargets implements AutoCloseable {
         ChaosGpuTexture[] group = this.clearGroups[MAX_CLEAR_ATTACHMENTS];
         int grouped = 0;
         for (AvelColorBuffer buffer : this.colorBuffers) {
-            if (buffer == null) {
-                continue;
-            }
+            if (buffer == null) continue;
             buffer.restoreSamplerAfterMipmapping(this.executor);
             if (buffer.spec().shouldClear()) {
                 ChaosGpuTexture texture = buffer.readTexture();
@@ -624,9 +622,7 @@ public final class AvelTargets implements AutoCloseable {
         boolean hasShaderImages = AvelGpuCapabilities.hasCustomImages(this.executor);
         for (Map.Entry<String, String> entry : this.pack.properties().flags().entrySet()) {
             String key = entry.getKey();
-            if (!key.startsWith(IMAGE_PREFIX)) {
-                continue;
-            }
+            if (!key.startsWith(IMAGE_PREFIX)) continue;
             if (!hasShaderImages) {
                 this.problems.add("image.* declarations are skipped: this GPU has no shader images");
                 return;

@@ -39,7 +39,7 @@ abstract class QuadParticleFeatureRendererMixin {
         return draw;
     }
 
-    @WrapOperation(method = "prepareGroup", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/state/level/QuadParticleRenderState;buildLayer(" + "Lnet/minecraft/client/particle/SingleQuadParticle$Layer;" + "Lcom/mojang/blaze3d/vertex/VertexConsumer;)V"))
+    @WrapOperation(method = "prepareGroup", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/state/level/QuadParticleRenderState;buildLayer(Lnet/minecraft/client/particle/SingleQuadParticle$Layer;Lcom/mojang/blaze3d/vertex/VertexConsumer;)V"))
     private void avel$placeShadowParticles(QuadParticleRenderState particles, SingleQuadParticle.Layer layer, VertexConsumer builder, Operation<Void> original) {
         original.call(particles, layer, AvelParticleShadowCasters.vertexConsumerFor(particles, builder));
     }

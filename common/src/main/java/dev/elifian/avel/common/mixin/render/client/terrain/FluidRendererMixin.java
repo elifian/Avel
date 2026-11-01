@@ -35,7 +35,7 @@ abstract class FluidRendererMixin {
         AvelVanillaBlockVertex.beginFluidContext(state, fluid, pos);
     }
 
-    @WrapOperation(method = "tesselate", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/block/FluidModel;" + "layer()Lnet/minecraft/client/renderer/chunk/ChunkSectionLayer;"))
+    @WrapOperation(method = "tesselate", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/block/FluidModel;layer()Lnet/minecraft/client/renderer/chunk/ChunkSectionLayer;"))
     private ChunkSectionLayer avel$drawFluidInReferenceLayer(FluidModel model, Operation<ChunkSectionLayer> original, @Local(argsOnly = true) FluidState fluidState) {
         AvelMaterialRegistryImpl materials = AvelRuntimeManager.get().materials();
         if (!materials.hasFluidReferences() || !AvelWorld.isActive()) return original.call(model);

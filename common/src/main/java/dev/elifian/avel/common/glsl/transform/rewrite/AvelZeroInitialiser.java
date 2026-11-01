@@ -132,15 +132,10 @@ public final class AvelZeroInitialiser {
         int depth = 0;
         for (int i = equals + 1; i < endOfSource; i++) {
             Token token = this.tokens.get(i);
-            if (token.isPunctuation("(") || token.isPunctuation("[") || token.isPunctuation("{")) {
-                depth++;
-            } else if (token.isPunctuation(")") || token.isPunctuation("]") || token.isPunctuation("}")) {
-                depth--;
-            } else if (depth == 0 && token.isPunctuation(";")) {
-                return true;
-            } else if (token.isIdentifier(name)) {
-                return false;
-            }
+            if (token.isPunctuation("(") || token.isPunctuation("[") || token.isPunctuation("{")) depth++;
+            else if (token.isPunctuation(")") || token.isPunctuation("]") || token.isPunctuation("}")) depth--;
+            else if (depth == 0 && token.isPunctuation(";")) return true;
+            else if (token.isIdentifier(name)) return false;
         }
         return false;
     }

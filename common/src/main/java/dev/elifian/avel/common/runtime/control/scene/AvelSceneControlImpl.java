@@ -172,9 +172,7 @@ public final class AvelSceneControlImpl implements AvelSceneControl {
     }
 
     private void setTexture(AvelOverride override, AvelScope scope, AvelSceneValue value, ResourceLocation texture) {
-        if (texture == null) {
-            throw new IllegalArgumentException("texture must not be null; use clear()");
-        }
+        if (texture == null) throw new IllegalArgumentException("texture must not be null; use clear()");
         addOverride(override, scope, value, AvelSceneValue.Type.TEXTURE, texture, null);
     }
 

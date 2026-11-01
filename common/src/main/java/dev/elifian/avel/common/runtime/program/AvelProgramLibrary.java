@@ -160,8 +160,11 @@ public final class AvelProgramLibrary {
             AvelProgram program = program(kind, injections);
             if (program == null) continue;
             boolean isAlphaTested = terrainAlphaTest(program, layer).canDiscard();
-            if (this.familyInjections.isActiveSelection(family, kind.isShadow(), injections)) warmup.addDraw(program, layout, isAlphaTested);
-            else warmup.addDeferredDraw(program, layout, isAlphaTested);
+            if (this.familyInjections.isActiveSelection(family, kind.isShadow(), injections)) {
+                warmup.addDraw(program, layout, isAlphaTested);
+            } else {
+                warmup.addDeferredDraw(program, layout, isAlphaTested);
+            }
         }
     }
 
@@ -348,7 +351,9 @@ public final class AvelProgramLibrary {
     }
 
     public boolean composesAddonGeometry(String opaqueName, String translucentName) {
-        if (this.dimension == null || !(hasPackAddonProgram(opaqueName) || hasPackAddonProgram(translucentName))) return false;
+        if (this.dimension == null || !(hasPackAddonProgram(opaqueName) || hasPackAddonProgram(translucentName))) {
+            return false;
+        }
         return !this.pack.isNative() || this.addonComposition.computeIfAbsent(opaqueName, this::readsAddonProjection);
     }
 

@@ -137,12 +137,12 @@ abstract class SliderControlElementMixin extends ControlElement {
         if (this.sliderHeld) AvelSodiumSliderPreview.release();
     }
 
-    @ModifyExpressionValue(method = "*", at = {@At(value = "FIELD", target = "Lnet/caffeinemc/mods/sodium/client/gui/options/control/" + "SliderControl$SliderControlElement;hovered:Z"), @At(value = "INVOKE", target = "Lnet/caffeinemc/mods/sodium/client/gui/options/control/" + "SliderControl$SliderControlElement;isFocused()Z"), @At(value = "INVOKE", target = "Lnet/caffeinemc/mods/sodium/client/gui/options/control/" + "SliderControl$SliderControlElement;method_25370()Z")}, require = 0)
+    @ModifyExpressionValue(method = "*", at = {@At(value = "FIELD", target = "Lnet/caffeinemc/mods/sodium/client/gui/options/control/SliderControl$SliderControlElement;hovered:Z"), @At(value = "INVOKE", target = "Lnet/caffeinemc/mods/sodium/client/gui/options/control/SliderControl$SliderControlElement;isFocused()Z"), @At(value = "INVOKE", target = "Lnet/caffeinemc/mods/sodium/client/gui/options/control/SliderControl$SliderControlElement;method_25370()Z")}, require = 0)
     private boolean avel$hideProfileSlider(boolean isActive) {
         return isActive && !this.avel$isProfile();
     }
 
-    @WrapOperation(method = "*", at = @At(value = "INVOKE", target = "Lnet/caffeinemc/mods/sodium/client/gui/options/control/SliderControl$SliderControlElement;" + "drawString"), require = 0)
+    @WrapOperation(method = "*", at = @At(value = "INVOKE", target = "Lnet/caffeinemc/mods/sodium/client/gui/options/control/SliderControl$SliderControlElement;drawString"), require = 0)
     private void avel$drawProfileValue(@Coerce AbstractWidget widget, GuiGraphics graphics, Component text, int x, int y, int color, Operation<Void> drawString) {
         if (AvelTextEffects.isShaking(text)) AvelTextEffects.drawShaking(graphics, this.font, text, x, y, color, false);
         else drawString.call(widget, graphics, text, x, y, color);

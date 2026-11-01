@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(value = ChaosEngine.class, remap = false)
 abstract class ChaosEngineProfileMixin {
-    @WrapOperation(method = "onWorldRenderStage", at = @At(value = "INVOKE", target = "Ldev/elifian/chaoslib/common/engine/ChaosEngine;" + "renderEntityScene(Ldev/elifian/chaoslib/common/platform/render/ChaosWorldRenderContext;)V"))
+    @WrapOperation(method = "onWorldRenderStage", at = @At(value = "INVOKE", target = "Ldev/elifian/chaoslib/common/engine/ChaosEngine;renderEntityScene(Ldev/elifian/chaoslib/common/platform/render/ChaosWorldRenderContext;)V"))
     private static void avel$profileEntityScene(ChaosWorldRenderContext context, Operation<Void> original) {
         AvelForeignRenderScopes.measure("ChaosLib retained entities", () -> original.call(context));
     }

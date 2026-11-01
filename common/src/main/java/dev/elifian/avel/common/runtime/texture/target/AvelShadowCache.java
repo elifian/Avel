@@ -232,9 +232,7 @@ final class AvelShadowCache {
         StringBuilder writes = new StringBuilder();
         int attachment = 0;
         for (int index = 0; index < this.colorFormats.length; index++) {
-            if ((colors & 1 << index) == 0) {
-                continue;
-            }
+            if ((colors & 1 << index) == 0) continue;
             String type = AvelTextureFormats.glslTypePrefix(this.colorFormats[index]);
             declarations.append("uniform ")
                     .append(type)

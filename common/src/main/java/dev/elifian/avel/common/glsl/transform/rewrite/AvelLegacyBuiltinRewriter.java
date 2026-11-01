@@ -14,7 +14,7 @@ public final class AvelLegacyBuiltinRewriter {
     private static final int NO_TOKEN = -1;
     private static final int MAIN_TEXTURE_UNIT = 0;
     private static final Set<Integer> LIGHTMAP_TEXTURE_UNITS = Set.of(1, 2);
-    private static final String LIGHTMAP_TEXTURE_MATRIX = "mat4(" + "vec4(0.00390625, 0.0, 0.0, 0.0), " + "vec4(0.0, 0.00390625, 0.0, 0.0), " + "vec4(0.0, 0.0, 0.00390625, 0.0), " + "vec4(0.03125, 0.03125, 0.03125, 1.0))";
+    private static final String LIGHTMAP_TEXTURE_MATRIX = "mat4(vec4(0.00390625, 0.0, 0.0, 0.0), vec4(0.0, 0.00390625, 0.0, 0.0), vec4(0.0, 0.0, 0.00390625, 0.0), vec4(0.03125, 0.03125, 0.03125, 1.0))";
     private static final String IDENTITY_MATRIX = "mat4(1.0)";
     private static final String NORMALIZED_LIGHTMAP_INPUT = "vec4(avel_vertex_uv2(), 0.0, 1.0)";
     private static final String FIXED_FUNCTION_POSITION = "(projectionMatrix * modelViewMatrix * avel_vertex_position())";
@@ -261,9 +261,7 @@ public final class AvelLegacyBuiltinRewriter {
 
     private int rewriteShadowFunction(int index, String coreFunction) {
         int open = this.edits.nextSignificant(index + 1);
-        if (!this.edits.token(open).isPunctuation("(")) {
-            return this.edits.replaceToken(index, coreFunction);
-        }
+        if (!this.edits.token(open).isPunctuation("(")) return this.edits.replaceToken(index, coreFunction);
         this.edits.appendAfter(this.edits.matchingClose(open), ")");
         return this.edits.replaceToken(index, "vec4(" + coreFunction);
     }
@@ -301,9 +299,7 @@ public final class AvelLegacyBuiltinRewriter {
     }
 
     private boolean isAlbedoSamplerCall(int open) {
-        if (!this.edits.token(open).isPunctuation("(")) {
-            return false;
-        }
+        if (!this.edits.token(open).isPunctuation("(")) return false;
         int sampler = this.edits.nextSignificant(open + 1);
         int comma = this.edits.nextSignificant(sampler + 1);
         Token samplerToken = this.edits.token(sampler);

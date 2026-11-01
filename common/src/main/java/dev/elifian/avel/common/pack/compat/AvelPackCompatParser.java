@@ -69,9 +69,7 @@ public final class AvelPackCompatParser {
     private static List<String> lowercaseStrings(JsonObject root, String key) {
         JsonElement value = root.get(key);
         if (value == null) return List.of();
-        if (!value.isJsonArray()) {
-            throw new IllegalArgumentException("'" + key + "' must be a list of strings");
-        }
+        if (!value.isJsonArray()) throw new IllegalArgumentException("'" + key + "' must be a list of strings");
         List<String> strings = new ArrayList<>();
         for (JsonElement entry : (JsonArray) value) strings.add(string(key, entry).toLowerCase(Locale.ROOT));
         return List.copyOf(strings);
@@ -211,9 +209,7 @@ public final class AvelPackCompatParser {
 
     private static Map<String, String> options(String path, JsonElement state) {
         JsonElement options = object(path, state).get(OPTIONS_KEY);
-        if (options == null) {
-            throw new IllegalArgumentException(path + " has no '" + OPTIONS_KEY + "'");
-        }
+        if (options == null) throw new IllegalArgumentException(path + " has no '" + OPTIONS_KEY + "'");
         Map<String, String> valueByOption = new LinkedHashMap<>();
         for (Map.Entry<String, JsonElement> option : object(path + "." + OPTIONS_KEY, options).entrySet()) {
             valueByOption.put(option.getKey(), string(path + "." + option.getKey(), option.getValue()));
@@ -237,16 +233,12 @@ public final class AvelPackCompatParser {
     }
 
     private static JsonObject object(String path, JsonElement value) {
-        if (!value.isJsonObject()) {
-            throw new IllegalArgumentException(path + " must be a JSON object");
-        }
+        if (!value.isJsonObject()) throw new IllegalArgumentException(path + " must be a JSON object");
         return value.getAsJsonObject();
     }
 
     private static String string(String path, JsonElement value) {
-        if (!value.isJsonPrimitive()) {
-            throw new IllegalArgumentException(path + " must be a string, number or boolean");
-        }
+        if (!value.isJsonPrimitive()) throw new IllegalArgumentException(path + " must be a string, number or boolean");
         return value.getAsString();
     }
 }

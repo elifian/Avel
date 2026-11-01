@@ -74,9 +74,7 @@ public final class AvelStagePreprocessor {
 
     private List<String> requireLines(String path) throws IOException {
         List<String> physicalLines = this.files.linesOf(path);
-        if (physicalLines == null) {
-            throw new IllegalStateException("missing file " + path);
-        }
+        if (physicalLines == null) throw new IllegalStateException("missing file " + path);
         return physicalLines;
     }
 
@@ -126,9 +124,7 @@ public final class AvelStagePreprocessor {
             String text = lines.text();
             int codeEnd = AvelCommentScanner.codeEnd(text);
             boolean isInvocationOpen = !AvelCommentScanner.isBlockCommentAt(text, codeEnd) && this.macros.endsInsideInvocation(text, 0, codeEnd);
-            if (!isInvocationOpen || lines.isNextLineDirective()) {
-                return;
-            }
+            if (!isInvocationOpen || lines.isNextLineDirective()) return;
             lines.appendNextLine(codeEnd);
         }
     }

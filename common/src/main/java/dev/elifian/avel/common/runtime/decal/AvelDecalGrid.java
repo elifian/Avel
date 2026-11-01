@@ -51,9 +51,7 @@ final class AvelDecalGrid {
         int limit = Math.min(decals.size(), AvelDecals.MAX_VISIBLE_DECALS);
         while (accepted < limit) {
             CellRange range = CellRange.of(decals.get(accepted));
-            if (totalReferences + range.cellCount() > MAX_CELL_REFERENCES) {
-                break;
-            }
+            if (totalReferences + range.cellCount() > MAX_CELL_REFERENCES) break;
             totalReferences += range.cellCount();
             range.forEachCell(cell -> this.referencesPerCell[cell]++);
             accepted++;

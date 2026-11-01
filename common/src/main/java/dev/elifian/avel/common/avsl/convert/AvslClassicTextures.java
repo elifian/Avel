@@ -55,14 +55,18 @@ final class AvslClassicTextures {
     }
 
     private static int colorBufferIndex(String sampler) {
-        if (sampler.startsWith(COLOR_TEXTURE_PREFIX)) return AvelTargets.parseBufferIndex(sampler.substring(COLOR_TEXTURE_PREFIX.length()));
+        if (sampler.startsWith(COLOR_TEXTURE_PREFIX)) {
+            return AvelTargets.parseBufferIndex(sampler.substring(COLOR_TEXTURE_PREFIX.length()));
+        }
         return AvelTargets.legacyColorBufferIndex(sampler);
     }
 
     private static Binding binding(String key) {
         String[] parts = key.split("\\.");
         if (key.equals("texture.noise")) return new Binding("", "noisetex", "noisetex_pack");
-        if (parts[0].equals("texture") && (parts.length == 3 || parts.length == 4 && parts[3].matches("\\d+"))) return new Binding(parts[1], parts[2], parts[1] + "_" + parts[2]);
+        if (parts[0].equals("texture") && (parts.length == 3 || parts.length == 4 && parts[3].matches("\\d+"))) {
+            return new Binding(parts[1], parts[2], parts[1] + "_" + parts[2]);
+        }
         if (parts.length == 2 && parts[0].equals("customTexture")) return new Binding("", parts[1], parts[1]);
         return null;
     }

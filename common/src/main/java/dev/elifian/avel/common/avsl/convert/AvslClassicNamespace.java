@@ -149,7 +149,9 @@ final class AvslClassicNamespace {
             if (entry.declaration.text().equals(declaration.text())) same = entry;
         }
         if (same == null) return true;
-        if (same.guards.contains("") || same.guards.contains(declaration.guard() == null ? "" : declaration.guard())) return false;
+        if (same.guards.contains("") || same.guards.contains(declaration.guard() == null ? "" : declaration.guard())) {
+            return false;
+        }
         for (Entry entry : entries) {
             if (entry != same && entry.isDeclaredByOtherProgramIn(dimension, tag)) return true;
         }

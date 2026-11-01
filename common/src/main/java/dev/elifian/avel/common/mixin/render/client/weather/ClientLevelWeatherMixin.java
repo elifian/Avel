@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(ClientLevel.class)
 abstract class ClientLevelWeatherMixin {
-    @WrapWithCondition(method = "tickWeatherEffects", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;" + "addParticle(Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)V"))
+    @WrapWithCondition(method = "tickWeatherEffects", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;addParticle(Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)V"))
     private boolean avel$askRainSplash(ClientLevel level, ParticleOptions particle, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
         return AvelSkyHooks.shouldSpawnWeatherParticles() && AvelRuntimeManager.get().events().rainSplash(level, particle, x, y, z);
     }

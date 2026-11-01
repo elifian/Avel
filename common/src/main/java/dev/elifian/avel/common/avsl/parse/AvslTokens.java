@@ -62,11 +62,8 @@ public final class AvslTokens {
         int depth = 0;
         for (int i = open; i < tokens.size() - 1; i++) {
             Token token = tokens.get(i);
-            if (token.is(opener)) {
-                depth++;
-            } else if (token.is(closer) && --depth == 0) {
-                return i;
-            }
+            if (token.is(opener)) depth++;
+            else if (token.is(closer) && --depth == 0) return i;
         }
         return tokens.size() - 1;
     }

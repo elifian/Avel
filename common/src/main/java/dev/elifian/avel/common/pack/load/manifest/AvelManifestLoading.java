@@ -105,7 +105,9 @@ public final class AvelManifestLoading {
             source = new AvslPackSource(this.source, compilation.files());
         }
         Map<String, String> entries = new LinkedHashMap<>(options.layoutEntries());
-        if (compilation != null && compilation.samplesRawShadowDepth()) entries.put(AvelPackFeatures.REQUIRED_FEATURES_KEY, AvelPackFeature.SEPARATE_HARDWARE_SAMPLERS.name());
+        if (compilation != null && compilation.samplesRawShadowDepth()) {
+            entries.put(AvelPackFeatures.REQUIRED_FEATURES_KEY, AvelPackFeature.SEPARATE_HARDWARE_SAMPLERS.name());
+        }
         Map<String, String> constants = new TreeMap<>();
         readSettings(root.object("world"), WORLD_SETTINGS, optionSet, entries, constants);
         readSettings(root.object("shadow"), SHADOW_SETTINGS, optionSet, entries, constants);
@@ -140,7 +142,9 @@ public final class AvelManifestLoading {
 
     private AvslCompiler.Compilation compileAvsl(JsonObject manifest) throws IOException, AvelPackException {
         for (String key : manifest.keySet()) {
-            if (!AVSL_ROOT_KEYS.contains(key)) this.problems.add(MANIFEST_FILE + ": " + key + " belongs in the AvelSL source when format is " + AVSL_FORMAT);
+            if (!AVSL_ROOT_KEYS.contains(key)) {
+                this.problems.add(MANIFEST_FILE + ": " + key + " belongs in the AvelSL source when format is " + AVSL_FORMAT);
+            }
         }
         JsonElement file = manifest.get("source");
         if (file == null || !file.isJsonPrimitive() || !file.getAsJsonPrimitive().isString()) {
@@ -168,9 +172,7 @@ public final class AvelManifestLoading {
         try (JsonReader reader = new JsonReader(new StringReader(text))) {
             reader.setLenient(true);
             JsonElement element = JsonParser.parseReader(reader);
-            if (!element.isJsonObject()) {
-                throw invalid("the top level must be an object");
-            }
+            if (!element.isJsonObject()) throw invalid("the top level must be an object");
             return element.getAsJsonObject();
         } catch (JsonParseException exception) {
             Throwable cause = exception.getCause() == null ? exception : exception.getCause();

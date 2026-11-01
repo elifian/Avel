@@ -45,9 +45,7 @@ final class AvelGlslDeclarationParser {
         String type = baseType + readArraySuffixes();
         int prefixEnd = this.significantIndices.get(this.position - 1);
         if (!isAtIdentifier()) return otherStatement();
-        if (isNextPunctuation("(")) {
-            return functionStatement(type, prefixEnd);
-        }
+        if (isNextPunctuation("(")) return functionStatement(type, prefixEnd);
         return parseVariableDeclaration(type, prefixEnd);
     }
 
@@ -121,20 +119,14 @@ final class AvelGlslDeclarationParser {
     }
 
     private void skipInitializer() {
-        if (!isAtPunctuation("=")) {
-            return;
-        }
+        if (!isAtPunctuation("=")) return;
         this.position++;
         int depth = 0;
         while (!isAtEnd()) {
             Token token = currentToken();
-            if (isOpeningBracket(token)) {
-                depth++;
-            } else if (isClosingBracket(token)) {
-                depth--;
-            } else if (depth == 0 && isDeclaratorSeparator(token)) {
-                return;
-            }
+            if (isOpeningBracket(token)) depth++;
+            else if (isClosingBracket(token)) depth--;
+            else if (depth == 0 && isDeclaratorSeparator(token)) return;
             this.position++;
         }
     }

@@ -34,12 +34,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class SkyRendererMixin {
     private static final Vector4fc TRANSPARENT = new Vector4f(0.0F, 0.0F, 0.0F, 0.0F);
 
-    @Inject(method = "render", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;" + "setShaderFog(Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;)V", shift = At.Shift.AFTER))
+    @Inject(method = "render", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;setShaderFog(Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;)V", shift = At.Shift.AFTER))
     private void avel$enterSky(CallbackInfo ci) {
         AvelSkyHooks.onSkySection();
     }
 
-    @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/commands/CommandEncoder;createRenderPass(" + "Ljava/util/function/Supplier;Lcom/mojang/renderpearl/api/textures/GpuTextureView;" + "Ljava/util/Optional;Lcom/mojang/renderpearl/api/textures/GpuTextureView;" + "Ljava/util/OptionalDouble;)Lcom/mojang/renderpearl/api/commands/RenderPass;"))
+    @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/commands/CommandEncoder;createRenderPass(Ljava/util/function/Supplier;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Ljava/util/Optional;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Ljava/util/OptionalDouble;)Lcom/mojang/renderpearl/api/commands/RenderPass;"))
     private RenderPass avel$routeSkyPass(CommandEncoder encoder, Supplier<String> label, GpuTextureView color, Optional<Vector4fc> clearColor, GpuTextureView depth, OptionalDouble clearDepth, Operation<RenderPass> original) {
         GpuTextureView override = AvelSkyHooks.routeSkyPass(color);
         if (override == null) {
@@ -58,7 +58,7 @@ abstract class SkyRendererMixin {
         AvelSkyHooks.endSkyPass();
     }
 
-    @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SkyRenderer;" + "renderSkyDisc(Lcom/mojang/renderpearl/api/commands/RenderPass;Lorg/joml/Vector3fc;)V"))
+    @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SkyRenderer;renderSkyDisc(Lcom/mojang/renderpearl/api/commands/RenderPass;Lorg/joml/Vector3fc;)V"))
     private void avel$drawSkyDisc(SkyRenderer sky, RenderPass pass, Vector3fc color, Operation<Void> original) {
         if (AvelSkyHooks.beginSkyObject(SkyObject.SKY_DISC)) {
             try {
@@ -69,7 +69,7 @@ abstract class SkyRendererMixin {
         }
     }
 
-    @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SkyRenderer;renderSunriseAndSunset(" + "Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/blaze3d/vertex/PoseStack;" + "FLorg/joml/Vector4fc;)V"))
+    @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SkyRenderer;renderSunriseAndSunset(Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/blaze3d/vertex/PoseStack;FLorg/joml/Vector4fc;)V"))
     private void avel$drawSunset(SkyRenderer sky, RenderPass pass, PoseStack poseStack, float sunAngle, Vector4fc color, Operation<Void> original) {
         if (AvelSkyHooks.beginSkyObject(SkyObject.SUNSET)) {
             try {
@@ -80,7 +80,7 @@ abstract class SkyRendererMixin {
         }
     }
 
-    @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SkyRenderer;" + "renderDarkDisc(Lcom/mojang/renderpearl/api/commands/RenderPass;)V"))
+    @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SkyRenderer;renderDarkDisc(Lcom/mojang/renderpearl/api/commands/RenderPass;)V"))
     private void avel$drawVoidDisc(SkyRenderer sky, RenderPass pass, Operation<Void> original) {
         if (AvelSkyHooks.beginSkyObject(SkyObject.VOID_DISC)) {
             try {
@@ -97,7 +97,7 @@ abstract class SkyRendererMixin {
         AvelSkyHooks.tiltSunPath(poseStack);
     }
 
-    @WrapOperation(method = "renderSunMoonAndStars", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SkyRenderer;renderSun(" + "Lcom/mojang/renderpearl/api/commands/RenderPass;FLcom/mojang/blaze3d/vertex/PoseStack;)V"))
+    @WrapOperation(method = "renderSunMoonAndStars", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SkyRenderer;renderSun(Lcom/mojang/renderpearl/api/commands/RenderPass;FLcom/mojang/blaze3d/vertex/PoseStack;)V"))
     private void avel$drawSun(SkyRenderer sky, RenderPass pass, float rainBrightness, PoseStack poseStack, Operation<Void> original) {
         if (AvelSkyHooks.beginSkyObject(SkyObject.SUN)) {
             AvelCelestialTextures.beginSun();
@@ -110,7 +110,7 @@ abstract class SkyRendererMixin {
         }
     }
 
-    @WrapOperation(method = "renderSunMoonAndStars", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SkyRenderer;renderMoon(" + "Lcom/mojang/renderpearl/api/commands/RenderPass;Lnet/minecraft/world/level/MoonPhase;F" + "Lcom/mojang/blaze3d/vertex/PoseStack;)V"))
+    @WrapOperation(method = "renderSunMoonAndStars", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SkyRenderer;renderMoon(Lcom/mojang/renderpearl/api/commands/RenderPass;Lnet/minecraft/world/level/MoonPhase;FLcom/mojang/blaze3d/vertex/PoseStack;)V"))
     private void avel$drawMoon(SkyRenderer sky, RenderPass pass, MoonPhase phase, float rainBrightness, PoseStack poseStack, Operation<Void> original) {
         if (AvelSkyHooks.beginSkyObject(SkyObject.MOON)) {
             AvelCelestialTextures.beginMoon();
@@ -123,7 +123,7 @@ abstract class SkyRendererMixin {
         }
     }
 
-    @WrapOperation(method = "renderSunMoonAndStars", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SkyRenderer;renderStars(" + "Lcom/mojang/renderpearl/api/commands/RenderPass;FLcom/mojang/blaze3d/vertex/PoseStack;)V"))
+    @WrapOperation(method = "renderSunMoonAndStars", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SkyRenderer;renderStars(Lcom/mojang/renderpearl/api/commands/RenderPass;FLcom/mojang/blaze3d/vertex/PoseStack;)V"))
     private void avel$drawStars(SkyRenderer sky, RenderPass pass, float starBrightness, PoseStack poseStack, Operation<Void> original) {
         if (AvelSkyHooks.beginSkyObject(SkyObject.STARS)) {
             try {
@@ -134,24 +134,24 @@ abstract class SkyRendererMixin {
         }
     }
 
-    @ModifyArg(method = {"renderSkyDisc", "renderDarkDisc", "renderSun", "renderMoon", "renderStars", "renderSunriseAndSunset"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/DynamicGpuData;writeTransform(" + "Lorg/joml/Matrix4f;Lorg/joml/Vector4f;)Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;"), index = 1)
+    @ModifyArg(method = {"renderSkyDisc", "renderDarkDisc", "renderSun", "renderMoon", "renderStars", "renderSunriseAndSunset"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/DynamicGpuData;writeTransform(Lorg/joml/Matrix4f;Lorg/joml/Vector4f;)Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;"), index = 1)
     private Vector4f avel$tintSkyObject(Vector4f colorModulator) {
         return AvelSkyHooks.tint(colorModulator);
     }
 
-    @ModifyArg(method = {"drawCelestialBody", "renderStars"}, at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;getCompiledPipeline(" + "Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;)" + "Lcom/mojang/renderpearl/api/pipeline/CompiledRenderPipeline;"))
+    @ModifyArg(method = {"drawCelestialBody", "renderStars"}, at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;getCompiledPipeline(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;)Lcom/mojang/renderpearl/api/pipeline/CompiledRenderPipeline;"))
     private RenderPipeline avel$maskSpriteAlpha(RenderPipeline pipeline) {
         return AvelSkyHooks.masksSkyAlpha() ? AvelHostPipelines.colorOnly(pipeline) : pipeline;
     }
 
-    @WrapOperation(method = "drawCelestialBody", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/commands/RenderPass;setUniform(Ljava/lang/String;" + "Lcom/mojang/renderpearl/api/textures/GpuTextureView;" + "Lcom/mojang/renderpearl/api/textures/GpuSampler;)V"))
+    @WrapOperation(method = "drawCelestialBody", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/commands/RenderPass;setUniform(Ljava/lang/String;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;)V"))
     private void avel$overrideCelestialTexture(RenderPass pass, String name, GpuTextureView view, GpuSampler sampler, Operation<Void> original) {
         AbstractTexture texture = AvelCelestialTextures.texture();
         if (texture == null) original.call(pass, name, view, sampler);
         else original.call(pass, name, texture.getTextureView(), texture.getSampler());
     }
 
-    @WrapOperation(method = "drawCelestialBody", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/commands/RenderPass;setVertexBuffer(" + "ILcom/mojang/renderpearl/api/buffers/GpuBufferSlice;)V"))
+    @WrapOperation(method = "drawCelestialBody", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/commands/RenderPass;setVertexBuffer(ILcom/mojang/renderpearl/api/buffers/GpuBufferSlice;)V"))
     private void avel$overrideCelestialQuads(RenderPass pass, int slot, GpuBufferSlice vertices, Operation<Void> original) {
         if (AvelCelestialTextures.quads() == null) original.call(pass, slot, vertices);
         else original.call(pass, slot, AvelCelestialTextures.quads().slice());

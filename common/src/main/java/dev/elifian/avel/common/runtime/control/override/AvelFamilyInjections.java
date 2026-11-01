@@ -90,9 +90,7 @@ public final class AvelFamilyInjections {
     private List<AvelShaderInjection> collectFromProviders(AvelProgramFamily family, boolean isShadowPass) {
         List<AvelShaderInjection> injections = new ArrayList<>();
         for (AvelInjectionProvider provider : this.providersInApplicationOrder) {
-            if (!provider.families().contains(family)) {
-                continue;
-            }
+            if (!provider.families().contains(family)) continue;
             AvelShaderInjection injection = provider.injection(family, isShadowPass);
             if (injection != null && !injection.isEmpty()) {
                 injections.add(injection);

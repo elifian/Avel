@@ -421,9 +421,7 @@ public final class AvelPhaseRenderers {
         if (this.shadowCasters.isEmpty()) return;
         for (AvelPhaseRenderer.Registration registration : sortedThisFrame(this.shadowCasters)) {
             boolean isTranslucent = registration.translucentLayer() != null;
-            if (isTranslucent != isTranslucentPass) {
-                continue;
-            }
+            if (isTranslucent != isTranslucentPass) continue;
             enterShadowPhase.accept(shadowPhaseOf(registration));
             this.context.prepareShadow(registration, camera, shadowModelView, projection);
             drawWithShadowMatrices(registration, projection);

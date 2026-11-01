@@ -41,7 +41,7 @@ abstract class LodRendererMixin {
         AvelDhIntegration.beforeDeferredPass(params);
     }
 
-    @WrapOperation(method = RENDER_TERRAIN, at = @At(value = "INVOKE", target = "Lcom/seibel/distanthorizons/core/wrapperInterfaces/render/renderPass/IDhGenericRenderer;render(" + "Lcom/seibel/distanthorizons/core/render/RenderParams;" + "Lcom/seibel/distanthorizons/core/wrapperInterfaces/minecraft/IProfilerWrapper;Z)V"), remap = false)
+    @WrapOperation(method = RENDER_TERRAIN, at = @At(value = "INVOKE", target = "Lcom/seibel/distanthorizons/core/wrapperInterfaces/render/renderPass/IDhGenericRenderer;render(Lcom/seibel/distanthorizons/core/render/RenderParams;Lcom/seibel/distanthorizons/core/wrapperInterfaces/minecraft/IProfilerWrapper;Z)V"), remap = false)
     private void avel$profileGenericObjects(IDhGenericRenderer renderer, RenderParams params, IProfilerWrapper profiler, boolean opaque, Operation<Void> original) {
         AvelForeignRenderScopes.measure("Distant Horizons: generic objects", () -> original.call(renderer, params, profiler, opaque));
     }

@@ -43,7 +43,9 @@ abstract class ScreenPauseButtonMixin {
 //#else
     private void avel$toggleMenuButton(int keyCode, int scanCode, int modifiers, CallbackInfoReturnable<Boolean> cir) {
 //#endif
-        if (!AvelPauseButton.isShownOn((Screen) (Object) this) || !AvelKeys.TOGGLE_MENU_BUTTON.matches(keyCode, scanCode)) return;
+        if (!AvelPauseButton.isShownOn((Screen) (Object) this) || !AvelKeys.TOGGLE_MENU_BUTTON.matches(keyCode, scanCode)) {
+            return;
+        }
         AvelPauseButton.toggleVisible();
         this.avel$addPauseButton();
         cir.setReturnValue(true);

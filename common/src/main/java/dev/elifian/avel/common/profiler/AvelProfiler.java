@@ -134,7 +134,7 @@ public final class AvelProfiler {
     private static void exportTrace(AvelRecording stopped) {
         try {
             Path trace = AvelTraceExport.export(stopped.file());
-            Avel.LOGGER.info("Avel profile saved: {} ({} lags), Perfetto trace {} (open in " + "ui.perfetto.dev)", stopped.file(), stopped.lagCount(), trace);
+            Avel.LOGGER.info("Avel profile saved: {} ({} lags), Perfetto trace {} (open in ui.perfetto.dev)", stopped.file(), stopped.lagCount(), trace);
         } catch (IOException exception) {
             Avel.LOGGER.error("Cannot export Avel profile {}", stopped.file(), exception);
         }

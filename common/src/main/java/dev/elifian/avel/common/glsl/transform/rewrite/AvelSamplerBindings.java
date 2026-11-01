@@ -50,9 +50,7 @@ public final class AvelSamplerBindings {
 
     private static void bindStorageBlock(AvelStageContext stage, AvelTokenEdits edits, List<Token> tokens, ParsedStatement parsed, Map<String, Integer> storageBuffers) {
         String name = blockName(tokens, parsed);
-        if (name == null) {
-            return;
-        }
+        if (name == null) return;
         Integer binding = storageBuffers == null ? null : storageBuffers.get(name);
         if (binding == null) {
             stage.fail("buffer " + name + " is not in this pass's reads or writes");

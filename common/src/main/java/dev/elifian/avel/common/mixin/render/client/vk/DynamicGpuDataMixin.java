@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(DynamicGpuData.class)
 abstract class DynamicGpuDataMixin {
-    @Inject(method = "writeTransform(Lnet/minecraft/client/renderer/DynamicGpuData$Transform;)" + "Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;", at = @At("RETURN"))
+    @Inject(method = "writeTransform(Lnet/minecraft/client/renderer/DynamicGpuData$Transform;)Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;", at = @At("RETURN"))
     private void avel$recordTransform(DynamicGpuData.Transform transform, CallbackInfoReturnable<GpuBufferSlice> cir) {
         AvelDynamicData.recordTransform(cir.getReturnValue(), transform);
     }

@@ -10,12 +10,12 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(LevelRenderer.class)
 public abstract class LevelRendererSceneMixin {
-    @ModifyExpressionValue(method = "renderSky", at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/LevelRenderer;SUN_LOCATION:" + "Lnet/minecraft/resources/ResourceLocation;"), require = 0)
+    @ModifyExpressionValue(method = "renderSky", at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/LevelRenderer;SUN_LOCATION:Lnet/minecraft/resources/ResourceLocation;"), require = 0)
     private ResourceLocation avel$overrideSunTexture(ResourceLocation texture) {
         return AvelSceneHooks.sunTexture(texture);
     }
 
-    @ModifyExpressionValue(method = "renderSky", at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/LevelRenderer;MOON_LOCATION:" + "Lnet/minecraft/resources/ResourceLocation;"), require = 0)
+    @ModifyExpressionValue(method = "renderSky", at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/LevelRenderer;MOON_LOCATION:Lnet/minecraft/resources/ResourceLocation;"), require = 0)
     private ResourceLocation avel$overrideMoonTexture(ResourceLocation texture) {
         return AvelSceneHooks.moonTexture(texture);
     }

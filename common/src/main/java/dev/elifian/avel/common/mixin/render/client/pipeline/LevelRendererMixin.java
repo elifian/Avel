@@ -134,7 +134,7 @@ public abstract class LevelRendererMixin {
         return AvelEntityBatching.groupedByType(original.call(level));
     }
 
-    @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;" + "endBatch(Lnet/minecraft/client/renderer/RenderType;)V"))
+    @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;endBatch(Lnet/minecraft/client/renderer/RenderType;)V"))
     private void avel$profileBatchFlush(MultiBufferSource.BufferSource source, RenderType type, Operation<Void> original) {
         AvelForeignRenderScopes.flush(() -> original.call(source, type));
     }

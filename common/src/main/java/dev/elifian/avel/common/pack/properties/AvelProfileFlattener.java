@@ -55,9 +55,7 @@ final class AvelProfileFlattener {
 
     private void applyProfile(String name, Map<String, String> settings) {
         boolean isReferenceCycle = !this.profilesBeingApplied.add(name);
-        if (isReferenceCycle) {
-            return;
-        }
+        if (isReferenceCycle) return;
         for (String entry : this.entriesByProfile.get(name)) applyEntry(entry, settings);
         this.profilesBeingApplied.remove(name);
     }

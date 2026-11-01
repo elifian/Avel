@@ -37,9 +37,7 @@ final class AvelLayoutAdapter {
             this.stage.requireVersion430();
             return;
         }
-        if (!parsed.hasLayout()) {
-            return;
-        }
+        if (!parsed.hasLayout()) return;
         Set<String> droppedKeys = new HashSet<>();
         if (layoutContains(parsed, BINDING_KEY)) adaptBinding(parsed, droppedKeys);
         if (layoutContains(parsed, LOCATION_KEY) && !this.program.supportsExplicitLocations()) {
@@ -113,9 +111,7 @@ final class AvelLayoutAdapter {
                 keptCount++;
             }
         }
-        if (keptCount == items.size()) {
-            return;
-        }
+        if (keptCount == items.size()) return;
         this.edits.replaceKeepingLineCount(keyword, close, keptCount == 0 ? "" : keptItems.toString());
     }
 

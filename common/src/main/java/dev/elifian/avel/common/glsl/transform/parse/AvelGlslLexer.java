@@ -223,14 +223,10 @@ public final class AvelGlslLexer {
     }
 
     private void skipExponent() {
-        if (!isCharacterAt(this.position, 'e') && !isCharacterAt(this.position, 'E')) {
-            return;
-        }
+        if (!isCharacterAt(this.position, 'e') && !isCharacterAt(this.position, 'E')) return;
         int exponentDigits = this.position + 1;
         if (isCharacterAt(exponentDigits, '+') || isCharacterAt(exponentDigits, '-')) exponentDigits++;
-        if (!isDigitAt(exponentDigits)) {
-            return;
-        }
+        if (!isDigitAt(exponentDigits)) return;
         this.position = exponentDigits;
         skipWhile(Character::isDigit);
     }

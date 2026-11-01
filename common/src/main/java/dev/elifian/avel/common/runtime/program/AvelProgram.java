@@ -131,9 +131,7 @@ public final class AvelProgram {
         Variant variant = activeVariants(variantMaps(isAlphaTested)).get(layoutName);
         if (variant != null) return variant;
         AvelVertexLayout layout = AvelVertexLayouts.byName(layoutName);
-        if (layout == null) {
-            throw new IllegalArgumentException("Unknown vertex layout " + layoutName);
-        }
+        if (layout == null) throw new IllegalArgumentException("Unknown vertex layout " + layoutName);
         return drawVariant(layout, isAlphaTested);
     }
 

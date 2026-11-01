@@ -26,9 +26,7 @@ public final class AvelSwayGlobals {
     }
 
     public static void rewrite(AvelStageContext stage) {
-        if (!stage.isVertex() || !stage.program().writesSwayMotion()) {
-            return;
-        }
+        if (!stage.isVertex() || !stage.program().writesSwayMotion()) return;
         AvelSwayGlobals globals = new AvelSwayGlobals(stage.edits());
         globals.renameShadowingDeclarations();
         globals.moveTimeDependentInitialisers();
@@ -70,11 +68,8 @@ public final class AvelSwayGlobals {
         int depth = 0;
         for (int i = index; i < this.edits.size(); i++) {
             Token token = this.edits.token(i);
-            if (token.isPunctuation("{")) {
-                depth++;
-            } else if (token.isPunctuation("}") && depth-- == 0) {
-                return i;
-            }
+            if (token.isPunctuation("{")) depth++;
+            else if (token.isPunctuation("}") && depth-- == 0) return i;
         }
         return this.edits.size() - 1;
     }
@@ -107,9 +102,7 @@ public final class AvelSwayGlobals {
 
     private void moveIfTimeDependent(Declarator declarator) {
         int equals = initialiserStart(declarator);
-        if (!readsTimeDependentName(equals + 1, declarator.to())) {
-            return;
-        }
+        if (!readsTimeDependentName(equals + 1, declarator.to())) return;
         this.timeDependentNames.add(declarator.name());
         String initialiser = this.edits.replacedText(equals + 1, declarator.to() + 1).strip();
         this.assignments.append("    ")

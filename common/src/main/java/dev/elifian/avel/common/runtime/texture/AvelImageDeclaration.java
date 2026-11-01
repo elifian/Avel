@@ -16,13 +16,9 @@ public record AvelImageDeclaration(String name, String samplerName, ChaosGpuText
 
     public static AvelImageDeclaration parse(String name, String declaration) {
         String[] fields = declaration.trim().split("\\s+");
-        if (fields.length < REQUIRED_FIELDS) {
-            throw new IllegalArgumentException("malformed image declaration");
-        }
+        if (fields.length < REQUIRED_FIELDS) throw new IllegalArgumentException("malformed image declaration");
         ChaosGpuTextureFormat format = AvelTextureFormats.parse(fields[INTERNAL_FORMAT_FIELD], null);
-        if (format == null) {
-            throw new IllegalArgumentException("unsupported format " + fields[INTERNAL_FORMAT_FIELD]);
-        }
+        if (format == null) throw new IllegalArgumentException("unsupported format " + fields[INTERNAL_FORMAT_FIELD]);
         try {
             return parseSize(name, fields, format);
         } catch (NumberFormatException exception) {

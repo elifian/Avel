@@ -21,7 +21,9 @@ final class AvslMacros {
     AvslMacros(AvslModule module) {
         for (String directive : module.directives) {
             Matcher define = DEFINE.matcher(directive);
-            while (define.find()) this.bodies.computeIfAbsent(define.group(1), name -> new ArrayList<>()).add(AvslTokens.tokenize(define.group(3)));
+            while (define.find()) {
+                this.bodies.computeIfAbsent(define.group(1), name -> new ArrayList<>()).add(AvslTokens.tokenize(define.group(3)));
+            }
             for (Token token : AvslTokens.tokenize(directive.replace('#', ' '))) {
                 if (token.isIdentifier() && isDimension(module, token.text())) this.testedDimensions.add(token.text());
             }

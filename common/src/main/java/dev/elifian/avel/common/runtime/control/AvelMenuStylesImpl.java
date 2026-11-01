@@ -67,9 +67,7 @@ public final class AvelMenuStylesImpl implements AvelMenuStyles {
                 continue;
             }
             AvelOverrideStack.Entry<AvelMenuStyle> winner = stack.findWinner(nowMillis, this.clock.overrideFilter());
-            if (winner == null || !winner.value.screens().contains(screen)) {
-                continue;
-            }
+            if (winner == null || !winner.value.screens().contains(screen)) continue;
             float weight = winner.weight(nowMillis);
             if (weight > NO_WEIGHT) {
                 applied.add(new AppliedMenuStyle(winner.value, weight, winner.priority(), winner.registrationSequence));

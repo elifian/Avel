@@ -68,9 +68,7 @@ public record AvelOptionSelection(Map<String, AvelOption> options, String profil
 
     private void assignIfWellFormed(String name, String value) {
         AvelOption option = this.options.get(name);
-        if (option == null || value == null) {
-            return;
-        }
+        if (option == null || value == null) return;
         String trimmed = value.trim();
         boolean isWellFormed = option.isBoolean() ? isBooleanLiteral(trimmed) : isSingleValueToken(trimmed);
         if (isWellFormed) this.values.put(name, trimmed);

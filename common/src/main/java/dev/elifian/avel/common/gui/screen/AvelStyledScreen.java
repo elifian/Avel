@@ -520,8 +520,11 @@ public abstract class AvelStyledScreen extends Screen {
         graphics.fill(boxLeft, boxTop, boxLeft + boxWidth, boxBottom, color(TOOLTIP));
         int textLeft = boxLeft + TOOLTIP_PADDING;
         int textY = this.renderLines(graphics, descriptionLines, textLeft, boxTop + TOOLTIP_PADDING, color(TEXT));
-        if (footerLines.size() == 1) AvelTextEffects.drawWithEffects(graphics, this.font, footer, textLeft, textY + paragraphGap, color(MUTED));
-        else this.renderLines(graphics, footerLines, textLeft, textY + paragraphGap, color(MUTED));
+        if (footerLines.size() == 1) {
+            AvelTextEffects.drawWithEffects(graphics, this.font, footer, textLeft, textY + paragraphGap, color(MUTED));
+        } else {
+            this.renderLines(graphics, footerLines, textLeft, textY + paragraphGap, color(MUTED));
+        }
         graphics.disableScissor();
         endTooltipLayer(graphics);
     }

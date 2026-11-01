@@ -28,8 +28,7 @@ public final class AvelChaosColoredLight implements AvelInjectionProvider {
     }
 
     public static void register(AvelApi api) {
-        AvelChaosColoredLight coloredLight = new AvelChaosColoredLight(new AvelChaosColorVolume(), AvelChaosColorVolume::isSupported,
-                () -> api.lights().count() > 0);
+        AvelChaosColoredLight coloredLight = new AvelChaosColoredLight(new AvelChaosColorVolume(), AvelChaosColorVolume::isSupported, () -> api.lights().count() > 0);
         api.registerUniformProvider(coloredLight.blockLightTint.uniformProvider());
         api.registerInjectionProvider(coloredLight);
         AvelRuntimeManager.get().lights().addFrameRefresh(new AvelChaosMovedLights());

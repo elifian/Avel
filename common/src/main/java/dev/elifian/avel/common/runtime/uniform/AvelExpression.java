@@ -937,9 +937,7 @@ public final class AvelExpression {
             int[] components = new int[suffix.length()];
             for (int i = 0; i < components.length; i++) {
                 components[i] = componentNames == null ? -1 : componentNames.indexOf(suffix.charAt(i));
-                if (components[i] < 0) {
-                    throw this.errorAt(suffixStart, "Invalid component selection '." + suffix + "'");
-                }
+                if (components[i] < 0) throw this.errorAt(suffixStart, "Invalid component selection '." + suffix + "'");
             }
             return components;
         }
@@ -953,9 +951,7 @@ public final class AvelExpression {
 
         private Node parsePrimary() {
             char next = this.peekCharacter();
-            if (next == END_OF_INPUT) {
-                throw this.errorHere("Unexpected end of expression");
-            }
+            if (next == END_OF_INPUT) throw this.errorHere("Unexpected end of expression");
             if (next == '(') return this.parseParenthesized();
             if (this.isNumberStart(next)) return this.parseNumber();
             if (Character.isLetter(next) || next == '_') return this.parseNameOrCall();
@@ -1122,9 +1118,7 @@ public final class AvelExpression {
         }
 
         private void expectCharacter(char expected) {
-            if (this.peekCharacter() != expected) {
-                throw this.errorHere("Expected '" + expected + "'");
-            }
+            if (this.peekCharacter() != expected) throw this.errorHere("Expected '" + expected + "'");
             this.position++;
         }
 

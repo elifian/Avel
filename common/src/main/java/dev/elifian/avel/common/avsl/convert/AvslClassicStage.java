@@ -54,30 +54,12 @@ final class AvslClassicStage {
     private static final String ALWAYS = "1";
     private static final String LIGHTMAP_MATRIX = "mat4(vec4(0.00390625, 0.0, 0.0, 0.0), vec4(0.0, 0.00390625, 0.0, 0.0), vec4(0.0, 0.0, 0.00390625, 0.0), vec4(0.03125, 0.03125, 0.03125, 1.0))";
     private static final String RAW_LIGHTMAP = "vec4(vertex.uv2 * 256.0 - 8.0, 0.0, 1.0)";
-    private static final Map<String, String> TEXTURE_FUNCTIONS = Map.ofEntries(
-            Map.entry("texture2D", "texture"), Map.entry("texture3D", "texture"), Map.entry("textureCube", "texture"),
-            Map.entry("texture2DLod", "textureLod"), Map.entry("texture3DLod", "textureLod"), Map.entry("textureCubeLod", "textureLod"),
-            Map.entry("texture2DProj", "textureProj"), Map.entry("texture2DGrad", "textureGrad"), Map.entry("texture2DGradARB", "textureGrad"),
-            Map.entry("texture2DLodEXT", "textureLod"), Map.entry("shadow2D", "shadow2DCompat"), Map.entry("shadow2DLod", "shadow2DLodCompat"));
-    private static final Map<String, String> MATRICES = Map.of(
-            "gl_ModelViewMatrix", "modelViewMatrix", "gl_ProjectionMatrix", "projectionMatrix", "gl_NormalMatrix", "mat3(normalMatrix)",
-            "gl_ModelViewProjectionMatrix", "(projectionMatrix * modelViewMatrix)", "gl_ModelViewMatrixInverse", "inverse(modelViewMatrix)",
-            "gl_ProjectionMatrixInverse", "inverse(projectionMatrix)");
-    private static final Map<String, String> VERTEX_NAMES = Map.of(
-            "gl_Vertex", "vertex.position", "gl_Color", "vertex.color", "gl_Normal", "vertex.normal",
-            "gl_MultiTexCoord0", "vec4(vertex.uv0, 0.0, 1.0)", "gl_MultiTexCoord1", RAW_LIGHTMAP, "gl_MultiTexCoord2", RAW_LIGHTMAP,
-            "gl_VertexID", "vertex.id", "gl_InstanceID", "vertex.instance", "dhMaterialId", "vertex.dhMaterial");
-    private static final Map<String, String> FRAGMENT_NAMES = Map.of(
+    private static final Map<String, String> TEXTURE_FUNCTIONS = Map.ofEntries(Map.entry("texture2D", "texture"), Map.entry("texture3D", "texture"), Map.entry("textureCube", "texture"), Map.entry("texture2DLod", "textureLod"), Map.entry("texture3DLod", "textureLod"), Map.entry("textureCubeLod", "textureLod"), Map.entry("texture2DProj", "textureProj"), Map.entry("texture2DGrad", "textureGrad"), Map.entry("texture2DGradARB", "textureGrad"), Map.entry("texture2DLodEXT", "textureLod"), Map.entry("shadow2D", "shadow2DCompat"), Map.entry("shadow2DLod", "shadow2DLodCompat")); private static final Map<String, String> MATRICES = Map.of(
+            "gl_ModelViewMatrix", "modelViewMatrix", "gl_ProjectionMatrix", "projectionMatrix", "gl_NormalMatrix", "mat3(normalMatrix)", "gl_ModelViewProjectionMatrix", "(projectionMatrix * modelViewMatrix)", "gl_ModelViewMatrixInverse", "inverse(modelViewMatrix)", "gl_ProjectionMatrixInverse", "inverse(projectionMatrix)"); private static final Map<String, String> VERTEX_NAMES = Map.of(
+            "gl_Vertex", "vertex.position", "gl_Color", "vertex.color", "gl_Normal", "vertex.normal", "gl_MultiTexCoord0", "vec4(vertex.uv0, 0.0, 1.0)", "gl_MultiTexCoord1", RAW_LIGHTMAP, "gl_MultiTexCoord2", RAW_LIGHTMAP, "gl_VertexID", "vertex.id", "gl_InstanceID", "vertex.instance", "dhMaterialId", "vertex.dhMaterial"); private static final Map<String, String> FRAGMENT_NAMES = Map.of(
             "gl_FragCoord", "fragment.coord", "gl_FragDepth", "fragment.depth", "gl_FrontFacing", "fragment.front");
-    private static final Map<String, Attribute> ATTRIBUTES = Map.of(
-            "vaPosition", new Attribute("vertex.position.xyz", "vec3"), "vaColor", new Attribute("vertex.color", "vec4"),
-            "vaUV0", new Attribute("vertex.uv0", "vec2"), "vaUV2", new Attribute("ivec2(vertex.uv2 * 256.0 - 8.0)", "ivec2"),
-            "vaNormal", new Attribute("vertex.normal", "vec3"), "mc_Entity", new Attribute("vec4(vec2(vertex.entity), 0.0, 0.0)", "vec4"),
-            "mc_midTexCoord", new Attribute("vec4(vertex.midTex, 0.0, 1.0)", "vec4"), "at_midBlock", new Attribute("vertex.midBlock", "vec4"));
-    private static final Map<String, Attribute> MISSING_ATTRIBUTES = Map.of(
-            "at_tangent", new Attribute("vec4(1.0, 0.0, 0.0, 1.0)", "vec4"), "vaUV1", new Attribute("ivec2(0)", "ivec2"),
-            "at_velocity", new Attribute("vec3(0.0)", "vec3"));
-
+    private static final Map<String, Attribute> ATTRIBUTES = Map.of("vaPosition", new Attribute("vertex.position.xyz", "vec3"), "vaColor", new Attribute("vertex.color", "vec4"), "vaUV0", new Attribute("vertex.uv0", "vec2"), "vaUV2", new Attribute("ivec2(vertex.uv2 * 256.0 - 8.0)", "ivec2"), "vaNormal", new Attribute("vertex.normal", "vec3"), "mc_Entity", new Attribute("vec4(vec2(vertex.entity), 0.0, 0.0)", "vec4"), "mc_midTexCoord", new Attribute("vec4(vertex.midTex, 0.0, 1.0)", "vec4"), "at_midBlock", new Attribute("vertex.midBlock", "vec4")); private static final Map<String, Attribute> MISSING_ATTRIBUTES = Map.of(
+            "at_tangent", new Attribute("vec4(1.0, 0.0, 0.0, 1.0)", "vec4"), "vaUV1", new Attribute("ivec2(0)", "ivec2"), "at_velocity", new Attribute("vec3(0.0)", "vec3")); 
     final List<Declaration> declarations = new ArrayList<>();
     final List<Varying> varyings = new ArrayList<>();
     final Map<Integer, Output> outputs = new LinkedHashMap<>();
@@ -173,7 +155,9 @@ final class AvslClassicStage {
             String texture = packTexture(classicName);
             boolean isTextureRead = texture != null && this.pack.volumeTextures().contains(texture) == isVolumeSampler;
             String renamed = isTextureRead ? texture : samplerName(classicName);
-            if (renamed != null && comparesDepth && renamed.startsWith("shadowtex") && !renamed.endsWith("HW")) renamed += "HW";
+            if (renamed != null && comparesDepth && renamed.startsWith("shadowtex") && !renamed.endsWith("HW")) {
+                renamed += "HW";
+            }
             if (renamed != null) this.samplers.put(name, renamed);
         }
     }
@@ -335,7 +319,9 @@ final class AvslClassicStage {
     private List<Declarator> declarators(int typeIndex, int to) {
         List<Declarator> declarators = new ArrayList<>();
         int index = AvslTokens.skipTrivia(this.tokens, typeIndex + 1);
-        if (this.tokens.get(index).is("[")) index = AvslTokens.skipTrivia(this.tokens, AvslTokens.matchingClose(this.tokens, index) + 1);
+        if (this.tokens.get(index).is("[")) {
+            index = AvslTokens.skipTrivia(this.tokens, AvslTokens.matchingClose(this.tokens, index) + 1);
+        }
         while (index < to && this.tokens.get(index).isIdentifier()) {
             String name = this.tokens.get(index).text();
             index = AvslTokens.skipTrivia(this.tokens, index + 1);
@@ -371,7 +357,9 @@ final class AvslClassicStage {
     private String typeText(int typeIndex) {
         int after = AvslTokens.skipTrivia(this.tokens, typeIndex + 1);
         String type = this.tokens.get(typeIndex).text();
-        if (this.tokens.get(after).is("[")) type += AvslTokens.text(this.tokens, after, AvslTokens.matchingClose(this.tokens, after) + 1).strip();
+        if (this.tokens.get(after).is("[")) {
+            type += AvslTokens.text(this.tokens, after, AvslTokens.matchingClose(this.tokens, after) + 1).strip();
+        }
         return type;
     }
 
@@ -452,7 +440,9 @@ final class AvslClassicStage {
     private static String uniformReplacement(String name, String type) {
         if (name.equals("chunkOffset")) return "vec3(0.0)";
         if (name.equals("normalMatrix") && type.equals("mat3")) return "mat3(normalMatrix)";
-        if (name.equals("modelViewMatrixInverse") || name.equals("projectionMatrixInverse")) return "inverse(" + name.substring(0, name.length() - "Inverse".length()) + ")";
+        if (name.equals("modelViewMatrixInverse") || name.equals("projectionMatrixInverse")) {
+            return "inverse(" + name.substring(0, name.length() - "Inverse".length()) + ")";
+        }
         return null;
     }
 
@@ -475,7 +465,9 @@ final class AvslClassicStage {
         StringBuilder qualifiers = new StringBuilder();
         for (int i = from; i < typeIndex; i++) {
             Token token = this.tokens.get(i);
-            if (token.isIdentifier() && INTERPOLATION.contains(token.text())) qualifiers.append(token.text()).append(' ');
+            if (token.isIdentifier() && INTERPOLATION.contains(token.text())) {
+                qualifiers.append(token.text()).append(' ');
+            }
         }
         for (Declarator declarator : declarators(typeIndex, to)) {
             String name = rename(declarator.name());
@@ -492,7 +484,9 @@ final class AvslClassicStage {
             int index = location >= 0 ? location : this.nextOutputLocation;
             this.nextOutputLocation = index + 1;
             declare(name, name, type + " " + name + declarator.array() + ";");
-            if (!declarator.array().isEmpty()) this.notes.add(this.where + ": output array " + name + " needs its elements copied to targets by hand");
+            if (!declarator.array().isEmpty()) {
+                this.notes.add(this.where + ": output array " + name + " needs its elements copied to targets by hand");
+            }
             this.outputs.put(index, new Output(index, name, type));
         }
     }
@@ -525,7 +519,9 @@ final class AvslClassicStage {
     private boolean readsVariables(int from, int to) {
         for (int i = from; i < to; i++) {
             Token token = this.tokens.get(i);
-            if (!token.isIdentifier() || this.constants.containsKey(token.text()) || AvelGlslTypes.componentCount(token.text()) > 0) continue;
+            if (!token.isIdentifier() || this.constants.containsKey(token.text()) || AvelGlslTypes.componentCount(token.text()) > 0) {
+                continue;
+            }
             if (!this.tokens.get(AvslTokens.skipTrivia(this.tokens, i + 1)).is("(")) return true;
         }
         return false;
@@ -556,7 +552,9 @@ final class AvslClassicStage {
             }
             String type = name.equals("glFogFragCoord") ? "float" : "vec4";
             helpers.add(new Declaration(name, name, type + " " + name + ";", null, null));
-            if (!name.equals("glPosition") && !name.startsWith("glFragData")) this.varyings.add(new Varying(name, type, "", null));
+            if (!name.equals("glPosition") && !name.startsWith("glFragData")) {
+                this.varyings.add(new Varying(name, type, "", null));
+            }
         }
         this.declarations.addAll(0, helpers);
     }
@@ -667,16 +665,22 @@ final class AvslClassicStage {
     private boolean isPassedWithFloats(int index, int previous) {
         int next = AvslTokens.skipTrivia(this.tokens, index + 1);
         if (previous < 0 || !(this.tokens.get(previous).is("(") || this.tokens.get(previous).is(","))) return false;
-        if (next >= this.tokens.size() || !(this.tokens.get(next).is(")") || this.tokens.get(next).is(","))) return false;
+        if (next >= this.tokens.size() || !(this.tokens.get(next).is(")") || this.tokens.get(next).is(","))) {
+            return false;
+        }
         int open = enclosingOpen(index);
         int callee = open < 0 ? -1 : AvslTokens.previousSignificant(this.tokens, open);
         if (callee < 0 || !FLOAT_BUILT_INS.contains(this.tokens.get(callee).text())) return false;
         int depth = 0;
         for (int i = open + 1; i < AvslTokens.matchingClose(this.tokens, open); i++) {
             Token token = this.tokens.get(i);
-            if (token.is("(") || token.is("[")) depth++;
-            else if (token.is(")") || token.is("]")) depth--;
-            else if (depth == 0 && token.kind() == AvelGlslLexer.Kind.NUMBER && isFloatLiteral(token.text())) return true;
+            if (token.is("(") || token.is("[")) {
+                depth++;
+            } else if (token.is(")") || token.is("]")) {
+                depth--;
+            } else if (depth == 0 && token.kind() == AvelGlslLexer.Kind.NUMBER && isFloatLiteral(token.text())) {
+                return true;
+            }
         }
         return false;
     }
@@ -749,14 +753,14 @@ final class AvslClassicStage {
 
     private List<Declaration> shadowCompat() {
         List<Declaration> helpers = new ArrayList<>(shadowCompat("sampler2D", "step(coord.z, texture(shadowMap, coord.xy).r)"));
-        if (this.pack.isShadowHardwareFiltered()) helpers.addAll(shadowCompat("sampler2DShadow", "texture(shadowMap, coord)"));
+        if (this.pack.isShadowHardwareFiltered()) {
+            helpers.addAll(shadowCompat("sampler2DShadow", "texture(shadowMap, coord)"));
+        }
         return helpers;
     }
 
     private static List<Declaration> shadowCompat(String sampler, String lookup) {
         String compat = "vec4 shadow2DCompat(" + sampler + " shadowMap, vec3 coord) { return vec4(" + lookup + "); }";
         String compatLod = "vec4 shadow2DLodCompat(" + sampler + " shadowMap, vec3 coord, float lod) { return shadow2DCompat(shadowMap, coord); }";
-        return List.of(new Declaration("shadow2DCompat", "shadow2DCompat(" + sampler + ",vec3)", compat, null, null),
-                new Declaration("shadow2DLodCompat", "shadow2DLodCompat(" + sampler + ",vec3,float)", compatLod, null, null));
-    }
+        return List.of(new Declaration("shadow2DCompat", "shadow2DCompat(" + sampler + ",vec3)", compat, null, null), new Declaration("shadow2DLodCompat", "shadow2DLodCompat(" + sampler + ",vec3,float)", compatLod, null, null)); }
 }

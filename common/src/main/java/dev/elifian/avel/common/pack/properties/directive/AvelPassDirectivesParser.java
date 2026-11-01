@@ -175,9 +175,7 @@ final class AvelPassDirectivesParser {
             this.problems.add("Ignoring " + key + ": buffer objects use indexes " + MIN_BUFFER_OBJECT_INDEX + " to " + AvelPassDirectives.MAX_BUFFER_OBJECT);
             return;
         }
-        if (size < MIN_BUFFER_OBJECT_SIZE) {
-            return;
-        }
+        if (size < MIN_BUFFER_OBJECT_SIZE) return;
         BufferObject bufferObject = words.length <= FIXED_SIZE_MAX_WORDS ? new BufferObject(index, size, false, NO_RELATIVE_SCALE, NO_RELATIVE_SCALE) : parseRelativeBufferObject(index, size, words);
         if (bufferObject == null) {
             reportMalformedBufferObject(key, value);

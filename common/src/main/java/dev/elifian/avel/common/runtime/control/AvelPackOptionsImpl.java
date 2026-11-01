@@ -191,9 +191,7 @@ public final class AvelPackOptionsImpl implements AvelPackOptions {
     private boolean doListenersAllowProfileValues(Map<String, String> profileValues) {
         for (Map.Entry<String, String> optionValue : profileValues.entrySet()) {
             String option = optionValue.getKey();
-            if (definition(option) == null) {
-                continue;
-            }
+            if (definition(option) == null) continue;
             String oldValue = value(option);
             String newValue = optionValue.getValue();
             if (!newValue.equals(oldValue) && !this.manager.events().optionChanging(option, oldValue, newValue)) {

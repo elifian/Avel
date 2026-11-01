@@ -38,19 +38,19 @@ abstract class WeatherEffectRendererMixin {
         return AvelWeatherColumns.rememberMotionBlockingHeight(x, z, original.call(level, type, x, z));
     }
 
-    @WrapOperation(method = EXTRACT, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;getPrecipitationAt(" + "Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/biome/Biome$Precipitation;"))
+    @WrapOperation(method = EXTRACT, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;getPrecipitationAt(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/biome/Biome$Precipitation;"))
     private Biome.Precipitation avel$cachedColumnPrecipitation(ClientLevel level, BlockPos position, Operation<Biome.Precipitation> original) {
         Biome.Precipitation cached = AvelWeatherColumns.cachedPrecipitation(position);
         return cached != null ? cached : AvelWeatherColumns.rememberPrecipitation(position, original.call(level, position));
     }
 
-    @WrapOperation(method = EXTRACT, at = @At(value = "INVOKE", target = "Lnet/minecraft/util/LightCoordsUtil;" + "getLightCoords(Lnet/minecraft/world/level/BlockAndLightGetter;Lnet/minecraft/core/BlockPos;)I"))
+    @WrapOperation(method = EXTRACT, at = @At(value = "INVOKE", target = "Lnet/minecraft/util/LightCoordsUtil;getLightCoords(Lnet/minecraft/world/level/BlockAndLightGetter;Lnet/minecraft/core/BlockPos;)I"))
     private int avel$cachedColumnLight(BlockAndLightGetter level, BlockPos position, Operation<Integer> original) {
         if (AvelWeatherColumns.hasLightColor(position)) return AvelWeatherColumns.lightColor(position);
         return AvelWeatherColumns.rememberLightColor(position, original.call(level, position));
     }
 
-    @ModifyArg(method = "render(Lnet/minecraft/client/renderer/state/level/WeatherRenderState;" + "Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;)V", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;getCompiledPipeline(" + "Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;)" + "Lcom/mojang/renderpearl/api/pipeline/CompiledRenderPipeline;"))
+    @ModifyArg(method = "render(Lnet/minecraft/client/renderer/state/level/WeatherRenderState;Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;)V", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;getCompiledPipeline(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;)Lcom/mojang/renderpearl/api/pipeline/CompiledRenderPipeline;"))
     private RenderPipeline avel$weatherPipeline(RenderPipeline pipeline) {
         if (AvelSkyHooks.isMaskingWeather()) return AvelHostPipelines.erasing(pipeline);
         return AvelWorld.writesWeatherDepth() ? AvelHostPipelines.depthWriting(pipeline) : pipeline;

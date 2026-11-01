@@ -13,8 +13,8 @@ public final class AvelDimensionEffects {
     private AvelDimensionEffects() {
     }
 
-    public static ResourceLocation of(DimensionType type) {
-        //#if MC >= 26.3
+//#if MC >= 26.3
+    //$$ public static ResourceLocation of(DimensionType type) {
         //$$ return switch (type.skybox()) {
             //$$ case OVERWORLD -> OVERWORLD;
             //$$ case END -> THE_END;

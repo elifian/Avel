@@ -61,9 +61,7 @@ final class AvelPackPropertiesBuilder {
     }
 
     private void readPreprocessedEntry(String key, String untrimmedValue) {
-        if (isLayoutKey(key)) {
-            return;
-        }
+        if (isLayoutKey(key)) return;
         String value = untrimmedValue.trim();
         if (isProgramToggleKey(key)) readProgramToggle(key, value);
         else if (key.startsWith(TEXTURE_PREFIX) || key.startsWith(CUSTOM_TEXTURE_PREFIX)) this.textures.put(key, value);
@@ -132,9 +130,7 @@ final class AvelPackPropertiesBuilder {
     }
 
     private void readLayoutEntry(String key, String value) {
-        if (!isLayoutKey(key)) {
-            return;
-        }
+        if (!isLayoutKey(key)) return;
         this.raw.put(key, value);
         if (key.equals(SLIDERS_KEY)) {
             this.sliders = List.copyOf(AvelPropertiesReader.splitWords(value));

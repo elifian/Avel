@@ -106,9 +106,7 @@ public final class AvelElementVariantPacks {
         try {
             return variantLoad.join();
         } catch (CompletionException exception) {
-            if (exception.getCause() instanceof AvelPackException packException) {
-                throw packException;
-            }
+            if (exception.getCause() instanceof AvelPackException packException) throw packException;
             throw new AvelPackException("Cannot load an element variant: " + exception.getCause(), exception);
         }
     }

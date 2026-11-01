@@ -77,7 +77,9 @@ public final class AvelMainWrapper {
     private void declareInjections() {
         if (appliesSceneLightmap()) appendShaderFile(DYNAMIC_LIGHT_FUNCTIONS, Map.of());
         if (this.program.usesSurface()) declareSurface();
-        if (this.program.fadesIntoForeignGeometry()) this.footer.append(this.stage.isVertex() ? "out" : "in").append(" float avel_vanillaFadeDistance;\n");
+        if (this.program.fadesIntoForeignGeometry()) {
+            this.footer.append(this.stage.isVertex() ? "out" : "in").append(" float avel_vanillaFadeDistance;\n");
+        }
         String foreignFragment = this.program.foreignFragment();
         if (!this.stage.isVertex() && !foreignFragment.isEmpty()) {
             appendEndingWithNewline(foreignFragment);
@@ -157,7 +159,9 @@ public final class AvelMainWrapper {
         appendResource("vertex_main_initialise");
         if (this.program.drawsTerrain()) appendResource("vertex_main_rotate_baked_shade");
         if (this.program.drawsForeignSceneGeometry()) appendResource("vertex_main_shade_foreign_geometry");
-        if (this.program.fadesIntoForeignGeometry()) appendStatement("avel_vanillaFadeDistance = length(avel_position.xz)");
+        if (this.program.fadesIntoForeignGeometry()) {
+            appendStatement("avel_vanillaFadeDistance = length(avel_position.xz)");
+        }
         if (appliesSceneLightmap()) appendShaderFile(LIGHTMAP_VERTEX, LIGHTMAP_DEFINES);
         if (this.program.forwardsVertexAlpha()) appendResource("vertex_main_forward_alpha");
         if (this.program.forwardsEntityColor()) appendResource("vertex_main_forward_entity_color");

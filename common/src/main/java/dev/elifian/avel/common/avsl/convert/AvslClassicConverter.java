@@ -159,7 +159,9 @@ public final class AvslClassicConverter {
     }
 
     private static Conversion convert(AvelPackSource source, AvelPack pack, Map<String, String> temporalOptions, Progress progress) throws IOException, AvelPackException {
-        if (temporalOptions == null) temporalOptions = AvelInferredCompat.mapping(AvelPackKey.of(source.name()), pack, source).section(AvelCompatSections.TEMPORAL_UPSCALE);
+        if (temporalOptions == null) {
+            temporalOptions = AvelInferredCompat.mapping(AvelPackKey.of(source.name()), pack, source).section(AvelCompatSections.TEMPORAL_UPSCALE);
+        }
         return new AvslClassicConverter(source, pack, temporalOptions == null ? Map.of() : temporalOptions).run(progress);
     }
 
@@ -180,7 +182,9 @@ public final class AvslClassicConverter {
     private static Path outputFolder(Path packPath) throws IOException {
         String name = packPath.getFileName().toString().replaceFirst("(?i)\\.zip$", "") + " AVSL";
         Path output = packPath.resolveSibling(name);
-        for (int copy = 2; Files.exists(output) && !Files.exists(output.resolve(REPORT)); copy++) output = packPath.resolveSibling(name + " " + copy);
+        for (int copy = 2; Files.exists(output) && !Files.exists(output.resolve(REPORT)); copy++) {
+            output = packPath.resolveSibling(name + " " + copy);
+        }
         return output;
     }
 
@@ -298,7 +302,9 @@ public final class AvslClassicConverter {
     private void noteExtraStages(String folder, String program) {
         for (String extension : List.of("gsh", "tcs", "tes")) {
             String stagePath = path(folder, program + "." + extension);
-            if (this.source.exists(stagePath)) this.notes.add(AvelIncludePaths.displayName(stagePath) + ": classic geometry and tessellation stages are not converted; write them as AvelSL blocks");
+            if (this.source.exists(stagePath)) {
+                this.notes.add(AvelIncludePaths.displayName(stagePath) + ": classic geometry and tessellation stages are not converted; write them as AvelSL blocks");
+            }
         }
     }
 
@@ -400,7 +406,9 @@ public final class AvslClassicConverter {
             pass.append(guarded(declaration, this.namespace.varyingGuard(varying.name())));
         }
         pass.append("    }\n    fragment {\n");
-        for (Varying varying : copied) pass.append(guarded("        " + varying.name() + " = v_" + varying.name() + ";\n", this.namespace.varyingGuard(varying.name())));
+        for (Varying varying : copied) {
+            pass.append(guarded("        " + varying.name() + " = v_" + varying.name() + ";\n", this.namespace.varyingGuard(varying.name())));
+        }
         appendVariants(pass, variants, variant -> fragmentBody(program, variant));
         pass.append("    }\n}\n\n");
         this.passes.append(pass);
@@ -443,9 +451,13 @@ public final class AvslClassicConverter {
     private String fragmentBody(String program, Variant variant) {
         StringBuilder body = new StringBuilder("        ").append(variant.fragmentMain()).append("();\n");
         List<GuardedBuffers> alternatives = variant.drawBuffers();
-        if (alternatives.isEmpty()) body.append(writes(program, variant, null));
-        else if (alternatives.size() == 1 && alternatives.get(0).guard() == null) body.append(writes(program, variant, alternatives.get(0).buffers()));
-        else appendWriteChain(body, program, variant, alternatives);
+        if (alternatives.isEmpty()) {
+            body.append(writes(program, variant, null));
+        } else if (alternatives.size() == 1 && alternatives.get(0).guard() == null) {
+            body.append(writes(program, variant, alternatives.get(0).buffers()));
+        } else {
+            appendWriteChain(body, program, variant, alternatives);
+        }
         this.colorTargets.addAll(variant.vertex().colorTargets);
         this.colorTargets.addAll(variant.fragment().colorTargets);
         this.shadowTargets.addAll(variant.vertex().shadowTargets);
@@ -511,7 +523,9 @@ public final class AvslClassicConverter {
         Set<String> mipmaps = new TreeSet<>();
         for (Variant variant : variants) {
             for (AvslClassicStage stage : List.of(variant.vertex(), variant.fragment())) {
-                for (Map.Entry<String, String> constant : stage.constants.entrySet()) addMipmap(mipmaps, constant.getKey(), constant.getValue());
+                for (Map.Entry<String, String> constant : stage.constants.entrySet()) {
+                    addMipmap(mipmaps, constant.getKey(), constant.getValue());
+                }
             }
         }
         return mipmaps;
@@ -584,12 +598,16 @@ public final class AvslClassicConverter {
     private void appendModules(StringBuilder text, Map<String, byte[]> files) {
         Map<String, StringBuilder> modules = new LinkedHashMap<>();
         for (Entry entry : this.namespace.order) {
-            if (entry.isDefine()) moduleText(modules, text, entry).append(guarded(entry.declaration.text() + "\n", entry.guard()));
+            if (entry.isDefine()) {
+                moduleText(modules, text, entry).append(guarded(entry.declaration.text() + "\n", entry.guard()));
+            }
         }
         for (StringBuilder module : modules.values()) module.append('\n');
         text.append('\n');
         for (Entry entry : this.namespace.order) {
-            if (!entry.isDefine()) moduleText(modules, text, entry).append(guarded(entry.declaration.text() + "\n", entry.guard())).append('\n');
+            if (!entry.isDefine()) {
+                moduleText(modules, text, entry).append(guarded(entry.declaration.text() + "\n", entry.guard())).append('\n');
+            }
         }
         for (Map.Entry<String, StringBuilder> module : modules.entrySet()) {
             text.append("import \"").append(module.getKey()).append("\";\n");
@@ -612,8 +630,11 @@ public final class AvslClassicConverter {
         for (int index : this.shadowTargets) {
             text.append("target scolor").append(index).append(" : ").append(targetFormat(setting("shadowcolor" + index + "Format", null, "RGBA8"))).append(" shadow");
             String clearColor = setting("shadowcolor" + index + "ClearColor", null, null);
-            if (!this.constants.flag("shadowcolor" + index + "Clear", true)) text.append(" keep");
-            else text.append(" clear(").append(clearColor == null ? "1.0, 1.0, 1.0, 1.0" : clearComponents(clearColor)).append(')');
+            if (!this.constants.flag("shadowcolor" + index + "Clear", true)) {
+                text.append(" keep");
+            } else {
+                text.append(" clear(").append(clearColor == null ? "1.0, 1.0, 1.0, 1.0" : clearComponents(clearColor)).append(')');
+            }
             text.append(";\n");
         }
         text.append('\n');
@@ -655,7 +676,9 @@ public final class AvslClassicConverter {
         if (open >= 0 && close > open) text = text.substring(open + 1, close);
         String[] parts = text.split("\\s*,\\s*");
         List<String> components = new ArrayList<>();
-        for (int i = 0; i < 4; i++) components.add(AvslClassicOptions.optionValue("float", parts[Math.min(i, parts.length - 1)].strip()));
+        for (int i = 0; i < 4; i++) {
+            components.add(AvslClassicOptions.optionValue("float", parts[Math.min(i, parts.length - 1)].strip()));
+        }
         return String.join(", ", components);
     }
 
@@ -672,7 +695,9 @@ public final class AvslClassicConverter {
         List<String> shadow = new ArrayList<>();
         for (Map.Entry<String, String> setting : SHADOW_SETTINGS.entrySet()) {
             String value = CONSTANT_SETTINGS.contains(setting.getValue()) ? constantSetting(setting.getValue()) : this.properties.flags().get(setting.getValue());
-            if (setting.getKey().equals("hardwareFiltering")) value = this.stagePack.isShadowHardwareFiltered() ? "true" : null;
+            if (setting.getKey().equals("hardwareFiltering")) {
+                value = this.stagePack.isShadowHardwareFiltered() ? "true" : null;
+            }
             if (value != null) shadow.add(setting.getKey() + " = " + value.strip() + ";");
         }
         appendSection(text, "shadow", shadow);
@@ -689,7 +714,9 @@ public final class AvslClassicConverter {
         String value = this.constants.raw(name);
         if (value == null) return null;
         value = value.strip();
-        if (AvslClassicOptions.NUMBER.matcher(value).matches()) return AvslClassicOptions.optionValue(name.equals("shadowMapResolution") ? "int" : "float", value);
+        if (AvslClassicOptions.NUMBER.matcher(value).matches()) {
+            return AvslClassicOptions.optionValue(name.equals("shadowMapResolution") ? "int" : "float", value);
+        }
         return value;
     }
 
@@ -704,7 +731,9 @@ public final class AvslClassicConverter {
         for (String path : this.source.list("shaders")) {
             String relative = path.substring(SHADERS.length());
             String extension = relative.substring(relative.lastIndexOf('.') + 1);
-            if (CODE_EXTENSIONS.contains(extension) || CONVERTED_FILES.contains(relative) || relative.equals("avel.json5")) continue;
+            if (CODE_EXTENSIONS.contains(extension) || CONVERTED_FILES.contains(relative) || relative.equals("avel.json5")) {
+                continue;
+            }
             byte[] bytes = this.source.readBytes(path);
             if (bytes != null) files.put(relative, bytes);
         }
@@ -736,7 +765,9 @@ public final class AvslClassicConverter {
             report.append("- ").append(note.getKey());
             if (!places.isEmpty()) {
                 report.append(" (").append(String.join(", ", places.subList(0, Math.min(places.size(), REPORTED_PLACES))));
-                if (places.size() > REPORTED_PLACES) report.append(" and ").append(places.size() - REPORTED_PLACES).append(" more");
+                if (places.size() > REPORTED_PLACES) {
+                    report.append(" and ").append(places.size() - REPORTED_PLACES).append(" more");
+                }
                 report.append(')');
             }
             report.append('\n');

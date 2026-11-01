@@ -33,9 +33,7 @@ final class AvelPreprocessorLines {
     static void rewriteDefinitionBody(List<Token> tokens, int index, UnaryOperator<String> bodyRewriter) {
         String directive = tokens.get(index).text();
         Matcher define = DEFINE_DIRECTIVE.matcher(directive);
-        if (!define.find()) {
-            return;
-        }
+        if (!define.find()) return;
         String rewritten = directive.substring(0, define.end()) + bodyRewriter.apply(directive.substring(define.end()));
         if (!rewritten.equals(directive)) tokens.set(index, new Token(Kind.PREPROCESSOR, rewritten));
     }

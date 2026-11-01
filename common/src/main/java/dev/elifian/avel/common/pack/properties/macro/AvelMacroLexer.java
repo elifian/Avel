@@ -100,7 +100,9 @@ final class AvelMacroLexer {
     }
 
     private String multiCharacterPunctuatorAtPosition() {
-        if (this.position + 1 >= this.end || !isMultiCharacterPunctuatorTail(this.text.charAt(this.position + 1))) return null;
+        if (this.position + 1 >= this.end || !isMultiCharacterPunctuatorTail(this.text.charAt(this.position + 1))) {
+            return null;
+        }
         for (String candidate : LONGEST_FIRST_MULTI_CHARACTER_PUNCTUATORS) {
             boolean fitsInRange = this.position + candidate.length() <= this.end;
             if (fitsInRange && this.text.startsWith(candidate, this.position)) return candidate;

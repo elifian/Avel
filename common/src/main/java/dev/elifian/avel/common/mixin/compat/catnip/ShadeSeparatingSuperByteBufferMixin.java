@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class ShadeSeparatingSuperByteBufferMixin {
     private static final Direction[] AVEL$DIRECTIONS = Direction.values();
 
-    @WrapOperation(method = "lambda$getLight$3", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;" + "getLightColor(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;)I", remap = true), require = 0, remap = false)
+    @WrapOperation(method = "lambda$getLight$3", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;getLightColor(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;)I", remap = true), require = 0, remap = false)
     private static int avel$lightOutsideSolidBlocks(BlockAndTintGetter level, BlockPos pos, Operation<Integer> getLightColor) {
         if (!AvelWorld.isInstalled() || !level.getBlockState(pos).isSolidRender(level, pos)) {
             return getLightColor.call(level, pos);

@@ -38,9 +38,7 @@ public final class AvelChunkTransformRegistry implements AvelChunkTransforms {
 
     @Override
     public void pop() {
-        if (this.openScopes.isEmpty()) {
-            throw new IllegalStateException("No chunk transform scope is open");
-        }
+        if (this.openScopes.isEmpty()) throw new IllegalStateException("No chunk transform scope is open");
         closeScopesFrom(this.openScopes.size());
     }
 

@@ -102,9 +102,7 @@ public final class AvelStageContext {
     }
 
     public void fail(String message) {
-        if (this.errors.contains(message)) {
-            return;
-        }
+        if (this.errors.contains(message)) return;
         this.errors.add(message);
         this.program.warnings().add(qualified(message));
         this.program.errors().add(qualified(message));

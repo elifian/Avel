@@ -94,11 +94,8 @@ public final class AvelTrigonometry {
         int depth = 0;
         for (int i = closeIndex; i >= 0; i--) {
             Token token = tokens.get(i);
-            if (token.isPunctuation(")")) {
-                depth++;
-            } else if (token.isPunctuation("(") && --depth == 0) {
-                return i;
-            }
+            if (token.isPunctuation(")")) depth++;
+            else if (token.isPunctuation("(") && --depth == 0) return i;
         }
         return -1;
     }
@@ -109,9 +106,7 @@ public final class AvelTrigonometry {
         for (FunctionBody function : functions) {
             if (isHash(tokens, function)) hashes.add(function.name(tokens));
         }
-        if (hashes.isEmpty()) {
-            return;
-        }
+        if (hashes.isEmpty()) return;
         for (int i = functions.size() - 1; i >= 0; i--) {
             FunctionBody function = functions.get(i);
             if (hashes.contains(function.name(tokens)) || callsAny(tokens, function, hashes)) {
@@ -136,9 +131,7 @@ public final class AvelTrigonometry {
 
     private static int functionReturnType(List<Token> tokens, int bodyOpen) {
         int parametersClose = previousSignificant(tokens, bodyOpen);
-        if (parametersClose < 0 || !tokens.get(parametersClose).isPunctuation(")")) {
-            return -1;
-        }
+        if (parametersClose < 0 || !tokens.get(parametersClose).isPunctuation(")")) return -1;
         int parametersOpen = previousMatchingOpen(tokens, parametersClose);
         int name = parametersOpen < 0 ? -1 : previousSignificant(tokens, parametersOpen);
         int returnType = name < 0 ? -1 : previousSignificant(tokens, name);
@@ -182,22 +175,16 @@ public final class AvelTrigonometry {
         int dot = AvelGlslLexer.nextSignificant(tokens, sineOpen + 1);
         int dotOpen = AvelGlslLexer.nextSignificant(tokens, dot + 1);
         boolean isSineOfDot = tokens.get(sine).isIdentifier("sin") && tokens.get(sineOpen).isPunctuation("(") && tokens.get(dot).isIdentifier("dot") && tokens.get(dotOpen).isPunctuation("(");
-        if (!isSineOfDot) {
-            return;
-        }
+        if (!isSineOfDot) return;
         int dotClose = AvelGlslLexer.matchingClose(tokens, dotOpen);
         int sineClose = AvelGlslLexer.matchingClose(tokens, sineOpen);
         int fractClose = AvelGlslLexer.matchingClose(tokens, fractOpen);
         int comma = topLevelComma(tokens, dotOpen, dotClose);
-        if (dotClose >= endOfSource || sineClose >= endOfSource || fractClose >= endOfSource || comma < 0) {
-            return;
-        }
+        if (dotClose >= endOfSource || sineClose >= endOfSource || fractClose >= endOfSource || comma < 0) return;
         int times = AvelGlslLexer.nextSignificant(tokens, sineClose + 1);
         int scale = AvelGlslLexer.nextSignificant(tokens, times + 1);
         boolean hasShape = AvelGlslLexer.nextSignificant(tokens, dotClose + 1) == sineClose && tokens.get(times).isPunctuation("*") && isGoldbergScale(tokens.get(scale)) && AvelGlslLexer.nextSignificant(tokens, scale + 1) == fractClose;
-        if (!hasShape || !isLiteralVector(tokens, comma + 1, dotClose)) {
-            return;
-        }
+        if (!hasShape || !isLiteralVector(tokens, comma + 1, dotClose)) return;
         tokens.set(fract, new Token(Kind.IDENTIFIER, LATTICE_HASH));
         AvelPreprocessorLines.blank(tokens, sine, dotOpen);
         AvelPreprocessorLines.blank(tokens, comma, fractClose - 1);
@@ -207,13 +194,9 @@ public final class AvelTrigonometry {
         int depth = 0;
         for (int i = open + 1; i < close; i++) {
             Token token = tokens.get(i);
-            if (token.isPunctuation("(") || token.isPunctuation("[")) {
-                depth++;
-            } else if (token.isPunctuation(")") || token.isPunctuation("]")) {
-                depth--;
-            } else if (depth == 0 && token.isPunctuation(",")) {
-                return i;
-            }
+            if (token.isPunctuation("(") || token.isPunctuation("[")) depth++;
+            else if (token.isPunctuation(")") || token.isPunctuation("]")) depth--;
+            else if (depth == 0 && token.isPunctuation(",")) return i;
         }
         return -1;
     }

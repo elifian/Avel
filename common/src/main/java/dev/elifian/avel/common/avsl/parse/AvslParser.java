@@ -89,7 +89,9 @@ public final class AvslParser {
                 recover(start);
             }
         }
-        for (GuardFrame frame : this.guards) this.problems.add(location(frame.opener()) + ": #" + directiveName(frame.opener().text()) + " has no #endif");
+        for (GuardFrame frame : this.guards) {
+            this.problems.add(location(frame.opener()) + ": #" + directiveName(frame.opener().text()) + " has no #endif");
+        }
     }
 
     private void recover(int start) {
@@ -163,7 +165,9 @@ public final class AvslParser {
                 if (directive.equals("endif")) {
                     this.guards.remove(this.guards.size() - 1);
                 } else {
-                    if (directive.equals("elif")) this.module.conditions.add(new AvslModule.Condition(location(token), text));
+                    if (directive.equals("elif")) {
+                        this.module.conditions.add(new AvslModule.Condition(location(token), text));
+                    }
                     frame.lines().add(text);
                 }
             }
@@ -205,7 +209,9 @@ public final class AvslParser {
                 this.module.conditions.add(new AvslModule.Condition(location(token), token.text().strip()));
             }
         }
-        for (Token opener : open) this.problems.add(error(opener, "#" + directiveName(opener.text()) + " has no #endif in this block").getMessage());
+        for (Token opener : open) {
+            this.problems.add(error(opener, "#" + directiveName(opener.text()) + " has no #endif in this block").getMessage());
+        }
     }
 
     private void parseImport() throws IOException {
@@ -218,7 +224,9 @@ public final class AvslParser {
             throw error(path, "the Avel library needs no import: call its functions as avel.toWorld(...), without the avel_ prefix");
         }
         String imported = resolve(text);
-        if (!this.parsedFiles.contains(imported)) parseInto(imported, this.module, this.reader, this.parsedFiles, this.problems);
+        if (!this.parsedFiles.contains(imported)) {
+            parseInto(imported, this.module, this.reader, this.parsedFiles, this.problems);
+        }
     }
 
     private String resolve(String path) {
@@ -262,8 +270,12 @@ public final class AvslParser {
             }
         }
         expect(";");
-        if (type != OptionType.BOOL && values.isEmpty()) throw error(typeToken, "option " + name + " needs values(...) or range(min, max, step)");
-        if (type == OptionType.BOOL && !values.isEmpty()) throw error(typeToken, "bool option " + name + " takes no values");
+        if (type != OptionType.BOOL && values.isEmpty()) {
+            throw error(typeToken, "option " + name + " needs values(...) or range(min, max, step)");
+        }
+        if (type == OptionType.BOOL && !values.isEmpty()) {
+            throw error(typeToken, "bool option " + name + " takes no values");
+        }
         this.module.options.add(new AvslModule.Option(location, type, name, value, values, isRange, isSlider, role));
     }
 
@@ -303,8 +315,12 @@ public final class AvslParser {
             }
         }
         expect(";");
-        if (isShadow && (!scales.isEmpty() || !fixedSize.isEmpty())) throw error(this.tokens.get(this.index - 1), "shadow target " + name + " has the size of the shadow map and takes no scale or size");
-        if (!scales.isEmpty() && !fixedSize.isEmpty()) throw error(this.tokens.get(this.index - 1), "target " + name + " takes scale(...) or size(...), not both");
+        if (isShadow && (!scales.isEmpty() || !fixedSize.isEmpty())) {
+            throw error(this.tokens.get(this.index - 1), "shadow target " + name + " has the size of the shadow map and takes no scale or size");
+        }
+        if (!scales.isEmpty() && !fixedSize.isEmpty()) {
+            throw error(this.tokens.get(this.index - 1), "target " + name + " takes scale(...) or size(...), not both");
+        }
         this.module.targets.add(new AvslModule.Target(location, name, format, isShadow, clear, scales, fixedSize));
     }
 
@@ -326,7 +342,9 @@ public final class AvslParser {
             }
         }
         expect(";");
-        if (size.isEmpty() == scale.isEmpty()) throw error(this.tokens.get(this.index - 1), "image " + name + " needs exactly one of size(...) and scale(...)");
+        if (size.isEmpty() == scale.isEmpty()) {
+            throw error(this.tokens.get(this.index - 1), "image " + name + " needs exactly one of size(...) and scale(...)");
+        }
         this.module.images.add(new AvslModule.Image(location, name, format, size, scale, keep));
     }
 
@@ -436,7 +454,9 @@ public final class AvslParser {
             throw error(type, keyword.text() + " type must be one of " + String.join(", ", EXPRESSION_TYPES) + hint);
         }
         String name = identifier();
-        if (!peek().is("=")) throw error(peek(), keyword.text() + " " + name + " needs '= expression'; built-in uniforms are already declared");
+        if (!peek().is("=")) {
+            throw error(peek(), keyword.text() + " " + name + " needs '= expression'; built-in uniforms are already declared");
+        }
         next();
         int start = this.index;
         while (!peek().is(";")) {
@@ -507,7 +527,9 @@ public final class AvslParser {
                 this.index = AvslTokens.matchingClose(this.tokens, this.index - 1) + 1;
                 continue;
             }
-            if (token.isEnd() || token.is("{")) throw error(this.tokens.get(start), "expected a function, struct, const or variable");
+            if (token.isEnd() || token.is("{")) {
+                throw error(this.tokens.get(start), "expected a function, struct, const or variable");
+            }
             if ((token.is(";") || token.is("=") || token.is("[")) && name != null) {
                 parseVariableRest(token);
                 addDeclaration(location, Set.of(name), start, false);
@@ -518,13 +540,9 @@ public final class AvslParser {
         }
         if (name == null) throw error(peek(), "function needs a name");
         this.index = AvslTokens.matchingClose(this.tokens, this.index) + 1;
-        if (peek().is(";")) {
-            next();
-        } else if (peek().is("{")) {
-            this.index = AvslTokens.matchingClose(this.tokens, this.index) + 1;
-        } else {
-            throw error(peek(), "function " + name + " needs a body");
-        }
+        if (peek().is(";")) next();
+        else if (peek().is("{")) this.index = AvslTokens.matchingClose(this.tokens, this.index) + 1;
+        else throw error(peek(), "function " + name + " needs a body");
         addDeclaration(location, Set.of(name), start, true);
     }
 
@@ -538,7 +556,9 @@ public final class AvslParser {
         while (!peek().is(";")) {
             Token token = next();
             if (token.isEnd()) throw error(stop, "missing ';' after the variable");
-            if (token.is("(") || token.is("[") || token.is("{")) this.index = AvslTokens.matchingClose(this.tokens, this.index - 1) + 1;
+            if (token.is("(") || token.is("[") || token.is("{")) {
+                this.index = AvslTokens.matchingClose(this.tokens, this.index - 1) + 1;
+            }
         }
         next();
     }
@@ -580,7 +600,9 @@ public final class AvslParser {
         next();
         StageBodies stages = stageBodies();
         if (stages.compute != null && stages.hasDrawStage()) throw error(first, "a compute pass has no other blocks");
-        if (stages.tessControl != null && stages.tessEvaluation == null) throw error(first, "a tessControl block needs a tessEvaluation block");
+        if (stages.tessControl != null && stages.tessEvaluation == null) {
+            throw error(first, "a tessControl block needs a tessEvaluation block");
+        }
         this.module.passes.add(new AvslModule.Pass(location, passName.type(), passName.name(), when, blend, targetBlend, mipmaps, groups, scale, stages.vertex, stages.tessControl, stages.tessEvaluation, stages.geometry, stages.fragment, stages.compute));
     }
 
@@ -592,7 +614,9 @@ public final class AvslParser {
         }
         String stage = words.get(0);
         if (stage.equals("gbuffers")) {
-            if (words.size() != 2) throw error(first, "geometry passes are written gbuffers.<what>, like gbuffers.terrain");
+            if (words.size() != 2) {
+                throw error(first, "geometry passes are written gbuffers.<what>, like gbuffers.terrain");
+            }
             return new PassName("gbuffers/" + words.get(1));
         }
         if (stage.equals("shadow")) {
@@ -618,13 +642,17 @@ public final class AvslParser {
                 case "vertex" -> stages.vertex = body(stageToken, List.of());
                 case "tessControl" -> {
                     List<String> vertices = numberList();
-                    if (vertices.size() != 1) throw error(stageToken, "tessControl takes the vertices of a patch, like tessControl(3)");
+                    if (vertices.size() != 1) {
+                        throw error(stageToken, "tessControl takes the vertices of a patch, like tessControl(3)");
+                    }
                     stages.tessControl = body(stageToken, vertices);
                 }
                 case "tessEvaluation" -> stages.tessEvaluation = body(stageToken, wordList());
                 case "geometry" -> {
                     List<String> layout = wordList();
-                    if (layout.size() != 3) throw error(stageToken, "geometry takes the input, the output and the most vertices, like geometry(triangles, triangle_strip, 3)");
+                    if (layout.size() != 3) {
+                        throw error(stageToken, "geometry takes the input, the output and the most vertices, like geometry(triangles, triangle_strip, 3)");
+                    }
                     stages.geometry = body(stageToken, layout);
                 }
                 case "fragment" -> stages.fragment = body(stageToken, List.of());
@@ -704,7 +732,9 @@ public final class AvslParser {
         if (peek().is("{")) body = body(keyword, List.of());
         else next();
         int sources = (color.isEmpty() ? 0 : 1) + (texture == null ? 0 : 1) + (body == null ? 0 : 1);
-        if (sources != 1) throw error(keyword, "layer " + name + " needs exactly one of color(...), texture(...) and a { shader body }");
+        if (sources != 1) {
+            throw error(keyword, "layer " + name + " needs exactly one of color(...), texture(...) and a { shader body }");
+        }
         this.module.layers.add(new AvslModule.Layer(location, name, color, texture, body, place, blend, fit, opacity, pages));
     }
 
@@ -728,7 +758,9 @@ public final class AvslParser {
 
     private String string() {
         Token token = next();
-        if (token.kind() != AvelGlslLexer.Kind.STRING) throw error(token, "expected a quoted string, got '" + token.text() + "'");
+        if (token.kind() != AvelGlslLexer.Kind.STRING) {
+            throw error(token, "expected a quoted string, got '" + token.text() + "'");
+        }
         return token.text().substring(1, token.text().length() - 1);
     }
 
@@ -742,9 +774,13 @@ public final class AvslParser {
             if (token.is(":") && words.size() == 1 && target == null) {
                 target = words.remove(0);
             } else if (token.is(",") || token.is(")")) {
-                if (target != null) targetBlend.put(target, String.join(" ", words));
-                else if (whole != null || !targetBlend.isEmpty()) throw error(token, "per-target blend is written blend(target: MODE, other: MODE), after an optional MODE for the whole pass");
-                else whole = String.join(" ", words);
+                if (target != null) {
+                    targetBlend.put(target, String.join(" ", words));
+                } else if (whole != null || !targetBlend.isEmpty()) {
+                    throw error(token, "per-target blend is written blend(target: MODE, other: MODE), after an optional MODE for the whole pass");
+                } else {
+                    whole = String.join(" ", words);
+                }
                 if (token.is(")")) return whole;
                 words.clear();
                 target = null;
@@ -763,7 +799,9 @@ public final class AvslParser {
         List<Token> body = List.copyOf(this.tokens.subList(open + 1, close));
         checkDirectives(body);
         for (Token token : body) {
-            if (token.isIdentifier() && token.text().startsWith("gl_")) throw error(token, token.text() + " is raw GLSL; use the AvelSL name for it");
+            if (token.isIdentifier() && token.text().startsWith("gl_")) {
+                throw error(token, token.text() + " is raw GLSL; use the AvelSL name for it");
+            }
         }
         this.index = close + 1;
         return new Body(location(stage), body, layout);
@@ -783,7 +821,9 @@ public final class AvslParser {
         while (true) {
             names.add(identifier());
             if (next().is(")")) return names;
-            if (!this.tokens.get(this.index - 1).is(",")) throw error(this.tokens.get(this.index - 1), "expected ',' or ')'");
+            if (!this.tokens.get(this.index - 1).is(",")) {
+                throw error(this.tokens.get(this.index - 1), "expected ',' or ')'");
+            }
         }
     }
 
@@ -792,7 +832,9 @@ public final class AvslParser {
         List<String> words = new ArrayList<>();
         while (true) {
             Token word = next();
-            if (!word.isIdentifier() && word.kind() != AvelGlslLexer.Kind.NUMBER) throw error(word, "expected a name or a number, got '" + word.text() + "'");
+            if (!word.isIdentifier() && word.kind() != AvelGlslLexer.Kind.NUMBER) {
+                throw error(word, "expected a name or a number, got '" + word.text() + "'");
+            }
             words.add(word.text());
             Token separator = next();
             if (separator.is(")")) return words;

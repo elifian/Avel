@@ -48,9 +48,7 @@ public final class AvelLightmapImpl implements AvelLightmap {
         int result = vanillaRgb;
         for (AvelOverrideStack.Entry<AvelLightmapGenerator> entry : this.stack.entriesInBlendOrder()) {
             float weight = entry.weight(nowMillis);
-            if (weight <= 0.0f || !this.clock.isAccepted(entry.owner(), this.stack.target())) {
-                continue;
-            }
+            if (weight <= 0.0f || !this.clock.isAccepted(entry.owner(), this.stack.target())) continue;
             result = mixRgb(result, generatedColor(entry, blockLight, skyLight, result, context), weight);
         }
         return result;

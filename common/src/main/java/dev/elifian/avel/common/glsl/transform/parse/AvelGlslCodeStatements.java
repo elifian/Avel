@@ -38,9 +38,7 @@ final class AvelGlslCodeStatements {
     }
 
     private void trackPunctuation(Token token) {
-        if (token.kind() != AvelGlslLexer.Kind.PUNCTUATION) {
-            return;
-        }
+        if (token.kind() != AvelGlslLexer.Kind.PUNCTUATION) return;
         switch (token.text()) {
             case "(", "[" -> this.bracketDepth++;
             case ")", "]" -> this.bracketDepth--;
@@ -80,9 +78,7 @@ final class AvelGlslCodeStatements {
     }
 
     private void finishStatementAtSemicolon() {
-        if (this.bracketDepth > 0) {
-            return;
-        }
+        if (this.bracketDepth > 0) return;
         int firstIndex = this.significantIndices.get(0);
         int lastIndex = this.significantIndices.get(this.significantIndices.size() - 1);
         this.statements.add(new Statement(firstIndex, lastIndex, List.copyOf(this.significantIndices)));

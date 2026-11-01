@@ -18,9 +18,7 @@ final class AvelConstantOverrides {
 
     static void apply(AvelStageContext stage, ParsedStatement parsed) {
         Map<String, String> overrides = stage.program().constantOverrides();
-        if (overrides.isEmpty() || !parsed.hasQualifier(CONST_QUALIFIER)) {
-            return;
-        }
+        if (overrides.isEmpty() || !parsed.hasQualifier(CONST_QUALIFIER)) return;
         for (Declarator declarator : parsed.declarators()) {
             String value = overrides.get(declarator.name());
             if (value != null && declarator.arraySuffix().isEmpty()) {
@@ -32,9 +30,7 @@ final class AvelConstantOverrides {
     private static void replaceInitializer(AvelStageContext stage, String type, Declarator declarator, String value) {
         AvelTokenEdits edits = stage.edits();
         int equalsSign = initializerStart(edits, declarator);
-        if (equalsSign == NO_INITIALIZER) {
-            return;
-        }
+        if (equalsSign == NO_INITIALIZER) return;
         String literal = typedLiteral(type, value);
         edits.replaceKeepingLineCount(edits.nextSignificant(equalsSign + 1), declarator.to(), literal);
         stage.warn("const " + type + " " + declarator.name() + " set to " + literal + " to match the runtime value");

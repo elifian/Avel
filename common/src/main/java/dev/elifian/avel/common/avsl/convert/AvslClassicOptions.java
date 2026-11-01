@@ -66,7 +66,9 @@ final class AvslClassicOptions {
 
     static String optionValue(String type, String value) {
         String number = value.endsWith("f") || value.endsWith("F") ? value.substring(0, value.length() - 1) : value;
-        if (type.equals("float") && !number.contains(".") && !number.contains("e") && !number.contains("E")) return number + ".0";
+        if (type.equals("float") && !number.contains(".") && !number.contains("e") && !number.contains("E")) {
+            return number + ".0";
+        }
         return type.equals("bool") ? value : number;
     }
 
@@ -84,13 +86,17 @@ final class AvslClassicOptions {
 
     private void appendDefine(StringBuilder text, AvelOption option, String defaultValue) {
         String valueMacro = this.valueMacros.get(defaultValue);
-        if (valueMacro != null) text.append("#define ").append(defaultValue).append(' ').append(valueMacro).append('\n');
+        if (valueMacro != null) {
+            text.append("#define ").append(defaultValue).append(' ').append(valueMacro).append('\n');
+        }
         text.append("#define ").append(option.name()).append(' ').append(defaultValue).append('\n');
         this.notes.add(option.sourcePath() + ": option " + option.name() + " has values AvelSL options can't hold; kept as #define " + option.name() + " " + defaultValue);
     }
 
     private void appendOption(StringBuilder text, AvelOption option, String type, String defaultValue, List<String> values) {
-        if (!defaultValue.equals(option.defaultValue())) this.notes.add(option.name() + " defaults to " + defaultValue + ": Avel's temporal upscaler does the antialiasing");
+        if (!defaultValue.equals(option.defaultValue())) {
+            this.notes.add(option.name() + " defaults to " + defaultValue + ": Avel's temporal upscaler does the antialiasing");
+        }
         text.append("option ").append(type).append(' ').append(option.name()).append(" = ").append(optionValue(type, defaultValue));
         if (!type.equals("bool")) {
             text.append(" values(").append(String.join(", ", values.stream().map(value -> optionValue(type, value)).toList())).append(')');
@@ -147,7 +153,9 @@ final class AvslClassicOptions {
 
     private JsonPrimitive optionJson(AvelOption option, String value) {
         String type = optionType(option);
-        if (type == null || type.equals("bool")) return type == null ? new JsonPrimitive(value) : new JsonPrimitive(Boolean.parseBoolean(value));
+        if (type == null || type.equals("bool")) {
+            return type == null ? new JsonPrimitive(value) : new JsonPrimitive(Boolean.parseBoolean(value));
+        }
         return new JsonPrimitive(new BigDecimal(optionValue(type, value)));
     }
 

@@ -19,7 +19,7 @@ final class AvelManifestBuffers {
         Map<String, Integer> buffers = new LinkedHashMap<>();
         for (String name : section.keys()) {
             if (!isUsableName.test(name)) {
-                section.problem(name, "is not a usable buffer name; it is taken by another resource or a built-in " + "sampler");
+                section.problem(name, "is not a usable buffer name; it is taken by another resource or a built-in sampler");
                 continue;
             }
             if (buffers.size() == MAX_BUFFERS) {

@@ -243,8 +243,12 @@ public final class AvelProfilerOverlay {
     }
 
     private static String frameRateLine(int mode) {
-        if (mode == AvelConfig.FPS_PROFILER_OVERLAY) return String.format(Locale.ROOT, FPS_FORMAT, FRAME_RATE.framesPerSecond());
-        if (Double.isNaN(FRAME_RATE.gpuMillis())) return String.format(Locale.ROOT, NO_GPU_TIME_FORMAT, FRAME_RATE.framesPerSecond(), FRAME_RATE.cpuMillis());
+        if (mode == AvelConfig.FPS_PROFILER_OVERLAY) {
+            return String.format(Locale.ROOT, FPS_FORMAT, FRAME_RATE.framesPerSecond());
+        }
+        if (Double.isNaN(FRAME_RATE.gpuMillis())) {
+            return String.format(Locale.ROOT, NO_GPU_TIME_FORMAT, FRAME_RATE.framesPerSecond(), FRAME_RATE.cpuMillis());
+        }
         return String.format(Locale.ROOT, FRAME_TIME_FORMAT, FRAME_RATE.framesPerSecond(), FRAME_RATE.gpuMillis(), FRAME_RATE.cpuMillis());
     }
 

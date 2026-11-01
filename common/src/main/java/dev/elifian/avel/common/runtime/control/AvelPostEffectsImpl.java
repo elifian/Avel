@@ -74,9 +74,7 @@ public final class AvelPostEffectsImpl implements AvelPostEffects {
         List<AppliedPostEffect> next = new ArrayList<>(this.effectsByKey.size());
         for (AvelOverrideStack<AvelPostEffect> stack : this.effectsByKey.values()) {
             AvelOverrideStack.Entry<AvelPostEffect> winner = stack.findWinner(nowMillis, this.clock.overrideFilter());
-            if (winner == null) {
-                continue;
-            }
+            if (winner == null) continue;
             float weight = winner.weight(nowMillis) * winner.value.strength();
             if (weight > NO_WEIGHT) {
                 next.add(new AppliedPostEffect(winner.owner(), winner.value, winner.priority(), winner.registrationSequence, weight));

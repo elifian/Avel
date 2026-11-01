@@ -76,8 +76,11 @@ final class AvelVanillaDraws {
         boolean isAlphaTested = draw.alphaTest().canDiscard();
         for (List<AvelShaderInjection> familyInjected : this.familyInjections.selections(family, isShadowPass)) {
             AvelProgram program = this.library.program(draw.kind(), withShaderInjections(shader, familyInjected));
-            if (this.familyInjections.isActiveSelection(family, isShadowPass, familyInjected)) warmup.addDraw(program, shader.layout(), isAlphaTested);
-            else warmup.addDeferredDraw(program, shader.layout(), isAlphaTested);
+            if (this.familyInjections.isActiveSelection(family, isShadowPass, familyInjected)) {
+                warmup.addDraw(program, shader.layout(), isAlphaTested);
+            } else {
+                warmup.addDeferredDraw(program, shader.layout(), isAlphaTested);
+            }
         }
     }
 

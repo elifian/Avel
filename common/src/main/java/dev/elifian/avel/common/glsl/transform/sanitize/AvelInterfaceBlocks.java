@@ -77,11 +77,8 @@ public final class AvelInterfaceBlocks {
         int depth = 0;
         for (int i = closeIndex; i >= 0; i--) {
             Token token = tokens.get(i);
-            if (token.isPunctuation(")")) {
-                depth++;
-            } else if (token.isPunctuation("(") && --depth == 0) {
-                return i;
-            }
+            if (token.isPunctuation(")")) depth++;
+            else if (token.isPunctuation("(") && --depth == 0) return i;
         }
         return 0;
     }
