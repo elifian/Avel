@@ -22,13 +22,16 @@ import org.joml.Matrix4fc;
 
 /**
  * Closes the edge of the loaded terrain in the shadow map with walls from the bottom of the world up to the heightmap,
- * so sunlight that would travel underground past the drawn sections does not reach caves.
+ * so sunlight that would travel underground past the drawn sections does not reach caves. Walls are cut into short
+ * pieces because packs distort shadow positions per vertex, and a long quad would cut straight across the curved map.
  */
 public final class AvelShadowSkirt {
     private static final int CHUNK_SIZE = 16;
     private static final int WHITE = 0xFFFFFFFF;
     private static final int FULL_BRIGHT = 0xF000F0;
     private static final float NEAR_CLIP_DEPTH = -0.999f;
+    private static final int PIECE_WIDTH = 2;
+    private static final int PIECE_HEIGHT = 16;
 
     private final ClientLevel level;
     private final Vec3 camera;
@@ -115,14 +118,27 @@ public final class AvelShadowSkirt {
 
     private void emitQuad(float startX, float startZ, float endX, float endZ, int top, float normalX, float normalZ) {
         if (top <= this.bottomY) return;
-        emitVertex(startX, this.bottomY, startZ, normalX, normalZ);
+        int columns = Mth.ceil(Math.max(Math.abs(endX - startX), Math.abs(endZ - startZ)) / PIECE_WIDTH);
+        for (int column = 0; column < columns; column++) {
+            float fromX = Mth.lerp((float) column / columns, startX, endX);
+            float fromZ = Mth.lerp((float) column / columns, startZ, endZ);
+            float toX = Mth.lerp((float) (column + 1) / columns, startX, endX);
+            float toZ = Mth.lerp((float) (column + 1) / columns, startZ, endZ);
+            for (int bottom = this.bottomY; bottom < top; bottom += PIECE_HEIGHT) {
+                emitPiece(fromX, fromZ, toX, toZ, bottom, Math.min(bottom + PIECE_HEIGHT, top), normalX, normalZ);
+            }
+        }
+    }
+
+    private void emitPiece(float startX, float startZ, float endX, float endZ, int bottom, int top, float normalX, float normalZ) {
+        emitVertex(startX, bottom, startZ, normalX, normalZ);
         emitVertex(startX, top, startZ, normalX, normalZ);
         emitVertex(endX, top, endZ, normalX, normalZ);
-        emitVertex(endX, this.bottomY, endZ, normalX, normalZ);
-        emitVertex(endX, this.bottomY, endZ, -normalX, -normalZ);
+        emitVertex(endX, bottom, endZ, normalX, normalZ);
+        emitVertex(endX, bottom, endZ, -normalX, -normalZ);
         emitVertex(endX, top, endZ, -normalX, -normalZ);
         emitVertex(startX, top, startZ, -normalX, -normalZ);
-        emitVertex(startX, this.bottomY, startZ, -normalX, -normalZ);
+        emitVertex(startX, bottom, startZ, -normalX, -normalZ);
     }
 
     private void emitVertex(float worldX, float worldY, float worldZ, float normalX, float normalZ) {
