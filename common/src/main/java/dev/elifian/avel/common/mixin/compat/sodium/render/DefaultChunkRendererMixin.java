@@ -42,49 +42,23 @@ abstract class DefaultChunkRendererMixin {
     @Unique
     private int avel$sectionRunCapacity;
 
-    @ModifyExpressionValue(method = "render", at = @At(value = "FIELD",
-//#if MC >= 1.21.1
-            target = "Lnet/caffeinemc/mods/sodium/client/gui/SodiumOptions$PerformanceSettings;useBlockFaceCulling:Z"),
-//#else
-            //$$ target = "Lme/jellysquid/mods/sodium/client/gui/SodiumGameOptions$PerformanceSettings;" + "useBlockFaceCulling:Z"),
-//#endif
-            remap = false)
+    @ModifyExpressionValue(method = "render", at = @At(value = "FIELD", target = USE_BLOCK_FACE_CULLING), remap = false)
     private boolean avel$skipFaceCullingWhileDrawingShadow(boolean useBlockFaceCulling) {
         return AvelSodiumShadow.shouldCullBlockFaces(useBlockFaceCulling);
     }
-
-//#if MC >= 1.21.1
-    @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/region/RenderRegion;" + "getCachedBatch(Lnet/caffeinemc/mods/sodium/client/render/chunk/terrain/TerrainRenderPass;" + ")Lnet/caffeinemc/mods/sodium/client/gl/device/MultiDrawBatch;"), require = 0, remap = false)
-    private MultiDrawBatch avel$keepCameraBatchCacheOutOfShadowDraw(RenderRegion region, TerrainRenderPass pass, Operation<MultiDrawBatch> getCachedBatch) {
-        if (!AvelSodiumShadow.isDrawingShadow()) return getCachedBatch.call(region, pass);
-        return AvelSodiumShadow.clearedShadowCommandBatch();
-    }
-//#endif
 
     @Inject(method = "fillCommandBuffer", at = @At("HEAD"), require = 0, remap = false)
     private static void avel$forgetSectionStarts(CallbackInfo ci, @Local(argsOnly = true) MultiDrawBatch batch) {
         AvelSodiumSectionDraws.beginFill(batch);
     }
 
-    @ModifyExpressionValue(method = "fillCommandBuffer", at = @At(value = "INVOKE",
-//#if MC >= 1.21.1
-            target = "Lnet/caffeinemc/mods/sodium/client/util/iterator/ByteIterator;nextByteAsInt()I"),
-//#else
-            //$$ target = "Lme/jellysquid/mods/sodium/client/util/iterator/ByteIterator;nextByteAsInt()I"),
-//#endif
-            require = 0, remap = false)
+    @ModifyExpressionValue(method = "fillCommandBuffer", at = @At(value = "INVOKE", target = NEXT_SECTION_INDEX), require = 0, remap = false)
     private static int avel$recordSectionStart(int sectionIndex, @Local(argsOnly = true) MultiDrawBatch batch, @Local(argsOnly = true) RenderRegion region) {
         AvelSodiumSectionDraws.sectionStarts(batch.size, region.getChunkX() + LocalSectionIndex.unpackX(sectionIndex), region.getChunkY() + LocalSectionIndex.unpackY(sectionIndex), region.getChunkZ() + LocalSectionIndex.unpackZ(sectionIndex));
         return sectionIndex;
     }
 
-    @WrapOperation(method = "render", at = @At(value = "INVOKE",
-//#if MC >= 1.21.1
-            target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/DefaultChunkRenderer;executeDrawBatch(" + "Lnet/caffeinemc/mods/sodium/client/gl/device/CommandList;" + "Lnet/caffeinemc/mods/sodium/client/gl/tessellation/GlTessellation;" + "Lnet/caffeinemc/mods/sodium/client/gl/device/MultiDrawBatch;)V"),
-//#else
-            //$$ target = "Lme/jellysquid/mods/sodium/client/render/chunk/DefaultChunkRenderer;executeDrawBatch(" + "Lme/jellysquid/mods/sodium/client/gl/device/CommandList;" + "Lme/jellysquid/mods/sodium/client/gl/tessellation/GlTessellation;" + "Lme/jellysquid/mods/sodium/client/gl/device/MultiDrawBatch;)V"),
-//#endif
-            require = 0, remap = false)
+    @WrapOperation(method = "render", at = @At(value = "INVOKE", target = EXECUTE_DRAW_BATCH), require = 0, remap = false)
     private void avel$drawTransformedSectionsSeparately(CommandList commandList, GlTessellation tessellation, MultiDrawBatch batch, Operation<Void> executeDrawBatch) {
         boolean isDrawn = AvelSodiumSectionDraws.drawTransformed(batch, batch.size, (first, count) -> {
             MultiDrawBatch run = this.avel$sectionRunBatch(batch.size);
@@ -106,4 +80,20 @@ abstract class DefaultChunkRendererMixin {
         }
         return this.avel$sectionRunBatch;
     }
+
+//#if MC >= 1.21.1
+    private static final String USE_BLOCK_FACE_CULLING = "Lnet/caffeinemc/mods/sodium/client/gui/SodiumOptions$PerformanceSettings;useBlockFaceCulling:Z";
+    private static final String NEXT_SECTION_INDEX = "Lnet/caffeinemc/mods/sodium/client/util/iterator/ByteIterator;nextByteAsInt()I";
+    private static final String EXECUTE_DRAW_BATCH = "Lnet/caffeinemc/mods/sodium/client/render/chunk/DefaultChunkRenderer;executeDrawBatch(Lnet/caffeinemc/mods/sodium/client/gl/device/CommandList;Lnet/caffeinemc/mods/sodium/client/gl/tessellation/GlTessellation;Lnet/caffeinemc/mods/sodium/client/gl/device/MultiDrawBatch;)V";
+
+    @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/region/RenderRegion;getCachedBatch(Lnet/caffeinemc/mods/sodium/client/render/chunk/terrain/TerrainRenderPass;)Lnet/caffeinemc/mods/sodium/client/gl/device/MultiDrawBatch;"), require = 0, remap = false)
+    private MultiDrawBatch avel$keepCameraBatchCacheOutOfShadowDraw(RenderRegion region, TerrainRenderPass pass, Operation<MultiDrawBatch> getCachedBatch) {
+        if (!AvelSodiumShadow.isDrawingShadow()) return getCachedBatch.call(region, pass);
+        return AvelSodiumShadow.clearedShadowCommandBatch();
+    }
+//#else
+    //$$ private static final String USE_BLOCK_FACE_CULLING = "Lme/jellysquid/mods/sodium/client/gui/SodiumGameOptions$PerformanceSettings;useBlockFaceCulling:Z";
+    //$$ private static final String NEXT_SECTION_INDEX = "Lme/jellysquid/mods/sodium/client/util/iterator/ByteIterator;nextByteAsInt()I";
+    //$$ private static final String EXECUTE_DRAW_BATCH = "Lme/jellysquid/mods/sodium/client/render/chunk/DefaultChunkRenderer;executeDrawBatch(Lme/jellysquid/mods/sodium/client/gl/device/CommandList;Lme/jellysquid/mods/sodium/client/gl/tessellation/GlTessellation;Lme/jellysquid/mods/sodium/client/gl/device/MultiDrawBatch;)V";
+//#endif
 }

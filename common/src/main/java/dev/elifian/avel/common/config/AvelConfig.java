@@ -46,6 +46,9 @@ public final class AvelConfig {
     public static final int MIN_SHADOW_REUSE_FRAMES = 1;
     public static final int MAX_SHADOW_REUSE_FRAMES = 30;
     public static final int DEFAULT_SHADOW_REUSE_FRAMES = 8;
+    public static final int MIN_SHADOW_BLOCK_ENTITY_DISTANCE = 0;
+    public static final int MAX_SHADOW_BLOCK_ENTITY_DISTANCE = 64;
+    public static final int DEFAULT_SHADOW_BLOCK_ENTITY_DISTANCE = 32;
 
     private static final Gson GSON = new Gson();
     private static final String CLIENT_FILE = "avel-client.json5";
@@ -64,9 +67,10 @@ public final class AvelConfig {
     public static final AvelSetting<Integer> SHADOW_DISTANCE = AvelSetting.integer("shadowDistance", TIER_DEFAULT_SHADOW_DISTANCE, "Shadow distance in chunks. 0 = chosen by GPU tier.");
     public static final AvelSetting<Boolean> SHADOW_REUSE = AvelSetting.flag("shadowReuse", true, "Cache terrain shadows and redraw only moving casters while the sun, the camera cell and blocks stay.");
     public static final AvelSetting<Integer> SHADOW_REUSE_FRAMES = AvelSetting.integer("shadowReuseFrames", DEFAULT_SHADOW_REUSE_FRAMES, MIN_SHADOW_REUSE_FRAMES, MAX_SHADOW_REUSE_FRAMES, "Most shadow frames in a row the terrain shadow cache is kept, " + MIN_SHADOW_REUSE_FRAMES + ".." + MAX_SHADOW_REUSE_FRAMES + "; bounds how long swaying leaves cast stale shadows.");
+    public static final AvelSetting<Integer> SHADOW_BLOCK_ENTITY_DISTANCE = AvelSetting.integer("shadowBlockEntityDistance", DEFAULT_SHADOW_BLOCK_ENTITY_DISTANCE, MIN_SHADOW_BLOCK_ENTITY_DISTANCE, MAX_SHADOW_BLOCK_ENTITY_DISTANCE, "Block entities cast shadows within this many blocks of the camera, " + MIN_SHADOW_BLOCK_ENTITY_DISTANCE + ".." + MAX_SHADOW_BLOCK_ENTITY_DISTANCE + ", 0 = none; mods without instancing (Create under a pack) redraw each one on the CPU for the shadow map.");
     public static final AvelSetting<String> GPU_TIER = AvelSetting.name("gpuTier", "Force a GPU tier (" + tierNames() + "), null = detect automatically.");
-    public static final AvelSetting<Boolean> SHOW_LOADING_PROGRESS = AvelSetting.flag("showLoadingProgress", true, "true: compile shaders in short steps between frames, the game stays smooth. false: load the whole pack at " + "once, a short freeze and no progress bar.");
-    public static final AvelSetting<Boolean> WARMUP_ON_WORLD_LOAD = AvelSetting.flag("warmupOnWorldLoad", true, "Compile the pack's shaders while the world-loading screen is shown, so the pack is ready when the world " + "appears.");
+    public static final AvelSetting<Boolean> SHOW_LOADING_PROGRESS = AvelSetting.flag("showLoadingProgress", true, "true: compile shaders in short steps between frames, the game stays smooth. false: load the whole pack at once, a short freeze and no progress bar.");
+    public static final AvelSetting<Boolean> WARMUP_ON_WORLD_LOAD = AvelSetting.flag("warmupOnWorldLoad", true, "Compile the pack's shaders while the world-loading screen is shown, so the pack is ready when the world appears.");
     public static final AvelSetting<Boolean> ADAPTIVE_FRAME_PACING = AvelSetting.flag("adaptiveFramePacing", true, "While a pack is active, cap FPS at framePacingTargetFps.");
     public static final AvelSetting<Integer> FRAME_PACING_TARGET_FPS = AvelSetting.integer("framePacingTargetFps", BOOSTED_MONITOR_FRAME_PACING_TARGET, "Frame pacing target, " + MIN_FRAME_PACING_TARGET_FPS + ".." + MAX_FRAME_PACING_TARGET_FPS + ". 0 = monitor refresh rate, -1 = monitor refresh rate x1.5.").normalizedBy(AvelConfig::normalizeFramePacingTarget);
     public static final AvelSetting<Boolean> SPREAD_ENTITY_TICKS = AvelSetting.flag("spreadEntityTicks", false, "Spread the client ticks of all mobs across frames, not only ChaosLib mobs.");

@@ -101,7 +101,9 @@ vec3 accumulate(vec3 current, vec3 world, out vec4 history) {
         return current;
     }
     float motion = length((previousUv - screen.uv) * vec2(viewWidth, viewHeight));
-    vec3 blended = mix(previous.rgb, current, mix(0.1, 0.25, smoothstep(0.0, 8.0, motion)));
+    float change = length(current - previous.rgb) / (length(current) + length(previous.rgb) + 0.05);
+    float response = max(mix(0.1, 0.25, smoothstep(0.0, 8.0, motion)), smoothstep(0.2, 0.6, change));
+    vec3 blended = mix(previous.rgb, current, response);
     history.rgb = blended;
     return blended;
 }

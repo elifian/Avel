@@ -27,24 +27,23 @@ import net.minecraft.client.resources.model.BakedModel;
 
 @Mixin(value = ChunkBuilderMeshingTask.class, remap = false)
 abstract class ChunkBuilderMeshingTaskMixin {
-    @Inject(method = "execute", at = @At(value = "INVOKE", target = "Lnet/minecraft/core/BlockPos$MutableBlockPos;" + "set(III)Lnet/minecraft/core/BlockPos$MutableBlockPos;", ordinal = 1, remap = true), require = 0, remap = false)
+//#if MC >= 26.3
+    //$$ private static final String RENDER_MODEL = "Lnet/caffeinemc/mods/sodium/client/render/chunk/compile/pipeline/BlockRenderer;renderModel(Lnet/minecraft/client/renderer/block/dispatch/BlockStateModel;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)V";
+//#else
+    private static final String RENDER_MODEL = "Lnet/caffeinemc/mods/sodium/client/render/chunk/compile/pipeline/BlockRenderer;renderModel(Lnet/minecraft/client/resources/model/BakedModel;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)V";
+//#endif
+
+    @Inject(method = "execute", at = @At(value = "INVOKE", target = "Lnet/minecraft/core/BlockPos$MutableBlockPos;set(III)Lnet/minecraft/core/BlockPos$MutableBlockPos;", ordinal = 1, remap = true), require = 0, remap = false)
     private void avel$voxelizeLightBlock(CallbackInfoReturnable<?> cir, @Local ChunkBuildBuffers buffers, @Local BlockState state, @Local(ordinal = 0) BlockPos.MutableBlockPos pos) {
         AvelSodiumLightBlocks.voxelize(buffers, state, pos);
     }
 
-    @WrapOperation(method = "execute", at = @At(value = "INVOKE", target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/compile/pipeline/BlockRenderer;"
+    @WrapOperation(method = "execute", at = @At(value = "INVOKE", target = RENDER_MODEL), require = 0, remap = false)
 //#if MC >= 26.3
-            //$$ + "renderModel(Lnet/minecraft/client/renderer/block/dispatch/BlockStateModel;"
+    //$$ private void avel$renderModelInsideBlockContext(BlockRenderer renderer, BlockStateModel model, BlockState state, BlockPos pos, BlockPos origin, Operation<Void> renderModel) {
 //#else
-            + "renderModel(Lnet/minecraft/client/resources/model/BakedModel;"
+    private void avel$renderModelInsideBlockContext(BlockRenderer renderer, BakedModel model, BlockState state, BlockPos pos, BlockPos origin, Operation<Void> renderModel) {
 //#endif
-            + "Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;" + "Lnet/minecraft/core/BlockPos;)V"), require = 0, remap = false)
-//#if MC >= 26.3
-    //$$ private void avel$renderModelInsideBlockContext(BlockRenderer renderer, BlockStateModel model, BlockState state,
-//#else
-    private void avel$renderModelInsideBlockContext(BlockRenderer renderer, BakedModel model, BlockState state,
-//#endif
-            BlockPos pos, BlockPos origin, Operation<Void> renderModel) {
         AvelTerrainVertex.beginBlock(state, pos.getX(), pos.getY(), pos.getZ());
         try {
             renderModel.call(renderer, model, state, pos, origin);

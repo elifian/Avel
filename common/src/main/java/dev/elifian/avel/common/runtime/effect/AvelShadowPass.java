@@ -313,10 +313,11 @@ public final class AvelShadowPass {
             this.profiler.end(scope);
         }
         PackCasters packBlockEntities = packCasters("shadowBlockEntities", "shadowLightBlockEntities");
-        if (packBlockEntities != PackCasters.NONE || casters.hasForcedBlockEntityCasters()) {
+        double blockEntityDistance = Math.min(this.entityShadowDistance, AvelRuntimeManager.get().setting(AvelConfig.SHADOW_BLOCK_ENTITY_DISTANCE));
+        if (blockEntityDistance > 0.0 && (packBlockEntities != PackCasters.NONE || casters.hasForcedBlockEntityCasters())) {
             int scope = this.profiler.begin(AvelProfileKind.SHADOW, "block_entities");
             enterCasterPhase(AvelWorldPhase.BLOCK_ENTITIES, AvelRenderStage.BLOCK_ENTITIES);
-            AvelShadowEntities.renderBlockEntities(camera, view.modelView(), view.projection(), packBlockEntities, this.entityShadowDistance, casters, this.targets.shadowDirtyRegion());
+            AvelShadowEntities.renderBlockEntities(camera, view.modelView(), view.projection(), packBlockEntities, blockEntityDistance, casters, this.targets.shadowDirtyRegion());
             releaseVanillaShader();
             this.profiler.end(scope);
         }

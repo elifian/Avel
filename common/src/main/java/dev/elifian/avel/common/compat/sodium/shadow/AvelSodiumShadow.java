@@ -13,9 +13,12 @@ import org.joml.Matrix4fc;
 //$$ import net.caffeinemc.mods.sodium.client.gpu.device.batch.MultiDrawBatch;
 //$$ import net.caffeinemc.mods.sodium.client.gpu.device.batch.VKMultiDrawBatch;
 //#elseif MC >= 1.21.1
+import java.util.ArrayDeque;
+import java.util.Map;
 import net.caffeinemc.mods.sodium.client.gl.device.CommandList;
 import net.caffeinemc.mods.sodium.client.gl.device.MultiDrawBatch;
 import net.caffeinemc.mods.sodium.client.gl.device.RenderDevice;
+import net.caffeinemc.mods.sodium.client.render.chunk.TaskQueueType;
 //#endif
 //#if MC >= 1.21.1
 import net.caffeinemc.mods.sodium.client.model.quad.properties.ModelQuadFacing;
@@ -142,12 +145,34 @@ public final class AvelSodiumShadow {
         }
     }
 
-    private static void drawPass(CommandList commandList, TerrainRenderPass pass, int regionHalf) {
-//#if MC >= 1.21.1
-        chunkRenderer.render(shadowMatrices, commandList, VISIBLE_SECTIONS.visibleRenderLists(regionHalf), pass, camera, usesIndexedTranslucency);
-//#else
-        //$$ chunkRenderer.render(shadowMatrices, commandList, VISIBLE_SECTIONS.visibleRenderLists(regionHalf), pass, camera);
+    public static boolean isDrawingShadow() {
+        return isDrawingShadow;
+    }
+
+    public static boolean shouldCullBlockFaces(boolean isSodiumFaceCullingEnabled) {
+        return isSodiumFaceCullingEnabled && !isDrawingShadow;
+    }
 //#endif
+
+//#if MC < 26.3 && MC >= 1.21.1
+    private static void drawPass(CommandList commandList, TerrainRenderPass pass, int regionHalf) {
+        chunkRenderer.render(shadowMatrices, commandList, VISIBLE_SECTIONS.visibleRenderLists(regionHalf), pass, camera, usesIndexedTranslucency);
+    }
+//#elseif MC < 26.3
+    //$$ private static void drawPass(CommandList commandList, TerrainRenderPass pass, int regionHalf) {
+        //$$ chunkRenderer.render(shadowMatrices, commandList, VISIBLE_SECTIONS.visibleRenderLists(regionHalf), pass, camera);
+    //$$ }
+//#endif
+
+//#if MC >= 1.21.1 && MC < 26.3
+    public static MultiDrawBatch clearedShadowCommandBatch() {
+        if (shadowCommandBatch == null) shadowCommandBatch = new MultiDrawBatch(SHADOW_BATCH_CAPACITY);
+        shadowCommandBatch.clear();
+        return shadowCommandBatch;
+    }
+
+    public static void queueBuildsOfShadowSections(Map<TaskQueueType, ArrayDeque<RenderSection>> taskLists) {
+        VISIBLE_SECTIONS.queueBuildsOfSectionsAwaitingBuild(taskLists);
     }
 //#endif
 }

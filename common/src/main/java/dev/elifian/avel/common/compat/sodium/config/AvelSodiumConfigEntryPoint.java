@@ -130,7 +130,8 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
             OptionGroupBuilder shadows = this.builder.createOptionGroup()
                     .addOption(shadowCadenceSlider())
                     .addOption(shadowReuseSlider())
-                    .addOption(shadowDistanceSlider());
+                    .addOption(shadowDistanceSlider())
+                    .addOption(shadowBlockEntityDistanceSlider());
             OptionGroupBuilder framePacing = this.builder.createOptionGroup()
                     .addOption(framePacingTargetSlider())
                     .addOption(menuFpsSlider())
@@ -262,6 +263,18 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
                     .setBinding(this.settings::stageShadowDistanceStep, this.settings::loadShadowDistanceStep)
                     .setStorageHandler(this.commitSettingsOnce)
                     .setImpact(OptionImpact.HIGH);
+        }
+
+        private IntegerOptionBuilder shadowBlockEntityDistanceSlider() {
+            return this.builder.createIntegerOption(Avel.id("shadow_block_entities"))
+                    .setName(text("shadow_block_entities"))
+                    .setTooltip(tooltip("shadow_block_entities"))
+                    .setDefaultValue(AvelVideoSettings.DEFAULT_SHADOW_BLOCK_ENTITY_DISTANCE)
+                    .setRange(AvelVideoSettings.MIN_SHADOW_BLOCK_ENTITY_DISTANCE, AvelVideoSettings.MAX_SHADOW_BLOCK_ENTITY_DISTANCE, AvelVideoSettings.SHADOW_BLOCK_ENTITY_DISTANCE_STEP)
+                    .setValueFormatter(this.settings::shadowBlockEntityDistanceLabel)
+                    .setBinding(this.settings::applyShadowBlockEntityDistance, this.settings::loadShadowBlockEntityDistance)
+                    .setStorageHandler(this.commitSettingsOnce)
+                    .setImpact(OptionImpact.MEDIUM);
         }
 
         private BooleanOptionBuilder showLoadingProgressToggle() {

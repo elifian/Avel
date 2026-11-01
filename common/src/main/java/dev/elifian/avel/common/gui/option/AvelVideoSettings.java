@@ -50,6 +50,10 @@ public final class AvelVideoSettings {
     public static final int MIN_SHADOW_REUSE_FRAMES = AvelConfig.MIN_SHADOW_REUSE_FRAMES;
     public static final int MAX_SHADOW_REUSE_FRAMES = AvelConfig.MAX_SHADOW_REUSE_FRAMES;
     public static final int DEFAULT_SHADOW_REUSE_FRAMES = AvelConfig.DEFAULT_SHADOW_REUSE_FRAMES;
+    public static final int MIN_SHADOW_BLOCK_ENTITY_DISTANCE = AvelConfig.MIN_SHADOW_BLOCK_ENTITY_DISTANCE;
+    public static final int MAX_SHADOW_BLOCK_ENTITY_DISTANCE = AvelConfig.MAX_SHADOW_BLOCK_ENTITY_DISTANCE;
+    public static final int DEFAULT_SHADOW_BLOCK_ENTITY_DISTANCE = AvelConfig.DEFAULT_SHADOW_BLOCK_ENTITY_DISTANCE;
+    public static final int SHADOW_BLOCK_ENTITY_DISTANCE_STEP = 8;
     public static final int FPS_PROFILER_OVERLAY = AvelConfig.FPS_PROFILER_OVERLAY;
     public static final int DETAILED_PROFILER_OVERLAY = AvelConfig.DETAILED_PROFILER_OVERLAY;
     public static final int PROFILER_OVERLAY_MODES = DETAILED_PROFILER_OVERLAY + 1;
@@ -318,6 +322,19 @@ public final class AvelVideoSettings {
 
     public Component shadowReuseFramesLabel(int frames) {
         return markDefault(Component.translatable("avel.video.shadow_reuse_frames.frames", frames), frames == DEFAULT_SHADOW_REUSE_FRAMES);
+    }
+
+    public int loadShadowBlockEntityDistance() {
+        return AvelRuntimeManager.get().setting(AvelConfig.SHADOW_BLOCK_ENTITY_DISTANCE);
+    }
+
+    public void applyShadowBlockEntityDistance(int blocks) {
+        AvelRuntimeManager.get().setSetting(AvelConfig.SHADOW_BLOCK_ENTITY_DISTANCE, blocks);
+    }
+
+    public Component shadowBlockEntityDistanceLabel(int blocks) {
+        Component label = blocks == MIN_SHADOW_BLOCK_ENTITY_DISTANCE ? Component.translatable("avel.video.shadow_block_entities.off") : Component.translatable("avel.video.shadow_block_entities.blocks", blocks);
+        return markDefault(label, blocks == DEFAULT_SHADOW_BLOCK_ENTITY_DISTANCE);
     }
 
     public boolean loadFlashProtection() {
