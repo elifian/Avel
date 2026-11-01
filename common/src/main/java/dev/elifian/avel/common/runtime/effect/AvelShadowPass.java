@@ -25,6 +25,7 @@ import dev.elifian.avel.common.runtime.uniform.view.AvelShadowMatrices;
 import dev.elifian.avel.common.runtime.uniform.view.AvelShadowMatrices.CacheUpdate;
 import dev.elifian.avel.common.world.AvelWorldPhase;
 import dev.elifian.avel.common.world.render.AvelShadowEntities;
+import dev.elifian.avel.common.world.render.AvelShadowEntities.EntityGroup;
 import dev.elifian.avel.common.world.render.AvelShadowEntities.PackCasters;
 import dev.elifian.avel.common.world.terrain.AvelShadowCasterBounds;
 import dev.elifian.avel.common.world.terrain.AvelShadowSkirt;
@@ -81,6 +82,7 @@ public final class AvelShadowPass {
     private final double entityShadowDistance;
     private final AvelProfiler profiler;
     private final AvelShadowCasterBounds terrainCasterBounds;
+    private int heldEntityUpdates;
 
 //#if MC >= 26.3
     //$$ public AvelShadowPass(AvelPack pack, AvelStandardUniforms standardUniforms, AvelEvents events, AvelTargets targets, AvelFrameState frameState, AvelDrawUniforms drawUniforms, AvelFrameWriter frame, AvelPassChains passChains, double maxCasterDistance, AvelProfiler profiler) {
@@ -157,7 +159,8 @@ public final class AvelShadowPass {
         if (shouldDrawOpaqueTerrain()) {
             drawOpaqueTerrainAndGeometry(view, isSodiumDrawingTerrain, casters, ALL_SHADOW_REGIONS, true);
         }
-        drawEntities(camera, view, casters);
+        drawEntities(camera, view, casters, EntityGroup.ALL);
+        drawBlockEntities(camera, view, casters);
         drawModCasters(camera, view, false);
         releaseVanillaShader();
         int copiesScope = this.profiler.begin(AvelProfileKind.SHADOW, "copies");
@@ -175,10 +178,26 @@ public final class AvelShadowPass {
         Vec3 cameraPosition = view.cameraPosition();
         dirtyRegion.begin(view.modelView(), view.projection(), cameraPosition.x, cameraPosition.y, cameraPosition.z);
         if (update != CacheUpdate.KEEP) drawStaticCasters(cameraPosition, update, casters);
+        int entityCadence = AvelRuntimeManager.get().setting(AvelConfig.SHADOW_ENTITY_CADENCE);
+        boolean holdsEntities = entityCadence > AvelConfig.MIN_SHADOW_ENTITY_CADENCE;
+        boolean reusesEntities = holdsEntities && update == CacheUpdate.KEEP && this.targets.holdsShadowCasters() && this.heldEntityUpdates + 1 < entityCadence;
         int restoreScope = this.profiler.begin(AvelProfileKind.SHADOW, "copies");
-        this.targets.restoreShadowCache(MINIMUM_SHADOW_COLOR_BUFFERS, update == CacheUpdate.KEEP);
+        if (reusesEntities) this.targets.restoreHeldShadowCasters(MINIMUM_SHADOW_COLOR_BUFFERS);
+        else this.targets.restoreShadowCache(MINIMUM_SHADOW_COLOR_BUFFERS, update == CacheUpdate.KEEP);
         this.profiler.end(restoreScope);
-        drawEntities(camera, view, casters);
+        if (reusesEntities) {
+            this.heldEntityUpdates++;
+            drawEntities(camera, view, casters, EntityGroup.PLAYER);
+        } else if (holdsEntities) {
+            drawEntities(camera, view, casters, EntityGroup.OTHERS);
+            drawBlockEntities(camera, view, casters);
+            this.targets.holdShadowCasters();
+            this.heldEntityUpdates = 0;
+            drawEntities(camera, view, casters, EntityGroup.PLAYER);
+        } else {
+            drawEntities(camera, view, casters, EntityGroup.ALL);
+            drawBlockEntities(camera, view, casters);
+        }
         drawModCasters(camera, view, false);
         releaseVanillaShader();
         int copiesScope = this.profiler.begin(AvelProfileKind.SHADOW, "copies");
@@ -310,28 +329,30 @@ public final class AvelShadowPass {
         AvelVanillaTerrain.endShadow();
     }
 
-    private void drawEntities(Camera camera, ShadowView view, AvelShadowControlImpl casters) {
-        if (this.entityShadowDistance <= 0.0) return;
+    private void drawEntities(Camera camera, ShadowView view, AvelShadowControlImpl casters, EntityGroup group) {
+        double distance = Math.min(this.entityShadowDistance, AvelRuntimeManager.get().setting(AvelConfig.SHADOW_ENTITY_DISTANCE));
+        if (distance <= 0.0) return;
         PackCasters packEntities = packCasters("shadowEntities", "shadowPlayer");
-        if (packEntities != PackCasters.NONE || casters.hasForcedEntityCasters()) {
-            int scope = this.profiler.begin(AvelProfileKind.SHADOW, "entities");
-            enterCasterPhase(AvelWorldPhase.ENTITIES, AvelRenderStage.ENTITIES);
-            AvelShadowEntities.renderEntities(camera, view.modelView(), view.projection(), packEntities, this.entityShadowDistance, casters, this.targets.shadowDirtyRegion());
-            releaseVanillaShader();
-            if (AvelShadowEntities.drawsRetainedEntities(packEntities)) {
-                AvelShadowEntities.renderRetainedEntities(camera, view.modelView(), view.projection(), this.entityShadowDistance);
-            }
-            this.profiler.end(scope);
+        if (packEntities == PackCasters.NONE && !casters.hasForcedEntityCasters()) return;
+        int scope = this.profiler.begin(AvelProfileKind.SHADOW, "entities");
+        enterCasterPhase(AvelWorldPhase.ENTITIES, AvelRenderStage.ENTITIES);
+        AvelShadowEntities.renderEntities(camera, view.modelView(), view.projection(), packEntities, group, distance, casters, this.targets.shadowDirtyRegion());
+        releaseVanillaShader();
+        if (group != EntityGroup.PLAYER && AvelShadowEntities.drawsRetainedEntities(packEntities)) {
+            AvelShadowEntities.renderRetainedEntities(camera, view.modelView(), view.projection(), distance);
         }
+        this.profiler.end(scope);
+    }
+
+    private void drawBlockEntities(Camera camera, ShadowView view, AvelShadowControlImpl casters) {
         PackCasters packBlockEntities = packCasters("shadowBlockEntities", "shadowLightBlockEntities");
         double blockEntityDistance = Math.min(this.entityShadowDistance, AvelRuntimeManager.get().setting(AvelConfig.SHADOW_BLOCK_ENTITY_DISTANCE));
-        if (blockEntityDistance > 0.0 && (packBlockEntities != PackCasters.NONE || casters.hasForcedBlockEntityCasters())) {
-            int scope = this.profiler.begin(AvelProfileKind.SHADOW, "block_entities");
-            enterCasterPhase(AvelWorldPhase.BLOCK_ENTITIES, AvelRenderStage.BLOCK_ENTITIES);
-            AvelShadowEntities.renderBlockEntities(camera, view.modelView(), view.projection(), packBlockEntities, blockEntityDistance, casters, this.targets.shadowDirtyRegion());
-            releaseVanillaShader();
-            this.profiler.end(scope);
-        }
+        if (blockEntityDistance <= 0.0 || packBlockEntities == PackCasters.NONE && !casters.hasForcedBlockEntityCasters()) return;
+        int scope = this.profiler.begin(AvelProfileKind.SHADOW, "block_entities");
+        enterCasterPhase(AvelWorldPhase.BLOCK_ENTITIES, AvelRenderStage.BLOCK_ENTITIES);
+        AvelShadowEntities.renderBlockEntities(camera, view.modelView(), view.projection(), packBlockEntities, blockEntityDistance, casters, this.targets.shadowDirtyRegion());
+        releaseVanillaShader();
+        this.profiler.end(scope);
     }
 
     private PackCasters packCasters(String allFlag, String selectedFlag) {

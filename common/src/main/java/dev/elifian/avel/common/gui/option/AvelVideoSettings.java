@@ -53,6 +53,12 @@ public final class AvelVideoSettings {
     public static final int MAX_SHADOW_BLOCK_ENTITY_DISTANCE = AvelConfig.MAX_SHADOW_BLOCK_ENTITY_DISTANCE;
     public static final int DEFAULT_SHADOW_BLOCK_ENTITY_DISTANCE = AvelConfig.DEFAULT_SHADOW_BLOCK_ENTITY_DISTANCE;
     public static final int SHADOW_BLOCK_ENTITY_DISTANCE_STEP = 8;
+    public static final int MIN_SHADOW_ENTITY_DISTANCE = AvelConfig.MIN_SHADOW_ENTITY_DISTANCE;
+    public static final int MAX_SHADOW_ENTITY_DISTANCE = AvelConfig.MAX_SHADOW_ENTITY_DISTANCE;
+    public static final int DEFAULT_SHADOW_ENTITY_DISTANCE = AvelConfig.DEFAULT_SHADOW_ENTITY_DISTANCE;
+    public static final int SHADOW_ENTITY_DISTANCE_STEP = 8;
+    public static final int MIN_SHADOW_ENTITY_CADENCE = AvelConfig.MIN_SHADOW_ENTITY_CADENCE;
+    public static final int MAX_SHADOW_ENTITY_CADENCE = AvelConfig.MAX_SHADOW_ENTITY_CADENCE;
     public static final int FPS_PROFILER_OVERLAY = AvelConfig.FPS_PROFILER_OVERLAY;
     public static final int DETAILED_PROFILER_OVERLAY = AvelConfig.DETAILED_PROFILER_OVERLAY;
     public static final int PROFILER_OVERLAY_MODES = DETAILED_PROFILER_OVERLAY + 1;
@@ -332,8 +338,32 @@ public final class AvelVideoSettings {
     }
 
     public Component shadowBlockEntityDistanceLabel(int blocks) {
-        Component label = blocks == MIN_SHADOW_BLOCK_ENTITY_DISTANCE ? Component.translatable("avel.video.shadow_block_entities.off") : Component.translatable("avel.video.shadow_block_entities.blocks", blocks);
-        return markDefault(label, blocks == DEFAULT_SHADOW_BLOCK_ENTITY_DISTANCE);
+        return markDefault(casterDistanceLabel(blocks), blocks == DEFAULT_SHADOW_BLOCK_ENTITY_DISTANCE);
+    }
+
+    public int loadShadowEntityDistance() {
+        return AvelRuntimeManager.get().setting(AvelConfig.SHADOW_ENTITY_DISTANCE);
+    }
+
+    public void applyShadowEntityDistance(int blocks) {
+        AvelRuntimeManager.get().setSetting(AvelConfig.SHADOW_ENTITY_DISTANCE, blocks);
+    }
+
+    public Component shadowEntityDistanceLabel(int blocks) {
+        return markDefault(casterDistanceLabel(blocks), blocks == DEFAULT_SHADOW_ENTITY_DISTANCE);
+    }
+
+    public int loadShadowEntityCadence() {
+        return AvelRuntimeManager.get().setting(AvelConfig.SHADOW_ENTITY_CADENCE);
+    }
+
+    public void applyShadowEntityCadence(int updates) {
+        AvelRuntimeManager.get().setSetting(AvelConfig.SHADOW_ENTITY_CADENCE, updates);
+    }
+
+    public Component shadowEntityCadenceLabel(int updates) {
+        Component label = updates <= MIN_SHADOW_ENTITY_CADENCE ? Component.translatable("avel.video.shadow_entity_cadence.every_update") : Component.translatable("avel.video.shadow_entity_cadence.updates", updates);
+        return markDefault(label, updates == MIN_SHADOW_ENTITY_CADENCE);
     }
 
     public boolean loadFlashProtection() {
@@ -508,6 +538,10 @@ public final class AvelVideoSettings {
     private static Component shadowCadenceFramesLabel(int frames) {
         if (frames <= EVERY_FRAME) return Component.translatable("avel.video.shadow_cadence.every_frame");
         return Component.translatable("avel.video.shadow_cadence.frames", frames);
+    }
+
+    private static Component casterDistanceLabel(int blocks) {
+        return blocks <= 0 ? Component.translatable("avel.video.shadow_block_entities.off") : Component.translatable("avel.video.shadow_block_entities.blocks", blocks);
     }
 
     private static int shadowDistanceChunks(int step) {

@@ -131,7 +131,9 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
                     .addOption(shadowCadenceSlider())
                     .addOption(shadowReuseSlider())
                     .addOption(shadowDistanceSlider())
-                    .addOption(shadowBlockEntityDistanceSlider());
+                    .addOption(shadowBlockEntityDistanceSlider())
+                    .addOption(shadowEntityDistanceSlider())
+                    .addOption(shadowEntityCadenceSlider());
             OptionGroupBuilder framePacing = this.builder.createOptionGroup()
                     .addOption(framePacingTargetSlider())
                     .addOption(menuFpsSlider())
@@ -273,6 +275,30 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
                     .setRange(AvelVideoSettings.MIN_SHADOW_BLOCK_ENTITY_DISTANCE, AvelVideoSettings.MAX_SHADOW_BLOCK_ENTITY_DISTANCE, AvelVideoSettings.SHADOW_BLOCK_ENTITY_DISTANCE_STEP)
                     .setValueFormatter(this.settings::shadowBlockEntityDistanceLabel)
                     .setBinding(this.settings::applyShadowBlockEntityDistance, this.settings::loadShadowBlockEntityDistance)
+                    .setStorageHandler(this.commitSettingsOnce)
+                    .setImpact(OptionImpact.MEDIUM);
+        }
+
+        private IntegerOptionBuilder shadowEntityDistanceSlider() {
+            return this.builder.createIntegerOption(Avel.id("shadow_entities"))
+                    .setName(text("shadow_entities"))
+                    .setTooltip(tooltip("shadow_entities"))
+                    .setDefaultValue(AvelVideoSettings.DEFAULT_SHADOW_ENTITY_DISTANCE)
+                    .setRange(AvelVideoSettings.MIN_SHADOW_ENTITY_DISTANCE, AvelVideoSettings.MAX_SHADOW_ENTITY_DISTANCE, AvelVideoSettings.SHADOW_ENTITY_DISTANCE_STEP)
+                    .setValueFormatter(this.settings::shadowEntityDistanceLabel)
+                    .setBinding(this.settings::applyShadowEntityDistance, this.settings::loadShadowEntityDistance)
+                    .setStorageHandler(this.commitSettingsOnce)
+                    .setImpact(OptionImpact.MEDIUM);
+        }
+
+        private IntegerOptionBuilder shadowEntityCadenceSlider() {
+            return this.builder.createIntegerOption(Avel.id("shadow_entity_cadence"))
+                    .setName(text("shadow_entity_cadence"))
+                    .setTooltip(tooltip("shadow_entity_cadence"))
+                    .setDefaultValue(AvelVideoSettings.MIN_SHADOW_ENTITY_CADENCE)
+                    .setRange(AvelVideoSettings.MIN_SHADOW_ENTITY_CADENCE, AvelVideoSettings.MAX_SHADOW_ENTITY_CADENCE, SLIDER_STEP)
+                    .setValueFormatter(this.settings::shadowEntityCadenceLabel)
+                    .setBinding(this.settings::applyShadowEntityCadence, this.settings::loadShadowEntityCadence)
                     .setStorageHandler(this.commitSettingsOnce)
                     .setImpact(OptionImpact.MEDIUM);
         }

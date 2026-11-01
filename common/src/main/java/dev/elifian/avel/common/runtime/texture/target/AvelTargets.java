@@ -480,6 +480,18 @@ public final class AvelTargets implements AutoCloseable {
         this.shadow.restoreCache(minimumColorBuffers, mayRestoreRegion);
     }
 
+    public void holdShadowCasters() {
+        this.shadow.holdCasters();
+    }
+
+    public boolean holdsShadowCasters() {
+        return this.shadow.cache().holdsCasters();
+    }
+
+    public void restoreHeldShadowCasters(int minimumColorBuffers) {
+        this.shadow.restoreHeldCasters(minimumColorBuffers);
+    }
+
     public AvelShadowDirtyRegion shadowDirtyRegion() {
         return this.shadow.dirtyRegion();
     }

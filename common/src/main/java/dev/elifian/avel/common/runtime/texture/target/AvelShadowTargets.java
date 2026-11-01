@@ -178,6 +178,17 @@ final class AvelShadowTargets {
         this.cache.restoreOpaqueDepth(this.depthTextures[OPAQUE_DEPTH_INDEX], this.dirtyRegion, mayRestoreRegion);
     }
 
+    void holdCasters() {
+        this.cache.holdCasters(this.depthTextures[OPAQUE_DEPTH_INDEX]);
+        this.dirtyRegion.hold();
+    }
+
+    void restoreHeldCasters(int minimumColorBuffers) {
+        resetColors(minimumColorBuffers, true);
+        this.cache.restoreHeldCasters(this.depthTextures[OPAQUE_DEPTH_INDEX], this.dirtyRegion);
+        this.dirtyRegion.addHeld();
+    }
+
     void mergeCachedTranslucents() {
         if (this.cache.hasTranslucent()) this.dirtyRegion.markUnbounded();
         this.cache.mergeTranslucent(this.depthTextures[OPAQUE_DEPTH_INDEX], this.colorTextures);

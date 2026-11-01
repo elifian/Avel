@@ -42,6 +42,7 @@ final class AvelShadowCache {
     private Layers front;
     private Layers back;
     private Layers drawn;
+    private ChaosGpuTexture heldCasterDepth;
     private boolean drawsTranslucent;
     private ChaosGpuPipeline mergePipeline;
     private int mergePipelineColors;
@@ -146,6 +147,19 @@ final class AvelShadowCache {
         dirtyRegion.restore(this.executor, this.front.opaqueDepth, liveDepth, mayRestoreRegion);
     }
 
+    void holdCasters(ChaosGpuTexture liveDepth) {
+        if (this.heldCasterDepth == null) this.heldCasterDepth = createTexture("avel shadow cache held casters", ChaosGpuTextureFormat.DEPTH32F);
+        this.executor.copyTexture(liveDepth, this.heldCasterDepth);
+    }
+
+    boolean holdsCasters() {
+        return this.heldCasterDepth != null;
+    }
+
+    void restoreHeldCasters(ChaosGpuTexture liveDepth, AvelShadowDirtyRegion dirtyRegion) {
+        dirtyRegion.restore(this.executor, this.heldCasterDepth, liveDepth, true);
+    }
+
     void mergeTranslucent(ChaosGpuTexture liveDepth, ChaosGpuTexture[] liveColors) {
         Layers layers = this.front;
         if (!layers.hasTranslucent) return;
@@ -184,14 +198,21 @@ final class AvelShadowCache {
         if (this.front.opaqueDepth == null && this.back.opaqueDepth == null) return;
         this.front.close();
         this.back.close();
+        releaseHeldCasters();
         this.framebuffers.closeAll();
     }
 
     void close() {
         this.front.close();
         this.back.close();
+        releaseHeldCasters();
         AvelGpuResources.closeIfOpen(this.mergePipeline);
         this.mergePipeline = null;
+    }
+
+    private void releaseHeldCasters() {
+        AvelGpuResources.closeIfOpen(this.heldCasterDepth);
+        this.heldCasterDepth = null;
     }
 
     private ChaosGpuTexture createTexture(String label, ChaosGpuTextureFormat format) {

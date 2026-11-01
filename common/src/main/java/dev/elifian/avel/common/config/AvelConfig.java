@@ -49,6 +49,11 @@ public final class AvelConfig {
     public static final int MIN_SHADOW_BLOCK_ENTITY_DISTANCE = 0;
     public static final int MAX_SHADOW_BLOCK_ENTITY_DISTANCE = 64;
     public static final int DEFAULT_SHADOW_BLOCK_ENTITY_DISTANCE = 32;
+    public static final int MIN_SHADOW_ENTITY_DISTANCE = 0;
+    public static final int MAX_SHADOW_ENTITY_DISTANCE = 128;
+    public static final int DEFAULT_SHADOW_ENTITY_DISTANCE = 64;
+    public static final int MIN_SHADOW_ENTITY_CADENCE = 1;
+    public static final int MAX_SHADOW_ENTITY_CADENCE = 4;
 
     private static final Gson GSON = new Gson();
     private static final String CLIENT_FILE = "avel-client.json5";
@@ -68,6 +73,8 @@ public final class AvelConfig {
     public static final AvelSetting<Boolean> SHADOW_REUSE = AvelSetting.flag("shadowReuse", true, "Cache terrain shadows and redraw only moving casters while the sun, the camera cell and blocks stay.");
     public static final AvelSetting<Integer> SHADOW_REUSE_FRAMES = AvelSetting.integer("shadowReuseFrames", DEFAULT_SHADOW_REUSE_FRAMES, MIN_SHADOW_REUSE_FRAMES, MAX_SHADOW_REUSE_FRAMES, "Most shadow frames in a row the terrain shadow cache is kept, " + MIN_SHADOW_REUSE_FRAMES + ".." + MAX_SHADOW_REUSE_FRAMES + "; bounds how long swaying leaves cast stale shadows.");
     public static final AvelSetting<Integer> SHADOW_BLOCK_ENTITY_DISTANCE = AvelSetting.integer("shadowBlockEntityDistance", DEFAULT_SHADOW_BLOCK_ENTITY_DISTANCE, MIN_SHADOW_BLOCK_ENTITY_DISTANCE, MAX_SHADOW_BLOCK_ENTITY_DISTANCE, "Block entities cast shadows within this many blocks of the camera, " + MIN_SHADOW_BLOCK_ENTITY_DISTANCE + ".." + MAX_SHADOW_BLOCK_ENTITY_DISTANCE + ", 0 = none; mods without instancing (Create under a pack) redraw each one on the CPU for the shadow map.");
+    public static final AvelSetting<Integer> SHADOW_ENTITY_DISTANCE = AvelSetting.integer("shadowEntityDistance", DEFAULT_SHADOW_ENTITY_DISTANCE, MIN_SHADOW_ENTITY_DISTANCE, MAX_SHADOW_ENTITY_DISTANCE, "Entities, players included, cast shadows within this many blocks of the camera, " + MIN_SHADOW_ENTITY_DISTANCE + ".." + MAX_SHADOW_ENTITY_DISTANCE + ", 0 = none.");
+    public static final AvelSetting<Integer> SHADOW_ENTITY_CADENCE = AvelSetting.integer("shadowEntityCadence", MIN_SHADOW_ENTITY_CADENCE, MIN_SHADOW_ENTITY_CADENCE, MAX_SHADOW_ENTITY_CADENCE, "Redraw entity and block entity shadows every N shadow frames, " + MIN_SHADOW_ENTITY_CADENCE + ".." + MAX_SHADOW_ENTITY_CADENCE + "; your own player is redrawn every shadow frame. Needs shadowReuse.");
     public static final AvelSetting<String> GPU_TIER = AvelSetting.name("gpuTier", "Force a GPU tier (" + tierNames() + "), null = detect automatically.");
     public static final AvelSetting<Boolean> SHOW_LOADING_PROGRESS = AvelSetting.flag("showLoadingProgress", true, "true: compile shaders in short steps between frames, the game stays smooth. false: load the whole pack at once, a short freeze and no progress bar.");
     public static final AvelSetting<Boolean> WARMUP_ON_WORLD_LOAD = AvelSetting.flag("warmupOnWorldLoad", true, "Compile the pack's shaders while the world-loading screen is shown, so the pack is ready when the world appears.");
@@ -108,7 +115,7 @@ public final class AvelConfig {
     public static final AvelSetting<Integer> TITLE_BUTTON_OFFSET_X = AvelSetting.integer("titleButtonOffsetX", 0, "Avel button left edge on the title screen, GUI pixels from the anchor's left edge.");
     public static final AvelSetting<Integer> TITLE_BUTTON_OFFSET_Y = AvelSetting.integer("titleButtonOffsetY", 0, "Avel button top edge on the title screen, GUI pixels from the anchor's top edge.");
 
-    private static final List<AvelSetting<?>> SETTINGS = List.of(SHADERS_ENABLED, PACK_NAME, RENDER_SCALE, ADAPTIVE_RENDER_SCALE, UPSCALER_SHARPNESS, SHADOW_CADENCE, SHADOW_DISTANCE, SHADOW_REUSE, SHADOW_REUSE_FRAMES, SHADOW_BLOCK_ENTITY_DISTANCE, GPU_TIER, SHOW_LOADING_PROGRESS, WARMUP_ON_WORLD_LOAD, ADAPTIVE_FRAME_PACING, FRAME_PACING_TARGET_FPS, MENU_THROTTLING, MENU_FPS, BACKGROUND_THROTTLING, BACKGROUND_FPS, SPREAD_ENTITY_TICKS, DISTANT_HORIZONS_SHADOWS, DISTANT_HORIZONS_TRANSLUCENT, PROFILER_OVERLAY, PROFILER_OVERLAY_MODE, MENU_FOLLOWS_CURSOR, DUMP_SHADERS, WATCH_PACK, MOD_OVERRIDES_ENABLED, BLOCKED_OWNERS, BLOCKED_TARGET_KEYS_BY_OWNER, ENABLED_EXAMPLES, COLLAPSED_OVERRIDE_SECTIONS, COLOR_BLINDNESS, COLOR_BLINDNESS_SEVERITY, COLOR_CORRECTION, COLOR_CORRECTION_STRENGTH, COLOR_CORRECTION_ENABLED, FLASH_PROTECTION, BRIGHTNESS_LIMIT, MENU_BUTTON_VISIBLE, PAUSE_BUTTON_ANCHOR, PAUSE_BUTTON_OFFSET_X, PAUSE_BUTTON_OFFSET_Y, TITLE_BUTTON_ANCHOR, TITLE_BUTTON_OFFSET_X, TITLE_BUTTON_OFFSET_Y);
+    private static final List<AvelSetting<?>> SETTINGS = List.of(SHADERS_ENABLED, PACK_NAME, RENDER_SCALE, ADAPTIVE_RENDER_SCALE, UPSCALER_SHARPNESS, SHADOW_CADENCE, SHADOW_DISTANCE, SHADOW_REUSE, SHADOW_REUSE_FRAMES, SHADOW_BLOCK_ENTITY_DISTANCE, SHADOW_ENTITY_DISTANCE, SHADOW_ENTITY_CADENCE, GPU_TIER, SHOW_LOADING_PROGRESS, WARMUP_ON_WORLD_LOAD, ADAPTIVE_FRAME_PACING, FRAME_PACING_TARGET_FPS, MENU_THROTTLING, MENU_FPS, BACKGROUND_THROTTLING, BACKGROUND_FPS, SPREAD_ENTITY_TICKS, DISTANT_HORIZONS_SHADOWS, DISTANT_HORIZONS_TRANSLUCENT, PROFILER_OVERLAY, PROFILER_OVERLAY_MODE, MENU_FOLLOWS_CURSOR, DUMP_SHADERS, WATCH_PACK, MOD_OVERRIDES_ENABLED, BLOCKED_OWNERS, BLOCKED_TARGET_KEYS_BY_OWNER, ENABLED_EXAMPLES, COLLAPSED_OVERRIDE_SECTIONS, COLOR_BLINDNESS, COLOR_BLINDNESS_SEVERITY, COLOR_CORRECTION, COLOR_CORRECTION_STRENGTH, COLOR_CORRECTION_ENABLED, FLASH_PROTECTION, BRIGHTNESS_LIMIT, MENU_BUTTON_VISIBLE, PAUSE_BUTTON_ANCHOR, PAUSE_BUTTON_OFFSET_X, PAUSE_BUTTON_OFFSET_Y, TITLE_BUTTON_ANCHOR, TITLE_BUTTON_OFFSET_X, TITLE_BUTTON_OFFSET_Y);
 
     private final Map<AvelSetting<?>, Object> values = new HashMap<>();
 

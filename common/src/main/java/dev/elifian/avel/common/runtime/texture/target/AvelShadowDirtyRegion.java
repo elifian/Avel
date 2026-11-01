@@ -30,6 +30,11 @@ public final class AvelShadowDirtyRegion {
     private int previousBottom;
     private int previousRight;
     private int previousTop;
+    private boolean isHeldUnbounded = true;
+    private int heldLeft;
+    private int heldBottom;
+    private int heldRight;
+    private int heldTop;
 
     AvelShadowDirtyRegion(int resolution, float distortion) {
         this.resolution = resolution;
@@ -61,6 +66,26 @@ public final class AvelShadowDirtyRegion {
         this.previousBottom = this.bottom;
         this.previousRight = this.right;
         this.previousTop = this.top;
+    }
+
+    void hold() {
+        this.isHeldUnbounded = this.isUnbounded;
+        this.heldLeft = this.left;
+        this.heldBottom = this.bottom;
+        this.heldRight = this.right;
+        this.heldTop = this.top;
+    }
+
+    void addHeld() {
+        if (this.isHeldUnbounded) {
+            this.isUnbounded = true;
+            return;
+        }
+        if (this.heldRight <= this.heldLeft) return;
+        this.left = Math.min(this.left, this.heldLeft);
+        this.bottom = Math.min(this.bottom, this.heldBottom);
+        this.right = Math.max(this.right, this.heldRight);
+        this.top = Math.max(this.top, this.heldTop);
     }
 
     public void addBox(AABB box, double margin) {

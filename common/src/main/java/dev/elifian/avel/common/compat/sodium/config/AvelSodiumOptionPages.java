@@ -67,6 +67,8 @@
                 //$$ .add(shadowReuseSlider(settings))
                 //$$ .add(shadowDistanceSlider(settings))
                 //$$ .add(shadowBlockEntityDistanceSlider(settings))
+                //$$ .add(shadowEntityDistanceSlider(settings))
+                //$$ .add(shadowEntityCadenceSlider(settings))
                 //$$ .build();
         //$$ OptionGroup framePacing = OptionGroup.createBuilder()
                 //$$ .add(framePacingTargetSlider(settings))
@@ -224,6 +226,22 @@
         //$$ return integerOption("shadow_block_entities")
                 //$$ .setControl(slider(AvelVideoSettings.MIN_SHADOW_BLOCK_ENTITY_DISTANCE, AvelVideoSettings.MAX_SHADOW_BLOCK_ENTITY_DISTANCE, AvelVideoSettings.SHADOW_BLOCK_ENTITY_DISTANCE_STEP, settings::shadowBlockEntityDistanceLabel))
                 //$$ .setBinding(AvelVideoSettings::applyShadowBlockEntityDistance, AvelVideoSettings::loadShadowBlockEntityDistance)
+                //$$ .setImpact(OptionImpact.MEDIUM)
+                //$$ .build();
+    //$$ }
+//$$
+    //$$ private static OptionImpl<AvelVideoSettings, Integer> shadowEntityDistanceSlider(AvelVideoSettings settings) {
+        //$$ return integerOption("shadow_entities")
+                //$$ .setControl(slider(AvelVideoSettings.MIN_SHADOW_ENTITY_DISTANCE, AvelVideoSettings.MAX_SHADOW_ENTITY_DISTANCE, AvelVideoSettings.SHADOW_ENTITY_DISTANCE_STEP, settings::shadowEntityDistanceLabel))
+                //$$ .setBinding(AvelVideoSettings::applyShadowEntityDistance, AvelVideoSettings::loadShadowEntityDistance)
+                //$$ .setImpact(OptionImpact.MEDIUM)
+                //$$ .build();
+    //$$ }
+//$$
+    //$$ private static OptionImpl<AvelVideoSettings, Integer> shadowEntityCadenceSlider(AvelVideoSettings settings) {
+        //$$ return integerOption("shadow_entity_cadence")
+                //$$ .setControl(slider(AvelVideoSettings.MIN_SHADOW_ENTITY_CADENCE, AvelVideoSettings.MAX_SHADOW_ENTITY_CADENCE, 1, settings::shadowEntityCadenceLabel))
+                //$$ .setBinding(AvelVideoSettings::applyShadowEntityCadence, AvelVideoSettings::loadShadowEntityCadence)
                 //$$ .setImpact(OptionImpact.MEDIUM)
                 //$$ .build();
     //$$ }

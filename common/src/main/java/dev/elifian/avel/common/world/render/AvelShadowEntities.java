@@ -67,7 +67,7 @@ package dev.elifian.avel.common.world.render;
         //$$ return preparingCasters != null && !preparingCasters.castsShadow(renderType);
     //$$ }
 //$$
-    //$$ public static void renderEntities(Camera camera, Matrix4fc modelView, Matrix4fc projection, PackCasters packCasters, double distance, AvelShadowControl casters, AvelShadowDirtyRegion dirtyRegion) {
+    //$$ public static void renderEntities(Camera camera, Matrix4fc modelView, Matrix4fc projection, PackCasters packCasters, EntityGroup group, double distance, AvelShadowControl casters, AvelShadowDirtyRegion dirtyRegion) {
         //$$ Minecraft minecraft = Minecraft.getInstance();
         //$$ ClientLevel level = minecraft.level;
         //$$ if (level == null) return;
@@ -81,6 +81,7 @@ package dev.elifian.avel.common.world.render;
         //$$ float movingPartialTick = deltaTracker.getGameTimeDeltaPartialTick(true);
         //$$ SubmitNodeStorage submits = beginSubmits(modelView);
         //$$ for (Entity entity : level.entitiesForRendering()) {
+            //$$ if (!group.includes(entity, minecraft.player)) continue;
             //$$ if (drawsRetainedEntities && view.isNear(entity)) addRetainedBounds(dirtyRegion, dispatcher, entity, movingPartialTick);
             //$$ if (entity.isSpectator() || !view.isNear(entity) || drawsRetainedEntities && drawsOwnShadow(dispatcher, entity)) {
                 //$$ continue;
@@ -289,6 +290,16 @@ package dev.elifian.avel.common.world.render;
             //$$ return this == ALL || this == LIGHTS_OR_PLAYER && isPlayerOrRidingWithPlayer(entity, player);
         //$$ }
     //$$ }
+//$$
+    //$$ public enum EntityGroup {
+        //$$ ALL,
+        //$$ PLAYER,
+        //$$ OTHERS;
+//$$
+        //$$ boolean includes(Entity entity, Entity player) {
+            //$$ return this == ALL || isPlayerOrRidingWithPlayer(entity, player) == (this == PLAYER);
+        //$$ }
+    //$$ }
 //$$ }
 //#else
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -356,7 +367,7 @@ public final class AvelShadowEntities {
     private AvelShadowEntities() {
     }
 
-    public static void renderEntities(Camera camera, Matrix4fc modelView, Matrix4fc projection, PackCasters packCasters, double distance, AvelShadowControl casters, AvelShadowDirtyRegion dirtyRegion) {
+    public static void renderEntities(Camera camera, Matrix4fc modelView, Matrix4fc projection, PackCasters packCasters, EntityGroup group, double distance, AvelShadowControl casters, AvelShadowDirtyRegion dirtyRegion) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = AvelFrameHooks.frameInput().level;
         if (level == null) return;
@@ -368,6 +379,7 @@ public final class AvelShadowEntities {
         boolean drawsRetainedEntities = drawsRetainedEntities(packCasters);
         try {
             for (Entity entity : level.entitiesForRendering()) {
+                if (!group.includes(entity, minecraft.player)) continue;
                 if (drawsRetainedEntities && view.isNear(entity)) addRetainedBounds(dirtyRegion, dispatcher, entity);
                 if (entity.isSpectator() || !view.isNear(entity) || drawsRetainedEntities && drawsOwnShadow(dispatcher, entity)) {
                     continue;
@@ -630,6 +642,16 @@ public final class AvelShadowEntities {
 
         boolean includes(Entity entity, Entity player) {
             return this == ALL || this == LIGHTS_OR_PLAYER && isPlayerOrRidingWithPlayer(entity, player);
+        }
+    }
+
+    public enum EntityGroup {
+        ALL,
+        PLAYER,
+        OTHERS;
+
+        boolean includes(Entity entity, Entity player) {
+            return this == ALL || isPlayerOrRidingWithPlayer(entity, player) == (this == PLAYER);
         }
     }
 
