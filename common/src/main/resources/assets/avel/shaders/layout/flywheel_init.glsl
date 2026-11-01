@@ -7,7 +7,13 @@ void avel_vertex_init() {
     vec2 avel_flwLight = flw_vertexLight;
 #ifdef FLW_EMBEDDED
     FlwLightAo avel_flwEmbeddedLight;
+#ifdef AVEL_FLW_LIGHTING_SCENES
+    ivec3 avel_flwLightOrigin = flw_vertexLightingSceneId != 0u ? ivec3(0) : flw_renderOrigin;
+    if (flw_light(flw_vertexLightingSceneId, flw_vertexLightingPos.xyz, flw_vertexNormal, avel_flwLightOrigin, avel_flwEmbeddedLight)) avel_flwLight = max(avel_flwLight, avel_flwEmbeddedLight.light);
+    avel_flwLight.y *= flw_skyLightScale;
+#else
     if (flw_light(flw_vertexPos.xyz, flw_vertexNormal, avel_flwEmbeddedLight)) avel_flwLight = max(avel_flwLight, avel_flwEmbeddedLight.light);
+#endif
 #endif
     avel_uv2 = avel_flwLight + 8.0 / 256.0;
     avel_normal = flw_vertexNormal;

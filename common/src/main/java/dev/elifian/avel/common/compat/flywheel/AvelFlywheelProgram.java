@@ -36,6 +36,8 @@ final class AvelFlywheelProgram {
     private static final String LAYOUT_PREFIX = "flywheel:";
     private static final String RENAMED_PREFIX = "avel_flw_";
     private static final String INIT_GLSL = "layout/flywheel_init.glsl";
+    private static final String LIGHTING_SCENE_OUTPUT = "flw_vertexLightingSceneId";
+    private static final String LIGHTING_SCENES_DEFINE = "#define AVEL_FLW_LIGHTING_SCENES\n";
     private static final String MAIN_ENTRY = "_flw_main(";
     private static final Pattern EXCLUDED_CONTEXT = Pattern.compile("^\\s*#\\s*define\\s+_FLW_(?:CRUMBLING|OIT)\\b", Pattern.MULTILINE);
     private static final Pattern COMMENT = Pattern.compile("//[^\\n]*|/\\*.*?\\*/", Pattern.DOTALL);
@@ -105,7 +107,9 @@ final class AvelFlywheelProgram {
             while (locatedAttributes.size() <= location) locatedAttributes.add("");
             locatedAttributes.set(location, declaration);
         }
-        declarations.append(vertexCode).append('\n').append(AvelShaderResources.load(INIT_GLSL));
+        declarations.append(vertexCode).append('\n');
+        if (references(vertexCode, LIGHTING_SCENE_OUTPUT)) declarations.append(LIGHTING_SCENES_DEFINE);
+        declarations.append(AvelShaderResources.load(INIT_GLSL));
         List<CopiedUniform> uniforms = new ArrayList<>();
         List<Sampler> samplers = new ArrayList<>();
         int hostTextureUnits = 0;
