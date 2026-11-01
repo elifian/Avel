@@ -469,6 +469,36 @@ class AvslClassicConverterTest {
     }
 
     @Test
+    void bodyDefinesDoNotRenameOtherFunctionsParameters() throws Exception {
+        writeClassicPack();
+        write("lib/shade.glsl", """
+                vec3 shade(vec3 c, float depth) {
+                    return c * depth;
+                }
+                """);
+        write("composite1.fsh", """
+                #version 120
+                #include "/lib/settings.glsl"
+                #include "/lib/shade.glsl"
+                uniform sampler2D gcolor;
+                varying vec2 position;
+                void main() {
+                #if STRENGTH == 3
+                    float depth = 0.5;
+                #else
+                    #define depth 0.25
+                #endif
+                    gl_FragColor = vec4(shade(texture2D(gcolor, position).rgb, depth), 1.0);
+                }
+                """);
+        for (String strength : List.of("1", "3")) {
+            String fragment = compositeFragment(convertAndLoad(Map.of("STRENGTH", strength)));
+            assertFalse(fragment.lines().anyMatch(line -> line.matches("#\\s*define\\s+depth\\b.*")), fragment);
+            assertTrue(fragment.contains("float depth)") && fragment.contains("0.25") == strength.equals("1"), fragment);
+        }
+    }
+
+    @Test
     void unplacedTogglesFollowTheirConditionsAndImagesKeepTheirNames() throws Exception {
         writeClassicPack();
         write("shaders.properties", "screen=STRENGTH BLOOM\n");

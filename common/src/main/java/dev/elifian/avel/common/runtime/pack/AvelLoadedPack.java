@@ -43,15 +43,12 @@ record AvelLoadedPack(String name, AvelPack pack, AvelElementVariantPacks elemen
         AvelPackSource source = null;
         try {
             source = openPack.call();
-            AvelPackFile packFile = new AvelPackFile(packPath);
+            AvelPackFile packFile = packPath == null ? AvelPackFile.builtIn(name) : AvelPackFile.of(packPath);
             AvelPackLoadReuse reuse = AvelPackLoadReuse.create();
             AvelPack loaded = AvelPackLoader.load(source, Map.of(), stored.values(), stored.profile(), macros, supportedFeatures, reuse);
-            if (loaded.isNative()) {
-                return new AvelLoadedPack(name, loaded, null, AvelGbufferLayout.avelStandard(), false, AvelPackTextures.read(loaded, source), List.of(), null, Map.of());
-            }
             List<AvelPackCompatMapping> packMappings = new ArrayList<>(explicitMappings);
-            Map<String, List<AvelSourcePatch>> patches = AvelPackCompat.section(packFile, loaded, packMappings, AvelCompatSections.PATCHES);
-            if (patches != null) {
+            List<AvelSourcePatch> patches = AvelPackCompat.patches(packFile, loaded, packMappings);
+            if (!patches.isEmpty()) {
                 source = new AvelPatchedPackSource(source, patches);
                 loaded = AvelPackLoader.load(source, Map.of(), stored.values(), stored.profile(), macros, supportedFeatures, reuse);
             }

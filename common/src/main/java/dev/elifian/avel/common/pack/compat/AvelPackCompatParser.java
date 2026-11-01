@@ -19,6 +19,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public final class AvelPackCompatParser {
     private static final String VERSIONS_KEY = "versions";
@@ -38,6 +40,11 @@ public final class AvelPackCompatParser {
     private static final String PATCHES_KEY = "patches";
     private static final String FIND_KEY = "find";
     private static final String REPLACE_KEY = "replace";
+    private static final String BEFORE_KEY = "before";
+    private static final String AFTER_KEY = "after";
+    private static final String REGEX_KEY = "regex";
+    private static final List<String> EDIT_KEYS = List.of(REPLACE_KEY, BEFORE_KEY, AFTER_KEY);
+    private static final String MATCH_REFERENCE = "$0";
     private static final List<AvelElementMode> REPLACED_MODES = List.of(AvelElementMode.VANILLA, AvelElementMode.MOD, AvelElementMode.HIDDEN);
 
     private AvelPackCompatParser() {
@@ -98,26 +105,45 @@ public final class AvelPackCompatParser {
         return section.has(OPTIONS_KEY) ? options(key, section) : Map.of();
     }
 
-    static Map<String, List<AvelSourcePatch>> patches(JsonElement value) {
-        Map<String, List<AvelSourcePatch>> patchesByFile = new LinkedHashMap<>();
+    static List<AvelSourcePatch> patches(JsonElement value) {
+        List<AvelSourcePatch> patches = new ArrayList<>();
         for (Map.Entry<String, JsonElement> file : object(PATCHES_KEY, value).entrySet()) {
             String path = PATCHES_KEY + "." + file.getKey();
-            if (!file.getValue().isJsonArray()) {
-                throw new IllegalArgumentException(path + " must be a JSON array");
-            }
-            List<AvelSourcePatch> patches = new ArrayList<>();
-            for (JsonElement patch : file.getValue().getAsJsonArray()) {
-                JsonObject edit = object(path, patch);
-                JsonElement find = edit.get(FIND_KEY);
-                JsonElement replace = edit.get(REPLACE_KEY);
-                if (find == null || replace == null || edit.size() != 2) {
-                    throw new IllegalArgumentException(path + " entries need exactly '" + FIND_KEY + "' and '" + REPLACE_KEY + "'");
-                }
-                patches.add(new AvelSourcePatch(string(path, find), string(path, replace)));
-            }
-            patchesByFile.put(file.getKey(), List.copyOf(patches));
+            if (!file.getValue().isJsonArray()) throw new IllegalArgumentException(path + " must be a JSON array");
+            Pattern filePattern = AvelSourcePatch.glob(file.getKey());
+            for (JsonElement patch : file.getValue().getAsJsonArray()) patches.add(patch(path, file.getKey(), filePattern, object(path, patch)));
         }
-        return Collections.unmodifiableMap(patchesByFile);
+        return List.copyOf(patches);
+    }
+
+    private static AvelSourcePatch patch(String path, String files, Pattern filePattern, JsonObject patch) {
+        String editKey = null;
+        for (String key : patch.keySet()) {
+            if (key.equals(FIND_KEY) || key.equals(REGEX_KEY)) continue;
+            if (!EDIT_KEYS.contains(key)) throw new IllegalArgumentException(path + " has unknown key '" + key + "', expected '" + FIND_KEY + "', '" + REGEX_KEY + "' or one of " + EDIT_KEYS);
+            if (editKey != null) throw new IllegalArgumentException(path + " entries take only one of " + EDIT_KEYS);
+            editKey = key;
+        }
+        JsonElement find = patch.get(FIND_KEY);
+        if (find == null || editKey == null) throw new IllegalArgumentException(path + " entries need '" + FIND_KEY + "' and one of " + EDIT_KEYS);
+        boolean isRegex = patch.has(REGEX_KEY) && bool(path + "." + REGEX_KEY, patch.get(REGEX_KEY));
+        String findText = text(path + "." + FIND_KEY, find);
+        String editText = text(path + "." + editKey, patch.get(editKey));
+        Pattern findPattern = isRegex ? Pattern.compile(findText, Pattern.MULTILINE) : Pattern.compile(findText, Pattern.LITERAL);
+        String insertion = isRegex ? editText : Matcher.quoteReplacement(editText);
+        String replacement = switch (editKey) {
+            case BEFORE_KEY -> insertion + MATCH_REFERENCE;
+            case AFTER_KEY -> MATCH_REFERENCE + insertion;
+            default -> insertion;
+        };
+        return new AvelSourcePatch(files, filePattern, findPattern, replacement);
+    }
+
+    private static String text(String path, JsonElement value) {
+        if (!value.isJsonArray()) return string(path, value);
+        StringBuilder lines = new StringBuilder();
+        for (JsonElement line : value.getAsJsonArray()) lines.append(string(path, line)).append('\n');
+        return lines.toString();
     }
 
     static AvelGbufferLayout gbuffer(String origin, JsonElement value) {

@@ -23,7 +23,7 @@ public final class AvelCompatSections {
     public static final AvelCompatSection<Map<String, String>> TEMPORAL_UPSCALE = options("temporalUpscale");
     public static final AvelCompatSection<Map<String, String>> DEFAULTS = options("defaults");
     public static final AvelCompatSection<Boolean> APPLIES_SKY_COLOR = register("appliesSkyColor", (origin, json) -> AvelPackCompatParser.bool("appliesSkyColor", json), (applies, packOptions) -> null);
-    public static final AvelCompatSection<Map<String, List<AvelSourcePatch>>> PATCHES = register("patches", (origin, json) -> AvelPackCompatParser.patches(json), (patches, packOptions) -> null);
+    public static final AvelCompatSection<List<AvelSourcePatch>> PATCHES = register("patches", (origin, json) -> AvelPackCompatParser.patches(json), (patches, packOptions) -> null);
 
     private AvelCompatSections() {
     }

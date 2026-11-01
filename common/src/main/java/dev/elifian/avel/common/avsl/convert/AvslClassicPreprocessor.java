@@ -21,6 +21,7 @@ import java.util.regex.Pattern;
 
 final class AvslClassicPreprocessor {
     static final String SOURCE_MARKER = "avsl_source";
+    private static final String UNDEFINED = "";
     private static final Pattern DEFINED = Pattern.compile("\\bdefined\\s*(?:\\(\\s*(\\w+)\\s*\\)|(\\w+))");
     private static final Pattern SINGLE_DEFINED = Pattern.compile("(!?)\\s*defined\\s*\\(\\s*(\\w+)\\s*\\)");
     private static final Pattern DISABLED_OPTION = Pattern.compile("//\\s*#\\s*define\\s+(\\w+)");
@@ -63,8 +64,10 @@ final class AvslClassicPreprocessor {
     private final Set<String> optionNames;
     private final List<String> notes;
     private final Set<String> keptMacros = new HashSet<>();
+    private final Set<String> topLevelMacros = new HashSet<>();
     private final Set<String> seenOptions = new HashSet<>();
     private final Map<String, String> optionConditions = new HashMap<>();
+    private final Map<String, String> bodyMacros = new HashMap<>();
     private final AvelMacroTable macros;
     private final Deque<String> includeStack = new ArrayDeque<>();
     private final Deque<Branch> branches = new ArrayDeque<>();
@@ -82,6 +85,7 @@ final class AvslClassicPreprocessor {
         this.macros = new AvelMacroTable(new ArrayList<>());
         macros.forEach(this.macros::define);
         this.keptMacros.addAll(runtimeMacros);
+        this.topLevelMacros.addAll(runtimeMacros);
     }
 
     String run(String path) throws IOException {
@@ -145,11 +149,12 @@ final class AvslClassicPreprocessor {
 
     private void code(AvslTokens.Token token) {
         if (!isLive()) return;
-        this.code.append(token.text());
+        this.code.append(token.isIdentifier() ? bodyCodeName(token.text()) : token.text());
         if (token.is("{")) this.braceDepth++;
         else if (token.is("}")) this.braceDepth--;
         if (this.braceDepth == 0 && (token.is(";") || token.is("}"))) {
             flushCode();
+            this.bodyMacros.clear();
             this.declarationStart = this.output.length();
             this.isBetweenDeclarations = true;
         } else if (!token.isTrivia()) {
@@ -199,7 +204,7 @@ final class AvslClassicPreprocessor {
     private void activeDirective(String path, int lineNumber, String name, String arguments, String line) throws IOException {
         String where = AvelIncludePaths.displayName(path) + ":" + lineNumber;
         switch (name) {
-            case "define" -> define(arguments, line);
+            case "define" -> define(where, arguments, line);
             case "undef" -> undefine(where, firstWord(arguments));
             case "include" -> include(path, where, arguments);
             case "extension" -> this.notes.add(where + ": dropped #extension " + arguments);
@@ -210,14 +215,19 @@ final class AvslClassicPreprocessor {
         }
     }
 
-    private void define(String arguments, String line) {
+    private void define(String where, String arguments, String line) {
         String macro = firstWord(arguments);
         if (this.optionNames.contains(macro)) {
             defineOption(macro);
         } else if (isInsideKeptBranch() || this.keptMacros.contains(macro)) {
             this.keptMacros.add(macro);
             this.macros.undefine(macro);
-            emitDefine("#" + line);
+            if (this.braceDepth == 0) {
+                this.topLevelMacros.add(macro);
+                emitLine("#" + line);
+            } else {
+                defineInBody(where, macro, arguments);
+            }
         } else {
             this.macros.defineDirective(arguments);
         }
@@ -237,6 +247,7 @@ final class AvslClassicPreprocessor {
             undefineOption(macro);
         } else if (isInsideKeptBranch() || this.keptMacros.contains(macro)) {
             if (this.braceDepth == 0) emitLine("#undef " + macro);
+            else undefineInBody(where, macro);
             this.notes.add(where + ": #undef " + macro + " under an option condition; AvelSL has no #undef");
         } else {
             this.macros.undefine(macro);
@@ -250,16 +261,48 @@ final class AvslClassicPreprocessor {
         this.optionConditions.put(macro, known == null ? undefined : "(" + known + ") && " + undefined);
     }
 
-    private void emitDefine(String line) {
-        if (this.braceDepth == 0) {
-            emitLine(line);
+    private void defineInBody(String where, String macro, String arguments) {
+        String scoped = macro + "_" + where.replaceAll("\\W", "_");
+        String define = "#define " + scoped + arguments.substring(macro.length()) + "\n";
+        String guard = keptGuard();
+        String outside = this.bodyMacros.getOrDefault(macro, this.topLevelMacros.contains(macro) ? macro : UNDEFINED);
+        String fallback = outside.equals(UNDEFINED) ? "" : "#else\n#if defined(" + outside + ")\n#define " + scoped + " " + outside + "\n#endif\n";
+        String hoisted = guard == null ? define : "#if " + guard + "\n" + define + fallback + "#endif\n";
+        this.bodyMacros.put(macro, scoped);
+        this.keptMacros.add(scoped);
+        this.topLevelMacros.add(scoped);
+        insertBeforeDeclaration(hoisted);
+    }
+
+    private void undefineInBody(String where, String macro) {
+        String outside = this.bodyMacros.getOrDefault(macro, this.topLevelMacros.contains(macro) ? macro : UNDEFINED);
+        String guard = keptGuard();
+        if (guard == null || outside.equals(UNDEFINED)) {
+            this.bodyMacros.put(macro, UNDEFINED);
             return;
         }
-        String guard = keptGuard();
-        String hoisted = guard == null ? line + "\n" : "#if " + guard + "\n" + line + "\n#endif\n";
-        if (this.declarationStart > 0 && this.output.charAt(this.declarationStart - 1) != '\n') hoisted = "\n" + hoisted;
-        this.output.insert(this.declarationStart, hoisted);
-        this.declarationStart += hoisted.length();
+        String scoped = macro + "_" + where.replaceAll("\\W", "_");
+        this.bodyMacros.put(macro, scoped);
+        this.keptMacros.add(scoped);
+        this.topLevelMacros.add(scoped);
+        insertBeforeDeclaration("#if !(" + guard + ")\n#if defined(" + outside + ")\n#define " + scoped + " " + outside + "\n#endif\n#endif\n");
+    }
+
+    private void insertBeforeDeclaration(String hoisted) {
+        String text = this.declarationStart > 0 && this.output.charAt(this.declarationStart - 1) != '\n' ? "\n" + hoisted : hoisted;
+        this.output.insert(this.declarationStart, text);
+        this.declarationStart += text.length();
+    }
+
+    private String bodyCodeName(String name) {
+        String scoped = this.bodyMacros.get(name);
+        return scoped == null || scoped.equals(UNDEFINED) ? name : scoped;
+    }
+
+    private String bodyName(String name) {
+        String scoped = this.bodyMacros.get(name);
+        if (scoped == null) return isKept(name) ? name : "0";
+        return scoped.equals(UNDEFINED) ? "0" : scoped;
     }
 
     private void include(String path, String where, String arguments) throws IOException {
@@ -349,7 +392,7 @@ final class AvslClassicPreprocessor {
             if (token.isEnd()) continue;
             boolean isName = token.isIdentifier() && !token.text().equals("defined");
             if (isName && isKept(token.text())) dependsOnOptions = true;
-            kept.append(isName && !isKept(token.text()) ? "0" : token.text());
+            kept.append(isName ? bodyName(token.text()) : token.text());
         }
         if (!dependsOnOptions) return new Condition(this.macros.evaluate(text), null);
         String condition = kept.toString().strip();
@@ -373,6 +416,8 @@ final class AvslClassicPreprocessor {
     }
 
     private String definedTest(String macro) {
+        String scoped = this.bodyMacros.get(macro);
+        if (scoped != null) return scoped.equals(UNDEFINED) ? "0" : "defined(" + scoped + ")";
         String condition = this.optionConditions.get(macro);
         return condition == null ? "defined(" + macro + ")" : "(defined(" + macro + ") && " + condition + ")";
     }

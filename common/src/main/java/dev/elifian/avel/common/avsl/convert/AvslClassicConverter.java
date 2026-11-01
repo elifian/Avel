@@ -18,6 +18,7 @@ import dev.elifian.avel.common.pack.load.AvelPackLoader;
 import dev.elifian.avel.common.pack.load.include.AvelIncludePaths;
 import dev.elifian.avel.common.pack.load.preprocess.AvelEnvironmentMacros;
 import dev.elifian.avel.common.pack.program.AvelDistantHorizonsPrograms;
+import dev.elifian.avel.common.pack.program.AvelProgramKind;
 import dev.elifian.avel.common.pack.program.AvelShaderStage;
 import dev.elifian.avel.common.pack.properties.AvelPackConstants;
 import dev.elifian.avel.common.pack.properties.AvelPackFeature;
@@ -141,7 +142,7 @@ public final class AvslClassicConverter {
         try (AvelPackSource source = AvelPackLoader.open(packPath)) {
             AvelPack pack = classicPack(source, progress);
             List<AvelPackCompatMapping> mappings = AvelPackCompat.readMappings(packPath.getFileName().toString());
-            conversion = convert(source, pack, AvelPackCompat.section(new AvelPackFile(packPath), pack, mappings, AvelCompatSections.TEMPORAL_UPSCALE), progress);
+            conversion = convert(source, pack, AvelPackCompat.section(AvelPackFile.of(packPath), pack, mappings, AvelCompatSections.TEMPORAL_UPSCALE), progress);
         }
         Path output = outputFolder(packPath);
         int written = 0;
@@ -221,7 +222,10 @@ public final class AvslClassicConverter {
             String file = relative.substring(slash + 1);
             if (!folder.isEmpty() && !folders.contains(folder)) continue;
             Matcher program = PROGRAM_FILE.matcher(file);
-            if (program.matches()) {
+            if (program.matches() && program.group(1).startsWith("gbuffers_") && AvelProgramKind.byFileName(program.group(1)) == null) {
+                String skipped = program.group(1) + " is not a program Avel draws; skipped";
+                if (!this.notes.contains(skipped)) this.notes.add(skipped);
+            } else if (program.matches()) {
                 programs.computeIfAbsent(program.group(1), name -> new TreeSet<>()).add(folder);
                 if (!folder.isEmpty()) this.dimensions.computeIfAbsent(folder, this::dimensionName);
             } else if (file.endsWith(".csh")) {

@@ -85,7 +85,30 @@ final class AvslClassicNamespace {
             clashing = clashing(declarations, tag, dimension);
         }
         for (Declaration declaration : declarations) add(declaration, tag, dimension);
+        for (Map.Entry<String, String> rename : renames.entrySet()) {
+            Declaration alias = uniformAlias(stage.declarations, rename.getKey(), rename.getValue(), dimension);
+            if (alias != null) add(alias, tag, dimension);
+        }
         return renames;
+    }
+
+    private Declaration uniformAlias(List<Declaration> declarations, String name, String renamed, String dimension) {
+        if (!isUniform(name)) return null;
+        List<String> guards = new ArrayList<>();
+        String file = null;
+        for (Declaration declaration : declarations) {
+            if (!declaration.name().equals(name)) continue;
+            if (declaration.guard() == null) return null;
+            guards.add(declaration.guard());
+            file = declaration.file();
+        }
+        if (guards.isEmpty()) return null;
+        String guard = (dimension.isEmpty() ? "" : "defined(" + dimension + ") && ") + "!((" + String.join(") || (", guards) + "))";
+        return new Declaration(renamed, "#define " + renamed, "#define " + renamed + " " + name, guard, file);
+    }
+
+    private boolean isUniform(String name) {
+        return this.customUniforms.contains(name) || this.reservedUniforms.contains(name) || AvelGlslTypes.frameMemberType(name) != null;
     }
 
     void add(Declaration declaration, String tag, String dimension) {
@@ -140,8 +163,10 @@ final class AvslClassicNamespace {
 
     private boolean clashes(Declaration declaration, String tag, String dimension) {
         if (isDefine(declaration)) return false;
-        if (this.customUniforms.contains(declaration.name()) || this.reservedUniforms.contains(declaration.name()) || AvelGlslTypes.frameMemberType(declaration.name()) != null) return true;
-        if (isFunction(declaration) ? this.entriesByKey.containsKey(declaration.name()) : this.functionNames.contains(declaration.name())) return true;
+        if (isUniform(declaration.name())) return true;
+        if (isFunction(declaration) ? this.entriesByKey.containsKey(declaration.name()) : this.functionNames.contains(declaration.name())) {
+            return true;
+        }
         List<Entry> entries = this.entriesByKey.get(declaration.key());
         if (entries == null) return false;
         Entry same = null;

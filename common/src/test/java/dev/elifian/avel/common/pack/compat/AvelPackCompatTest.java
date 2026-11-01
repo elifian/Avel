@@ -14,6 +14,10 @@ import dev.elifian.avel.common.api.surface.AvelSurfaceEncoding;
 import dev.elifian.avel.common.api.surface.AvelSurfaceField;
 import dev.elifian.avel.common.pack.option.AvelOptionSet;
 import dev.elifian.avel.common.pack.option.AvelOptionSet.AvelOption;
+import dev.elifian.avel.common.pack.source.AvelPackSource;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -222,6 +226,75 @@ final class AvelPackCompatTest {
     @Test
     void gbufferRepeatedComponent() {
         assertThrows(IllegalArgumentException.class, () -> parse("{\"gbuffer\": {\"specular\": {\"target\": 6, \"components\": \"rr\"}}}"));
+    }
+
+    @Test
+    void patchGlobCoversBothPackFormats() throws IOException {
+        String json = """
+                {"patches": {"shaders/{program/*.fsh,avsl/**/deferred4.avsl}": [
+                  {"find": ["float a;"], "after": ["float b;"]}
+                ]}}""";
+        Map<String, String> files = Map.of("shaders/program/d4.fsh", "float a;\n", "shaders/avsl/world-1/deferred4.avsl", "float a;\n", "shaders/lib/d4.fsh", "float a;\n");
+        AvelPackSource source = patched(json, files);
+        assertEquals("float a;\nfloat b;\n", source.read("shaders/program/d4.fsh"));
+        assertEquals("float a;\nfloat b;\n", source.read("shaders/avsl/world-1/deferred4.avsl"));
+        assertEquals("float a;\n", source.read("shaders/lib/d4.fsh"));
+    }
+
+    @Test
+    void regexGroupsReachEditText() throws IOException {
+        String json = """
+                {"patches": {"a.glsl": [
+                  {"regex": true, "find": "^vec3 p = (to_view\\\\w*)\\\\(d\\\\);$", "before": "// $1\\n"},
+                  {"find": "$1", "replace": "$2"}
+                ]}}""";
+        AvelPackSource source = patched(json, Map.of("a.glsl", "vec3 p = to_view_end(d);\nfloat x = $1;\n"));
+        assertEquals("// to_view_end\nvec3 p = to_view_end(d);\nfloat x = $2;\n", source.read("a.glsl"));
+    }
+
+    @Test
+    void laterMappingPatchesApplyAfterEarlier() throws IOException {
+        List<AvelSourcePatch> patches = new ArrayList<>(parse("{\"patches\": {\"a.glsl\": [{\"find\": \"a\", \"replace\": \"b\"}]}}").section(AvelCompatSections.PATCHES));
+        patches.addAll(parse("{\"patches\": {\"*.glsl\": [{\"find\": \"b\", \"replace\": \"c\"}]}}").section(AvelCompatSections.PATCHES));
+        assertEquals("c", new AvelPatchedPackSource(new MemorySource(Map.of("a.glsl", "a")), patches).read("a.glsl"));
+    }
+
+    @Test
+    void patchNeedsExactlyOneEdit() {
+        assertThrows(IllegalArgumentException.class, () -> parse("{\"patches\": {\"a.glsl\": [{\"find\": \"a\", \"before\": \"b\", \"after\": \"c\"}]}}"));
+        assertThrows(IllegalArgumentException.class, () -> parse("{\"patches\": {\"a.glsl\": [{\"find\": \"a\"}]}}"));
+        assertThrows(IllegalArgumentException.class, () -> parse("{\"patches\": {\"{a.glsl\": [{\"find\": \"a\", \"replace\": \"b\"}]}}"));
+    }
+
+    private static AvelPackSource patched(String json, Map<String, String> files) {
+        return new AvelPatchedPackSource(new MemorySource(files), parse(json).section(AvelCompatSections.PATCHES));
+    }
+
+    private record MemorySource(Map<String, String> files) implements AvelPackSource {
+        @Override
+        public String name() {
+            return "memory";
+        }
+
+        @Override
+        public boolean exists(String path) {
+            return this.files.containsKey(path);
+        }
+
+        @Override
+        public byte[] readBytes(String path) {
+            String file = this.files.get(path);
+            return file == null ? null : file.getBytes(StandardCharsets.UTF_8);
+        }
+
+        @Override
+        public List<String> list(String directory) {
+            return AvelPackSource.filesUnder(this.files.keySet().stream().sorted().toList(), directory);
+        }
+
+        @Override
+        public void close() {
+        }
     }
 
     private static String rejection(String json) {

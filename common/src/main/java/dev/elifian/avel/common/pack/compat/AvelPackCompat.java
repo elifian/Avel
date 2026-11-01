@@ -60,6 +60,12 @@ public final class AvelPackCompat {
         return new AvelPackCompatMapping(String.join(" + ", origins), mappingsInResourcePackOrder.get(0).packKey(), List.of(), List.of(), Map.of(AvelCompatSections.ELEMENTS, List.copyOf(elements.values())));
     }
 
+    public static List<AvelSourcePatch> patches(AvelPackFile packFile, AvelPack base, List<AvelPackCompatMapping> mappingsInResourcePackOrder) {
+        List<AvelSourcePatch> patches = new ArrayList<>();
+        for (AvelPackCompatMapping accepted : acceptedMappings(packFile, base, mappingsInResourcePackOrder, AvelCompatSections.PATCHES)) patches.addAll(accepted.section(AvelCompatSections.PATCHES));
+        return patches;
+    }
+
     public static <T> T section(AvelPackFile packFile, AvelPack base, List<AvelPackCompatMapping> mappingsInResourcePackOrder, AvelCompatSection<T> section) {
         List<AvelPackCompatMapping> accepted = acceptedMappings(packFile, base, mappingsInResourcePackOrder, section);
         return accepted.isEmpty() ? null : accepted.get(accepted.size() - 1).section(section);

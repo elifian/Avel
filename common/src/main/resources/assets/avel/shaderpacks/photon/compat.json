@@ -1,4 +1,17 @@
 {
+  "patches": {
+    "shaders/{program/d4_deferred_shading.fsh,avsl/world*/deferred4.avsl}": [
+      {
+        "regex": true,
+        "find": "vec3 position_view = (screen_to_view_space\\w*)\\(\\s*combined_projection_matrix_inverse,\\s*vec3\\(uv, depth\\),\\s*true\\s*\\);\\n",
+        "after": [
+          "#ifdef LOD_MOD_ACTIVE",
+          "    if (is_hand) position_view = $1(gbufferProjectionInverse, vec3(uv, depth_mc), true);",
+          "#endif"
+        ]
+      }
+    ]
+  },
   "elements": {
     "CLOUDS": {
       "replaced": { "options": { "CLOUDS_CUMULUS": "false", "CLOUDS_ALTOCUMULUS": "false", "CLOUDS_CIRRUS": "false", "CLOUDS_NOCTILUCENT": "false" } }

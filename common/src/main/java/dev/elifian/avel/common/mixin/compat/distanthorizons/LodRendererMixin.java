@@ -4,10 +4,12 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.seibel.distanthorizons.core.render.RenderBufferHandler;
 import com.seibel.distanthorizons.core.render.RenderParams;
+import com.seibel.distanthorizons.core.render.renderer.LodRenderer;
 import com.seibel.distanthorizons.core.wrapperInterfaces.minecraft.IProfilerWrapper;
 import com.seibel.distanthorizons.core.wrapperInterfaces.render.renderPass.IDhGenericRenderer;
 import com.seibel.distanthorizons.core.wrapperInterfaces.render.renderPass.IDhMetaRenderer;
 import com.seibel.distanthorizons.core.wrapperInterfaces.render.renderPass.IDhSsaoRenderer;
+import com.seibel.distanthorizons.core.wrapperInterfaces.render.renderPass.IDhTerrainRenderer;
 import dev.elifian.avel.common.compat.distanthorizons.AvelDhIntegration;
 import dev.elifian.avel.common.profiler.AvelForeignRenderScopes;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,9 +23,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(targets = "com.seibel.distanthorizons.core.render.renderer.LodRenderer", remap = false)
 abstract class LodRendererMixin {
-    private static final String RENDER_TERRAIN = "renderTerrain(Lcom/seibel/distanthorizons/core/render/RenderParams;" + "Lcom/seibel/distanthorizons/core/wrapperInterfaces/minecraft/IProfilerWrapper;Z)V";
-    private static final String META_RENDERER = "Lcom/seibel/distanthorizons/core/wrapperInterfaces/render/renderPass/" + "IDhMetaRenderer;";
+    private static final String RENDER_TERRAIN = "renderTerrain(Lcom/seibel/distanthorizons/core/render/RenderParams;Lcom/seibel/distanthorizons/core/wrapperInterfaces/minecraft/IProfilerWrapper;Z)V";
+    private static final String META_RENDERER = "Lcom/seibel/distanthorizons/core/wrapperInterfaces/render/renderPass/IDhMetaRenderer;";
     private static final String PARAMS = "(Lcom/seibel/distanthorizons/core/render/RenderParams;)V";
+    private static final String LOD_TERRAIN = "Lcom/seibel/distanthorizons/core/render/renderer/LodRenderer;renderTerrain(Lcom/seibel/distanthorizons/core/wrapperInterfaces/render/renderPass/IDhTerrainRenderer;Lcom/seibel/distanthorizons/core/render/RenderBufferHandler;Lcom/seibel/distanthorizons/core/render/RenderParams;ZLcom/seibel/distanthorizons/core/wrapperInterfaces/minecraft/IProfilerWrapper;)V";
 
     @WrapOperation(method = RENDER_TERRAIN, at = @At(value = "INVOKE", target = META_RENDERER + "runRenderPassSetup" + PARAMS), remap = false)
     private void avel$profileSetup(IDhMetaRenderer renderer, RenderParams params, Operation<Void> original) {
@@ -34,6 +37,15 @@ abstract class LodRendererMixin {
     private void avel$profileRenderList(RenderBufferHandler handler, RenderParams params, Operation<Void> original) {
         AvelForeignRenderScopes.measure("Distant Horizons: build render list", () -> original.call(handler, params));
         AvelDhIntegration.renderListBuilt();
+    }
+
+    @WrapOperation(method = RENDER_TERRAIN, at = @At(value = "INVOKE", target = LOD_TERRAIN), remap = false)
+    private void avel$profileLodTerrain(LodRenderer lodRenderer, IDhTerrainRenderer renderer, RenderBufferHandler handler, RenderParams params, boolean opaque, IProfilerWrapper profiler, Operation<Void> original) {
+        //#if MC >= 26.3
+        //$$ AvelForeignRenderScopes.measure(opaque ? "Distant Horizons: terrain" : "Distant Horizons: translucent terrain", () -> avel$drawTerrain(lodRenderer, renderer, handler, params, opaque, profiler, original));
+        //#else
+        AvelForeignRenderScopes.measure(opaque ? "Distant Horizons: terrain" : "Distant Horizons: translucent terrain", () -> original.call(lodRenderer, renderer, handler, params, opaque, profiler));
+        //#endif
     }
 
     @Inject(method = "renderDeferred", at = @At("HEAD"), remap = false)
@@ -47,7 +59,8 @@ abstract class LodRendererMixin {
     }
 
     @WrapOperation(method = RENDER_TERRAIN, at = @At(value = "INVOKE", target = "Lcom/seibel/distanthorizons/core/wrapperInterfaces/render/renderPass/IDhSsaoRenderer;render" + PARAMS), remap = false)
-    private void avel$profileSsao(IDhSsaoRenderer renderer, RenderParams params, Operation<Void> original) {
+    private void avel$skipSsaoUnderPack(IDhSsaoRenderer renderer, RenderParams params, Operation<Void> original) {
+        if (AvelDhIntegration.isPackRendering()) return;
         AvelForeignRenderScopes.measure("Distant Horizons: SSAO", () -> original.call(renderer, params));
     }
 

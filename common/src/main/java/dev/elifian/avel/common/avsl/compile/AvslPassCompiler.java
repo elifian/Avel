@@ -26,6 +26,8 @@ final class AvslPassCompiler {
     private static final String SCREEN_OUTPUT = OUTPUT_PREFIX + "screen";
     private static final String WRITTEN_PREFIX = "avsl_written_";
     private static final Set<String> BUILT_IN_SAMPLERS = Set.of("gtexture", "lightmap", "normals", "specular", "noisetex", "depthtex0", "depthtex1", "depthtex2", "shadowtex0", "shadowtex1", "shadowtex0HW", "shadowtex1HW", "shadowcolor0", "shadowcolor1");
+    private static final Set<String> RAW_SHADOW_SAMPLERS = Set.of("shadowtex0", "shadowtex1");
+    private static final Set<String> UNFILTERED_FETCHES = Set.of("texelFetch", "textureSize");
     private static final Pattern BRANCH = Pattern.compile("\\s*#\\s*(ifdef|ifndef|if|elif|else|endif)\\b(.*)", Pattern.DOTALL);
     private static final Pattern TRAILING_COMMENTS = Pattern.compile("/\\*.*?\\*/|//.*");
     private static final Set<String> SHADOW_SAMPLERS = Set.of("shadowtex0HW", "shadowtex1HW");
@@ -70,7 +72,7 @@ final class AvslPassCompiler {
     private final List<String> problems;
     final Set<String> reads = new LinkedHashSet<>();
     final Set<String> writes = new LinkedHashSet<>();
-    final Set<String> samplersUsed = new LinkedHashSet<>();
+    boolean filtersRawShadowDepth;
     private final Set<String> buffersWritten = new LinkedHashSet<>();
     private final Set<String> buffersUsed = new LinkedHashSet<>();
     private List<String> previousOutputs = List.of();
@@ -344,9 +346,11 @@ final class AvslPassCompiler {
             String buffer = names.bufferMembers().get(word);
             if (buffer != null) return bufferMember(word, buffer, tokens, index);
             if (BUILT_IN_SAMPLERS.contains(word)) {
-                if (SHADOW_SAMPLERS.contains(word) && !names.isHardwareShadow()) problem(this.location, token.line(), word + " compares depth, so it needs hardwareFiltering = true in the shadow section");
+                if (SHADOW_SAMPLERS.contains(word) && !names.isHardwareShadow()) {
+                    problem(this.location, token.line(), word + " compares depth, so it needs hardwareFiltering = true in the shadow section");
+                }
                 this.samplers.add(word);
-                AvslPassCompiler.this.samplersUsed.add(word);
+                if (isFilteredRawShadowDepth(word, tokens, index)) AvslPassCompiler.this.filtersRawShadowDepth = true;
                 return word;
             }
             if (names.isDimension(word)) AvslPassCompiler.this.testedDimensions.add(word);
@@ -355,6 +359,13 @@ final class AvslPassCompiler {
                 return FLAG_PREFIX + word;
             }
             return declared(word, tokens, index);
+        }
+
+        private static boolean isFilteredRawShadowDepth(String word, List<Token> tokens, int index) {
+            if (!RAW_SHADOW_SAMPLERS.contains(word)) return false;
+            int open = AvslTokens.previousSignificant(tokens, index);
+            if (open < 1 || !tokens.get(open).is("(")) return true;
+            return !UNFILTERED_FETCHES.contains(tokens.get(AvslTokens.previousSignificant(tokens, open)).text());
         }
 
         private String image(String word, Token token, List<Token> tokens, int index) {
@@ -651,19 +662,19 @@ final class AvslPassCompiler {
         return next < tokens.size() && tokens.get(next).is("[");
     }
 
-    private static boolean isMember(List<Token> tokens, int index) {
+    static boolean isMember(List<Token> tokens, int index) {
         int previous = AvslTokens.previousSignificant(tokens, index);
         return previous >= 0 && tokens.get(previous).is(".");
     }
 
-    private static int memberAfter(List<Token> tokens, int index) {
+    static int memberAfter(List<Token> tokens, int index) {
         int dot = AvslTokens.skipTrivia(tokens, index + 1);
         if (dot >= tokens.size() || !tokens.get(dot).is(".")) return -1;
         int member = AvslTokens.skipTrivia(tokens, dot + 1);
         return member < tokens.size() && tokens.get(member).isIdentifier() ? member : -1;
     }
 
-    private static boolean isStatementStart(List<Token> tokens, int index) {
+    static boolean isStatementStart(List<Token> tokens, int index) {
         int previous = AvslTokens.previousSignificant(tokens, index);
         return previous < 0 || tokens.get(previous).kind() == AvelGlslLexer.Kind.PREPROCESSOR || STATEMENT_STARTS.contains(tokens.get(previous).text());
     }

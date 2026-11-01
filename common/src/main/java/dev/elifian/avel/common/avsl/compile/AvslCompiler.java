@@ -64,7 +64,7 @@ public final class AvslCompiler {
 
         public boolean samplesRawShadowDepth() {
             for (CompiledPass compiled : this.passes) {
-                if (compiled.samplers().contains("shadowtex0") || compiled.samplers().contains("shadowtex1")) return true;
+                if (compiled.filtersRawShadowDepth()) return true;
             }
             return false;
         }
@@ -137,7 +137,7 @@ public final class AvslCompiler {
         }
     }
 
-    private record CompiledPass(Pass pass, JsonObject json, Set<String> reads, Set<String> writes, Set<String> samplers, Set<String> testedDimensions) {
+    private record CompiledPass(Pass pass, JsonObject json, Set<String> reads, Set<String> writes, boolean filtersRawShadowDepth, Set<String> testedDimensions) {
     }
 
     record Names(AvslModule module, Map<String, Target> targets, Set<String> images, Set<String> textures, Map<String, String> bufferMembers, Map<String, OptionType> options, Map<String, List<Declaration>> declarations, boolean isHardwareShadow, AvslMacros macros) {
@@ -178,9 +178,17 @@ public final class AvslCompiler {
         JsonObject dimensions = dimensions(module);
         Names names = names(module);
         checkConditions(module, names);
+        for (AvslModule.Shader shader : module.shaders) {
+            problem(shader.location(), "shader blocks belong in core shader files (assets/<mod>/shaders/core/<name>.avsl), not in shader packs");
+        }
+        for (AvslModule.Sampler sampler : module.samplers) {
+            problem(sampler.location(), "texture " + sampler.name() + " takes a quoted path in packs; shader texture units are for core shaders");
+        }
         for (Target target : module.targets) {
             for (AvslModule.Scale scale : target.scales()) {
-                if (scale.when() != null) validateCondition(scale.when(), target.location(), "target " + target.name(), names);
+                if (scale.when() != null) {
+                    validateCondition(scale.when(), target.location(), "target " + target.name(), names);
+                }
             }
         }
         Map<String, String> files = new LinkedHashMap<>();
@@ -300,7 +308,7 @@ public final class AvslCompiler {
             if (!pass.scale().isEmpty()) dispatch.add("scale", numbers(pass.scale()));
             json.add("dispatch", dispatch);
         }
-        return new CompiledPass(pass, json, compiler.reads, compiler.writes, compiler.samplersUsed, compiler.testedDimensions);
+        return new CompiledPass(pass, json, compiler.reads, compiler.writes, compiler.filtersRawShadowDepth, compiler.testedDimensions);
     }
 
     private static JsonElement blend(Pass pass, Set<String> writes, Names names, Set<String> unreadTargets) {
