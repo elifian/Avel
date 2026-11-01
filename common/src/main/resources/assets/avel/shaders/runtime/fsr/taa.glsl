@@ -13,6 +13,9 @@ uniform mat4 avel_inverseProjection;
 uniform mat4 avel_distantInverseProjection;
 uniform vec2 avel_inputSize;
 uniform vec2 avel_jitter;
+const int MAX_REJECT_ZONES = 16;
+uniform vec4 avel_rejectZones[MAX_REJECT_ZONES];
+uniform int avel_rejectZoneCount;
 
 #ifdef AVEL_COMPUTE
 layout(local_size_x = 8, local_size_y = 8) in;
@@ -43,6 +46,15 @@ vec3 clipToBox(vec3 history, vec3 center, vec3 extent) {
     vec3 scaled = abs(offset / max(extent, vec3(1.0e-4)));
     float largest = max(scaled.x, max(scaled.y, scaled.z));
     return largest > 1.0 ? center + offset / largest : history;
+}
+
+bool isRejected(ivec2 texel) {
+    vec2 pixel = vec2(texel) + 0.5;
+    for (int index = 0; index < avel_rejectZoneCount; index++) {
+        vec4 zone = avel_rejectZones[index];
+        if (all(greaterThanEqual(pixel, zone.xy)) && all(lessThan(pixel, zone.zw))) return true;
+    }
+    return false;
 }
 
 void store(ivec2 texel, vec4 color) {
@@ -81,7 +93,7 @@ void main() {
             }
         }
     }
-    if (avel_hasHistory < 0.5 || nearestDepth < HAND_DEPTH) {
+    if (avel_hasHistory < 0.5 || nearestDepth < HAND_DEPTH || isRejected(texel)) {
         store(texel, vec4(current, 1.0));
         return;
     }

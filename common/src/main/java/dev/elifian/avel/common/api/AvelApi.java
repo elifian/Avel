@@ -30,6 +30,7 @@ import dev.elifian.avel.common.api.shader.AvelProgramProvider;
 import dev.elifian.avel.common.api.shader.AvelUniformProvider;
 import dev.elifian.avel.common.api.shadow.AvelShadowControl;
 import dev.elifian.avel.common.api.surface.AvelGbuffer;
+import dev.elifian.avel.common.api.temporal.AvelTemporal;
 import dev.elifian.avel.common.api.view.AvelViews;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.chaoslib.common.api.ChaosApi;

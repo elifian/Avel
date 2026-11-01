@@ -25,10 +25,12 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuSampler;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuShaderSource;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
+import java.nio.FloatBuffer;
 import java.util.function.Consumer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.lwjgl.BufferUtils;
 
 public final class AvelTemporalUpscaler {
     private static final String VERTEX_SHADER = "runtime/fsr/fullscreen.vsh";
@@ -69,15 +71,9 @@ public final class AvelTemporalUpscaler {
     private static final float LOCK_LIFETIME = 0.1F;
     private static final float BASE_ACCUMULATION = 16.0F;
     private static final float MIN_ACCUMULATION = 4.0F;
-    private static final float MAX_ACCUMULATION = 64.0F;
     private static final double REFERENCE_FRAME_SECONDS = 1.0 / 120.0;
     private static final float MIN_FRAME_SCALE = 0.25F;
     private static final float MAX_FRAME_SCALE = 4.0F;
-    private static final double FRAME_SMOOTHING_FALLING = 0.15;
-    private static final double FRAME_SMOOTHING_RISING = 0.5;
-    private static final float MAX_CLIP_GAMMA = 8.0F;
-    private static final float CLIP_GAMMA_REFERENCE_SCALE = 0.7F;
-    private static final float MIN_CLAMP_FLOOR = 0.25F;
     private static final double TELEPORT_DISTANCE_SQUARED = 16.0 * 16.0;
     private static final int BASE_PHASE_COUNT = 8;
 
@@ -94,6 +90,7 @@ public final class AvelTemporalUpscaler {
     private final ChaosGpuRenderTarget[] reconstructTargets = new ChaosGpuRenderTarget[HISTORY_COUNT];
     private final Matrix4f inverseProjection = new Matrix4f();
     private final Matrix4f distantInverseProjection = new Matrix4f();
+    private final FloatBuffer rejectZones = BufferUtils.createFloatBuffer(AvelTemporalImpl.MAX_ZONES * 4);
     private ChaosGpuTexture scatteredDepth;
     private ChaosGpuPipeline reconstructPipeline;
     private ChaosGpuPipeline scatterPipeline;
@@ -118,13 +115,11 @@ public final class AvelTemporalUpscaler {
     private float jitterY;
     private float maxAccumulation = BASE_ACCUMULATION;
     private float frameScale = 1.0F;
-    private float clipGamma = 1.0F;
-    private float clampFloor = 1.0F;
+    private int rejectZoneCount;
     private long lastFrameNanos;
-    private double smoothedFrameSeconds = REFERENCE_FRAME_SECONDS;
-    private double previousX;
-    private double previousY;
-    private double previousZ;
+    private double cameraX;
+    private double cameraY;
+    private double cameraZ;
 
     AvelTemporalUpscaler(ChaosGpuExecutor executor, Consumer<String> problemReporter) {
         this.executor = executor;
@@ -142,9 +137,7 @@ public final class AvelTemporalUpscaler {
         this.phase = (this.phase + 1) % phaseCount;
         this.lockDecay = LOCK_LIFETIME / phaseCount;
         updateFrameTiming();
-        this.maxAccumulation = Mth.clamp(BASE_ACCUMULATION * ratio * ratio / this.frameScale, MIN_ACCUMULATION, MAX_ACCUMULATION);
-        this.clipGamma = Math.min(staticClipGamma() * Math.max(1.0F, CLIP_GAMMA_REFERENCE_SCALE * ratio), MAX_CLIP_GAMMA);
-        this.clampFloor = Mth.clamp((this.clipGamma - 1.5F) / 2.0F, MIN_CLAMP_FLOOR, 1.0F);
+        this.maxAccumulation = Mth.clamp(BASE_ACCUMULATION * ratio * ratio / this.frameScale, MIN_ACCUMULATION, phaseCount);
         this.jitterX = halton(this.phase + 1, 2) - 0.5F;
         this.jitterY = halton(this.phase + 1, 3) - 0.5F;
 
@@ -152,9 +145,9 @@ public final class AvelTemporalUpscaler {
         this.currentViewProjection.set(input.projection).mul(input.modelView);
         this.inverseProjection.set(input.projection).invert();
         this.projectionScale = input.projection.m11();
-        double dx = position.x - this.previousX;
-        double dy = position.y - this.previousY;
-        double dz = position.z - this.previousZ;
+        double dx = position.x - this.cameraX;
+        double dy = position.y - this.cameraY;
+        double dz = position.z - this.cameraZ;
         if (!this.hasPreviousFrame || dx * dx + dy * dy + dz * dz > TELEPORT_DISTANCE_SQUARED) {
             this.hasHistory = false;
             this.previousViewProjection.set(this.currentViewProjection);
@@ -167,9 +160,9 @@ public final class AvelTemporalUpscaler {
                 .translateLocal((float) dx, (float) dy, (float) dz)
                 .mulLocal(this.previousViewProjection);
         this.previousViewProjection.set(this.currentViewProjection);
-        this.previousX = position.x;
-        this.previousY = position.y;
-        this.previousZ = position.z;
+        this.cameraX = position.x;
+        this.cameraY = position.y;
+        this.cameraZ = position.z;
         this.hasPreviousFrame = true;
     }
 
@@ -178,27 +171,7 @@ public final class AvelTemporalUpscaler {
         long previous = this.lastFrameNanos;
         this.lastFrameNanos = now;
         if (previous == 0L) return;
-        double seconds = (now - previous) / 1.0E9;
-        double constant = seconds < this.smoothedFrameSeconds ? FRAME_SMOOTHING_FALLING : FRAME_SMOOTHING_RISING;
-        this.smoothedFrameSeconds += (seconds - this.smoothedFrameSeconds) * Math.min(1.0, seconds / constant);
-        this.frameScale = Mth.clamp((float) (seconds / REFERENCE_FRAME_SECONDS), MIN_FRAME_SCALE, MAX_FRAME_SCALE);
-    }
-
-    private float staticClipGamma() {
-        double fps = 1.0 / Math.max(this.smoothedFrameSeconds, 1.0E-4);
-        float gamma = 1.7F;
-        gamma = mix(gamma, 2.5F, smoothstep(92.0, 108.0, fps));
-        gamma = mix(gamma, 3.5F, smoothstep(142.0, 158.0, fps));
-        return mix(gamma, 6.0F, smoothstep(192.0, 208.0, fps));
-    }
-
-    private static float mix(float from, float to, float amount) {
-        return from + (to - from) * amount;
-    }
-
-    private static float smoothstep(double from, double to, double value) {
-        double t = Mth.clamp((value - from) / (to - from), 0.0, 1.0);
-        return (float) (t * t * (3.0 - 2.0 * t));
+        this.frameScale = Mth.clamp((float) ((now - previous) / 1.0E9 / REFERENCE_FRAME_SECONDS), MIN_FRAME_SCALE, MAX_FRAME_SCALE);
     }
 
     public float jitterX() {
@@ -211,6 +184,9 @@ public final class AvelTemporalUpscaler {
 
     ChaosGpuTexture resolve(ChaosGpuTexture color, AvelTargets targets, int outputWidth, int outputHeight) {
         ensureHistory(outputWidth, outputHeight);
+        AvelTemporalImpl control = AvelRuntimeManager.get().temporal();
+        if (control.takeResetRequest()) this.hasHistory = false;
+        this.rejectZoneCount = control.writeZones(this.rejectZones, this.currentViewProjection, this.cameraX, this.cameraY, this.cameraZ, outputWidth, outputHeight);
         int previous = this.current;
         this.current = 1 - this.current;
         boolean isScaled = color.width() != outputWidth || color.height() != outputHeight;
@@ -312,6 +288,7 @@ public final class AvelTemporalUpscaler {
         pass.uniformInt(uniforms.history, TAA_HISTORY_UNIT);
         pass.uniformInt(uniforms.hasDistantDepth, distantDepth != null ? 1 : 0);
         pass.uniformFloat(uniforms.hasHistory, this.hasHistory ? 1.0F : 0.0F);
+        uploadRejectZones(pass, uniforms);
         pass.uniformMatrix4(uniforms.distantInverseProjection, this.distantInverseProjection);
         pass.uniformMatrix4(uniforms.viewReprojection, this.viewReprojection);
         pass.uniformMatrix4(uniforms.inverseProjection, this.inverseProjection);
@@ -346,10 +323,14 @@ public final class AvelTemporalUpscaler {
         pass.uniformFloat(uniforms.hasHistory, this.hasHistory ? 1.0F : 0.0F);
         pass.uniformFloat(uniforms.maxAccumulation, this.maxAccumulation);
         pass.uniformFloat(uniforms.frameScale, this.frameScale);
-        pass.uniformFloat(uniforms.clipGamma, this.clipGamma);
-        pass.uniformFloat(uniforms.clampFloor, this.clampFloor);
+        uploadRejectZones(pass, uniforms);
         pass.uniformFloat(uniforms.projectionScale, this.projectionScale);
         pass.uniformFloat(uniforms.relight, AvelLightChanges.relight());
+    }
+
+    private void uploadRejectZones(ChaosGpuPass pass, TemporalUniforms uniforms) {
+        pass.uniformInt(uniforms.rejectZoneCount, this.rejectZoneCount);
+        if (this.rejectZoneCount > 0) pass.uniformFloat4Array(uniforms.rejectZones, this.rejectZones);
     }
 
     void close() {
@@ -502,8 +483,8 @@ public final class AvelTemporalUpscaler {
         private final int hasHistory;
         private final int maxAccumulation;
         private final int frameScale;
-        private final int clipGamma;
-        private final int clampFloor;
+        private final int rejectZones;
+        private final int rejectZoneCount;
         private final int projectionScale;
         private final int relight;
 
@@ -533,8 +514,8 @@ public final class AvelTemporalUpscaler {
             this.hasHistory = pipeline.uniform("avel_hasHistory");
             this.maxAccumulation = pipeline.uniform("avel_maxAccumulation");
             this.frameScale = pipeline.uniform("avel_frameScale");
-            this.clipGamma = pipeline.uniform("avel_clipGamma");
-            this.clampFloor = pipeline.uniform("avel_clampFloor");
+            this.rejectZones = pipeline.uniform("avel_rejectZones");
+            this.rejectZoneCount = pipeline.uniform("avel_rejectZoneCount");
             this.projectionScale = pipeline.uniform("avel_projectionScale");
             this.relight = pipeline.uniform("avel_relight");
         }

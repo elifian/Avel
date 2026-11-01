@@ -262,7 +262,7 @@ public final class AvelPackLifecycle {
         Set<AvelPackFeature> supportedFeatures = AvelGpuCapabilities.packFeatures(executor);
         List<AvelPackCompatMapping> mappings = AvelPackCompat.readMappings(name);
         this.compatMappings = mappings;
-        boolean isUpscaling = !this.isTemporalUpscaleDisabled && this.manager.config().effectiveRenderScale(this.manager.gpuTier()) < 1.0F;
+        boolean isUpscaling = !this.isTemporalUpscaleDisabled && (this.manager.config().get(AvelConfig.ADAPTIVE_RENDER_SCALE) || this.manager.config().effectiveRenderScale(this.manager.gpuTier()) < 1.0F);
         this.pending = CompletableFuture.supplyAsync(() -> this.loadedPacks.load(settingsFile, () -> this.manager.openPack(name), packPath, name, macros, supportedFeatures, mappings, isUpscaling), Util.backgroundExecutor());
     }
 

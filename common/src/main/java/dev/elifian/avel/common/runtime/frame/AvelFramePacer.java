@@ -39,20 +39,26 @@ public final class AvelFramePacer {
     public int limitFramerate(Minecraft minecraft, int vanillaLimit) {
         AvelConfig settings = this.config.get();
         this.capFramerate = vanillaLimit;
+        if (!this.isPackActive.getAsBoolean()) return this.capFramerate;
         if (minecraft.getOverlay() == null) throttleWhenIdle(minecraft, settings);
-        if (settings.get(AvelConfig.ADAPTIVE_FRAME_PACING) && this.isPackActive.getAsBoolean()) {
-            paceToTarget(minecraft.getWindow(), settings.get(AvelConfig.FRAME_PACING_TARGET_FPS));
-        }
+        if (settings.get(AvelConfig.ADAPTIVE_FRAME_PACING)) paceToTarget(minecraft.getWindow(), settings.get(AvelConfig.FRAME_PACING_TARGET_FPS));
         return this.capFramerate;
     }
 
     public boolean shouldRenderWorld(Minecraft minecraft) {
-        return !this.config.get().get(AvelConfig.BACKGROUND_THROTTLING) || !isMinimized(minecraft.getWindow());
+        return !this.isPackActive.getAsBoolean() || !this.config.get().get(AvelConfig.BACKGROUND_THROTTLING) || !isMinimized(minecraft.getWindow());
     }
 
     public long pacedFrameNanos() {
         if (this.capFramerate >= VANILLA_UNLIMITED_FRAMERATE) return UNPACED;
         return NANOS_PER_SECOND / this.capFramerate;
+    }
+
+    public long targetFrameNanos(Window window) {
+        int targetFps = this.config.get().get(AvelConfig.FRAME_PACING_TARGET_FPS);
+        int framerate = targetFps > AvelConfig.MONITOR_FRAME_PACING_TARGET ? targetFps : monitorRefreshRate(window);
+        if (framerate == UNKNOWN_REFRESH_RATE) return UNPACED;
+        return Math.max(NANOS_PER_SECOND / framerate, pacedFrameNanos());
     }
 
     public void recordClientTicks(int ticks) {

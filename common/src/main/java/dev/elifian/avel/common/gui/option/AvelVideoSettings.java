@@ -16,9 +16,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+//#if MC >= 26.3
+//$$ import net.minecraft.client.gui.components.toasts.SystemToast;
+//#endif
 
 public final class AvelVideoSettings {
-    public static final int RENDER_SCALE_STEPS = 51;
+    public static final int NATIVE_RENDER_SCALE_STEP = 51;
+    public static final int ADAPTIVE_RENDER_SCALE_STEP = NATIVE_RENDER_SCALE_STEP + 1;
+    public static final int RENDER_SCALE_STEPS = ADAPTIVE_RENDER_SCALE_STEP;
     public static final int FIRST_RENDER_SCALE_STEP = 1;
     public static final int MAX_SHADOW_CADENCE = 4;
     public static final int MAX_SHADOW_DISTANCE_CHUNKS = 32;
@@ -115,9 +120,10 @@ public final class AvelVideoSettings {
 
     public int loadRenderScaleStep() {
         float configured = AvelRuntimeManager.get().setting(AvelConfig.RENDER_SCALE);
-        this.isRenderScaleAuto = configured <= TIER_DEFAULT_RENDER_SCALE;
+        boolean isAdaptive = AvelRuntimeManager.get().setting(AvelConfig.ADAPTIVE_RENDER_SCALE);
+        this.isRenderScaleAuto = !isAdaptive && configured <= TIER_DEFAULT_RENDER_SCALE;
         float scale = this.isRenderScaleAuto ? AvelRuntimeManager.get().gpuTier().defaultRenderScale() : configured;
-        this.renderScaleStep = Mth.clamp(renderScaleToStep(scale), FIRST_RENDER_SCALE_STEP, RENDER_SCALE_STEPS);
+        this.renderScaleStep = isAdaptive ? ADAPTIVE_RENDER_SCALE_STEP : Mth.clamp(renderScaleToStep(scale), FIRST_RENDER_SCALE_STEP, NATIVE_RENDER_SCALE_STEP);
         this.loadedRenderScaleStep = this.renderScaleStep;
         return this.renderScaleStep;
     }
@@ -127,6 +133,7 @@ public final class AvelVideoSettings {
     }
 
     public Component renderScaleLabel(int step) {
+        if (step >= ADAPTIVE_RENDER_SCALE_STEP) return Component.translatable("avel.video.render_scale.adaptive");
         int clampedStep = Math.max(FIRST_RENDER_SCALE_STEP, step);
         int percent = stepToRenderScalePercent(clampedStep);
         String preset = renderScalePreset(percent);
@@ -405,7 +412,7 @@ public final class AvelVideoSettings {
         if (this.isStagedProfileApplicable(manager)) this.applyStagedProfile();
         boolean keepsAuto = this.isRenderScaleAuto && !this.isRenderScaleChanged();
         float renderScale = keepsAuto ? TIER_DEFAULT_RENDER_SCALE : renderScaleOfStep(this.renderScaleStep);
-        manager.applyRendererSettings(manager.configuredPackName(), renderScale, this.shadowCadence, shadowDistanceChunks(this.shadowDistanceStep));
+        manager.applyRendererSettings(manager.configuredPackName(), renderScale, this.renderScaleStep == ADAPTIVE_RENDER_SCALE_STEP, this.shadowCadence, shadowDistanceChunks(this.shadowDistanceStep));
         this.isRenderScaleAuto = keepsAuto;
         this.loadedRenderScaleStep = this.renderScaleStep;
     }

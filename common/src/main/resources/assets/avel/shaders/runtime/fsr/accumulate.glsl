@@ -17,8 +17,9 @@ uniform vec2 avel_outputSize;
 uniform float avel_hasHistory;
 uniform float avel_maxAccumulation;
 uniform float avel_frameScale;
-uniform float avel_clipGamma;
-uniform float avel_clampFloor;
+const int MAX_REJECT_ZONES = 16;
+uniform vec4 avel_rejectZones[MAX_REJECT_ZONES];
+uniform int avel_rejectZoneCount;
 uniform float avel_projectionScale;
 uniform float avel_relight;
 uniform float avel_lockDecay;
@@ -40,7 +41,6 @@ const float DEPTH_CLIP_END = 0.06;
 const float BOX_TENT_RADIUS = 1.5;
 const float BOX_RANGE_SIGMA = 2.0;
 const float BOX_MIN_EXTENT = 2.0 / 255.0;
-const float MOTION_CLIP_GAMMA = 0.75;
 const float MOTION_FULL_PIXELS = 1.0;
 const float MOTION_WINDOW_PIXELS = 4.0;
 const float MOTION_ACCUMULATION_SCALE = 0.4;
@@ -49,7 +49,7 @@ const float REACTIVE_FULL_SIGMA = 15.0;
 const float REACTIVE_MIN_SIGMA = 1.0 / 255.0;
 const float ENTITY_REACTIVE = 0.55;
 const float ENTITY_BOX_SIGMA = 1.5;
-const float ENTITY_ACCUMULATION = 6.0;
+const float ENTITY_ACCUMULATION = 2.0;
 const float SKY_DISTANCE = 5.0e4;
 const float SUBPIXEL_FULL_PIXELS = 1.0;
 const float SUBPIXEL_START_PIXELS = 3.0;
@@ -152,6 +152,25 @@ void store(ivec2 texel, vec4 color, float lock) {
 #endif
 }
 
+bool isRejected(ivec2 texel) {
+    vec2 pixel = vec2(texel) + 0.5;
+    for (int index = 0; index < avel_rejectZoneCount; index++) {
+        vec4 zone = avel_rejectZones[index];
+        if (all(greaterThanEqual(pixel, zone.xy)) && all(lessThan(pixel, zone.zw))) return true;
+    }
+    return false;
+}
+
+bool hasEntityAround(sampler2D mask, ivec2 center) {
+    ivec2 maxTexel = ivec2(avel_inputSize) - 1;
+    for (int y = -1; y <= 1; y++) {
+        for (int x = -1; x <= 1; x++) {
+            if (texelFetch(mask, clamp(center + ivec2(x, y), ivec2(0), maxTexel), 0).r >= ENTITY_REACTIVE) return true;
+        }
+    }
+    return false;
+}
+
 void main() {
 #ifdef AVEL_COMPUTE
     ivec2 texel = ivec2(gl_GlobalInvocationID.xy);
@@ -200,7 +219,7 @@ void main() {
     vec3 reactiveMasks = texelFetch(avel_reactive, nearest, 0).rgb;
     float reactive = reactiveMasks.r;
     vec2 previousUv = uv + motion.xy;
-    bool hasHistory = avel_hasHistory > 0.5 && isInsideScreen(previousUv);
+    bool hasHistory = avel_hasHistory > 0.5 && isInsideScreen(previousUv) && !isRejected(texel);
     bool isEntity = reactive >= ENTITY_REACTIVE;
 
     float disocclusion = 0.0;
@@ -210,7 +229,11 @@ void main() {
     }
     if (hasHistory) {
         ivec2 previousTexel = clamp(ivec2(previousUv * avel_inputSize), ivec2(0), ivec2(avel_inputSize) - 1);
-        isEntity = isEntity || texelFetch(avel_previousReactive, previousTexel, 0).r >= ENTITY_REACTIVE;
+        bool wasEntity = texelFetch(avel_previousReactive, previousTexel, 0).r >= ENTITY_REACTIVE;
+        bool isCovered = isEntity && !hasEntityAround(avel_previousReactive, previousTexel);
+        bool isUncovered = wasEntity && !hasEntityAround(avel_reactive, nearest);
+        if (isCovered || isUncovered) disocclusion = 1.0;
+        isEntity = isEntity || wasEntity;
     }
 
     float travelPixels = length(motion.xy * avel_outputSize);
@@ -235,12 +258,10 @@ void main() {
     float maxAccumulation = avel_maxAccumulation;
     if (hasHistory) {
         vec3 raw = toYCoCg(historyCatmullRom(previousUv).rgb);
-        float gamma = mix(avel_clipGamma, MOTION_CLIP_GAMMA, motionRamp);
         float blockPixels = motion.z < SKY_DISTANCE
                 ? 0.5 * avel_projectionScale * avel_inputSize.y / max(motion.z, 1.0e-3) : SUBPIXEL_START_PIXELS;
         float subpixel = 1.0 - smoothstep(SUBPIXEL_FULL_PIXELS, SUBPIXEL_START_PIXELS, blockPixels);
-        float boxSigma = isEntity ? ENTITY_BOX_SIGMA
-                : BOX_RANGE_SIGMA + max(gamma - 1.0, 0.0) + subpixel * SUBPIXEL_BOX_SIGMA;
+        float boxSigma = isEntity ? ENTITY_BOX_SIGMA : BOX_RANGE_SIGMA + subpixel * SUBPIXEL_BOX_SIGMA;
         vec3 extents = max(deviation * boxSigma, vec3(BOX_MIN_EXTENT));
         vec3 clipped = clipTowardsCentre(raw, centre, extents);
         vec3 sigmas = abs(raw - centre) / max(deviation, vec3(REACTIVE_MIN_SIGMA));
@@ -248,9 +269,7 @@ void main() {
                 mix(REACTIVE_FULL_SIGMA, SUBPIXEL_REJECT_FULL_SIGMA, subpixel), max(sigmas.x, max(sigmas.y, sigmas.z))) * (1.0 - trust);
         reactive = max(reactive, rejected);
         float staticSubpixel = isEntity ? 0.0 : subpixel * (1.0 - motionRamp) * (1.0 - reactive);
-        float clampStrength = isEntity ? 1.0
-                : mix(avel_clampFloor, 1.0, max(max(motionRamp, reactive), max(disocclusion, avel_relight)));
-        clampStrength *= (1.0 - staticSubpixel * (1.0 - disocclusion)) * (1.0 - trust);
+        float clampStrength = (1.0 - staticSubpixel * (1.0 - disocclusion)) * (1.0 - trust);
         history = mix(raw, clipped, clampStrength);
         maxAccumulation = mix(maxAccumulation, max(maxAccumulation * MOTION_ACCUMULATION_SCALE, REACTIVE_ACCUMULATION),
                 motionRamp);

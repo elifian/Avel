@@ -101,6 +101,8 @@ public final class AvelFrameScheduler {
     private final AvelProfiler profiler;
     private final ChaosGpuHostState hostStateBeforePasses = new ChaosGpuHostState();
     private final float[] fogClearColor = new float[4];
+    private final AvelAdaptiveResolution adaptiveResolution = new AvelAdaptiveResolution();
+    private float frameRenderScale;
     private int frameCounter;
     private int framesSinceShadowMap;
     private boolean haveSetupPassesRun;
@@ -335,7 +337,18 @@ public final class AvelFrameScheduler {
     }
 
     private float renderScale() {
-        return AvelRuntimeManager.get().settingsPreview().renderScale(this.renderScale);
+        return this.frameRenderScale;
+    }
+
+    private void updateRenderScale() {
+        AvelRuntimeManager manager = AvelRuntimeManager.get();
+        float maxScale = manager.settingsPreview().renderScale(this.renderScale);
+        if (!manager.setting(AvelConfig.ADAPTIVE_RENDER_SCALE)) {
+            this.frameRenderScale = maxScale;
+            return;
+        }
+        long targetFrameNanos = manager.framePacer().targetFrameNanos(Minecraft.getInstance().getWindow());
+        this.frameRenderScale = this.adaptiveResolution.update(maxScale, targetFrameNanos, ChaosClock.nanos());
     }
 
     private void resizeTargets(int width, int height) {

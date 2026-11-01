@@ -223,6 +223,7 @@ public final class AvelRuntimeManager implements AvelApi {
         AvelConfig current = config();
         boolean hasChanged = current.set(AvelConfig.PACK_NAME, pack);
         hasChanged |= current.set(AvelConfig.RENDER_SCALE, renderScale);
+        hasChanged |= current.set(AvelConfig.ADAPTIVE_RENDER_SCALE, isAdaptive);
         hasChanged |= current.set(AvelConfig.SHADOW_CADENCE, shadowCadence);
         hasChanged |= current.set(AvelConfig.SHADOW_DISTANCE, shadowDistance);
         if (!hasChanged) return;
