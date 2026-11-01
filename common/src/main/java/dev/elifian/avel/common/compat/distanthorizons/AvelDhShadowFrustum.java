@@ -2,6 +2,7 @@ package dev.elifian.avel.common.compat.distanthorizons;
 
 import com.seibel.distanthorizons.api.interfaces.override.rendering.IDhApiShadowCullingFrustum;
 import com.seibel.distanthorizons.api.objects.math.DhApiMat4f;
+import dev.elifian.avel.common.world.terrain.AvelShadowCasterBounds;
 import net.minecraft.world.phys.Vec3;
 import org.joml.FrustumIntersection;
 import org.joml.Matrix4f;
@@ -38,6 +39,6 @@ final class AvelDhShadowFrustum implements IDhApiShadowCullingFrustum {
         double maxX = minX + blockWidth;
         double maxZ = minZ + blockWidth;
         boolean isUnderVanillaTerrain = minX >= -this.vanillaReach && maxX <= this.vanillaReach && minZ >= -this.vanillaReach && maxZ <= this.vanillaReach;
-        return !isUnderVanillaTerrain && this.frustum.testAab((float) minX, (float) (this.minY - this.cameraY), (float) minZ, (float) maxX, (float) (this.maxY - this.cameraY), (float) maxZ);
+        return !isUnderVanillaTerrain && AvelShadowCasterBounds.castsInto(this.frustum, (float) minX, (float) (this.minY - this.cameraY), (float) minZ, (float) maxX, (float) (this.maxY - this.cameraY), (float) maxZ);
     }
 }
