@@ -4,8 +4,6 @@ package dev.elifian.avel.common.world.hook;
 //$$ import com.mojang.renderpearl.api.commands.RenderPass;
 //$$ import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 //#endif
-import dev.elifian.avel.common.world.AvelWorld;
-import dev.elifian.avel.common.world.AvelWorldPhase;
 //#if MC < 26.3
 import dev.elifian.avel.common.runtime.material.AvelTranslucentEntityDraws;
 import dev.elifian.avel.common.world.render.AvelEntityBatching;

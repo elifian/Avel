@@ -1,9 +1,6 @@
 package dev.elifian.avel.common.runtime.draw;
 
 import dev.elifian.avel.common.runtime.frame.AvelFrameState;
-//#if MC < 26.3
-import dev.elifian.avel.common.runtime.frame.AvelMainTargetRedirect;
-//#endif
 import dev.elifian.avel.common.runtime.pass.AvelAttachments;
 import dev.elifian.avel.common.runtime.pass.AvelPassStates;
 import dev.elifian.avel.common.runtime.program.AvelProgram;
@@ -75,20 +72,6 @@ public final class AvelGbufferBinding {
         return this.depthOverride != null ? this.depthOverride : this.targets.depthTexture(AvelTargets.MAIN_DEPTH);
     }
 
-    //#if MC >= 26.3
-    //$$ public void bindHostDraw(ChaosGpuRenderPass pass, AvelProgram program, AvelProgram.Variant variant, ChaosGpuBlend hostBlend, ChaosGpuRenderState geometryState) {
-        //$$ this.passStates.hostBlend(hostBlend);
-        //$$ bindDraw(pass, program, variant);
-        //$$ this.passStates.hostBlend(ChaosGpuBlend.OFF);
-        //$$ pass.setRenderState(geometryState);
-    //$$ }
-//$$
-    //$$ public void bindTerrainDraw(ChaosGpuRenderPass pass, AvelProgram program, AvelProgram.Variant variant, ChaosGpuBlend hostBlend, ChaosGpuRenderState geometryState) {
-        //$$ bindHostDraw(pass, program, variant, hostBlend, geometryState);
-        //$$ this.drawUniforms.writeTerrainDraw(hostBlend);
-    //$$ }
-//$$
-    //#endif
     public void overrideDepth(ChaosGpuTexture depth) {
         this.depthOverride = depth;
     }

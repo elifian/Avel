@@ -1,4 +1,4 @@
-//#if MC < 1.21.1
+//#file-if MC < 1.21.1
 //$$ package dev.elifian.avel.fabric.mixin.compat.sodium;
 //$$
 //$$ import dev.elifian.avel.common.compat.sodium.config.AvelSodiumOptionPages;
@@ -26,4 +26,3 @@
         //$$ }
     //$$ }
 //$$ }
-//#endif

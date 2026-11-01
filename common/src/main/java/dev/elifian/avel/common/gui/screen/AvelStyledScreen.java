@@ -29,10 +29,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
-//#if MC >= 26.3
-//$$ import net.minecraft.client.input.KeyEvent;
-//$$ import net.minecraft.client.input.MouseButtonEvent;
-//#endif
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
@@ -40,6 +36,10 @@ import net.minecraft.network.chat.FormattedText;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
+//#if MC >= 26.3
+//$$ import net.minecraft.client.input.KeyEvent;
+//$$ import net.minecraft.client.input.MouseButtonEvent;
+//#endif
 
 public abstract class AvelStyledScreen extends Screen {
     static final int MARGIN = 5;
@@ -122,12 +122,7 @@ public abstract class AvelStyledScreen extends Screen {
             return;
         }
 //#if MC < 1.21.1
-        //$$ if (this.showsWorld()) {
-            //$$ this.renderPanelBackground(graphics, mouseX, mouseY);
-        //$$ } else {
-            //$$ this.renderBackground(graphics);
-            //$$ painter.paint(graphics, AvelMenuLayer.Placement.BACKGROUND, mouseX, mouseY);
-        //$$ }
+        //$$ this.renderLegacyBackground(graphics, painter, mouseX, mouseY);
 //#endif
         super.render(graphics, mouseX, mouseY, partialTick);
         this.renderContents(graphics, mouseX, mouseY, partialTick);
@@ -529,15 +524,6 @@ public abstract class AvelStyledScreen extends Screen {
         else this.renderLines(graphics, footerLines, textLeft, textY + paragraphGap, color(MUTED));
         graphics.disableScissor();
         endTooltipLayer(graphics);
-    }
-
-    private static void beginTooltipLayer(GuiGraphics graphics) {
-        //#if MC >= 26.3
-        //$$ graphics.nextStratum();
-        //#else
-        graphics.pose().pushPose();
-        graphics.pose().translate(0.0F, 0.0F, TOOLTIP_Z_OFFSET);
-        //#endif
     }
 
     private static void endTooltipLayer(GuiGraphics graphics) {

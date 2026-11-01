@@ -1,19 +1,17 @@
 package dev.elifian.avel.common.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import java.util.List;
+import java.util.ServiceLoader;
+import net.minecraft.client.KeyMapping;
 //#if MC >= 26.3
 //$$ import dev.elifian.avel.common.Avel;
 //#endif
 //#if MC < 26.3
 import dev.elifian.avel.common.mixin.gui.client.KeyMappingAccessor;
 import java.util.Collections;
-//#endif
-import java.util.List;
-//#if MC < 26.3
 import java.util.Map;
 //#endif
-import java.util.ServiceLoader;
-import net.minecraft.client.KeyMapping;
 
 public final class AvelKeys {
 //#if MC >= 26.3
@@ -60,8 +58,8 @@ public final class AvelKeys {
 //#endif
         return new KeyMapping(name, InputConstants.Type.KEYSYM, key, CATEGORY);
     }
-//#if MC < 26.3
 
+//#if MC < 26.3
     private static void addCategoryToVanillaSortOrder() {
         Map<String, Integer> sortOrder = KeyMappingAccessor.avel$categorySortOrder();
         if (!sortOrder.containsKey(CATEGORY)) sortOrder.put(CATEGORY, Collections.max(sortOrder.values()) + 1);

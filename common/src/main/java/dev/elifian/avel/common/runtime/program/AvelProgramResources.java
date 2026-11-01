@@ -1,9 +1,5 @@
 package dev.elifian.avel.common.runtime.program;
 
-//#if MC < 26.3
-import com.mojang.blaze3d.systems.RenderSystem;
-import dev.elifian.avel.common.mixin.render.client.texture.LightTextureAccessor;
-//#endif
 import dev.elifian.avel.common.runtime.effect.AvelScreenCopy;
 import dev.elifian.avel.common.runtime.effect.AvelSkyOverride;
 import dev.elifian.avel.common.runtime.frame.AvelFrameState;
@@ -33,11 +29,15 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPass;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import java.util.List;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 //#if MC < 26.3
+import com.mojang.blaze3d.systems.RenderSystem;
+import dev.elifian.avel.common.mixin.render.client.texture.LightTextureAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
+//#else
+//$$ import com.mojang.renderpearl.util.TextureViewAndSampler;
 //#endif
-import net.minecraft.client.renderer.texture.TextureAtlas;
 
 public final class AvelProgramResources {
     private static final int FIRST_MIP_LEVEL = 0;
@@ -132,18 +132,6 @@ public final class AvelProgramResources {
         return imageUnit;
     }
 
-    private int bindProviderBuffer(String samplerName, int binding) {
-        int unit = textureUnit(binding);
-        //#if MC >= 26.3
-        //$$ ChaosGpuTexture provided = this.customUniforms.samplerTexture(samplerName);
-        //$$ if (provided != null) this.bindings.textureBuffer(unit, provided);
-        //#else
-        int textureId = this.customUniforms.samplerTexture(samplerName);
-        if (textureId > 0) this.bindings.textureBuffer(unit, this.targets.minecraftTexture(textureId));
-        //#endif
-        return unit;
-    }
-
     private static TextureShape textureShape(AvelSamplerSource source) {
         if (source instanceof CustomTexture custom) return custom.shape();
         if (source instanceof SampledImage sampled && sampled.image().is3D()) return TextureShape.THREE_DIMENSIONAL;
@@ -164,11 +152,7 @@ public final class AvelProgramResources {
         }
         if (source instanceof ShadowColor shadow) return this.targets.shadowColorTexture(shadow.index());
         if (source instanceof ShaderTexture shaderTexture) {
-            //#if MC >= 26.3
-            //$$ return this.executor.hostGlobals().shaderTexture(shaderTexture.index());
-            //#else
-            return this.targets.minecraftTexture(RenderSystem.getShaderTexture(shaderTexture.index()));
-            //#endif
+            return shaderTexture(shaderTexture.index());
         }
         return declaredTexture(source);
     }
@@ -177,12 +161,7 @@ public final class AvelProgramResources {
         if (source instanceof SampledImage sampled) return sampled.image().texture();
         if (source instanceof CustomTexture custom) return this.targets.currentCustomTexture(custom.texture());
         if (source instanceof ProviderTexture provider) {
-            //#if MC >= 26.3
-            //$$ ChaosGpuTexture provided = this.customUniforms.samplerTexture(provider.samplerName());
-            //$$ return provided != null ? provided : this.targets.blackTexture();
-            //#else
-            return this.targets.minecraftTexture(this.customUniforms.samplerTexture(provider.samplerName()));
-            //#endif
+            return providerTexture(provider.samplerName());
         }
         if (source instanceof ModTarget modTarget) return this.targets.modTarget(modTarget.name());
         return this.targets.blackTexture();
@@ -208,15 +187,6 @@ public final class AvelProgramResources {
         };
     }
 
-    private ChaosGpuTexture lightmapTexture() {
-        //#if MC >= 26.3
-        //$$ return this.executor.lightmapTexture();
-        //#else
-        LightTexture lightTexture = Minecraft.getInstance().gameRenderer.lightTexture();
-        return this.targets.minecraftTexture(((LightTextureAccessor) lightTexture).avel$lightTexture().getId());
-        //#endif
-    }
-
     private ChaosGpuTexture albedoTexture() {
         if (this.frameState.isBindingVanillaShader()) {
             //#if MC >= 26.3
@@ -238,10 +208,55 @@ public final class AvelProgramResources {
         //$$ }
         //$$ return this.executor.minecraftTexture(TextureAtlas.LOCATION_BLOCKS);
     //$$ }
+//$$
+    //$$ private static final String HOST_SAMPLER_PREFIX = "Sampler";
+//$$
+    //$$ private int bindProviderBuffer(String samplerName, int binding) {
+        //$$ int unit = textureUnit(binding);
+        //$$ ChaosGpuTexture provided = this.customUniforms.samplerTexture(samplerName);
+        //$$ if (provided != null) this.bindings.textureBuffer(unit, provided);
+        //$$ return unit;
+    //$$ }
+//$$
+    //$$ private ChaosGpuTexture lightmapTexture() {
+        //$$ return this.executor.lightmapTexture();
+    //$$ }
+//$$
+    //$$ private ChaosGpuTexture shaderTexture(int index) {
+        //$$ if (this.frameState.isBindingVanillaShader() && this.frameState.hostDrawUniforms().get(HOST_SAMPLER_PREFIX + index) instanceof TextureViewAndSampler sampled) {
+            //$$ return this.executor.foreignTexture(sampled.view(), sampled.sampler());
+        //$$ }
+        //$$ return this.executor.hostGlobals().shaderTexture(index);
+    //$$ }
+//$$
+    //$$ private ChaosGpuTexture providerTexture(String samplerName) {
+        //$$ ChaosGpuTexture provided = this.customUniforms.samplerTexture(samplerName);
+        //$$ return provided != null ? provided : this.targets.blackTexture();
+    //$$ }
     //#else
     private int albedoTextureKey() {
         if (this.frameState.isBindingVanillaShader()) return RenderSystem.getShaderTexture(0);
         return Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getId();
+    }
+
+    private int bindProviderBuffer(String samplerName, int binding) {
+        int unit = textureUnit(binding);
+        int textureId = this.customUniforms.samplerTexture(samplerName);
+        if (textureId > 0) this.bindings.textureBuffer(unit, this.targets.minecraftTexture(textureId));
+        return unit;
+    }
+
+    private ChaosGpuTexture lightmapTexture() {
+        LightTexture lightTexture = Minecraft.getInstance().gameRenderer.lightTexture();
+        return this.targets.minecraftTexture(((LightTextureAccessor) lightTexture).avel$lightTexture().getId());
+    }
+
+    private ChaosGpuTexture shaderTexture(int index) {
+        return this.targets.minecraftTexture(RenderSystem.getShaderTexture(index));
+    }
+
+    private ChaosGpuTexture providerTexture(String samplerName) {
+        return this.targets.minecraftTexture(this.customUniforms.samplerTexture(samplerName));
     }
     //#endif
 }

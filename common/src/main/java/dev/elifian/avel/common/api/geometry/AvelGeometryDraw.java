@@ -26,4 +26,9 @@ public interface AvelGeometryDraw extends AutoCloseable {
 
     @Override
     void close();
+
+//#if MC >= 26.3
+    //$$ /** Draws indexed triangles; attribute locations follow the order of {@link AvelVertexFormat#attributes()}. */
+    //$$ void drawIndexed(ChaosGpuVertexInput vertices, ChaosGpuBuffer indices, boolean wideIndices, int indexCount);
+//#endif
 }

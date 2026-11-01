@@ -1,4 +1,4 @@
-//#if MC >= 1.21.1
+//#file-if MC >= 1.21.1
 package dev.elifian.avel.common.mixin.compat.sodium.gui;
 
 import com.llamalad7.mixinextras.sugar.Local;
@@ -23,4 +23,3 @@ abstract class SodiumConfigBuilderMixin {
                         .setScreenConsumer(AvelSodiumConfigEntryPoint.SHOW_VIDEO_MEMORY)));
     }
 }
-//#endif

@@ -2,6 +2,7 @@
 package dev.elifian.avel.common.mixin.render.client.gl;
 
 import com.mojang.blaze3d.platform.GlStateManager;
+import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.runtime.frame.AvelMainTargetRedirect;
 import dev.elifian.avel.common.runtime.uniform.AvelBlendTracker;
 import dev.elifian.avel.common.world.hook.AvelShaderHooks;
@@ -43,6 +44,7 @@ public abstract class GlStateManagerMixin {
     private static void avel$uploadInterceptedUniforms(int mode, int count, int type, long indices, CallbackInfo ci) {
         AvelMainTargetRedirect.restorePendingMainTarget();
         AvelShaderHooks.beforeDraw();
+        AvelRuntimeManager.get().profiler().countDraw();
     }
 
     @Inject(method = "_clear", at = @At("HEAD"))
@@ -52,6 +54,6 @@ public abstract class GlStateManagerMixin {
 
     @Inject(method = "_glBindFramebuffer", at = @At("HEAD"))
     private static void avel$trackBoundFramebuffer(int target, int framebuffer, CallbackInfo ci) {
-        if (target != GL30.GL_READ_FRAMEBUFFER) AvelMainTargetRedirect.onFramebufferBound(framebuffer);
+        if (target != GL30.GL_READ_FRAMEBUFFER) AvelMainTargetRedirect.onFramebufferBound();
     }
 }

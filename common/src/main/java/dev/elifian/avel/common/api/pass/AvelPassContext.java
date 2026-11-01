@@ -1,11 +1,11 @@
 package dev.elifian.avel.common.api.pass;
 
 import dev.elifian.chaoslib.common.api.ChaosApi;
+import dev.elifian.avel.common.api.control.AvelElementControl;
+import dev.elifian.avel.common.api.control.AvelOverride;
 //#if MC >= 26.3
 //$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 //#endif
-import dev.elifian.avel.common.api.control.AvelElementControl;
-import dev.elifian.avel.common.api.control.AvelOverride;
 
 /**
  * Pack targets exposed to a callback for the current frame. Colour targets are double-buffered; call flip() after

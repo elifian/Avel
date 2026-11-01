@@ -10,12 +10,17 @@ public final class AvelChunkDrawTransform {
     private static final AvelChunkMatrices MATRICES = new AvelChunkMatrices();
     private static final Vector3d CAMERA = new Vector3d();
     private static final Vector3d PREVIOUS_CAMERA = new Vector3d();
+    private static final Vector3d SAVED_CAMERA = new Vector3d();
+    private static final Vector3d SAVED_PREVIOUS_CAMERA = new Vector3d();
+    private static final Vector3d REGION_CAMERA = new Vector3d();
     private static final double SECTION_SIZE = 16.0;
 
     private static AvelChunkTransformRegistry registry;
     private static AvelChunkTransform selectedTransform;
     private static AvelChunkTransform sectionTransform;
     private static boolean hasCameraOfPreviousFrame;
+    private static boolean hadCameraOfPreviousFrame;
+    private static boolean hasRegionCamera;
     private static int revision;
 
     private AvelChunkDrawTransform() {
@@ -32,6 +37,31 @@ public final class AvelChunkDrawTransform {
         hasCameraOfPreviousFrame = true;
         sectionTransform = null;
         if (registry != null) registry.beginFrame();
+        recompose();
+    }
+
+    public static void saveHistory() {
+        SAVED_CAMERA.set(CAMERA);
+        SAVED_PREVIOUS_CAMERA.set(PREVIOUS_CAMERA);
+        hadCameraOfPreviousFrame = hasCameraOfPreviousFrame;
+    }
+
+    public static void beginRegion(double cameraX, double cameraY, double cameraZ) {
+        saveHistory();
+        if (hasRegionCamera) PREVIOUS_CAMERA.set(REGION_CAMERA);
+        else PREVIOUS_CAMERA.set(cameraX, cameraY, cameraZ);
+        CAMERA.set(cameraX, cameraY, cameraZ);
+        REGION_CAMERA.set(cameraX, cameraY, cameraZ);
+        hasRegionCamera = true;
+        hasCameraOfPreviousFrame = true;
+        sectionTransform = null;
+        recompose();
+    }
+
+    public static void restoreHistory() {
+        CAMERA.set(SAVED_CAMERA);
+        PREVIOUS_CAMERA.set(SAVED_PREVIOUS_CAMERA);
+        hasCameraOfPreviousFrame = hadCameraOfPreviousFrame;
         recompose();
     }
 

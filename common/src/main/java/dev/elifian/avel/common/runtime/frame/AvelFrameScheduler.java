@@ -3,16 +3,7 @@ package dev.elifian.avel.common.runtime.frame;
 import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.api.pass.AvelStage;
 import dev.elifian.avel.common.compat.sodium.AvelSodiumCompat;
-//#if MC < 26.3
-import dev.elifian.avel.common.compat.sodium.AvelSodiumProgramTakeover;
-//#endif
-//#if MC >= 26.3
-//$$ import dev.elifian.avel.common.compat.sodium.AvelSodiumTerrain;
-//#endif
 import dev.elifian.avel.common.config.AvelConfig;
-//#if MC < 26.3
-import dev.elifian.avel.common.mixin.render.client.pipeline.GameRendererAccessor;
-//#endif
 import dev.elifian.avel.common.pack.program.AvelProgramKind;
 import dev.elifian.avel.common.pack.properties.AvelPackProperties;
 import dev.elifian.avel.common.profiler.AvelCpuWork;
@@ -21,9 +12,6 @@ import dev.elifian.avel.common.profiler.AvelProfiler;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.runtime.control.AvelEvents;
 import dev.elifian.avel.common.runtime.draw.AvelDrawUniforms;
-//#if MC < 26.3
-import dev.elifian.avel.common.runtime.draw.AvelVanillaShaderBinding;
-//#endif
 import dev.elifian.avel.common.runtime.effect.AvelCenterDepth;
 import dev.elifian.avel.common.runtime.effect.AvelFsrUpscaler;
 import dev.elifian.avel.common.runtime.effect.AvelSceneDepthMerge;
@@ -361,16 +349,6 @@ public final class AvelFrameScheduler {
         return isShadowFrame;
     }
 
-    //#if MC >= 26.3
-    //$$ private ChaosGpuTexture blockAtlasTexture() {
-        //$$ return this.executor.minecraftTexture(TextureAtlas.LOCATION_BLOCKS);
-    //$$ }
-    //#else
-    private static int blockAtlasTextureId() {
-        return Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getId();
-    }
-    //#endif
-
     private void startFrame() {
         this.frameState.setFrameActive(true);
         this.frameState.setWorldPhase(AvelWorldPhase.FRAME_BEGIN);
@@ -451,25 +429,6 @@ public final class AvelFrameScheduler {
         enterGbuffersPhase(AvelWorldPhase.HAND, AvelRenderStage.HAND_SOLID);
     }
 
-    //#if MC >= 26.3
-    //$$ public ChaosGpuTexture translucentDepthTexture() {
-        //$$ if (!this.frameState.isFrameActive() || this.frameState.isShadowPass()) return null;
-        //$$ return this.targets.translucentDepthTexture();
-    //$$ }
-//$$
-    //$$ public void copyTranslucentDepth() {
-        //$$ if (this.frameState.isFrameActive() && !this.frameState.isShadowPass()) {
-            //$$ this.targets.copyTranslucentDepth();
-        //$$ }
-    //$$ }
-    //#else
-    public int copyTranslucentDepth() {
-        if (!this.frameState.isFrameActive() || this.frameState.isShadowPass()) return NO_TEXTURE;
-        releaseVanillaShader();
-        return ChaosGlInterop.id(this.targets.copyTranslucentDepth());
-    }
-    //#endif
-
     private void endGbuffers() {
         releaseVanillaShader();
         this.frameState.setWorldPhase(AvelWorldPhase.COMPOSITE);
@@ -523,4 +482,31 @@ public final class AvelFrameScheduler {
         this.mainTarget.restoreMainTarget();
         //#endif
     }
+
+    //#if MC >= 26.3
+    //$$ private ChaosGpuTexture blockAtlasTexture() {
+        //$$ return this.executor.minecraftTexture(TextureAtlas.LOCATION_BLOCKS);
+    //$$ }
+//$$
+    //$$ public ChaosGpuTexture translucentDepthTexture() {
+        //$$ if (!this.frameState.isFrameActive() || this.frameState.isShadowPass()) return null;
+        //$$ return this.targets.translucentDepthTexture();
+    //$$ }
+//$$
+    //$$ public void copyTranslucentDepth() {
+        //$$ if (this.frameState.isFrameActive() && !this.frameState.isShadowPass()) {
+            //$$ this.targets.copyTranslucentDepth();
+        //$$ }
+    //$$ }
+    //#else
+    private static int blockAtlasTextureId() {
+        return Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getId();
+    }
+
+    public int copyTranslucentDepth() {
+        if (!this.frameState.isFrameActive() || this.frameState.isShadowPass()) return NO_TEXTURE;
+        releaseVanillaShader();
+        return ChaosGlInterop.id(this.targets.copyTranslucentDepth());
+    }
+    //#endif
 }

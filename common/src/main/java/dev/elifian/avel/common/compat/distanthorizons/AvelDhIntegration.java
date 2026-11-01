@@ -1,9 +1,5 @@
 package dev.elifian.avel.common.compat.distanthorizons;
 
-//#if MC < 26.3
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.vertex.BufferUploader;
-//#endif
 import com.seibel.distanthorizons.api.DhApi;
 import com.seibel.distanthorizons.api.enums.rendering.EDhApiRenderPass;
 import com.seibel.distanthorizons.api.enums.rendering.EDhApiTransparency;
@@ -22,10 +18,6 @@ import com.seibel.distanthorizons.api.methods.events.abstractEvents.DhApiBeforeT
 import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhApiCancelableEventParam;
 import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhApiEventParam;
 import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhApiRenderParam;
-//#if MC < 26.3
-import com.seibel.distanthorizons.api.objects.math.DhApiVec3f;
-import com.seibel.distanthorizons.common.render.openGl.terrain.GlBlockTextureAtlas;
-//#endif
 import com.seibel.distanthorizons.core.api.internal.ClientApi;
 import com.seibel.distanthorizons.core.api.internal.rendering.DhRenderState;
 import com.seibel.distanthorizons.core.dependencyInjection.ModAccessorInjector;
@@ -60,6 +52,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL43;
+import org.lwjgl.opengl.GL;
 //#endif
 
 public final class AvelDhIntegration {
@@ -67,25 +60,18 @@ public final class AvelDhIntegration {
     private static final String MODEL_OFFSET = "avel_dhModelOffset";
     private static final int BLOCKS_PER_CHUNK = 16;
 
-    //#if MC >= 26.3
-    //$$ private static final String FRAGMENT = "";
-    //#else
     private static final String FRAGMENT = AvelShaderResources.load("compat/distant_horizons/fragment.glsl");
-    //#endif
     private static final AvelVertexFormat FORMAT = new AvelVertexFormat("distant_horizons", List.of("uvec4 avel_dhPosition", "vec4 avel_dhColor", "uvec4 avel_dhData"), AvelShaderResources.load("compat/distant_horizons/vertex_declarations.glsl"), AvelShaderResources.load("compat/distant_horizons/vertex_init.glsl"), FRAGMENT, true);
     private static final List<Block> MATERIAL_BLOCKS = List.of(Blocks.STONE, Blocks.OAK_LEAVES, Blocks.STONE, Blocks.OAK_LOG, Blocks.IRON_BLOCK, Blocks.DIRT, Blocks.LAVA, Blocks.DEEPSLATE, Blocks.SNOW_BLOCK, Blocks.SAND, Blocks.TERRACOTTA, Blocks.NETHERRACK, Blocks.WATER, Blocks.GRASS_BLOCK, Blocks.AIR, Blocks.GLOWSTONE);
     private static final String[] MATERIAL_BLOCK_UNIFORMS = IntStream.range(0, MATERIAL_BLOCKS.size()).mapToObj("avel_dhMaterialBlocks[%d]"::formatted).toArray(String[]::new);
     private static final float AUTO_OVERDRAW_PREVENTION = -1.0f;
-    //#if MC < 26.3
     private static final int VERTEX_STRIDE = 16;
-    private static final int VERTEX_BINDING = 0;
     private static final int POSITION_ATTRIBUTE = 0;
     private static final int COLOR_ATTRIBUTE = 1;
     private static final int DATA_ATTRIBUTE = 2;
     private static final int ATTRIBUTE_COMPONENTS = 4;
     private static final int COLOR_OFFSET = 8;
     private static final int DATA_OFFSET = 12;
-    //#endif
 
     private final AvelApi api;
     private final AvelGeometry geometry;
@@ -122,14 +108,22 @@ public final class AvelDhIntegration {
         instance = integration;
         api.geometry().register(new AvelGeometrySource(SOURCE_ID, FORMAT, AvelDistantHorizonsPrograms.TERRAIN, AvelDistantHorizonsPrograms.WATER, "dhProjection", AvelDhIntegration::renderDistance, new AvelGeometryShadow(AvelDistantHorizonsPrograms.SHADOW, AvelDistantHorizonsPrograms.SHADOW_FLAG, integration::drawShadow, AvelDhIntegration::shadowRenderDistance), AvelDistantHorizonsPrograms.MACROS));
         api.registerUniformProvider(integration.new Uniforms());
+        //#if MC < 26.3
         ModAccessorInjector.INSTANCE.bind(IIrisAccessor.class, integration.new ShaderPackAccessor());
+        //#endif
         DhApi.events.bind(DhApiAfterDhInitEvent.class, new DhApiAfterDhInitEvent() {
             @Override
             public void afterDistantHorizonsInit(DhApiEventParam<Void> event) {
+                //#if MC >= 26.3
+                //$$ ModAccessorInjector.INSTANCE.bind(IIrisAccessor.class, integration.new ShaderPackAccessor());
+                //#endif
                 integration.bindRenderEvents();
                 api.registerListener(new AvelListener() {
                     @Override
                     public void frameBegin(float partialTick) {
+                        //#if MC >= 26.3
+                        //$$ integration.resetFrameUploads();
+                        //#endif
                         integration.syncPackState();
                     }
 
@@ -430,52 +424,4 @@ public final class AvelDhIntegration {
         }
     }
     //#endif
-
-    private final class Uniforms implements AvelUniformProvider {
-        @Override
-        public String id() {
-            return SOURCE_ID;
-        }
-
-        @Override
-        public String prefix() {
-            return "";
-        }
-
-        @Override
-        public void declare(Declarations declarations) {
-            declarations.mat4("dhProjection");
-            declarations.mat4("dhProjectionInverse");
-            declarations.mat4("dhPreviousProjection");
-            declarations.floatValue("dhNearPlane");
-            declarations.floatValue("dhFarPlane");
-            declarations.intValue("dhRenderDistance");
-            declarations.sampler2D("dhDepthTex");
-            declarations.sampler2D("dhDepthTex0");
-            declarations.sampler2D("dhDepthTex1");
-            //#if MC < 26.3
-            declarations.sampler2D("avel_dhBlockAtlas");
-            //#endif
-        }
-
-        @Override
-        public void update(Writer writer, float partialTick) {
-            Matrix4f current = AvelDhIntegration.this.projection;
-            AvelDhIntegration.this.previousProjection.set(current);
-            if (DhApi.Delayed.configs == null || !geometry.projection(nearPlane, farPlane, current)) return;
-            writer.mat4("dhProjection", current);
-            writer.mat4("dhProjectionInverse", projectionInverse.set(current).invert());
-            writer.mat4("dhPreviousProjection", previousProjection);
-            writer.floatValue("dhNearPlane", nearPlane);
-            writer.floatValue("dhFarPlane", farPlane);
-            writer.intValue("dhRenderDistance", DhApi.Delayed.configs.graphics().chunkRenderDistance().getValue() * BLOCKS_PER_CHUNK);
-            var depth = geometry.depthTexture(SOURCE_ID, false);
-            writer.sampler("dhDepthTex", depth);
-            writer.sampler("dhDepthTex0", depth);
-            writer.sampler("dhDepthTex1", geometry.depthTexture(SOURCE_ID, true));
-            //#if MC < 26.3
-            writer.sampler("avel_dhBlockAtlas", GlBlockTextureAtlas.INSTANCE.getTextureId());
-            //#endif
-        }
-    }
 }

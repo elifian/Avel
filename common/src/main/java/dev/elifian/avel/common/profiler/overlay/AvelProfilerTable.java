@@ -10,17 +10,15 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 //#if MC >= 26.3
 //$$ import net.minecraft.client.gui.GuiGraphics;
 //#endif
 //#if MC < 26.3
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-//#endif
-import net.minecraft.locale.Language;
-import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
-//#if MC < 26.3
 import org.joml.Matrix4f;
 //#endif
 
@@ -161,20 +159,6 @@ final class AvelProfilerTable {
         return NO_COLUMN;
     }
 
-//#if MC >= 26.3
-    //$$ void drawText(GuiGraphics graphics, Font font, int left, int top, int firstRow) {
-        //$$ drawTexts(graphics, font, left, top, 0, FIRST_ROW_TEXT);
-        //$$ int lastRow = firstRow + visibleRowCount();
-        //$$ drawTexts(graphics, font, left, top - firstRow * LINE_HEIGHT, FIRST_ROW_TEXT + firstRow * HEADER.length, FIRST_ROW_TEXT + lastRow * HEADER.length);
-    //$$ }
-//#else
-    void drawText(Font font, Matrix4f matrix, MultiBufferSource buffers, int left, int top, int firstRow) {
-        drawTexts(font, matrix, buffers, left, top, 0, FIRST_ROW_TEXT);
-        int lastRow = firstRow + visibleRowCount();
-        drawTexts(font, matrix, buffers, left, top - firstRow * LINE_HEIGHT, FIRST_ROW_TEXT + firstRow * HEADER.length, FIRST_ROW_TEXT + lastRow * HEADER.length);
-    }
-//#endif
-
     List<FormattedCharSequence> tooltip(int row, Font font) {
         List<FormattedCharSequence> lines = this.tooltips.get(row);
         if (lines == null) {
@@ -183,20 +167,6 @@ final class AvelProfilerTable {
         }
         return lines;
     }
-
-//#if MC >= 26.3
-    //$$ private void drawTexts(GuiGraphics graphics, Font font, int left, int top, int firstText, int endText) {
-        //$$ for (int text = firstText; text < endText; text++) {
-            //$$ graphics.drawString(font, this.texts[text], left + this.textXs[text], top + this.textYs[text], this.textColors[text], false);
-        //$$ }
-    //$$ }
-//#else
-    private void drawTexts(Font font, Matrix4f matrix, MultiBufferSource buffers, int left, int top, int firstText, int endText) {
-        for (int text = firstText; text < endText; text++) {
-            font.drawInBatch(this.texts[text], left + this.textXs[text], top + this.textYs[text], this.textColors[text], false, matrix, buffers, Font.DisplayMode.NORMAL, NO_BACKGROUND, LightTexture.FULL_BRIGHT);
-        }
-    }
-//#endif
 
     private void place(int text, String content, int x, int y, int color) {
         this.texts[text] = Component.literal(content).getVisualOrderText();
@@ -343,4 +313,30 @@ final class AvelProfilerTable {
     private static String format(String pattern, double value) {
         return String.format(Locale.ROOT, pattern, value);
     }
+
+//#if MC >= 26.3
+    //$$ void drawText(GuiGraphics graphics, Font font, int left, int top, int firstRow) {
+        //$$ drawTexts(graphics, font, left, top, 0, FIRST_ROW_TEXT);
+        //$$ int lastRow = firstRow + visibleRowCount();
+        //$$ drawTexts(graphics, font, left, top - firstRow * LINE_HEIGHT, FIRST_ROW_TEXT + firstRow * HEADER.length, FIRST_ROW_TEXT + lastRow * HEADER.length);
+    //$$ }
+//$$
+    //$$ private void drawTexts(GuiGraphics graphics, Font font, int left, int top, int firstText, int endText) {
+        //$$ for (int text = firstText; text < endText; text++) {
+            //$$ graphics.drawString(font, this.texts[text], left + this.textXs[text], top + this.textYs[text], this.textColors[text], false);
+        //$$ }
+    //$$ }
+//#else
+    void drawText(Font font, Matrix4f matrix, MultiBufferSource buffers, int left, int top, int firstRow) {
+        drawTexts(font, matrix, buffers, left, top, 0, FIRST_ROW_TEXT);
+        int lastRow = firstRow + visibleRowCount();
+        drawTexts(font, matrix, buffers, left, top - firstRow * LINE_HEIGHT, FIRST_ROW_TEXT + firstRow * HEADER.length, FIRST_ROW_TEXT + lastRow * HEADER.length);
+    }
+
+    private void drawTexts(Font font, Matrix4f matrix, MultiBufferSource buffers, int left, int top, int firstText, int endText) {
+        for (int text = firstText; text < endText; text++) {
+            font.drawInBatch(this.texts[text], left + this.textXs[text], top + this.textYs[text], this.textColors[text], false, matrix, buffers, Font.DisplayMode.NORMAL, NO_BACKGROUND, LightTexture.FULL_BRIGHT);
+        }
+    }
+//#endif
 }

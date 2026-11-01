@@ -1,17 +1,8 @@
 package dev.elifian.avel.common.runtime.effect;
 
-//#if MC >= 26.3
-//$$ import com.mojang.blaze3d.pipeline.RenderTarget;
-//#endif
-import com.mojang.blaze3d.systems.RenderSystem;
-//#if MC >= 26.3
-//$$ import com.mojang.renderpearl.api.commands.RenderPass;
-//$$ import com.mojang.renderpearl.api.textures.FilterMode;
-//$$ import com.mojang.renderpearl.api.textures.GpuSampler;
-//$$ import com.mojang.renderpearl.api.textures.GpuTextureView;
-//#endif
 import dev.elifian.avel.common.api.pass.AvelStage;
 import dev.elifian.avel.common.compat.sodium.AvelSodiumCompat;
+import dev.elifian.avel.common.config.AvelConfig;
 import dev.elifian.avel.common.pack.AvelPack;
 import dev.elifian.avel.common.pack.program.AvelProgramKind;
 import dev.elifian.avel.common.pack.properties.AvelPackProperties;
@@ -21,9 +12,6 @@ import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.runtime.control.AvelEvents;
 import dev.elifian.avel.common.runtime.control.scene.AvelShadowControlImpl;
 import dev.elifian.avel.common.runtime.draw.AvelDrawUniforms;
-//#if MC < 26.3
-import dev.elifian.avel.common.runtime.draw.AvelVanillaShaderBinding;
-//#endif
 import dev.elifian.avel.common.runtime.frame.AvelFrameState;
 import dev.elifian.avel.common.runtime.pass.AvelPassChains;
 import dev.elifian.avel.common.runtime.pass.AvelPhaseRenderers;
@@ -40,24 +28,30 @@ import dev.elifian.avel.common.world.render.AvelShadowEntities;
 import dev.elifian.avel.common.world.render.AvelShadowEntities.PackCasters;
 import dev.elifian.avel.common.world.terrain.AvelShadowCasterBounds;
 import dev.elifian.avel.common.world.terrain.AvelVanillaTerrain;
+import net.minecraft.client.Camera;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4fc;
+//#if MC < 26.3
+import dev.elifian.avel.common.runtime.draw.AvelVanillaShaderBinding;
+//#endif
 //#if MC >= 26.3
+//$$ import com.mojang.blaze3d.pipeline.RenderTarget;
+//$$ import com.mojang.blaze3d.systems.RenderSystem;
+//$$ import com.mojang.renderpearl.api.commands.RenderPass;
+//$$ import com.mojang.renderpearl.api.textures.FilterMode;
+//$$ import com.mojang.renderpearl.api.textures.GpuSampler;
+//$$ import com.mojang.renderpearl.api.textures.GpuTextureView;
 //$$ import java.util.Optional;
 //$$ import java.util.OptionalDouble;
-//#else
-import java.util.List;
-//#endif
-import net.minecraft.client.Camera;
-//#if MC >= 26.3
 //$$ import net.minecraft.client.Minecraft;
 //$$ import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 //$$ import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 //$$ import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 //$$ import net.minecraft.client.renderer.texture.TextureAtlas;
 //#else
+import java.util.List;
 import net.minecraft.client.renderer.RenderType;
 //#endif
-import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix4fc;
 
 public final class AvelShadowPass {
     private static final String SHADOW_PASS = "shadow";
@@ -87,11 +81,11 @@ public final class AvelShadowPass {
     private final AvelProfiler profiler;
     private final AvelShadowCasterBounds terrainCasterBounds;
 
-    public AvelShadowPass(AvelPack pack, AvelStandardUniforms standardUniforms, AvelEvents events, AvelTargets targets, AvelFrameState frameState, AvelDrawUniforms drawUniforms, AvelFrameWriter frame,
-            //#if MC < 26.3
-            AvelVanillaShaderBinding vanillaShaderBinding,
-            //#endif
-            AvelPassChains passChains, double maxCasterDistance, AvelProfiler profiler) {
+//#if MC >= 26.3
+    //$$ public AvelShadowPass(AvelPack pack, AvelStandardUniforms standardUniforms, AvelEvents events, AvelTargets targets, AvelFrameState frameState, AvelDrawUniforms drawUniforms, AvelFrameWriter frame, AvelPassChains passChains, double maxCasterDistance, AvelProfiler profiler) {
+//#else
+    public AvelShadowPass(AvelPack pack, AvelStandardUniforms standardUniforms, AvelEvents events, AvelTargets targets, AvelFrameState frameState, AvelDrawUniforms drawUniforms, AvelFrameWriter frame, AvelVanillaShaderBinding vanillaShaderBinding, AvelPassChains passChains, double maxCasterDistance, AvelProfiler profiler) {
+//#endif
         this.profiler = profiler;
         this.properties = pack.properties();
         this.shadowMatrices = standardUniforms.shadowMatrices();
@@ -179,9 +173,6 @@ public final class AvelShadowPass {
         AvelShadowDirtyRegion dirtyRegion = this.targets.shadowDirtyRegion();
         Vec3 cameraPosition = view.cameraPosition();
         dirtyRegion.begin(view.modelView(), view.projection(), cameraPosition.x, cameraPosition.y, cameraPosition.z);
-        //#if MC >= 26.3
-        //$$ dirtyRegion.markUnbounded();
-        //#endif
         if (update != CacheUpdate.KEEP) drawStaticCasters(cameraPosition, update, casters);
         int restoreScope = this.profiler.begin(AvelProfileKind.SHADOW, "copies");
         this.targets.restoreShadowCache(MINIMUM_SHADOW_COLOR_BUFFERS, update == CacheUpdate.KEEP);
@@ -244,13 +235,11 @@ public final class AvelShadowPass {
         int scope = this.profiler.begin(AvelProfileKind.SHADOW, "terrain");
         drawOpaqueTerrain(view, isSodiumDrawingTerrain, casters, regionHalf);
         this.profiler.end(scope);
-        //#if MC < 26.3
         if (drawsGeometry) {
             int geometryScope = this.profiler.begin(AvelProfileKind.SHADOW, "geometry");
             AvelRuntimeManager.get().geometrySources().drawShadowCasters(view.modelView(), view.projection());
             this.profiler.end(geometryScope);
         }
-        //#endif
     }
 
     private void finishShadowPass() {
@@ -309,89 +298,6 @@ public final class AvelShadowPass {
         if (isSodiumDrawingTerrain) AvelSodiumCompat.endShadowTerrain();
         AvelVanillaTerrain.endShadow();
     }
-
-    //#if MC >= 26.3
-    //$$ private static void drawOpaqueTerrain(ShadowView view, boolean isSodiumDrawingTerrain, AvelShadowControlImpl casters, int regionHalf) {
-        //$$ if (isSodiumDrawingTerrain) {
-            //$$ if (casters.castsShadow(ChunkSectionLayer.SOLID) || casters.castsShadow(ChunkSectionLayer.CUTOUT)) {
-                //$$ AvelSodiumCompat.renderOpaqueShadowTerrain(regionHalf);
-            //$$ }
-            //$$ return;
-        //$$ }
-        //$$ if (regionHalf == SECOND_SHADOW_REGION_HALF || !casters.castsShadow(ChunkSectionLayer.SOLID) && !casters.castsShadow(ChunkSectionLayer.CUTOUT)) {
-            //$$ return;
-        //$$ }
-        //$$ drawVanillaGroup(view, ChunkSectionLayerGroup.OPAQUE);
-    //$$ }
-//$$
-    //$$ private boolean castsTranslucentTerrain(AvelShadowControlImpl casters) {
-        //$$ return shouldDrawTranslucentTerrain() && casters.castsShadow(ChunkSectionLayer.TRANSLUCENT);
-    //$$ }
-//$$
-    //$$ private void drawTranslucentTerrain(ShadowView view, boolean isSodiumDrawingTerrain) {
-        //$$ int scope = this.profiler.begin(AvelProfileKind.SHADOW, "translucent");
-        //$$ this.frameState.setShadowPhase(AvelWorldPhase.TERRAIN_TRANSLUCENT);
-        //$$ if (isSodiumDrawingTerrain) AvelSodiumCompat.renderTranslucentShadowTerrain();
-        //$$ else drawVanillaGroup(view, ChunkSectionLayerGroup.TRANSLUCENT);
-        //$$ this.profiler.end(scope);
-    //$$ }
-//$$
-    //$$ private static void drawVanillaGroup(ShadowView view, ChunkSectionLayerGroup group) {
-        //$$ Minecraft minecraft = Minecraft.getInstance();
-        //$$ RenderTarget target = minecraft.getMainRenderTarget();
-        //$$ ChunkSectionsToRender draws = AvelVanillaTerrain.prepareShadowDraws(view.modelView(), true);
-        //$$ GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
-        //$$ GpuTextureView atlas = minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView();
-        //$$ try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Avel shadow terrain", target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty())) {
-            //$$ RenderSystem.bindDefaultUniforms(pass);
-            //$$ draws.renderGroup(group, pass, sampler, atlas, false);
-        //$$ }
-    //$$ }
-    //#else
-    private static void drawOpaqueTerrain(ShadowView view, boolean isSodiumDrawingTerrain, AvelShadowControlImpl casters, int regionHalf) {
-        RenderSystem.disableCull();
-        try {
-            drawOpaqueLayers(view, isSodiumDrawingTerrain, casters, regionHalf);
-        } finally {
-            RenderSystem.enableCull();
-        }
-    }
-
-    private static void drawOpaqueLayers(ShadowView view, boolean isSodiumDrawingTerrain, AvelShadowControlImpl casters, int regionHalf) {
-        if (isSodiumDrawingTerrain) {
-            if (casters.castsShadow(RenderType.solid()) || casters.castsShadow(RenderType.cutoutMipped()) || casters.castsShadow(RenderType.cutout())) {
-                AvelSodiumCompat.renderOpaqueShadowTerrain(regionHalf);
-            }
-            return;
-        }
-        if (regionHalf == SECOND_SHADOW_REGION_HALF) return;
-        for (RenderType layer : List.of(RenderType.solid(), RenderType.cutoutMipped(), RenderType.cutout())) {
-            if (casters.castsShadow(layer)) drawVanillaLayer(layer, view);
-        }
-    }
-
-    private boolean castsTranslucentTerrain(AvelShadowControlImpl casters) {
-        return shouldDrawTranslucentTerrain() && casters.castsShadow(RenderType.translucent());
-    }
-
-    private void drawTranslucentTerrain(ShadowView view, boolean isSodiumDrawingTerrain) {
-        int scope = this.profiler.begin(AvelProfileKind.SHADOW, "translucent");
-        this.frameState.setShadowPhase(AvelWorldPhase.TERRAIN_TRANSLUCENT);
-        RenderSystem.disableCull();
-        try {
-            if (isSodiumDrawingTerrain) AvelSodiumCompat.renderTranslucentShadowTerrain();
-            else drawVanillaLayer(RenderType.translucent(), view);
-        } finally {
-            RenderSystem.enableCull();
-        }
-        this.profiler.end(scope);
-    }
-
-    private static void drawVanillaLayer(RenderType layer, ShadowView view) {
-        Vec3 camera = view.cameraPosition();
-        AvelVanillaTerrain.renderLayer(layer, view.modelView(), view.projection(), camera.x, camera.y, camera.z);
-    }
-    //#endif
 
     private void drawEntities(Camera camera, ShadowView view, AvelShadowControlImpl casters) {
         if (this.entityShadowDistance <= 0.0) return;
@@ -468,4 +374,73 @@ public final class AvelShadowPass {
 
     private record ShadowView(Matrix4fc modelView, Matrix4fc projection, Vec3 cameraPosition) {
     }
+
+    //#if MC >= 26.3
+    //$$ private static void drawOpaqueTerrain(ShadowView view, boolean isSodiumDrawingTerrain, AvelShadowControlImpl casters, int regionHalf) {
+        //$$ if (isSodiumDrawingTerrain) {
+            //$$ if (casters.castsShadow(ChunkSectionLayer.SOLID) || casters.castsShadow(ChunkSectionLayer.CUTOUT)) {
+                //$$ AvelSodiumCompat.renderOpaqueShadowTerrain(regionHalf);
+            //$$ }
+            //$$ return;
+        //$$ }
+        //$$ if (regionHalf == SECOND_SHADOW_REGION_HALF || !casters.castsShadow(ChunkSectionLayer.SOLID) && !casters.castsShadow(ChunkSectionLayer.CUTOUT)) {
+            //$$ return;
+        //$$ }
+        //$$ drawVanillaGroup(view, ChunkSectionLayerGroup.OPAQUE);
+    //$$ }
+//$$
+    //$$ private boolean castsTranslucentTerrain(AvelShadowControlImpl casters) {
+        //$$ return shouldDrawTranslucentTerrain() && casters.castsShadow(ChunkSectionLayer.TRANSLUCENT);
+    //$$ }
+//$$
+    //$$ private void drawTranslucentTerrain(ShadowView view, boolean isSodiumDrawingTerrain) {
+        //$$ int scope = this.profiler.begin(AvelProfileKind.SHADOW, "translucent");
+        //$$ this.frameState.setShadowPhase(AvelWorldPhase.TERRAIN_TRANSLUCENT);
+        //$$ if (isSodiumDrawingTerrain) AvelSodiumCompat.renderTranslucentShadowTerrain();
+        //$$ else drawVanillaGroup(view, ChunkSectionLayerGroup.TRANSLUCENT);
+        //$$ this.profiler.end(scope);
+    //$$ }
+//$$
+    //$$ private static void drawVanillaGroup(ShadowView view, ChunkSectionLayerGroup group) {
+        //$$ Minecraft minecraft = Minecraft.getInstance();
+        //$$ RenderTarget target = minecraft.getMainRenderTarget();
+        //$$ ChunkSectionsToRender draws = AvelVanillaTerrain.prepareShadowDraws(view.modelView(), true);
+        //$$ GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+        //$$ GpuTextureView atlas = minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView();
+        //$$ try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Avel shadow terrain", target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty())) {
+            //$$ RenderSystem.bindDefaultUniforms(pass);
+            //$$ draws.renderGroup(group, pass, sampler, atlas, false);
+        //$$ }
+    //$$ }
+    //#else
+    private static void drawOpaqueTerrain(ShadowView view, boolean isSodiumDrawingTerrain, AvelShadowControlImpl casters, int regionHalf) {
+        if (isSodiumDrawingTerrain) {
+            if (casters.castsShadow(RenderType.solid()) || casters.castsShadow(RenderType.cutoutMipped()) || casters.castsShadow(RenderType.cutout())) {
+                AvelSodiumCompat.renderOpaqueShadowTerrain(regionHalf);
+            }
+            return;
+        }
+        if (regionHalf == SECOND_SHADOW_REGION_HALF) return;
+        for (RenderType layer : List.of(RenderType.solid(), RenderType.cutoutMipped(), RenderType.cutout())) {
+            if (casters.castsShadow(layer)) drawVanillaLayer(layer, view);
+        }
+    }
+
+    private boolean castsTranslucentTerrain(AvelShadowControlImpl casters) {
+        return shouldDrawTranslucentTerrain() && casters.castsShadow(RenderType.translucent());
+    }
+
+    private void drawTranslucentTerrain(ShadowView view, boolean isSodiumDrawingTerrain) {
+        int scope = this.profiler.begin(AvelProfileKind.SHADOW, "translucent");
+        this.frameState.setShadowPhase(AvelWorldPhase.TERRAIN_TRANSLUCENT);
+        if (isSodiumDrawingTerrain) AvelSodiumCompat.renderTranslucentShadowTerrain();
+        else drawVanillaLayer(RenderType.translucent(), view);
+        this.profiler.end(scope);
+    }
+
+    private static void drawVanillaLayer(RenderType layer, ShadowView view) {
+        Vec3 camera = view.cameraPosition();
+        AvelVanillaTerrain.renderLayer(layer, view.modelView(), view.projection(), camera.x, camera.y, camera.z);
+    }
+    //#endif
 }

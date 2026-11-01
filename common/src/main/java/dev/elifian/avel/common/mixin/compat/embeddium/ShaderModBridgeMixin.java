@@ -1,4 +1,4 @@
-//#if MC < 1.21.1
+//#file-if MC < 1.21.1
 //$$ package dev.elifian.avel.common.mixin.compat.embeddium;
 //$$
 //$$ import dev.elifian.avel.common.world.AvelWorld;
@@ -16,4 +16,3 @@
         //$$ if (AvelWorld.hasSeparateAo()) cir.setReturnValue(true);
     //$$ }
 //$$ }
-//#endif

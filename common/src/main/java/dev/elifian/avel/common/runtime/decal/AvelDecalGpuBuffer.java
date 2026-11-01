@@ -6,12 +6,12 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBufferUsage;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureBufferFormat;
-//#if MC < 26.3
-import dev.elifian.chaoslib.common.engine.gpu.gl.ChaosGlInterop;
-//#endif
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
+//#if MC < 26.3
+import dev.elifian.chaoslib.common.engine.gpu.gl.ChaosGlInterop;
+//#endif
 
 final class AvelDecalGpuBuffer {
     private static final String LABEL = "avel decals";
@@ -22,16 +22,6 @@ final class AvelDecalGpuBuffer {
     private final FloatBuffer staging = ByteBuffer.allocateDirect(AvelDecalGrid.TOTAL_TEXELS * AvelDecalGrid.FLOATS_PER_TEXEL * Float.BYTES).order(ByteOrder.nativeOrder()).asFloatBuffer();
     private ChaosGpuBuffer buffer;
     private ChaosGpuTexture texture;
-
-    //#if MC >= 26.3
-    //$$ ChaosGpuTexture gpuTexture() {
-        //$$ return this.texture;
-    //$$ }
-    //#else
-    int textureId() {
-        return this.texture == null ? NO_TEXTURE : ChaosGlInterop.id(this.texture);
-    }
-    //#endif
 
     void upload(AvelDecalGrid grid) {
         ChaosGpuExecutor executor = ChaosGpu.executor();
@@ -68,4 +58,14 @@ final class AvelDecalGpuBuffer {
         this.staging.put(texels, firstFloat, floatCount).flip();
         executor.writeBuffer(this.buffer, (long) firstFloat * Float.BYTES, this.staging);
     }
+
+    //#if MC >= 26.3
+    //$$ ChaosGpuTexture gpuTexture() {
+        //$$ return this.texture;
+    //$$ }
+    //#else
+    int textureId() {
+        return this.texture == null ? NO_TEXTURE : ChaosGlInterop.id(this.texture);
+    }
+    //#endif
 }

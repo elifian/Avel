@@ -2,25 +2,18 @@ package dev.elifian.avel.common.runtime.pass;
 
 import dev.elifian.avel.common.pack.properties.directive.AvelPassDirectives;
 import dev.elifian.avel.common.runtime.program.AvelProgram;
-//#if MC < 26.3
-import dev.elifian.avel.common.runtime.uniform.AvelBlendTracker;
-//#endif
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBlend;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuCompare;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderState;
+//#if MC < 26.3
+import dev.elifian.avel.common.runtime.uniform.AvelBlendTracker;
+//#endif
 
 public final class AvelPassStates {
     private final AvelPassDirectives passDirectives;
     private final boolean supportsAttachmentBlends;
     private final ChaosGpuRenderState sharedDrawState = ChaosGpuRenderState.create();
     private final ChaosGpuRenderState sharedFullscreenState = overlayState(ChaosGpuBlend.OFF);
-    //#if MC >= 26.3
-    //$$ private ChaosGpuBlend hostBlend = ChaosGpuBlend.OFF;
-    //#else
-    private final AvelBlendTracker.SavedBlend blendBeforeDraw = new AvelBlendTracker.SavedBlend();
-    private boolean isBlendBeforeDrawSaved;
-    private boolean hasDrawChangedAttachmentBlends;
-    //#endif
 
     AvelPassStates(AvelPassDirectives passDirectives, boolean supportsAttachmentBlends) {
         this.passDirectives = passDirectives;
@@ -46,30 +39,9 @@ public final class AvelPassStates {
     public ChaosGpuRenderState drawState(AvelProgram program, AvelProgram.Variant variant) {
         ChaosGpuRenderState state = variant.renderState();
         if (state == null) state = createDrawState(program, variant);
-        //#if MC >= 26.3
-        //$$ if (program.blend() == null) state.blend(this.hostBlend);
-        //#else
-        if (state != this.sharedDrawState) {
-            saveBlendBeforeDraw(variant);
-            boolean keepsDrawBlendOnUnsetAttachments = program.blend() == null;
-            if (keepsDrawBlendOnUnsetAttachments) state.blend(AvelBlendTracker.current());
-        }
-        //#endif
+        applyHostBlend(state, program, variant);
         return state;
     }
-
-    //#if MC >= 26.3
-    //$$ public void hostBlend(ChaosGpuBlend hostBlend) {
-        //$$ this.hostBlend = hostBlend;
-    //$$ }
-    //#else
-    public void restoreBlendBeforeDraw() {
-        if (!this.isBlendBeforeDrawSaved) return;
-        this.isBlendBeforeDrawSaved = false;
-        AvelBlendTracker.restore(this.blendBeforeDraw, this.hasDrawChangedAttachmentBlends);
-        this.hasDrawChangedAttachmentBlends = false;
-    }
-    //#endif
 
     ChaosGpuRenderState fullscreenState(AvelProgram program, AvelProgram.Variant variant, int width, int height) {
         ChaosGpuRenderState state = variant.renderState();
@@ -113,6 +85,44 @@ public final class AvelPassStates {
         return true;
     }
 
+    private static int scaledExtent(int extent, float fraction) {
+        return (int) (extent * fraction);
+    }
+
+    private static ChaosGpuBlend.Factor toGpuFactor(AvelPassDirectives.Factor factor) {
+        return ChaosGpuBlend.Factor.valueOf(factor.name());
+    }
+
+    //#if MC >= 26.3
+    //$$ private ChaosGpuBlend hostBlend = ChaosGpuBlend.OFF;
+//$$
+    //$$ public void hostBlend(ChaosGpuBlend hostBlend) {
+        //$$ this.hostBlend = hostBlend;
+    //$$ }
+//$$
+    //$$ private void applyHostBlend(ChaosGpuRenderState state, AvelProgram program, AvelProgram.Variant variant) {
+        //$$ if (program.blend() == null) state.blend(this.hostBlend);
+    //$$ }
+    //#else
+    private final AvelBlendTracker.SavedBlend blendBeforeDraw = new AvelBlendTracker.SavedBlend();
+    private boolean isBlendBeforeDrawSaved;
+    private boolean hasDrawChangedAttachmentBlends;
+
+    public void restoreBlendBeforeDraw() {
+        if (!this.isBlendBeforeDrawSaved) return;
+        this.isBlendBeforeDrawSaved = false;
+        AvelBlendTracker.restore(this.blendBeforeDraw, this.hasDrawChangedAttachmentBlends);
+        this.hasDrawChangedAttachmentBlends = false;
+    }
+
+    private void applyHostBlend(ChaosGpuRenderState state, AvelProgram program, AvelProgram.Variant variant) {
+        if (state == this.sharedDrawState) return;
+        saveBlendBeforeDraw(variant);
+        boolean keepsDrawBlendOnUnsetAttachments = program.blend() == null;
+        if (keepsDrawBlendOnUnsetAttachments) state.blend(AvelBlendTracker.current());
+    }
+    //#endif
+
     //#if MC < 26.3
     private void saveBlendBeforeDraw(AvelProgram.Variant variant) {
         if (!this.isBlendBeforeDrawSaved) {
@@ -122,12 +132,4 @@ public final class AvelPassStates {
         this.hasDrawChangedAttachmentBlends |= variant.hasAttachmentBlends();
     }
     //#endif
-
-    private static int scaledExtent(int extent, float fraction) {
-        return (int) (extent * fraction);
-    }
-
-    private static ChaosGpuBlend.Factor toGpuFactor(AvelPassDirectives.Factor factor) {
-        return ChaosGpuBlend.Factor.valueOf(factor.name());
-    }
 }

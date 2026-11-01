@@ -3,9 +3,6 @@ package dev.elifian.avel.common.runtime.material.id;
 import static dev.elifian.avel.common.runtime.material.id.AvelDrawIds.NO_ID;
 import static dev.elifian.avel.common.runtime.material.id.AvelPackOnlyMaterialIds.isAssigned;
 
-//#if MC < 26.3
-import com.mojang.blaze3d.systems.RenderSystem;
-//#endif
 import dev.elifian.avel.common.api.material.AvelEmission;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.runtime.control.scene.AvelObjectEffectsImpl;
@@ -13,56 +10,44 @@ import dev.elifian.avel.common.runtime.material.AvelEntityMotion;
 import dev.elifian.avel.common.runtime.material.AvelFrameMaterialUniforms;
 import dev.elifian.avel.common.runtime.material.AvelMaterialRegistryImpl;
 import dev.elifian.avel.common.runtime.material.AvelObjectDrawEffects;
-//#if MC < 26.3
-import dev.elifian.avel.common.runtime.material.AvelTranslucentEntityDraws;
-//#endif
 import dev.elifian.avel.common.runtime.pass.AvelPipelineRuntime;
 import dev.elifian.avel.common.runtime.uniform.AvelFrameWriter;
 import dev.elifian.avel.common.world.AvelWorld;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
-//#if MC >= 26.3
-//$$ import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
-//$$ import java.util.ArrayList;
-//$$ import java.util.List;
-//#endif
 import net.minecraft.client.Minecraft;
-//#if MC < 26.3
-import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.MultiBufferSource;
-//#endif
 import net.minecraft.client.renderer.RenderType;
-//#if MC >= 26.3
-//$$ import net.minecraft.client.renderer.feature.submit.SubmitNode;
-//#endif
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
-//#if MC < 26.3
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
-//#endif
-//#if MC >= 26.3
-//$$ import net.minecraft.world.entity.monster.zombie.ZombieVillager;
-//#else
-import net.minecraft.world.entity.monster.ZombieVillager;
-//#endif
 import net.minecraft.world.entity.player.Player;
-//#if MC < 26.3
-import net.minecraft.world.entity.player.PlayerModelPart;
-import net.minecraft.world.item.ArmorItem;
-//#endif
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SolidBucketItem;
+import net.minecraft.world.level.block.entity.BlockEntity;
+//#if MC < 26.3
+import com.mojang.blaze3d.systems.RenderSystem;
+import dev.elifian.avel.common.runtime.material.AvelTranslucentEntityDraws;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.PlayerModelPart;
+import net.minecraft.world.item.ArmorItem;
+//#endif
 //#if MC >= 26.3
+//$$ import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
+//$$ import java.util.ArrayList;
+//$$ import java.util.List;
+//$$ import net.minecraft.client.renderer.feature.submit.SubmitNode;
+//$$ import net.minecraft.world.entity.monster.zombie.ZombieVillager;
 //$$ import net.minecraft.world.item.equipment.trim.ArmorTrim;
 //$$ import net.minecraft.world.item.equipment.trim.TrimMaterial;
 //#else
+import net.minecraft.world.entity.monster.ZombieVillager;
 import net.minecraft.world.item.armortrim.ArmorTrim;
 import net.minecraft.world.item.armortrim.TrimMaterial;
 //#endif
-import net.minecraft.world.level.block.entity.BlockEntity;
 
 public final class AvelMaterialIds {
     private static final int BLOCK_ITEM_BLOCK_ENTITY_ID = 1;
@@ -78,16 +63,6 @@ public final class AvelMaterialIds {
     private static final AvelEntityMotion ENTITY_MOTION = new AvelEntityMotion();
     private static final Reference2IntOpenHashMap<TrimMaterial> TRIM_ITEM_IDS = new Reference2IntOpenHashMap<>();
 
-    //#if MC >= 26.3
-    //$$ private static final Reference2ObjectOpenHashMap<SubmitNode, AvelDrawIds> SUBMIT_IDS = new Reference2ObjectOpenHashMap<>();
-    //$$ private static final List<AvelDrawIds> SUBMIT_ID_POOL = new ArrayList<>();
-    //$$ private static int usedSubmitIds;
-    //$$ private static AvelDrawIds lastSubmitIds = NO_DRAW_IDS;
-    //$$ private static AvelDrawIds preparingIds = NO_DRAW_IDS;
-    //#else
-    private static MultiBufferSource.BufferSource queuedSource;
-    private static boolean isFlushingQueuedGeometry;
-    //#endif
     private static int queuedDrawDepth;
     private static int entityIdBeforeSpecialPart;
     private static AvelPackOnlyMaterialIds packOnlyIds = AvelPackOnlyMaterialIds.UNRESOLVED;
@@ -114,51 +89,6 @@ public final class AvelMaterialIds {
         AvelFrameMaterialUniforms.writeSelectedBlock(frame, materials);
     }
 
-    //#if MC < 26.3
-    public static void emit(MultiBufferSource.BufferSource source) {
-        if (isFlushingQueuedGeometry) return;
-        if (EMITTING_IDS.matches(QUEUED_IDS)) {
-            queuedSource = source;
-            return;
-        }
-        if (!RenderSystem.isOnRenderThread()) return;
-        AvelPipelineRuntime pipeline = activePipeline();
-        if (pipeline != null) drawGeometryQueuedUnderPreviousIds(source);
-        QUEUED_IDS.copyFrom(EMITTING_IDS);
-        queuedSource = source;
-    }
-
-    //#else
-    //$$ public static void recordSubmit(SubmitNode submit) {
-        //$$ if (EMITTING_IDS.matches(NO_DRAW_IDS)) return;
-        //$$ if (!lastSubmitIds.matches(EMITTING_IDS)) lastSubmitIds = nextSubmitIds();
-        //$$ SUBMIT_IDS.put(submit, lastSubmitIds);
-    //$$ }
-//$$
-    //$$ public static void prepareSubmit(SubmitNode submit) {
-        //$$ preparingIds = SUBMIT_IDS.isEmpty() ? NO_DRAW_IDS : SUBMIT_IDS.getOrDefault(submit, NO_DRAW_IDS);
-    //$$ }
-//$$
-    //$$ public static void endPrepare() {
-        //$$ preparingIds = NO_DRAW_IDS;
-    //$$ }
-//$$
-    //$$ public static AvelDrawIds preparingIds() {
-        //$$ return preparingIds;
-    //$$ }
-//$$
-    //$$ public static void beginQueuedDraw(AvelDrawIds ids, RenderType renderType) {
-        //$$ QUEUED_IDS.copyFrom(ids);
-        //$$ queuedDrawDepth++;
-        //$$ beginRenderType(renderType);
-    //$$ }
-//$$
-    //$$ public static void endQueuedDraw() {
-        //$$ queuedDrawDepth--;
-        //$$ endRenderType();
-    //$$ }
-//$$
-    //#endif
     public static void beginBatch() {
         queuedDrawDepth++;
     }
@@ -210,26 +140,6 @@ public final class AvelMaterialIds {
         if (pipeline != null) uploadIfChanged(pipeline, NO_DRAW_IDS);
     }
 
-    //#if MC >= 26.3
-    //$$ public static void extractEntity(Entity rendered, float partialTick, AvelDrawIds extracted) {
-        //$$ extracted.clear();
-        //$$ writeEntity(rendered, partialTick, extracted);
-    //$$ }
-//$$
-    //$$ public static void beginEntity(AvelDrawIds extracted) {
-        //$$ EMITTING_IDS.entityId = extracted.entityId;
-        //$$ EMITTING_IDS.emission = extracted.emission;
-        //$$ EMITTING_IDS.objectEffects = extracted.objectEffects;
-        //$$ EMITTING_IDS.motionX = extracted.motionX;
-        //$$ EMITTING_IDS.motionY = extracted.motionY;
-        //$$ EMITTING_IDS.motionZ = extracted.motionZ;
-    //$$ }
-    //#else
-    public static void beginEntity(Entity rendered, float partialTick) {
-        writeEntity(rendered, partialTick, EMITTING_IDS);
-    }
-    //#endif
-
     private static void writeEntity(Entity rendered, float partialTick, AvelDrawIds ids) {
         if (AvelWorld.isActive()) {
             ENTITY_MOTION.writeMotion(rendered, partialTick, ids);
@@ -267,23 +177,6 @@ public final class AvelMaterialIds {
         entityIdBeforeSpecialPart = NO_ID;
     }
 
-    //#if MC >= 26.3
-    //$$ public static void extractBlockEntity(BlockEntity rendered, AvelDrawIds extracted) {
-        //$$ extracted.clear();
-        //$$ writeBlockEntity(rendered, extracted);
-    //$$ }
-//$$
-    //$$ public static void beginBlockEntity(AvelDrawIds extracted) {
-        //$$ EMITTING_IDS.blockEntityId = extracted.blockEntityId;
-        //$$ EMITTING_IDS.emission = extracted.emission;
-        //$$ EMITTING_IDS.objectEffects = extracted.objectEffects;
-    //$$ }
-    //#else
-    public static void beginBlockEntity(BlockEntity rendered) {
-        writeBlockEntity(rendered, EMITTING_IDS);
-    }
-    //#endif
-
     private static void writeBlockEntity(BlockEntity rendered, AvelDrawIds ids) {
         if (AvelWorld.isActive()) {
             ids.blockEntityId = materials().blockStateId(rendered.getBlockState());
@@ -315,21 +208,6 @@ public final class AvelMaterialIds {
         }
     }
 
-    //#if MC < 26.3
-    public static void beginArmor(LivingEntity wearer, EquipmentSlot slot) {
-        SAVED_ITEM_IDS.push(EMITTING_IDS);
-        if (!AvelWorld.isActive()) return;
-        if (wearer.getItemBySlot(slot).getItem() instanceof ArmorItem armor && armor.getEquipmentSlot() == slot) {
-            EMITTING_IDS.itemId = materials().itemId(armor);
-            EMITTING_IDS.emission = materials().emission(armor);
-        }
-    }
-
-    public static void beginElytra(LivingEntity wearer) {
-        beginElytra(wearer instanceof AbstractClientPlayer player && showsCape(player));
-    }
-
-    //#endif
     public static void beginEquipment(ItemStack equipment) {
         SAVED_ITEM_IDS.push(EMITTING_IDS);
         if (AvelWorld.isActive() && !equipment.isEmpty()) {
@@ -373,14 +251,7 @@ public final class AvelMaterialIds {
         QUEUED_IDS.clear();
         UPLOADED_IDS.clear();
         BOUND_IDS.clear();
-        //#if MC >= 26.3
-        //$$ SUBMIT_IDS.clear();
-        //$$ usedSubmitIds = 0;
-        //$$ lastSubmitIds = NO_DRAW_IDS;
-        //$$ preparingIds = NO_DRAW_IDS;
-        //#else
-        queuedSource = null;
-        //#endif
+        resetSubmitTracking();
         SAVED_ITEM_IDS.clear();
         queuedDrawDepth = 0;
     }
@@ -390,26 +261,6 @@ public final class AvelMaterialIds {
         return null;
     }
 
-    //#if MC >= 26.3
-    //$$ private static AvelDrawIds nextSubmitIds() {
-        //$$ if (usedSubmitIds == SUBMIT_ID_POOL.size()) SUBMIT_ID_POOL.add(new AvelDrawIds());
-        //$$ AvelDrawIds ids = SUBMIT_ID_POOL.get(usedSubmitIds++);
-        //$$ ids.copyFrom(EMITTING_IDS);
-        //$$ return ids;
-    //$$ }
-//$$
-    //#else
-    private static void drawGeometryQueuedUnderPreviousIds(MultiBufferSource.BufferSource source) {
-        isFlushingQueuedGeometry = true;
-        try {
-            if (queuedSource != null && queuedSource != source) queuedSource.endBatch();
-            source.endBatch();
-        } finally {
-            isFlushingQueuedGeometry = false;
-        }
-    }
-
-    //#endif
     private static void uploadIfChanged(AvelPipelineRuntime pipeline, AvelDrawIds ids) {
         if (UPLOADED_IDS.matches(ids)) return;
         UPLOADED_IDS.copyFrom(ids);
@@ -451,27 +302,160 @@ public final class AvelMaterialIds {
     private static int blockIdOrNone(BlockItem blockItem) {
         return Math.max(NO_ID, materials().blockStateId(blockItem.getBlock().defaultBlockState()));
     }
-    //#if MC < 26.3
-
-    private static boolean showsCape(AbstractClientPlayer player) {
-        //#if MC >= 1.21.1
-        return player.getSkin().capeTexture() != null && player.isModelPartShown(PlayerModelPart.CAPE);
-        //#else
-        //$$ return player.isCapeLoaded() && player.getCloakTextureLocation() != null && player.isModelPartShown(PlayerModelPart.CAPE);
-        //#endif
-    }
-    //#endif
 
     private static int trimItemId(TrimMaterial material) {
         if (!TRIM_ITEM_IDS.containsKey(material)) {
-            //#if MC >= 26.3
-            //$$ String paletteName = material.paletteId().getPath();
-            //$$ ResourceLocation trimItemName = ResourceLocation.tryParse(TRIM_ITEM_NAME_PREFIX + paletteName.substring(paletteName.lastIndexOf('/') + 1));
-            //#else
-            ResourceLocation trimItemName = ResourceLocation.tryParse(TRIM_ITEM_NAME_PREFIX + material.assetName());
-            //#endif
+            ResourceLocation trimItemName = ResourceLocation.tryParse(TRIM_ITEM_NAME_PREFIX + trimPaletteName(material));
             TRIM_ITEM_IDS.put(material, materials().specialItemId(trimItemName));
         }
         return TRIM_ITEM_IDS.getInt(material);
     }
+
+    //#if MC >= 26.3
+    //$$ private static final Reference2ObjectOpenHashMap<SubmitNode, AvelDrawIds> SUBMIT_IDS = new Reference2ObjectOpenHashMap<>();
+    //$$ private static final List<AvelDrawIds> SUBMIT_ID_POOL = new ArrayList<>();
+    //$$ private static int usedSubmitIds;
+    //$$ private static AvelDrawIds lastSubmitIds = NO_DRAW_IDS;
+    //$$ private static AvelDrawIds preparingIds = NO_DRAW_IDS;
+//$$
+    //$$ public static void extractEntity(Entity rendered, float partialTick, AvelDrawIds extracted) {
+        //$$ extracted.clear();
+        //$$ writeEntity(rendered, partialTick, extracted);
+    //$$ }
+//$$
+    //$$ public static void beginEntity(AvelDrawIds extracted) {
+        //$$ EMITTING_IDS.entityId = extracted.entityId;
+        //$$ EMITTING_IDS.emission = extracted.emission;
+        //$$ EMITTING_IDS.objectEffects = extracted.objectEffects;
+        //$$ EMITTING_IDS.motionX = extracted.motionX;
+        //$$ EMITTING_IDS.motionY = extracted.motionY;
+        //$$ EMITTING_IDS.motionZ = extracted.motionZ;
+    //$$ }
+//$$
+    //$$ public static void extractBlockEntity(BlockEntity rendered, AvelDrawIds extracted) {
+        //$$ extracted.clear();
+        //$$ writeBlockEntity(rendered, extracted);
+    //$$ }
+//$$
+    //$$ public static void beginBlockEntity(AvelDrawIds extracted) {
+        //$$ EMITTING_IDS.blockEntityId = extracted.blockEntityId;
+        //$$ EMITTING_IDS.emission = extracted.emission;
+        //$$ EMITTING_IDS.objectEffects = extracted.objectEffects;
+    //$$ }
+//$$
+    //$$ private static AvelDrawIds nextSubmitIds() {
+        //$$ if (usedSubmitIds == SUBMIT_ID_POOL.size()) SUBMIT_ID_POOL.add(new AvelDrawIds());
+        //$$ AvelDrawIds ids = SUBMIT_ID_POOL.get(usedSubmitIds++);
+        //$$ ids.copyFrom(EMITTING_IDS);
+        //$$ return ids;
+    //$$ }
+//$$
+    //$$ private static void resetSubmitTracking() {
+        //$$ SUBMIT_IDS.clear();
+        //$$ usedSubmitIds = 0;
+        //$$ lastSubmitIds = NO_DRAW_IDS;
+        //$$ preparingIds = NO_DRAW_IDS;
+    //$$ }
+//$$
+    //$$ private static String trimPaletteName(TrimMaterial material) {
+        //$$ String paletteName = material.paletteId().getPath();
+        //$$ return paletteName.substring(paletteName.lastIndexOf('/') + 1);
+    //$$ }
+    //#else
+    private static MultiBufferSource.BufferSource queuedSource;
+    private static boolean isFlushingQueuedGeometry;
+
+    public static void beginEntity(Entity rendered, float partialTick) {
+        writeEntity(rendered, partialTick, EMITTING_IDS);
+    }
+
+    public static void beginBlockEntity(BlockEntity rendered) {
+        writeBlockEntity(rendered, EMITTING_IDS);
+    }
+
+    private static void drawGeometryQueuedUnderPreviousIds(MultiBufferSource.BufferSource source) {
+        isFlushingQueuedGeometry = true;
+        try {
+            if (queuedSource != null && queuedSource != source) queuedSource.endBatch();
+            source.endBatch();
+        } finally {
+            isFlushingQueuedGeometry = false;
+        }
+    }
+
+    private static void resetSubmitTracking() {
+        queuedSource = null;
+    }
+
+    private static String trimPaletteName(TrimMaterial material) {
+        return material.assetName();
+    }
+    //#endif
+
+//#if MC < 26.3 && MC >= 1.21.1
+    private static boolean showsCape(AbstractClientPlayer player) {
+        return player.getSkin().capeTexture() != null && player.isModelPartShown(PlayerModelPart.CAPE);
+    }
+//#elseif MC < 26.3
+    //$$ private static boolean showsCape(AbstractClientPlayer player) {
+        //$$ return player.isCapeLoaded() && player.getCloakTextureLocation() != null && player.isModelPartShown(PlayerModelPart.CAPE);
+    //$$ }
+//#endif
+
+    //#if MC < 26.3
+    public static void emit(MultiBufferSource.BufferSource source) {
+        if (isFlushingQueuedGeometry) return;
+        if (EMITTING_IDS.matches(QUEUED_IDS)) {
+            queuedSource = source;
+            return;
+        }
+        if (!RenderSystem.isOnRenderThread()) return;
+        AvelPipelineRuntime pipeline = activePipeline();
+        if (pipeline != null) drawGeometryQueuedUnderPreviousIds(source);
+        QUEUED_IDS.copyFrom(EMITTING_IDS);
+        queuedSource = source;
+    }
+
+    public static void beginArmor(LivingEntity wearer, EquipmentSlot slot) {
+        SAVED_ITEM_IDS.push(EMITTING_IDS);
+        if (!AvelWorld.isActive()) return;
+        if (wearer.getItemBySlot(slot).getItem() instanceof ArmorItem armor && armor.getEquipmentSlot() == slot) {
+            EMITTING_IDS.itemId = materials().itemId(armor);
+            EMITTING_IDS.emission = materials().emission(armor);
+        }
+    }
+
+    public static void beginElytra(LivingEntity wearer) {
+        beginElytra(wearer instanceof AbstractClientPlayer player && showsCape(player));
+    }
+    //#else
+    //$$ public static void recordSubmit(SubmitNode submit) {
+        //$$ if (EMITTING_IDS.matches(NO_DRAW_IDS)) return;
+        //$$ if (!lastSubmitIds.matches(EMITTING_IDS)) lastSubmitIds = nextSubmitIds();
+        //$$ SUBMIT_IDS.put(submit, lastSubmitIds);
+    //$$ }
+//$$
+    //$$ public static void prepareSubmit(SubmitNode submit) {
+        //$$ preparingIds = SUBMIT_IDS.isEmpty() ? NO_DRAW_IDS : SUBMIT_IDS.getOrDefault(submit, NO_DRAW_IDS);
+    //$$ }
+//$$
+    //$$ public static void endPrepare() {
+        //$$ preparingIds = NO_DRAW_IDS;
+    //$$ }
+//$$
+    //$$ public static AvelDrawIds preparingIds() {
+        //$$ return preparingIds;
+    //$$ }
+//$$
+    //$$ public static void beginQueuedDraw(AvelDrawIds ids, RenderType renderType) {
+        //$$ QUEUED_IDS.copyFrom(ids);
+        //$$ queuedDrawDepth++;
+        //$$ beginRenderType(renderType);
+    //$$ }
+//$$
+    //$$ public static void endQueuedDraw() {
+        //$$ queuedDrawDepth--;
+        //$$ endRenderType();
+    //$$ }
+    //#endif
 }

@@ -1,12 +1,13 @@
 package dev.elifian.avel.common.world.hook;
 
-//#if MC >= 26.3
-//$$ import com.mojang.renderpearl.api.commands.RenderPass;
-//#endif
+
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.world.AvelWorld;
 import dev.elifian.avel.common.world.AvelWorldPhase;
 import dev.elifian.avel.common.world.render.AvelHandRenderer;
+//#if MC >= 26.3
+//$$ import com.mojang.renderpearl.api.commands.RenderPass;
+//#endif
 
 public final class AvelHandHooks {
     private static boolean wereHandsDrawnByPack;

@@ -10,21 +10,19 @@ import dev.elifian.avel.common.gui.AvelPauseButton;
 import dev.elifian.avel.common.gui.widget.AvelFlatButton;
 import java.util.ArrayList;
 import java.util.List;
-//#if MC >= 26.3
-//$$ import net.minecraft.client.Minecraft;
-//#endif
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractStringWidget;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.navigation.ScreenPosition;
 import net.minecraft.client.gui.screens.Screen;
-//#if MC >= 26.3
-//$$ import net.minecraft.client.input.MouseButtonEvent;
-//#endif
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
+//#if MC >= 26.3
+//$$ import net.minecraft.client.Minecraft;
+//$$ import net.minecraft.client.input.MouseButtonEvent;
+//#endif
 
 public final class AvelButtonLayoutScreen extends AvelStyledScreen {
     private static final Component TITLE = Component.translatable("avel.button_layout.title");
@@ -160,19 +158,6 @@ public final class AvelButtonLayoutScreen extends AvelStyledScreen {
         for (AbstractWidget widget : this.parentWidgets) {
             if (widget.getY() < bottom && widget.getY() + widget.getHeight() > top) return false;
         }
-        return true;
-    }
-
-    @Override
-//#if MC >= 26.3
-    //$$ public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        //$$ double mouseX = event.x();
-        //$$ double mouseY = event.y();
-//#else
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-//#endif
-        if (!this.isOverButton(mouseX, mouseY)) return super.mouseClicked(mouseX, mouseY, button);
-        this.startMoving(mouseX, mouseY);
         return true;
     }
 

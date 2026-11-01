@@ -1,10 +1,10 @@
 package dev.elifian.avel.common.world;
 
 import dev.elifian.avel.common.compat.sodium.AvelSodiumCompat;
+import net.minecraft.client.Minecraft;
 //#if MC >= 26.3
 //$$ import dev.elifian.avel.common.world.terrain.AvelVanillaBlockVertex;
 //#endif
-import net.minecraft.client.Minecraft;
 
 public final class AvelTerrainRemesher {
     private static MeshInputs meshedInputs;

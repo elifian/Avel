@@ -1,5 +1,6 @@
 package dev.elifian.avel.common.runtime.pack;
 
+import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayout;
 import dev.elifian.avel.common.pack.program.AvelProgramKind;
 import dev.elifian.avel.common.runtime.pack.AvelLoadingStatus.Stage;
@@ -23,6 +24,9 @@ public final class AvelShaderWarmup {
     private final List<AvelProgram.PendingVariant> inFlight = new ArrayList<>();
     private int startedCompilations;
     private int completedCompilations;
+    private long firstStartNanos;
+    private long workNanos;
+    private boolean isReported;
 
     private AvelShaderWarmup(List<Compilation> compilations, int requiredCompilations) {
         this.compilations = compilations;

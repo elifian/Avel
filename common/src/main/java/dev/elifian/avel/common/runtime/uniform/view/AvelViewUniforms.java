@@ -7,11 +7,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 //#if MC >= 26.3
 //$$ import net.minecraft.data.AtlasIds;
 //#endif
-import org.joml.Matrix4f;
-import org.joml.Matrix4fc;
 
 public final class AvelViewUniforms {
     private static final float NEAR_PLANE = 0.05f;

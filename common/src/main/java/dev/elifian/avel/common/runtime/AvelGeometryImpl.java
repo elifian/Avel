@@ -15,10 +15,8 @@ import dev.elifian.avel.common.glsl.layout.AvelVertexLayouts;
 import dev.elifian.avel.common.pack.program.AvelAddonPrograms;
 import dev.elifian.avel.common.pack.program.AvelProgramKind;
 import dev.elifian.avel.common.pack.properties.AvelPropertyKeys;
-//#if MC < 26.3
 import dev.elifian.avel.common.profiler.AvelProfileKind;
 import dev.elifian.avel.common.profiler.AvelProfiler;
-//#endif
 import dev.elifian.avel.common.runtime.pack.AvelShaderWarmup;
 import dev.elifian.avel.common.runtime.pass.AvelPipelineRuntime;
 import dev.elifian.avel.common.runtime.program.AvelProgram;
@@ -26,25 +24,17 @@ import dev.elifian.avel.common.runtime.program.AvelProgramLibrary;
 import dev.elifian.avel.common.world.AvelRuntime.TerrainLayer;
 import dev.elifian.avel.common.world.AvelWorld;
 import dev.elifian.avel.common.world.hook.AvelFrameHooks;
-//#if MC < 26.3
 import dev.elifian.avel.common.world.terrain.AvelTerrainProgram;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuHostState;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
-//#endif
-//#if MC >= 26.3
-//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
-//#endif
-//#if MC < 26.3
-import dev.elifian.chaoslib.common.engine.gpu.gl.ChaosGlInterop;
-//#endif
 import java.util.Locale;
 import java.util.Map;
-//#if MC < 26.3
 import java.util.Set;
-//#endif
 import java.util.concurrent.ConcurrentHashMap;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 //#if MC < 26.3
 import net.minecraft.client.Minecraft;
 //#endif
@@ -58,7 +48,6 @@ public final class AvelGeometryImpl implements AvelGeometry {
     private final Set<AvelTerrainProgram> failedPrograms = ConcurrentHashMap.newKeySet();
     private final Set<String> failedShadowCasters = ConcurrentHashMap.newKeySet();
     private final Draw draw = new Draw();
-    //#endif
     private Matrix4fc shadowModelView;
     private Matrix4fc shadowProjection;
 
@@ -72,9 +61,7 @@ public final class AvelGeometryImpl implements AvelGeometry {
             AvelPropertyKeys.registerAddonFlag(source.shadow().enabledFlag());
         }
         source.macros().forEach(AvelAddonPrograms::defineMacro);
-        //#if MC < 26.3
         this.failedShadowCasters.remove(source.id());
-        //#endif
         this.sources.put(source.id(), source);
         String[] names = new String[AvelGeometryLayer.values().length];
         for (AvelGeometryLayer layer : AvelGeometryLayer.values()) {
@@ -103,9 +90,6 @@ public final class AvelGeometryImpl implements AvelGeometry {
 
     @Override
     public AvelGeometryDraw begin(String sourceId, AvelGeometryLayer layer) {
-        //#if MC >= 26.3
-        //$$ return null;
-        //#else
         AvelGeometrySource source = this.sources.get(sourceId);
         if (source == null || this.draw.pass != null || !(AvelWorld.runtime() instanceof AvelPipelineRuntime runtime)) {
             return null;
@@ -136,6 +120,9 @@ public final class AvelGeometryImpl implements AvelGeometry {
             if (restoresMainTarget) program.unbind();
             runtime.drawIntoGeometryDepth(null);
             pass.close();
+            //#if MC >= 26.3
+            //$$ ChaosGpu.executor().restoreHostState(this.draw.hostState);
+            //#endif
             profiler.end(scope);
             this.failedPrograms.add(program);
             Avel.LOGGER.error("Pack program for {} {} failed to bind", sourceId, layer, exception);
@@ -188,7 +175,6 @@ public final class AvelGeometryImpl implements AvelGeometry {
         return true;
     }
 
-    //#if MC < 26.3
     public void drawShadowCasters(Matrix4fc modelView, Matrix4fc projection) {
         if (this.sources.isEmpty() || !(AvelWorld.runtime() instanceof AvelPipelineRuntime runtime)) return;
         this.shadowModelView = modelView;
@@ -213,7 +199,6 @@ public final class AvelGeometryImpl implements AvelGeometry {
             this.shadowProjection = null;
         }
     }
-    //#endif
 
     @Override
     public boolean projection(float nearPlane, float farPlane, Matrix4f destination) {
@@ -236,7 +221,6 @@ public final class AvelGeometryImpl implements AvelGeometry {
         return true;
     }
 
-    //#if MC < 26.3
     private static final class Draw implements AvelGeometryDraw {
         private AvelPipelineRuntime runtime;
         private String sourceId;
@@ -245,7 +229,6 @@ public final class AvelGeometryImpl implements AvelGeometry {
         private AvelTerrainProgram program;
         private ChaosGpuRenderPass pass;
         private ChaosGpuPipeline pipeline;
-        private boolean isHostStateSaved;
         private final ChaosGpuHostState hostState = new ChaosGpuHostState();
         private AvelProfiler profiler;
         private int scope;
@@ -267,20 +250,6 @@ public final class AvelGeometryImpl implements AvelGeometry {
             restore();
             this.program.setMatrices(modelView, projection);
             if (!this.isShadow) this.runtime.setGeometryProjection(this.sourceId, projection);
-        }
-
-        private void restore() {
-            if (this.isHostStateSaved) return;
-            this.pass.restorePipeline();
-            this.isHostStateSaved = true;
-            ChaosGpu.executor().captureHostState(this.hostState, ChaosGpuHostState.RENDER_STATE);
-            ChaosGlInterop.useStandardDepth();
-        }
-
-        private void restoreHostState() {
-            if (!this.isHostStateSaved) return;
-            this.isHostStateSaved = false;
-            ChaosGpu.executor().restoreHostState(this.hostState);
         }
 
         @Override

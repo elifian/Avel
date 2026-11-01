@@ -19,13 +19,24 @@ public final class AvelHandItems {
         if (hands.isHidden(hand)) return true;
         AvelHandItemRenderer renderer = heldItem.isEmpty() || !hands.hasItemRenderers() ? null : hands.itemRenderer(heldItem.getItem());
         if (renderer == null) return false;
-        HandItemContext context = new HandItemContext(player, hand, heldItem, poseStack, buffers, packedLight,
-//#if MC >= 26.3
-                //$$ partialTick, swingProgress, equipProgress, true, true);
-//#else
-                partialTick, swingProgress, equipProgress, AvelHandRenderer.drawsOpaqueGeometry(), AvelHandRenderer.drawsTranslucentGeometry());
-//#endif
+        HandItemContext context = new HandItemContext(player, hand, heldItem, poseStack, buffers, packedLight, partialTick, swingProgress, equipProgress, drawsOpaqueGeometry(), drawsTranslucentGeometry());
         return renderSafely(renderer, context);
+    }
+
+    private static boolean drawsOpaqueGeometry() {
+//#if MC >= 26.3
+        //$$ return true;
+//#else
+        return AvelHandRenderer.drawsOpaqueGeometry();
+//#endif
+    }
+
+    private static boolean drawsTranslucentGeometry() {
+//#if MC >= 26.3
+        //$$ return true;
+//#else
+        return AvelHandRenderer.drawsTranslucentGeometry();
+//#endif
     }
 
     private static boolean renderSafely(AvelHandItemRenderer renderer, HandItemContext context) {

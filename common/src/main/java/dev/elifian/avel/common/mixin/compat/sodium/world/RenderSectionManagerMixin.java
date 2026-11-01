@@ -1,4 +1,4 @@
-//#if MC >= 1.21.1
+//#file-if MC >= 1.21.1
 package dev.elifian.avel.common.mixin.compat.sodium.world;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;

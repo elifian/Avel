@@ -2,13 +2,7 @@
 package dev.elifian.avel.common.runtime.material;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-//#if MC < 1.21.1
-//$$ import com.mojang.blaze3d.vertex.BufferBuilder;
-//#endif
 import com.mojang.blaze3d.vertex.BufferUploader;
-//#if MC >= 1.21.1
-import com.mojang.blaze3d.vertex.MeshData;
-//#endif
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import dev.elifian.avel.common.runtime.material.id.AvelDrawIds;
 import dev.elifian.avel.common.runtime.material.id.AvelMaterialIds;
@@ -16,6 +10,12 @@ import dev.elifian.avel.common.world.AvelWorld;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.renderer.RenderType;
+//#if MC < 1.21.1
+//$$ import com.mojang.blaze3d.vertex.BufferBuilder;
+//#endif
+//#if MC >= 1.21.1
+import com.mojang.blaze3d.vertex.MeshData;
+//#endif
 
 public final class AvelTranslucentEntityDraws {
     private static final List<HeldDraw> HELD_DRAWS = new ArrayList<>();

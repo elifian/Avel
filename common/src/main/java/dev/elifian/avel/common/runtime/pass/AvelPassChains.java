@@ -1,8 +1,6 @@
 package dev.elifian.avel.common.runtime.pass;
 
-//#if MC < 26.3
-import com.mojang.blaze3d.systems.RenderSystem;
-//#endif
+
 import dev.elifian.avel.common.api.event.AvelPassSkipReason;
 import dev.elifian.avel.common.api.pass.AvelPassPoint;
 import dev.elifian.avel.common.api.pass.AvelStage;
@@ -11,9 +9,7 @@ import dev.elifian.avel.common.pack.program.AvelProgramKind;
 import dev.elifian.avel.common.pack.properties.directive.AvelPassDirectives;
 import dev.elifian.avel.common.profiler.AvelProfileKind;
 import dev.elifian.avel.common.profiler.AvelProfiler;
-//#if MC < 26.3
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
-//#endif
 import dev.elifian.avel.common.runtime.control.AvelEvents;
 import dev.elifian.avel.common.runtime.control.AvelProgramControlImpl;
 import dev.elifian.avel.common.runtime.control.AvelProgramControlImpl.ActiveModPass;
@@ -27,6 +23,9 @@ import dev.elifian.avel.common.runtime.texture.target.AvelTargets;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+//#if MC < 26.3
+import com.mojang.blaze3d.systems.RenderSystem;
+//#endif
 
 public final class AvelPassChains {
     private static final String FINAL_PASS = "final";
@@ -68,7 +67,7 @@ public final class AvelPassChains {
 
     public void run(AvelProgramKind kind, AvelStage stage) {
         int groupScope = this.profiler.begin(AvelProfileKind.GROUP, kind.fileName());
-        this.fullscreenPass.beginGroup();
+        this.fullscreenPass.beginGroup(kind == AvelProgramKind.DEFERRED || kind == AvelProgramKind.COMPOSITE ? stage : null);
         this.drawUniforms.writeFullscreenState();
         flipBuffersBeforeGroup(kind);
         boolean hasInsertedPasses = this.programControl.hasInsertedPasses();
@@ -100,11 +99,7 @@ public final class AvelPassChains {
             this.modPasses.runInsertedAt(AvelPassPoint.after(AvelStage.FINAL, FINAL_PASS));
             this.modPasses.runInsertedAt(AvelPassPoint.stageEnd(AvelStage.FINAL));
         }
-        //#if MC >= 26.3
-        //$$ this.postStack.applyOverMainTarget();
-        //#else
         if (!AvelRuntimeManager.get().views().isRenderingView()) this.postStack.applyOverMainTarget();
-        //#endif
         this.fullscreenPass.endChain();
         this.profiler.end(finalScope);
     }

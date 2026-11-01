@@ -1,4 +1,4 @@
-//#if MC >= 1.21.1
+//#file-if MC >= 1.21.1
 package dev.elifian.avel.common.compat.sodium.vertex;
 
 //#if MC >= 26.3
@@ -98,4 +98,3 @@ public final class AvelSodiumChunkVertex implements ChunkVertexType {
     }
 //#endif
 }
-//#endif

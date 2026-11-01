@@ -238,13 +238,6 @@ public final class AvelProgram {
             bind(pass, AvelVertexLayouts.vanillaBlock().name());
         }
 
-        //#if MC >= 26.3
-        //$$ @Override
-        //$$ public void bind(ChaosGpuRenderPass pass, String layoutName, ChaosGpuBlend hostBlend, ChaosGpuRenderState geometryState) {
-            //$$ AvelProgram.this.gbufferBinding.bindTerrainDraw(pass, AvelProgram.this, compiledVariant(layoutName), hostBlend, geometryState);
-        //$$ }
-//$$
-        //#endif
         @Override
         public void setMatrices(Matrix4fc modelView, Matrix4fc projection) {
             AvelProgram.this.gbufferBinding.writeDrawMatrices(modelView, projection);
@@ -262,6 +255,13 @@ public final class AvelProgram {
             }
             return variant;
         }
+
+        //#if MC >= 26.3
+        //$$ @Override
+        //$$ public void bind(ChaosGpuRenderPass pass, String layoutName, ChaosGpuBlend hostBlend, ChaosGpuRenderState geometryState) {
+            //$$ AvelProgram.this.gbufferBinding.bindTerrainDraw(pass, AvelProgram.this, compiledVariant(layoutName), hostBlend, geometryState);
+        //$$ }
+        //#endif
     }
 
     record DrawDirectives(AvelAlphaTest alphaTest, ChaosGpuBlend blend, AvelPassDirectives.Scale viewportScale) {

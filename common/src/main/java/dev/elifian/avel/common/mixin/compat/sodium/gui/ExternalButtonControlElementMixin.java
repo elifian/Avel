@@ -1,4 +1,4 @@
-//#if MC >= 1.21.1
+//#file-if MC >= 1.21.1
 package dev.elifian.avel.common.mixin.compat.sodium.gui;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
@@ -14,10 +14,6 @@ import net.caffeinemc.mods.sodium.client.gui.options.control.AbstractOptionList;
 import net.caffeinemc.mods.sodium.client.gui.options.control.ControlElement;
 import net.caffeinemc.mods.sodium.client.util.Dim2i;
 import net.minecraft.client.gui.GuiGraphics;
-//#if MC >= 26.3
-//$$ import net.minecraft.client.input.KeyEvent;
-//$$ import net.minecraft.client.input.MouseButtonEvent;
-//#endif
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -105,4 +101,3 @@ abstract class ExternalButtonControlElementMixin extends ControlElement {
         }
     }
 }
-//#endif

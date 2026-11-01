@@ -37,26 +37,6 @@ import net.minecraft.client.renderer.GameRenderer;
 public final class AvelSkyHorizon {
     private static final float BLOCKS_PER_CHUNK = 16.0f;
     private static final float MAX_HALF_EXTENT = 256.0f;
-    //#if MC >= 26.3
-    //$$ private static final int BOX_VERTICES = 24;
-    //$$ public static final RenderPipeline PIPELINE = RenderPipeline.builder()
-            //$$ .withBindGroupLayout(BindGroupLayouts.GLOBALS)
-            //$$ .withBindGroupLayout(BindGroupLayouts.PROJECTION)
-            //$$ .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
-            //$$ .withBindGroupLayout(BindGroupLayouts.FOG)
-            //$$ .withLocation(ResourceLocation.fromNamespaceAndPath("avel", "pipeline/sky_horizon"))
-            //$$ .withVertexShader("core/sky")
-            //$$ .withFragmentShader("core/sky")
-            //$$ .withColorTargetState(ColorTargetState.DEFAULT)
-            //$$ .withVertexBinding(0, DefaultVertexFormat.POSITION)
-            //$$ .withPrimitiveTopology(PrimitiveTopology.QUADS)
-            //$$ .withCull(false)
-            //$$ .build();
-//$$
-    //$$ private static GpuBuffer horizonBox;
-    //#else
-    private static VertexBuffer horizonBox;
-    //#endif
     private static float horizonBoxHalfExtent;
 
     private AvelSkyHorizon() {
@@ -82,41 +62,6 @@ public final class AvelSkyHorizon {
         //#endif
     }
 
-    private static void drawHorizon(Minecraft minecraft, Matrix4f modelView, Matrix4f projection, float halfExtent) {
-        //#if MC >= 26.3
-        //$$ draw(minecraft.getMainRenderTarget(), modelView, horizonBox(halfExtent));
-        //#else
-        try {
-            RenderSystem.depthMask(false);
-            RenderSystem.disableCull();
-            VertexBuffer box = horizonBox(halfExtent);
-            box.bind();
-            box.drawWithShader(modelView, projection, GameRenderer.getPositionShader());
-            VertexBuffer.unbind();
-        } finally {
-            RenderSystem.enableCull();
-            RenderSystem.depthMask(true);
-        }
-        //#endif
-    }
-
-    //#if MC >= 26.3
-    //$$ private static void draw(RenderTarget target, Matrix4f modelView, GpuBuffer box) {
-        //$$ Vector4f horizonTint = AvelSkyHooks.tint(new Vector4f(1.0f, 1.0f, 1.0f, 1.0f));
-        //$$ GpuBufferSlice transforms = RenderSystem.getDynamicUniforms().writeTransform(modelView, horizonTint);
-        //$$ RenderSystem.AutoStorageIndexBuffer quadIndices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
-        //$$ int indexCount = PrimitiveTopology.QUADS.indexCount(BOX_VERTICES);
-        //$$ try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Avel sky horizon", target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty())) {
-            //$$ pass.setPipeline(RenderSystem.getCompiledPipeline(PIPELINE));
-            //$$ RenderSystem.bindDefaultUniforms(pass);
-            //$$ pass.setUniform("DynamicTransforms", transforms);
-            //$$ pass.setVertexBuffer(0, box.slice());
-            //$$ pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
-            //$$ pass.drawIndexed(indexCount, 1, 0, 0, 0);
-        //$$ }
-    //$$ }
-//$$
-    //#endif
     private static boolean shouldDrawHorizon(ClientLevel level) {
         //#if MC >= 26.3
         //$$ return level != null && AvelWorld.isActive() && (level.dimensionType().skybox() == DimensionType.Skybox.OVERWORLD || level.dimensionType().hasSkyLight());
@@ -136,46 +81,6 @@ public final class AvelSkyHorizon {
         horizonBoxHalfExtent = halfExtent;
         return horizonBox;
     }
-
-    //#if MC >= 26.3
-    //$$ private static GpuBuffer uploadBox(float halfExtent) {
-        //$$ try (ByteBufferBuilder bytes = ByteBufferBuilder.exactlySized(BOX_VERTICES * DefaultVertexFormat.POSITION.getVertexSize())) {
-            //$$ BufferBuilder builder = new BufferBuilder(bytes, PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION);
-            //$$ addFaces(builder, halfExtent);
-            //$$ try (MeshData mesh = builder.buildOrThrow()) {
-                //$$ return RenderSystem.getDevice().createBuffer(() -> "Avel sky horizon", GpuBuffer.USAGE_VERTEX, mesh.vertexBuffer());
-            //$$ }
-        //$$ }
-    //$$ }
-    //#else
-    private static VertexBuffer uploadBox(float halfExtent) {
-        BufferBuilder builder = beginQuads();
-        addFaces(builder, halfExtent);
-        VertexBuffer box = new VertexBuffer(VertexBuffer.Usage.STATIC);
-        box.bind();
-        upload(box, builder);
-        VertexBuffer.unbind();
-        return box;
-    }
-
-    private static BufferBuilder beginQuads() {
-        //#if MC >= 1.21.1
-        return Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
-        //#else
-        //$$ BufferBuilder builder = Tesselator.getInstance().getBuilder();
-        //$$ builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
-        //$$ return builder;
-        //#endif
-    }
-
-    private static void upload(VertexBuffer box, BufferBuilder builder) {
-        //#if MC >= 1.21.1
-        box.upload(builder.buildOrThrow());
-        //#else
-        //$$ box.upload(builder.end());
-        //#endif
-    }
-    //#endif
 
     private static void addFaces(BufferBuilder builder, float halfExtent) {
         for (Direction.Axis axis : Direction.Axis.values()) {

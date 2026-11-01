@@ -16,13 +16,6 @@ import net.minecraft.client.renderer.ShaderInstance;
  */
 @ChaosApi.Since("0.1.0")
 public interface AvelProgramProvider {
-//#if MC >= 26.3
-    //$$ /** Returns the family of a vanilla or modded RenderPipeline, or null when not handled. */
-    //$$ AvelProgramFamily familyFor(RenderPipeline pipeline);
-//#else
-    /** Returns the family of a vanilla or modded ShaderInstance, or null when not handled. */
-    AvelProgramFamily familyFor(ShaderInstance shader);
-//#endif
 
     /**
      * Returns the family of a render type that has no shader state (for example Flywheel instancing), or
@@ -31,21 +24,6 @@ public interface AvelProgramProvider {
     default AvelProgramFamily familyFor(RenderType renderType) {
         return null;
     }
-
-//#if MC >= 26.3
-    //$$ /** Returns the family whose pack program draws the particles of layer, or null for AvelProgramFamily.PARTICLES. */
-    //$$ default AvelProgramFamily familyFor(SingleQuadParticle.Layer layer) {
-        //$$ return null;
-    //$$ }
-//#else
-    /**
-     * Returns the family whose pack program draws the particles of renderType, or null for the
-     * default: AvelProgramFamily.PARTICLES for textured particles, the shader mapping otherwise.
-     */
-    default AvelProgramFamily familyFor(ParticleRenderType renderType) {
-        return null;
-    }
-//#endif
 
     /**
      * Returns the injection for the pack program that replaces shader, applied on top of the family
@@ -84,4 +62,25 @@ public interface AvelProgramProvider {
 
     /** Unique id used in pipeline cache keys and diagnostics. */
     String id();
+
+//#if MC >= 26.3
+    //$$ /** Returns the family of a vanilla or modded RenderPipeline, or null when not handled. */
+    //$$ AvelProgramFamily familyFor(RenderPipeline pipeline);
+//$$
+    //$$ /** Returns the family whose pack program draws the particles of layer, or null for AvelProgramFamily.PARTICLES. */
+    //$$ default AvelProgramFamily familyFor(SingleQuadParticle.Layer layer) {
+        //$$ return null;
+    //$$ }
+//#else
+    /** Returns the family of a vanilla or modded ShaderInstance, or null when not handled. */
+    AvelProgramFamily familyFor(ShaderInstance shader);
+
+    /**
+     * Returns the family whose pack program draws the particles of renderType, or null for the
+     * default: AvelProgramFamily.PARTICLES for textured particles, the shader mapping otherwise.
+     */
+    default AvelProgramFamily familyFor(ParticleRenderType renderType) {
+        return null;
+    }
+//#endif
 }

@@ -13,9 +13,6 @@ import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
-//#if MC >= 26.3
-//$$ import net.minecraft.client.gui.components.toasts.SystemToast;
-//#endif
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;

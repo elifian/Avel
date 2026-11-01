@@ -330,6 +330,7 @@ package dev.elifian.avel.common.runtime.pass;
 import com.mojang.blaze3d.systems.RenderSystem;
 //#if MC >= 1.21.1
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import org.joml.Matrix4fStack;
 //#else
 //$$ import com.mojang.blaze3d.vertex.BufferBuilder;
 //#endif
@@ -354,9 +355,6 @@ import java.util.function.Consumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.MultiBufferSource;
 import org.joml.Matrix4f;
-//#if MC >= 1.21.1
-import org.joml.Matrix4fStack;
-//#endif
 import org.joml.Matrix4fc;
 
 public final class AvelPhaseRenderers {
@@ -537,19 +535,6 @@ public final class AvelPhaseRenderers {
         };
     }
 
-    private static void pushIdentityModelView() {
-//#if MC >= 1.21.1
-        Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
-        modelViewStack.pushMatrix();
-        modelViewStack.identity();
-//#else
-        //$$ PoseStack modelViewStack = RenderSystem.getModelViewStack();
-        //$$ modelViewStack.pushPose();
-        //$$ modelViewStack.setIdentity();
-//#endif
-        RenderSystem.applyModelViewMatrix();
-    }
-
     private static void popModelView() {
 //#if MC >= 1.21.1
         RenderSystem.getModelViewStack().popMatrix();
@@ -649,5 +634,21 @@ public final class AvelPhaseRenderers {
             return this.translucentDepthTexture;
         }
     }
+
+//#if MC >= 1.21.1
+    private static void pushIdentityModelView() {
+        Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
+        modelViewStack.pushMatrix();
+        modelViewStack.identity();
+        RenderSystem.applyModelViewMatrix();
+    }
+//#else
+    //$$ private static void pushIdentityModelView() {
+        //$$ PoseStack modelViewStack = RenderSystem.getModelViewStack();
+        //$$ modelViewStack.pushPose();
+        //$$ modelViewStack.setIdentity();
+        //$$ RenderSystem.applyModelViewMatrix();
+    //$$ }
+//#endif
 }
 //#endif

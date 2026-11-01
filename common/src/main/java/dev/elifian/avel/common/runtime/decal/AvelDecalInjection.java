@@ -53,13 +53,15 @@ final class AvelDecalInjection implements AvelInjectionProvider {
                 .build();
     }
 
-    private void addTextureSamplers(AvelShaderInjection.Builder builder) {
-        //#if MC >= 26.3
+//#if MC >= 26.3
+    //$$ private void addTextureSamplers(AvelShaderInjection.Builder builder) {
         //$$ builder.samplerBuffer("decals", this.registry::dataTexture);
         //$$ builder.sampler("decalImages", this.registry::imageTexture);
-        //#else
+    //$$ }
+//#else
+    private void addTextureSamplers(AvelShaderInjection.Builder builder) {
         builder.samplerBuffer("decals", this.registry::dataTextureId);
         builder.sampler("decalImages", this.registry::imageTextureId);
-        //#endif
     }
+//#endif
 }

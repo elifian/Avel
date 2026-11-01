@@ -98,6 +98,35 @@ public final class AvelExampleEclipse implements AvelExample {
         api.clearOverrides(OWNER);
     }
 
+    private static void addDiscSlice(BufferBuilder builder, Matrix4f pose, double startAngle, double endAngle, float weight) {
+        addVertex(builder, pose, 0.0, 0.0f, DISC_SHADE, DISC_SHADE, DISC_SHADE, weight);
+        addVertex(builder, pose, startAngle, DISC_RADIUS, DISC_SHADE, DISC_SHADE, DISC_SHADE, weight);
+        addVertex(builder, pose, endAngle, DISC_RADIUS, DISC_SHADE, DISC_SHADE, DISC_SHADE, weight);
+    }
+
+    private static void addCoronaSlice(BufferBuilder builder, Matrix4f pose, double startAngle, double endAngle, float weight) {
+        float innerAlpha = CORONA_INNER_ALPHA * weight;
+        float red = CORONA_COLOR.x();
+        float green = CORONA_COLOR.y();
+        float blue = CORONA_COLOR.z();
+        addVertex(builder, pose, startAngle, DISC_RADIUS, red, green, blue, innerAlpha);
+        addVertex(builder, pose, startAngle, CORONA_RADIUS, red, green, blue, 0.0f);
+        addVertex(builder, pose, endAngle, CORONA_RADIUS, red, green, blue, 0.0f);
+        addVertex(builder, pose, startAngle, DISC_RADIUS, red, green, blue, innerAlpha);
+        addVertex(builder, pose, endAngle, CORONA_RADIUS, red, green, blue, 0.0f);
+        addVertex(builder, pose, endAngle, DISC_RADIUS, red, green, blue, innerAlpha);
+    }
+
+    private static void addVertex(BufferBuilder builder, Matrix4f pose, double angle, float radius, float red, float green, float blue, float alpha) {
+        float x = (float) Math.cos(angle) * radius;
+        float z = (float) Math.sin(angle) * radius;
+//#if MC >= 1.21.1
+        builder.addVertex(pose, x, SKY_SPRITE_DISTANCE, z).setColor(red, green, blue, alpha);
+//#else
+        //$$ builder.vertex(pose, x, SKY_SPRITE_DISTANCE, z).color(red, green, blue, alpha).endVertex();
+//#endif
+    }
+
 //#if MC >= 26.3
     //$$ private static void drawEclipsedSun(AvelElementRenderer.Context context) {
         //$$ if (Minecraft.getInstance().level == null) return;
@@ -142,54 +171,36 @@ public final class AvelExampleEclipse implements AvelExample {
     }
 
     private static void drawDiscAndCorona(Matrix4f pose, float weight) {
-//#if MC >= 1.21.1
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
-//#else
-        //$$ BufferBuilder builder = Tesselator.getInstance().getBuilder();
-        //$$ builder.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
-//#endif
+        BufferBuilder builder = beginTriangles();
         for (int segment = 0; segment < CIRCLE_SEGMENTS; segment++) {
             double startAngle = Math.PI * 2.0 * segment / CIRCLE_SEGMENTS;
             double endAngle = Math.PI * 2.0 * (segment + 1) / CIRCLE_SEGMENTS;
             addDiscSlice(builder, pose, startAngle, endAngle, weight);
             addCoronaSlice(builder, pose, startAngle, endAngle, weight);
         }
-//#if MC >= 1.21.1
+        drawBuilt(builder);
+    }
+//#endif
+
+//#if MC >= 1.21.1 && MC < 26.3
+    private static BufferBuilder beginTriangles() {
+        return Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+    }
+
+    private static void drawBuilt(BufferBuilder builder) {
         BufferUploader.drawWithShader(builder.buildOrThrow());
-//#else
+    }
+//#elseif MC < 1.21.1
+    //$$ private static BufferBuilder beginTriangles() {
+        //$$ BufferBuilder builder = Tesselator.getInstance().getBuilder();
+        //$$ builder.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        //$$ return builder;
+    //$$ }
+//$$
+    //$$ private static void drawBuilt(BufferBuilder builder) {
         //$$ BufferUploader.drawWithShader(builder.end());
+    //$$ }
 //#endif
-    }
-//#endif
-
-    private static void addDiscSlice(BufferBuilder builder, Matrix4f pose, double startAngle, double endAngle, float weight) {
-        addVertex(builder, pose, 0.0, 0.0f, DISC_SHADE, DISC_SHADE, DISC_SHADE, weight);
-        addVertex(builder, pose, startAngle, DISC_RADIUS, DISC_SHADE, DISC_SHADE, DISC_SHADE, weight);
-        addVertex(builder, pose, endAngle, DISC_RADIUS, DISC_SHADE, DISC_SHADE, DISC_SHADE, weight);
-    }
-
-    private static void addCoronaSlice(BufferBuilder builder, Matrix4f pose, double startAngle, double endAngle, float weight) {
-        float innerAlpha = CORONA_INNER_ALPHA * weight;
-        float red = CORONA_COLOR.x();
-        float green = CORONA_COLOR.y();
-        float blue = CORONA_COLOR.z();
-        addVertex(builder, pose, startAngle, DISC_RADIUS, red, green, blue, innerAlpha);
-        addVertex(builder, pose, startAngle, CORONA_RADIUS, red, green, blue, 0.0f);
-        addVertex(builder, pose, endAngle, CORONA_RADIUS, red, green, blue, 0.0f);
-        addVertex(builder, pose, startAngle, DISC_RADIUS, red, green, blue, innerAlpha);
-        addVertex(builder, pose, endAngle, CORONA_RADIUS, red, green, blue, 0.0f);
-        addVertex(builder, pose, endAngle, DISC_RADIUS, red, green, blue, innerAlpha);
-    }
-
-    private static void addVertex(BufferBuilder builder, Matrix4f pose, double angle, float radius, float red, float green, float blue, float alpha) {
-        float x = (float) Math.cos(angle) * radius;
-        float z = (float) Math.sin(angle) * radius;
-//#if MC >= 1.21.1
-        builder.addVertex(pose, x, SKY_SPRITE_DISTANCE, z).setColor(red, green, blue, alpha);
-//#else
-        //$$ builder.vertex(pose, x, SKY_SPRITE_DISTANCE, z).color(red, green, blue, alpha).endVertex();
-//#endif
-    }
 
 //#if MC < 26.3
     private static void blendOverWithCoverage() {

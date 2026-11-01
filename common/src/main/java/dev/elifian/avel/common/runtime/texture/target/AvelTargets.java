@@ -12,10 +12,6 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderTarget;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuSampler;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
-//#if MC < 26.3
-import dev.elifian.chaoslib.common.engine.gpu.gl.ChaosGlInterop;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
-//#endif
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -26,6 +22,10 @@ import java.util.SplittableRandom;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.lwjgl.system.MemoryUtil;
+//#if MC < 26.3
+import dev.elifian.chaoslib.common.engine.gpu.gl.ChaosGlInterop;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+//#endif
 
 public final class AvelTargets implements AutoCloseable {
     public static final int MAX_COLOR_BUFFERS = 32;
@@ -58,9 +58,6 @@ public final class AvelTargets implements AutoCloseable {
     private final boolean[] sampledDepth = new boolean[DEPTH_TEXTURE_COUNT];
     private final ChaosGpuTexture[][] clearGroups = clearGroups();
     private final float[] clearColors = new float[MAX_CLEAR_ATTACHMENTS * RGBA_COMPONENTS];
-    //#if MC < 26.3
-    private final Int2ObjectOpenHashMap<ChaosGpuTexture> minecraftTextures = new Int2ObjectOpenHashMap<>();
-    //#endif
     private final Map<String, AvelImage> imagesByName = new HashMap<>();
     private final Map<String, AvelImage> imagesBySampler = new HashMap<>();
     private final ChaosGpuTexture blackTexture;
@@ -202,19 +199,6 @@ public final class AvelTargets implements AutoCloseable {
             }
         }
         clearGroup(grouped);
-        this.framebuffers.clearDepthToFar(this.depthTextures[MAIN_DEPTH]);
-        if (this.swayMotion != null) this.framebuffers.clearColor(this.swayMotion, NO_SWAY);
-        this.drewForeignSceneGeometry = false;
-        for (GeometryDepth depth : this.geometryDepths.values()) {
-            if (depth.isDrawn) {
-                this.drewForeignSceneGeometry |= depth.isInScene;
-                depth.isDrawn = false;
-                depth.isInScene = false;
-                this.framebuffers.clearDepthToFar(depth.full);
-                this.framebuffers.clearDepthToFar(depth.opaque);
-            }
-        }
-        this.isSceneDepthMerged = false;
     }
 
     private void clearGroup(int count) {
@@ -494,18 +478,6 @@ public final class AvelTargets implements AutoCloseable {
         return this.surfaceDetailTexture;
     }
 
-    //#if MC < 26.3
-    public ChaosGpuTexture minecraftTexture(int glTextureId) {
-        if (glTextureId <= 0) return this.blackTexture;
-        ChaosGpuTexture texture = this.minecraftTextures.get(glTextureId);
-        if (texture == null) {
-            texture = ChaosGlInterop.wrapTexture(glTextureId, "minecraft texture " + glTextureId);
-            this.minecraftTextures.put(glTextureId, texture);
-        }
-        return texture;
-    }
-    //#endif
-
     public ChaosGpuRenderTarget framebuffer(ChaosGpuTexture[] colors, ChaosGpuTexture depth) {
         return this.framebuffers.framebuffer(colors, depth);
     }
@@ -699,4 +671,18 @@ public final class AvelTargets implements AutoCloseable {
             this.opaque = opaque;
         }
     }
+
+    //#if MC < 26.3
+    private final Int2ObjectOpenHashMap<ChaosGpuTexture> minecraftTextures = new Int2ObjectOpenHashMap<>();
+
+    public ChaosGpuTexture minecraftTexture(int glTextureId) {
+        if (glTextureId <= 0) return this.blackTexture;
+        ChaosGpuTexture texture = this.minecraftTextures.get(glTextureId);
+        if (texture == null) {
+            texture = ChaosGlInterop.wrapTexture(glTextureId, "minecraft texture " + glTextureId);
+            this.minecraftTextures.put(glTextureId, texture);
+        }
+        return texture;
+    }
+    //#endif
 }

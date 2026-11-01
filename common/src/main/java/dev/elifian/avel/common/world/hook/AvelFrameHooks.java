@@ -1,8 +1,6 @@
 package dev.elifian.avel.common.world.hook;
 
-//#if MC < 26.3
-import dev.elifian.avel.common.debug.AvelGlDebug;
-//#endif
+
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import dev.elifian.avel.common.runtime.material.id.AvelMaterialIds;
 import dev.elifian.avel.common.world.AvelFrameInput;

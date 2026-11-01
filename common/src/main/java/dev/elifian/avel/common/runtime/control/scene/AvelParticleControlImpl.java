@@ -24,11 +24,10 @@ public final class AvelParticleControlImpl implements AvelParticleControl {
         this.onFirstShadowCaster = onFirstShadowCaster;
     }
 
+    @Override
     //#if MC >= 26.3
-    //$$ @Override
     //$$ public void setFlags(SingleQuadParticle.Layer renderType, AvelParticleFlags flags) {
     //#else
-    @Override
     public void setFlags(ParticleRenderType renderType, AvelParticleFlags flags) {
     //#endif
         Objects.requireNonNull(renderType, "renderType");
@@ -46,10 +45,12 @@ public final class AvelParticleControlImpl implements AvelParticleControl {
     //#if MC >= 26.3
     //$$ @Override
     //$$ public AvelParticleFlags flags(SingleQuadParticle.Layer renderType) {
+        //$$ return renderType == null ? AvelParticleFlags.NONE : this.flagsByRenderType.getOrDefault(renderType, AvelParticleFlags.NONE);
+    //$$ }
     //#else
     @Override
     public AvelParticleFlags flags(ParticleRenderType renderType) {
-    //#endif
         return renderType == null ? AvelParticleFlags.NONE : this.flagsByRenderType.getOrDefault(renderType, AvelParticleFlags.NONE);
     }
+    //#endif
 }

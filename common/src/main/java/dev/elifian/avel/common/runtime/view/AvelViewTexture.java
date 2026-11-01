@@ -1,12 +1,13 @@
 package dev.elifian.avel.common.runtime.view;
 
+
+import net.minecraft.client.renderer.texture.AbstractTexture;
 //#if MC >= 26.3
 //$$ import com.mojang.blaze3d.systems.RenderSystem;
 //$$ import com.mojang.renderpearl.api.textures.AddressMode;
 //$$ import com.mojang.renderpearl.api.textures.FilterMode;
 //$$ import com.mojang.renderpearl.api.textures.GpuTextureView;
 //#endif
-import net.minecraft.client.renderer.texture.AbstractTexture;
 //#if MC < 26.3
 import net.minecraft.server.packs.resources.ResourceManager;
 //#endif

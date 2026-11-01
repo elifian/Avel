@@ -76,9 +76,6 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
     private boolean isRunning;
     private boolean hasProgramFailed;
     private long releaseProgramAtNanos;
-//#if MC >= 26.3
-    //$$ private boolean hasLightThisFrame;
-//#endif
 
     @Override
     public String id() {
@@ -135,34 +132,6 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
         AvelOverride skyTint = AvelOverride.of(OWNER).fading(SKY_TINT_FADE, SKY_TINT_FADE);
         this.api.sceneControl().setVec3(skyTint, AvelSceneValue.SKY_COLOR, AURORA_NIGHT_SKY);
     }
-
-//#if MC >= 26.3
-    //$$ @Override
-    //$$ public void prepare(AvelElementRenderer.Context context) {
-        //$$ this.hasLightThisFrame = false;
-        //$$ float visibility = visibility(context);
-        //$$ if (visibility > 0.0f) {
-            //$$ placeCameraInNoiseTile(context.camera().getPosition(), context.modelView());
-            //$$ AvelFrameInput frame = AvelFrameHooks.frameInput();
-            //$$ compiledRenderer().marchLight(context.projection(), context.modelView(), this.cameraInNoiseTile, animationSeconds(context), visibility, frame.width, frame.height);
-            //$$ this.hasLightThisFrame = true;
-        //$$ }
-    //$$ }
-//$$
-    //$$ @Override
-    //$$ public void render(AvelElementRenderer.Context context) {
-        //$$ if (this.hasLightThisFrame) this.renderer.addLightToSky(context.renderPass());
-    //$$ }
-//#else
-    @Override
-    public void render(AvelElementRenderer.Context context) {
-        float visibility = visibility(context);
-        if (visibility > 0.0f) {
-            placeCameraInNoiseTile(context.camera().getPosition(), context.modelView());
-            compiledRenderer().draw(context.projection(), context.modelView(), this.cameraInNoiseTile, animationSeconds(context), visibility);
-        }
-    }
-//#endif
 
     private float visibility(AvelElementRenderer.Context context) {
         ClientLevel level = Minecraft.getInstance().level;
@@ -223,21 +192,6 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
         private static final int LIGHT_UNIT = 0;
         private static final int SINGLE_LEVEL = 1;
         private static final int NO_TARGETS = 0;
-//#if MC >= 26.3
-        //$$ private static final int SCREEN_TRIANGLE_VERTICES = 3;
-        //$$ private static final int COLOR_ATTACHMENT = 0;
-        //$$ private static final RenderPipeline SKY_LIGHT_PIPELINE = RenderPipeline.builder()
-                //$$ .withBindGroupLayout(BindGroupLayouts.GLOBALS)
-                //$$ .withBindGroupLayout(BindGroupLayouts.IN_SAMPLER)
-                //$$ .withLocation(Avel.id("pipeline/example_aurora"))
-                //$$ .withVertexShader("core/screenquad")
-                //$$ .withFragmentShader("core/blit_screen")
-                //$$ .withColorTargetState(new ColorTargetState(Optional.of(BlendFunction.ADDITIVE), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_COLOR))
-                //$$ .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-                //$$ .build();
-//#else
-        private static final ChaosGpuBlend LIGHT_BLEND = new ChaosGpuBlend(ChaosGpuBlend.Factor.ONE, ChaosGpuBlend.Factor.ONE, ChaosGpuBlend.Factor.ZERO, ChaosGpuBlend.Factor.ONE);
-//#endif
 
         final ChaosGpuExecutor executor;
         private final ChaosGpuPipeline marchPipeline;
@@ -265,10 +219,6 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
         private ChaosGpuRenderTarget halfResolutionTarget;
         private int targetWidth = NO_TARGETS;
         private int targetHeight;
-//#if MC >= 26.3
-        //$$ private ChaosGpuTexture skyLight;
-        //$$ private ChaosGpuRenderTarget skyLightTarget;
-//#endif
 
         private AuroraRenderer(ChaosGpuExecutor executor, ChaosGpuPipeline marchPipeline, ChaosGpuPipeline upsamplePipeline) {
             this.executor = executor;
@@ -291,61 +241,6 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
         private static ChaosGpuPipeline compile(ChaosGpuExecutor executor, String label, ResourceLocation vertexShader, ResourceLocation fragmentShader) {
             return executor.createPipeline(ChaosGpuPipelineDescriptor.draw(label, ChaosGpuShaderSource.raw(label + " vertex", AvelShaderResources.load(vertexShader)), ChaosGpuShaderSource.raw(label, AvelShaderResources.load(fragmentShader))));
         }
-
-//#if MC >= 26.3
-        //$$ void marchLight(Matrix4fc projection, Matrix4fc modelView, Vector3fc cameraInNoiseTile, float animationSeconds, float visibility, int width, int height) {
-            //$$ this.executor.captureHostState(this.hostState, ChaosGpuHostState.ALL);
-            //$$ try {
-                //$$ marchHalfResolution(projection, modelView, cameraInNoiseTile, animationSeconds, visibility, width, height);
-                //$$ this.executor.clearRenderTarget(this.skyLightTarget, COLOR_ATTACHMENT, 0.0f, 0.0f, 0.0f, 0.0f);
-                //$$ upsampleToSkyLight(width, height);
-            //$$ } finally {
-                //$$ this.executor.restoreHostState(this.hostState);
-            //$$ }
-        //$$ }
-//$$
-        //$$ private void upsampleToSkyLight(int width, int height) {
-            //$$ try (ChaosGpuRenderPass pass = this.executor.beginRenderPass(UPSAMPLE_LABEL)) {
-                //$$ pass.setPipeline(this.upsamplePipeline);
-                //$$ pass.setRenderTarget(this.skyLightTarget);
-                //$$ pass.setRenderState(this.state.viewport(0, 0, width, height));
-                //$$ pass.bind(this.bindings.clear().texture2D(LIGHT_UNIT, this.halfResolutionLight));
-                //$$ pass.uniformInt(this.upsamplePipeline.uniform("auroraLight"), LIGHT_UNIT);
-                //$$ pass.drawFullscreen();
-            //$$ }
-        //$$ }
-//$$
-        //$$ void addLightToSky(RenderPass renderPass) {
-            //$$ renderPass.setPipeline(RenderSystem.getCompiledPipeline(SKY_LIGHT_PIPELINE));
-            //$$ renderPass.setUniform("InSampler", this.executor.hostView(this.skyLight), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
-            //$$ renderPass.draw(SCREEN_TRIANGLE_VERTICES, 1, 0, 0);
-        //$$ }
-//#else
-        void draw(Matrix4fc projection, Matrix4fc modelView, Vector3fc cameraInNoiseTile, float animationSeconds, float visibility) {
-            ChaosGpuDepthTarget hostDepth = this.executor.currentDepthTarget();
-            ChaosGpuRenderTarget mainTarget = hostDepth == null ? this.executor.mainRenderTarget() : null;
-            int width = hostDepth == null ? mainTarget.width() : hostDepth.width();
-            int height = hostDepth == null ? mainTarget.height() : hostDepth.height();
-            this.executor.captureHostState(this.hostState, ChaosGpuHostState.ALL | ChaosGpuHostState.RENDER_STATE);
-            try {
-                marchHalfResolution(projection, modelView, cameraInNoiseTile, animationSeconds, visibility, width, height);
-                addLightToHostTarget(width, height);
-            } finally {
-                this.executor.restoreHostState(this.hostState);
-            }
-        }
-
-        private void addLightToHostTarget(int width, int height) {
-            try (ChaosGpuRenderPass pass = this.executor.beginRenderPass(UPSAMPLE_LABEL)) {
-                pass.retainRenderTarget();
-                pass.setPipeline(this.upsamplePipeline);
-                pass.setRenderState(this.lightState.viewport(0, 0, width, height));
-                pass.bind(this.bindings.clear().texture2D(LIGHT_UNIT, this.halfResolutionLight));
-                pass.uniformInt(this.upsamplePipeline.uniform("auroraLight"), LIGHT_UNIT);
-                pass.drawFullscreen();
-            }
-        }
-//#endif
 
         private void marchHalfResolution(Matrix4fc projection, Matrix4fc modelView, Vector3fc cameraInNoiseTile, float animationSeconds, float visibility, int width, int height) {
             aimRaysThroughScreen(projection, modelView);
@@ -381,8 +276,7 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
             this.executor.setSampler(this.halfResolutionLight, ChaosGpuSampler.LINEAR_CLAMP);
             this.halfResolutionTarget = this.executor.createRenderTarget(MARCH_LABEL, new ChaosGpuTexture[] {this.halfResolutionLight}, null);
 //#if MC >= 26.3
-            //$$ this.skyLight = this.executor.createHostTexture2D(UPSAMPLE_LABEL, ChaosGpuTextureFormat.RGBA8, width, height);
-            //$$ this.skyLightTarget = this.executor.createRenderTarget(UPSAMPLE_LABEL, new ChaosGpuTexture[] {this.skyLight}, null);
+            //$$ createSkyLightTarget(width, height);
 //#endif
             this.targetWidth = width;
             this.targetHeight = height;
@@ -391,8 +285,7 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
         private void closeTargets() {
             if (this.targetWidth == NO_TARGETS) return;
 //#if MC >= 26.3
-            //$$ this.skyLightTarget.close();
-            //$$ this.skyLight.close();
+            //$$ closeSkyLightTarget();
 //#endif
             this.halfResolutionTarget.close();
             this.halfResolutionLight.close();
@@ -415,6 +308,89 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
             this.inverseViewProjection.transformProject(screenX, screenY, NEAR_PLANE_DEPTH, this.nearPoint);
             return this.inverseViewProjection.transformProject(screenX, screenY, FAR_PLANE_DEPTH, dest).sub(this.nearPoint);
         }
+
+//#if MC >= 26.3
+        //$$ private static final int SCREEN_TRIANGLE_VERTICES = 3;
+        //$$ private static final int COLOR_ATTACHMENT = 0;
+        //$$ private static final RenderPipeline SKY_LIGHT_PIPELINE = RenderPipeline.builder()
+                //$$ .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+                //$$ .withBindGroupLayout(BindGroupLayouts.IN_SAMPLER)
+                //$$ .withLocation(Avel.id("pipeline/example_aurora"))
+                //$$ .withVertexShader("core/screenquad")
+                //$$ .withFragmentShader("core/blit_screen")
+                //$$ .withColorTargetState(new ColorTargetState(Optional.of(BlendFunction.ADDITIVE), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_COLOR))
+                //$$ .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+                //$$ .build();
+//$$
+        //$$ void marchLight(Matrix4fc projection, Matrix4fc modelView, Vector3fc cameraInNoiseTile, float animationSeconds, float visibility, int width, int height) {
+            //$$ this.executor.captureHostState(this.hostState, ChaosGpuHostState.ALL);
+            //$$ try {
+                //$$ marchHalfResolution(projection, modelView, cameraInNoiseTile, animationSeconds, visibility, width, height);
+                //$$ this.executor.clearRenderTarget(this.skyLightTarget, COLOR_ATTACHMENT, 0.0f, 0.0f, 0.0f, 0.0f);
+                //$$ upsampleToSkyLight(width, height);
+            //$$ } finally {
+                //$$ this.executor.restoreHostState(this.hostState);
+            //$$ }
+        //$$ }
+//$$
+        //$$ private void upsampleToSkyLight(int width, int height) {
+            //$$ try (ChaosGpuRenderPass pass = this.executor.beginRenderPass(UPSAMPLE_LABEL)) {
+                //$$ pass.setPipeline(this.upsamplePipeline);
+                //$$ pass.setRenderTarget(this.skyLightTarget);
+                //$$ pass.setRenderState(this.state.viewport(0, 0, width, height));
+                //$$ pass.bind(this.bindings.clear().texture2D(LIGHT_UNIT, this.halfResolutionLight));
+                //$$ pass.uniformInt(this.upsamplePipeline.uniform("auroraLight"), LIGHT_UNIT);
+                //$$ pass.drawFullscreen();
+            //$$ }
+        //$$ }
+//$$
+        //$$ void addLightToSky(RenderPass renderPass) {
+            //$$ renderPass.setPipeline(RenderSystem.getCompiledPipeline(SKY_LIGHT_PIPELINE));
+            //$$ renderPass.setUniform("InSampler", this.executor.hostView(this.skyLight), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+            //$$ renderPass.draw(SCREEN_TRIANGLE_VERTICES, 1, 0, 0);
+        //$$ }
+//$$
+        //$$ private ChaosGpuTexture skyLight;
+        //$$ private ChaosGpuRenderTarget skyLightTarget;
+//$$
+        //$$ private void createSkyLightTarget(int width, int height) {
+            //$$ this.skyLight = this.executor.createHostTexture2D(UPSAMPLE_LABEL, ChaosGpuTextureFormat.RGBA8, width, height);
+            //$$ this.skyLightTarget = this.executor.createRenderTarget(UPSAMPLE_LABEL, new ChaosGpuTexture[] {this.skyLight}, null);
+        //$$ }
+//$$
+        //$$ private void closeSkyLightTarget() {
+            //$$ this.skyLightTarget.close();
+            //$$ this.skyLight.close();
+        //$$ }
+//#else
+        private static final ChaosGpuBlend LIGHT_BLEND = new ChaosGpuBlend(ChaosGpuBlend.Factor.ONE, ChaosGpuBlend.Factor.ONE, ChaosGpuBlend.Factor.ZERO, ChaosGpuBlend.Factor.ONE);
+
+        void draw(Matrix4fc projection, Matrix4fc modelView, Vector3fc cameraInNoiseTile, float animationSeconds, float visibility) {
+            ChaosGpuDepthTarget hostDepth = this.executor.currentDepthTarget();
+            ChaosGpuRenderTarget mainTarget = hostDepth == null ? this.executor.mainRenderTarget() : null;
+            int width = hostDepth == null ? mainTarget.width() : hostDepth.width();
+            int height = hostDepth == null ? mainTarget.height() : hostDepth.height();
+            this.executor.captureHostState(this.hostState, ChaosGpuHostState.ALL | ChaosGpuHostState.RENDER_STATE);
+            try {
+                marchHalfResolution(projection, modelView, cameraInNoiseTile, animationSeconds, visibility, width, height);
+                addLightToHostTarget(width, height);
+            } finally {
+                this.executor.restoreHostState(this.hostState);
+            }
+        }
+
+        private void addLightToHostTarget(int width, int height) {
+            try (ChaosGpuRenderPass pass = this.executor.beginRenderPass(UPSAMPLE_LABEL)) {
+                pass.retainRenderTarget();
+                pass.setPipeline(this.upsamplePipeline);
+                pass.setRenderState(this.lightState.viewport(0, 0, width, height));
+                pass.bind(this.bindings.clear().texture2D(LIGHT_UNIT, this.halfResolutionLight));
+                pass.uniformInt(this.upsamplePipeline.uniform("auroraLight"), LIGHT_UNIT);
+                pass.drawFullscreen();
+            }
+        }
+//#endif
+
     }
 
     private static final class AuroraNoiseTexture {
@@ -533,4 +509,34 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
             return (byte) Math.round(Mth.clamp(unitValue, 0.0f, 1.0f) * BYTE_MAXIMUM);
         }
     }
+
+//#if MC >= 26.3
+    //$$ @Override
+    //$$ public void prepare(AvelElementRenderer.Context context) {
+        //$$ this.hasLightThisFrame = false;
+        //$$ float visibility = visibility(context);
+        //$$ if (visibility > 0.0f) {
+            //$$ placeCameraInNoiseTile(context.camera().getPosition(), context.modelView());
+            //$$ AvelFrameInput frame = AvelFrameHooks.frameInput();
+            //$$ compiledRenderer().marchLight(context.projection(), context.modelView(), this.cameraInNoiseTile, animationSeconds(context), visibility, frame.width, frame.height);
+            //$$ this.hasLightThisFrame = true;
+        //$$ }
+    //$$ }
+//$$
+    //$$ @Override
+    //$$ public void render(AvelElementRenderer.Context context) {
+        //$$ if (this.hasLightThisFrame) this.renderer.addLightToSky(context.renderPass());
+    //$$ }
+//$$
+    //$$ private boolean hasLightThisFrame;
+//#else
+    @Override
+    public void render(AvelElementRenderer.Context context) {
+        float visibility = visibility(context);
+        if (visibility > 0.0f) {
+            placeCameraInNoiseTile(context.camera().getPosition(), context.modelView());
+            compiledRenderer().draw(context.projection(), context.modelView(), this.cameraInNoiseTile, animationSeconds(context), visibility);
+        }
+    }
+//#endif
 }

@@ -142,16 +142,6 @@ public final class AvelStandardUniforms {
         this.shadow.reset();
     }
 
-    private AvelViewHistory historyOfRenderedView() {
-        //#if MC >= 26.3
-        //$$ return this.mainViewHistory;
-        //#else
-        Object extraView = AvelRuntimeManager.get().views().renderingViewKey();
-        if (extraView == null) return this.mainViewHistory;
-        return this.extraViewHistories.computeIfAbsent(extraView, key -> new AvelViewHistory());
-        //#endif
-    }
-
     private void writeOneTimeDefaults(AvelFrameWriter frame) {
         if (!this.areDrawDefaultsWritten) {
             this.view.writeDrawDefaults(frame);

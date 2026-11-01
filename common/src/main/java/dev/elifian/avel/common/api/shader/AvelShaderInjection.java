@@ -1,9 +1,6 @@
 package dev.elifian.avel.common.api.shader;
 
 import dev.elifian.chaoslib.common.api.ChaosApi;
-//#if MC >= 26.3
-//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
-//#endif
 import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -20,6 +17,9 @@ import org.joml.Matrix4fc;
 import org.joml.Vector2fc;
 import org.joml.Vector3fc;
 import org.joml.Vector4fc;
+//#if MC >= 26.3
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+//#endif
 
 /**
  * Mod GLSL inserted at selected pack hook points. Runtime values belong in uniforms; identical GLSL shares compiled
@@ -264,6 +264,21 @@ public final class AvelShaderInjection {
             return uniform(new AvelInjectionUniforms.Mat4Uniform(name, value));
         }
 
+        /**
+         * Reads the shader files and creates the injection.
+         *
+         * @throws IllegalStateException when a shader file is missing
+         */
+        public AvelShaderInjection build() {
+            return new AvelShaderInjection(this);
+        }
+
+        private Builder uniform(AvelInjectionUniforms.Uniform uniform) {
+            Objects.requireNonNull(uniform.name(), "name");
+            this.uniforms.add(uniform);
+            return this;
+        }
+
 //#if MC >= 26.3
         //$$ /**
          //$$ * Declares uniform sampler2D <modId>_<name>, bound every frame to the texture from texture; null binds
@@ -297,20 +312,5 @@ public final class AvelShaderInjection {
             return uniform(new AvelInjectionUniforms.SamplerBufferUniform(name, textureId));
         }
 //#endif
-
-        /**
-         * Reads the shader files and creates the injection.
-         *
-         * @throws IllegalStateException when a shader file is missing
-         */
-        public AvelShaderInjection build() {
-            return new AvelShaderInjection(this);
-        }
-
-        private Builder uniform(AvelInjectionUniforms.Uniform uniform) {
-            Objects.requireNonNull(uniform.name(), "name");
-            this.uniforms.add(uniform);
-            return this;
-        }
     }
 }

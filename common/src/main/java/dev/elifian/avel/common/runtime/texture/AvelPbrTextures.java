@@ -1,12 +1,6 @@
 package dev.elifian.avel.common.runtime.texture;
 
 import com.mojang.blaze3d.platform.NativeImage;
-//#if MC >= 26.3
-//$$ import com.mojang.renderpearl.api.textures.GpuTextureView;
-//#endif
-//#if MC < 26.3
-import dev.elifian.avel.common.mixin.render.client.texture.AbstractTextureAccessor;
-//#endif
 import dev.elifian.avel.common.mixin.render.client.texture.TextureAtlasAccessor;
 import dev.elifian.avel.common.mixin.render.client.texture.TextureManagerAccessor;
 import dev.elifian.chaoslib.common.api.tick.ChaosTicks;
@@ -14,12 +8,6 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuSampler;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
-//#if MC < 26.3
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
-//#endif
-//#if MC >= 26.3
-//$$ import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
-//#endif
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
@@ -41,6 +29,14 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.lwjgl.system.MemoryUtil;
+//#if MC >= 26.3
+//$$ import com.mojang.renderpearl.api.textures.GpuTextureView;
+//$$ import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
+//#endif
+//#if MC < 26.3
+import dev.elifian.avel.common.mixin.render.client.texture.AbstractTextureAccessor;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+//#endif
 
 public final class AvelPbrTextures implements AutoCloseable {
     private static final int FLAT_NORMAL_ABGR = 0xFFFF7F7F;
@@ -65,11 +61,6 @@ public final class AvelPbrTextures implements AutoCloseable {
     private final ChaosGpuExecutor executor;
     private final ChaosGpuTexture defaultNormals;
     private final ChaosGpuTexture defaultSpecular;
-    //#if MC >= 26.3
-    //$$ private final Reference2ObjectOpenHashMap<ChaosGpuTexture, PbrEntry> entriesByAlbedo = new Reference2ObjectOpenHashMap<>();
-    //#else
-    private final Int2ObjectOpenHashMap<PbrEntry> entriesByAlbedo = new Int2ObjectOpenHashMap<>();
-    //#endif
     private Object lastBlockAtlasContents;
 
     public AvelPbrTextures(ChaosGpuExecutor executor, ChaosGpuTexture defaultNormals, ChaosGpuTexture defaultSpecular) {
@@ -159,34 +150,6 @@ public final class AvelPbrTextures implements AutoCloseable {
         if (blocks instanceof TextureAtlas atlas) return ((TextureAtlasAccessor) atlas).avel$sprites();
         return blocks;
     }
-
-    //#if MC >= 26.3
-    //$$ private PbrEntry findAlbedoTexture(Minecraft minecraft, ChaosGpuTexture albedo) {
-        //$$ if (albedo == null) return NO_ENTRY;
-        //$$ GpuTextureView albedoView = this.executor.hostView(albedo);
-        //$$ Map<ResourceLocation, AbstractTexture> texturesByLocation = ((TextureManagerAccessor) minecraft.getTextureManager()).avel$byPath();
-        //$$ for (Map.Entry<ResourceLocation, AbstractTexture> candidate : texturesByLocation.entrySet()) {
-            //$$ AbstractTexture texture = candidate.getValue();
-            //$$ boolean hasCompanions = texture instanceof TextureAtlas || texture instanceof SimpleTexture;
-            //$$ if (hasCompanions && texture.getTextureView() == albedoView) {
-                //$$ return entryForTexture(candidate.getKey(), texture);
-            //$$ }
-        //$$ }
-        //$$ return NO_ENTRY;
-    //$$ }
-    //#else
-    private static PbrEntry findAlbedoTexture(Minecraft minecraft, int albedo) {
-        if (albedo <= NO_TEXTURE_ID) return NO_ENTRY;
-        Map<ResourceLocation, AbstractTexture> texturesByLocation = ((TextureManagerAccessor) minecraft.getTextureManager()).avel$byPath();
-        for (Map.Entry<ResourceLocation, AbstractTexture> candidate : texturesByLocation.entrySet()) {
-            AbstractTexture texture = candidate.getValue();
-            if (((AbstractTextureAccessor) texture).avel$id() == albedo) {
-                return entryForTexture(candidate.getKey(), texture);
-            }
-        }
-        return NO_ENTRY;
-    }
-    //#endif
 
     private static PbrEntry entryForTexture(ResourceLocation location, AbstractTexture texture) {
         if (texture instanceof TextureAtlas atlas) return PbrEntry.forAtlas(atlas, location);
@@ -522,4 +485,36 @@ public final class AvelPbrTextures implements AutoCloseable {
             return this.imagePixels[(originY + frameY) * this.imageWidth + originX + frameX];
         }
     }
+
+    //#if MC >= 26.3
+    //$$ private final Reference2ObjectOpenHashMap<ChaosGpuTexture, PbrEntry> entriesByAlbedo = new Reference2ObjectOpenHashMap<>();
+//$$
+    //$$ private PbrEntry findAlbedoTexture(Minecraft minecraft, ChaosGpuTexture albedo) {
+        //$$ if (albedo == null) return NO_ENTRY;
+        //$$ GpuTextureView albedoView = this.executor.hostView(albedo);
+        //$$ Map<ResourceLocation, AbstractTexture> texturesByLocation = ((TextureManagerAccessor) minecraft.getTextureManager()).avel$byPath();
+        //$$ for (Map.Entry<ResourceLocation, AbstractTexture> candidate : texturesByLocation.entrySet()) {
+            //$$ AbstractTexture texture = candidate.getValue();
+            //$$ boolean hasCompanions = texture instanceof TextureAtlas || texture instanceof SimpleTexture;
+            //$$ if (hasCompanions && texture.getTextureView() == albedoView) {
+                //$$ return entryForTexture(candidate.getKey(), texture);
+            //$$ }
+        //$$ }
+        //$$ return NO_ENTRY;
+    //$$ }
+    //#else
+    private final Int2ObjectOpenHashMap<PbrEntry> entriesByAlbedo = new Int2ObjectOpenHashMap<>();
+
+    private static PbrEntry findAlbedoTexture(Minecraft minecraft, int albedo) {
+        if (albedo <= NO_TEXTURE_ID) return NO_ENTRY;
+        Map<ResourceLocation, AbstractTexture> texturesByLocation = ((TextureManagerAccessor) minecraft.getTextureManager()).avel$byPath();
+        for (Map.Entry<ResourceLocation, AbstractTexture> candidate : texturesByLocation.entrySet()) {
+            AbstractTexture texture = candidate.getValue();
+            if (((AbstractTextureAccessor) texture).avel$id() == albedo) {
+                return entryForTexture(candidate.getKey(), texture);
+            }
+        }
+        return NO_ENTRY;
+    }
+    //#endif
 }

@@ -77,14 +77,6 @@ public final class AvelVanillaShader {
         return phase.ordinal() * DRAW_PASS_COUNT + pass.ordinal();
     }
 
-    //#if MC < 26.3
-    public interface Holder {
-        AvelVanillaShader avel$vanillaShader();
-
-        void avel$setVanillaShader(AvelVanillaShader shader);
-    }
-    //#endif
-
     enum DrawPass {
         GBUFFERS, GBUFFERS_AFTER_DEFERRED, SHADOW
     }

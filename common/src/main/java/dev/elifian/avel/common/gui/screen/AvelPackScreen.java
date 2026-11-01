@@ -5,9 +5,6 @@ import static dev.elifian.avel.common.api.menu.AvelMenuColor.ERROR;
 import static dev.elifian.avel.common.api.menu.AvelMenuColor.MUTED;
 import static dev.elifian.avel.common.api.menu.AvelMenuColor.TEXT;
 
-//#if MC >= 26.3
-//$$ import com.mojang.blaze3d.Blaze3D;
-//#endif
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.api.menu.AvelMenuScreen;
@@ -23,19 +20,20 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
-//#if MC < 26.3
-import net.minecraft.Util;
-//#endif
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-//#if MC >= 26.3
-//$$ import net.minecraft.client.input.KeyEvent;
-//$$ import net.minecraft.client.input.MouseButtonEvent;
-//#endif
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
+//#if MC < 26.3
+import net.minecraft.Util;
+//#endif
+//#if MC >= 26.3
+//$$ import com.mojang.blaze3d.Blaze3D;
+//$$ import net.minecraft.client.input.KeyEvent;
+//$$ import net.minecraft.client.input.MouseButtonEvent;
+//#endif
 
 public class AvelPackScreen extends AvelStyledScreen {
     private static final int LIST_TOP = MARGIN + ROW_HEIGHT + GROUP_GAP;
@@ -310,13 +308,11 @@ public class AvelPackScreen extends AvelStyledScreen {
     @Override
 //#if MC >= 26.3
     //$$ public boolean keyPressed(KeyEvent event) {
-        //$$ boolean isCopy = event.isCopy();
-        //$$ boolean isSelectAll = event.isSelectAll();
 //#else
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+//#endif
         boolean isCopy = Screen.isCopy(keyCode);
         boolean isSelectAll = Screen.isSelectAll(keyCode);
-//#endif
         if (this.problemsPanel.isFocused() && isCopy) {
             this.minecraft.keyboardHandler.setClipboard(this.problemsPanel.hasSelection() ? this.problemsPanel.selectedText() : this.problemsPanel.text());
             return true;
@@ -339,28 +335,6 @@ public class AvelPackScreen extends AvelStyledScreen {
         return hasShiftDown();
 //#endif
     }
-
-//#if MC >= 1.21.1
-    @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (this.problemsPanel.isOver(mouseX, mouseY)) {
-            this.problemsPanel.mouseScrolled(scrollX, scrollY, this.isShiftDown());
-            return true;
-        }
-        this.scroll = Mth.clamp(this.scroll - scrollY * SCROLL_STEP, 0.0, this.maxScroll());
-        return true;
-    }
-//#else
-    //$$ @Override
-    //$$ public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        //$$ if (this.problemsPanel.isOver(mouseX, mouseY)) {
-            //$$ this.problemsPanel.mouseScrolled(0.0, delta, this.isShiftDown());
-            //$$ return true;
-        //$$ }
-        //$$ this.scroll = Mth.clamp(this.scroll - delta * SCROLL_STEP, 0.0, this.maxScroll());
-        //$$ return true;
-    //$$ }
-//#endif
 
     @Override
     public void onClose() {
@@ -452,4 +426,26 @@ public class AvelPackScreen extends AvelStyledScreen {
             return labelOf(this.packName);
         }
     }
+
+//#if MC >= 1.21.1
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (this.problemsPanel.isOver(mouseX, mouseY)) {
+            this.problemsPanel.mouseScrolled(scrollX, scrollY, this.isShiftDown());
+            return true;
+        }
+        this.scroll = Mth.clamp(this.scroll - scrollY * SCROLL_STEP, 0.0, this.maxScroll());
+        return true;
+    }
+//#else
+    //$$ @Override
+    //$$ public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        //$$ if (this.problemsPanel.isOver(mouseX, mouseY)) {
+            //$$ this.problemsPanel.mouseScrolled(0.0, delta, this.isShiftDown());
+            //$$ return true;
+        //$$ }
+        //$$ this.scroll = Mth.clamp(this.scroll - delta * SCROLL_STEP, 0.0, this.maxScroll());
+        //$$ return true;
+    //$$ }
+//#endif
 }

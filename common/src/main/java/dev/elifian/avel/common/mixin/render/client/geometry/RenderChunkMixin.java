@@ -1,4 +1,4 @@
-//#if MC < 1.21.1
+//#file-if MC < 1.21.1
 //$$ package dev.elifian.avel.common.mixin.render.client.geometry;
 //$$
 //$$ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
@@ -10,9 +10,8 @@
 //$$
 //$$ @Mixin(ChunkRenderDispatcher.RenderChunk.class)
 //$$ abstract class RenderChunkMixin {
-    //$$ @ModifyExpressionValue(method = "beginLayer", at = @At(value = "FIELD", target = "Lcom/mojang/blaze3d/vertex/DefaultVertexFormat;" + "BLOCK:Lcom/mojang/blaze3d/vertex/VertexFormat;"), require = 0)
+    //$$ @ModifyExpressionValue(method = "beginLayer", at = @At(value = "FIELD", target = "Lcom/mojang/blaze3d/vertex/DefaultVertexFormat;BLOCK:Lcom/mojang/blaze3d/vertex/VertexFormat;"), require = 0)
     //$$ private VertexFormat avel$pickTerrainLayerFormat(VertexFormat format) {
         //$$ return AvelVanillaBlockVertex.terrainFormat(format);
     //$$ }
 //$$ }
-//#endif

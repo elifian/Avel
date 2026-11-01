@@ -1,11 +1,12 @@
 package dev.elifian.avel.common.api.control;
 
-//#if MC >= 26.3
-//$$ import com.mojang.renderpearl.api.commands.RenderPass;
-//#endif
+
 import dev.elifian.chaoslib.common.api.ChaosApi;
 import net.minecraft.client.Camera;
 import org.joml.Matrix4fc;
+//#if MC >= 26.3
+//$$ import com.mojang.renderpearl.api.commands.RenderPass;
+//#endif
 
 //#if MC >= 26.3
 //$$ /**
@@ -22,13 +23,6 @@ import org.joml.Matrix4fc;
 @ChaosApi.Since("0.1.0")
 public interface AvelElementRenderer {
     void render(Context context);
-
-//#if MC >= 26.3
-    //$$ /** Runs once per frame before any world pass opens, for offscreen GPU work; {@link Context#renderPass()} is null here. */
-    //$$ @ChaosApi.Since("0.1.0")
-    //$$ default void prepare(Context context) {
-    //$$ }
-//#endif
 
     interface Context {
         AvelSkyElement element();
@@ -58,4 +52,11 @@ public interface AvelElementRenderer {
         //$$ RenderPass renderPass();
 //#endif
     }
+
+//#if MC >= 26.3
+    //$$ /** Runs once per frame before any world pass opens, for offscreen GPU work; {@link Context#renderPass()} is null here. */
+    //$$ @ChaosApi.Since("0.1.0")
+    //$$ default void prepare(Context context) {
+    //$$ }
+//#endif
 }

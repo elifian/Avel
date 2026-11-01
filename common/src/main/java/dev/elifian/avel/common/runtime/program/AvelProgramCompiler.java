@@ -105,7 +105,7 @@ public final class AvelProgramCompiler {
     }
 
     private CompletableFuture<AvelTransformedProgram> transform(AvelProgram program, AvelProgramSource source, AvelVertexLayout layout, boolean isAlphaTested, int minimumVersion, String label) {
-        AvelTransformContext context = new AvelTransformContext(program.kind(), layout, source.directives().drawBuffers(), this.customUniforms.declarations(), program.injections(), coreGlslVersion(source, minimumVersion), this.maxGlslVersion, this.constantOverrides, this.gbuffer, isAlphaTested, this.writesSwayMotion && layout != null && (isTerrain(program.kind()) || layout == AvelVertexLayouts.chaosEngine() || layout == AvelVertexLayouts.vanillaEntity()), AvelGpuCapabilities.reducesTrigonometry(this.executor));
+        AvelTransformContext context = new AvelTransformContext(program.kind(), layout, source.directives().drawBuffers(), this.customUniforms.declarations(), program.injections(), coreGlslVersion(source, minimumVersion), this.maxGlslVersion, this.constantOverrides, this.gbuffer, isAlphaTested, writesSwayMotion(program.kind(), layout), AvelGpuCapabilities.reducesTrigonometry(this.executor));
         return CompletableFuture.supplyAsync(() -> transform(source, context, label), Util.backgroundExecutor());
     }
 
@@ -156,6 +156,11 @@ public final class AvelProgramCompiler {
         for (int location = 0; location < attributes.size(); location++) {
             descriptor.attribute(attributes.get(location), location);
         }
+    }
+
+    private boolean writesSwayMotion(AvelProgramKind kind, AvelVertexLayout layout) {
+        if (!this.writesSwayMotion || layout == null || AvelVertexLayouts.isAddon(layout)) return false;
+        return isTerrain(kind) || layout == AvelVertexLayouts.chaosEngine() || layout == AvelVertexLayouts.vanillaEntity();
     }
 
     private static boolean isTerrain(AvelProgramKind kind) {

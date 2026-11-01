@@ -50,6 +50,9 @@ dependencies {
         testImplementation(chaosLibArtifact) { transitive = false }
         testImplementation(chaosLibCore) { transitive = false }
         compileOnly sodiumModJar
+        if (project.hasProperty('flywheelJar')) {
+            compileOnly flywheelJar
+        }
         if (project.hasProperty('distant_horizons_version')) {
             compileOnly distantHorizonsMod
         }

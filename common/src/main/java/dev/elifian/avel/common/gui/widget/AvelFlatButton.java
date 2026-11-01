@@ -6,11 +6,11 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 //#if MC >= 26.3
 //$$ import net.minecraft.client.input.InputWithModifiers;
 //#endif
-import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
 
 public final class AvelFlatButton extends AbstractButton {
     private static final int GLYPH_HEIGHT = 8;

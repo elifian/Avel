@@ -1,11 +1,10 @@
 package dev.elifian.avel.common.runtime.view;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-//#if MC < 26.3
-import com.mojang.blaze3d.pipeline.TextureTarget;
-//#endif
 import dev.elifian.avel.common.api.view.AvelView;
 import dev.elifian.avel.common.api.view.AvelViewCameraSource;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
 //#if MC >= 26.3
 //$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
 //$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
@@ -16,33 +15,17 @@ import dev.elifian.avel.common.api.view.AvelViewCameraSource;
 //#else
 import dev.elifian.chaoslib.common.engine.gpu.gl.ChaosGlInterop;
 //#endif
-import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
 //#if MC < 26.3
+import com.mojang.blaze3d.pipeline.TextureTarget;
 import org.lwjgl.opengl.GL11;
 //#endif
 
 final class AvelViewImpl implements AvelView {
-    //#if MC >= 26.3
-    //$$ private static final String LABEL_PREFIX = "avel_view_";
-    //#else
-    private static final int DEFAULT_FRAMEBUFFER = 0;
-    //#endif
 
     private final String owner;
     private final ResourceLocation textureLocation;
     private final AvelViewCameraSource cameraSource;
     private final AvelViewTexture texture = new AvelViewTexture();
-    //#if MC >= 26.3
-    //$$ private final ChaosGpuExecutor executor = ChaosGpu.executor();
-    //$$ private final ChaosGpuHostState hostState = new ChaosGpuHostState();
-    //$$ private ChaosGpuTexture colorTexture;
-    //$$ private ChaosGpuRenderTarget colorTarget;
-    //$$ private ChaosGpuTexture sourceTexture;
-    //$$ private ChaosGpuRenderTarget sourceTarget;
-    //#else
-    private final RenderTarget target;
-    //#endif
     private int width;
     private int height;
     private int interval = 1;
@@ -60,9 +43,7 @@ final class AvelViewImpl implements AvelView {
         //#if MC >= 26.3
         //$$ createImage();
         //#else
-        this.target = new TextureTarget(width, height, false, Minecraft.ON_OSX);
-        this.target.setFilterMode(GL11.GL_LINEAR);
-        this.texture.show(this.target.getColorTextureId());
+        this.target = this.createShownTarget(width, height);
         //#endif
         Minecraft.getInstance().getTextureManager().register(textureLocation, this.texture);
     }
@@ -71,18 +52,6 @@ final class AvelViewImpl implements AvelView {
     public ResourceLocation texture() {
         return this.textureLocation;
     }
-
-    //#if MC >= 26.3
-    //$$ @Override
-    //$$ public ChaosGpuTexture colorTexture() {
-        //$$ return this.colorTexture;
-    //$$ }
-    //#else
-    @Override
-    public int textureId() {
-        return this.target.getColorTextureId();
-    }
-    //#endif
 
     @Override
     public int width() {
@@ -121,12 +90,7 @@ final class AvelViewImpl implements AvelView {
         if (this.isClosed) return;
         this.isClosed = true;
         Minecraft.getInstance().getTextureManager().release(this.textureLocation);
-        //#if MC >= 26.3
-        //$$ releaseImage();
-        //$$ releaseSource();
-        //#else
-        this.target.destroyBuffers();
-        //#endif
+        this.releaseTarget();
     }
 
     @Override
@@ -163,6 +127,20 @@ final class AvelViewImpl implements AvelView {
     }
 
     //#if MC >= 26.3
+    //$$ private static final String LABEL_PREFIX = "avel_view_";
+//$$
+    //$$ private final ChaosGpuExecutor executor = ChaosGpu.executor();
+    //$$ private final ChaosGpuHostState hostState = new ChaosGpuHostState();
+    //$$ private ChaosGpuTexture colorTexture;
+    //$$ private ChaosGpuRenderTarget colorTarget;
+    //$$ private ChaosGpuTexture sourceTexture;
+    //$$ private ChaosGpuRenderTarget sourceTarget;
+//$$
+    //$$ @Override
+    //$$ public ChaosGpuTexture colorTexture() {
+        //$$ return this.colorTexture;
+    //$$ }
+//$$
     //$$ void copyImageFrom(RenderTarget source) {
         //$$ if (this.colorTexture.width() != this.width || this.colorTexture.height() != this.height) {
             //$$ releaseImage();
@@ -198,7 +176,21 @@ final class AvelViewImpl implements AvelView {
             //$$ this.sourceTexture = null;
         //$$ }
     //$$ }
+//$$
+    //$$ private void releaseTarget() {
+        //$$ releaseImage();
+        //$$ releaseSource();
+    //$$ }
     //#else
+    private static final int DEFAULT_FRAMEBUFFER = 0;
+
+    private final RenderTarget target;
+
+    @Override
+    public int textureId() {
+        return this.target.getColorTextureId();
+    }
+
     void copyImageFrom(RenderTarget source) {
         applyPendingSize();
         ChaosGlInterop.blitColor(source, this.target, true);
@@ -211,6 +203,17 @@ final class AvelViewImpl implements AvelView {
         this.target.resize(this.width, this.height, Minecraft.ON_OSX);
         this.target.setFilterMode(GL11.GL_LINEAR);
         this.texture.show(this.target.getColorTextureId());
+    }
+
+    private RenderTarget createShownTarget(int width, int height) {
+        TextureTarget target = new TextureTarget(width, height, false, Minecraft.ON_OSX);
+        target.setFilterMode(GL11.GL_LINEAR);
+        this.texture.show(target.getColorTextureId());
+        return target;
+    }
+
+    private void releaseTarget() {
+        this.target.destroyBuffers();
     }
     //#endif
 }

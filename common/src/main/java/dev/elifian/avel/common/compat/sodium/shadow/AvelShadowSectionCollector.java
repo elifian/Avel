@@ -1,5 +1,15 @@
 package dev.elifian.avel.common.compat.sodium.shadow;
 
+
+import dev.elifian.avel.common.compat.sodium.AvelSodiumCompat;
+import dev.elifian.avel.common.world.terrain.AvelShadowCasterBounds;
+import java.util.ArrayList;
+import java.util.List;
+import org.joml.FrustumIntersection;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
 //#if MC >= 26.3
 //$$ import net.caffeinemc.mods.sodium.client.render.chunk.LocalSectionIndex;
 //#endif

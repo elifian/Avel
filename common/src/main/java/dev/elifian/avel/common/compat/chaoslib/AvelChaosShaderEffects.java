@@ -49,7 +49,7 @@ final class AvelChaosShaderEffects {
     }
 
     private void forgetOnLayoutChange(AvelGbufferLayout layout) {
-        boolean storesEmission = layout.isForwardLit() || layout.channel(AvelSurfaceField.EMISSION) != null;
+        boolean storesEmission = layout.channel(AvelSurfaceField.EMISSION) != null;
         if (storesEmission != this.doInjectionsStoreEmission) {
             this.engineInjections.clear();
             this.instanceInjections.clear();

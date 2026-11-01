@@ -1,4 +1,4 @@
-//#if MC >= 1.21.1
+//#file-if MC >= 1.21.1
 package dev.elifian.avel.common.compat.sodium.vertex;
 
 import static dev.elifian.avel.common.compat.sodium.vertex.AvelChunkVertexLayout.CORNERS_PER_QUAD;
@@ -39,4 +39,3 @@ final class AvelSodiumChunkVertexEncoder implements ChunkVertexEncoder {
         AvelChunkVertexWriter.writeTerrainAttributes(this.quad, quadAddress);
     }
 }
-//#endif

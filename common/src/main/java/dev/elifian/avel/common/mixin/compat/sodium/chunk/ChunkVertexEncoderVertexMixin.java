@@ -1,4 +1,4 @@
-//#if MC >= 1.21.1
+//#file-if MC >= 1.21.1
 package dev.elifian.avel.common.mixin.compat.sodium.chunk;
 
 import dev.elifian.avel.common.compat.sodium.vertex.AvelStampedVertex;
@@ -30,4 +30,3 @@ abstract class ChunkVertexEncoderVertexMixin implements AvelStampedVertex {
         AvelStampedVertex.copyStamp(source, target);
     }
 }
-//#endif

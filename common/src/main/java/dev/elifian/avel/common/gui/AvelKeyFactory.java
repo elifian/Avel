@@ -4,17 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 
 public interface AvelKeyFactory {
-//#if MC >= 26.3
-    //$$ KeyMapping createAltCombo(String name, int key, KeyMapping.Category category);
-//#else
-    KeyMapping createAltCombo(String name, int key, String category);
-//#endif
-
-//#if MC >= 26.3
-    //$$ KeyMapping createScreenKey(String name, int key, KeyMapping.Category category);
-//#else
-    KeyMapping createScreenKey(String name, int key, String category);
-//#endif
 
     final class Vanilla implements AvelKeyFactory {
         @Override
@@ -45,4 +34,14 @@ public interface AvelKeyFactory {
             super(name, InputConstants.Type.KEYSYM, key, category);
         }
     }
+
+//#if MC >= 26.3
+    //$$ KeyMapping createAltCombo(String name, int key, KeyMapping.Category category);
+//$$
+    //$$ KeyMapping createScreenKey(String name, int key, KeyMapping.Category category);
+//#else
+    KeyMapping createAltCombo(String name, int key, String category);
+
+    KeyMapping createScreenKey(String name, int key, String category);
+//#endif
 }

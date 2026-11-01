@@ -1,4 +1,4 @@
-//#if MC >= 1.21.1
+//#file-if MC >= 1.21.1
 package dev.elifian.avel.common.mixin.compat.sodium.gui;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -22,4 +22,3 @@ abstract class ModHeaderWidgetMixin {
         return renderIconWithSpacing.call(graphics, shownIcon, color, monochrome, x, y, height, spacing);
     }
 }
-//#endif

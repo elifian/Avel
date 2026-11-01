@@ -1,41 +1,31 @@
 package dev.elifian.avel.common.mixin.entity.client;
 
-//#if MC >= 26.3
-//$$ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-//$$ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-//#endif
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.elifian.avel.common.runtime.material.id.AvelMaterialIds;
-//#if MC >= 26.3
-//$$ import dev.elifian.avel.common.runtime.material.id.AvelSubmitIds;
-//#endif
 import dev.elifian.avel.common.world.AvelWorld;
-//#if MC >= 26.3
-//$$ import java.util.List;
-//#endif
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
-//#if MC >= 26.3
-//$$ import net.minecraft.client.renderer.entity.state.EntityRenderState;
-//$$ import net.minecraft.client.renderer.state.level.CameraRenderState;
-//#endif
 import net.minecraft.world.entity.Entity;
-//#if MC >= 26.3
-//$$ import org.joml.Quaternionf;
-//#endif
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //#if MC >= 26.3
+//$$ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+//$$ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+//$$ import dev.elifian.avel.common.runtime.material.id.AvelSubmitIds;
+//$$ import java.util.List;
+//$$ import net.minecraft.client.renderer.entity.state.EntityRenderState;
+//$$ import net.minecraft.client.renderer.state.level.CameraRenderState;
+//$$ import org.joml.Quaternionf;
 //$$ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 //#endif
 
 //#if MC >= 26.3
 //$$ @Mixin(EntityRenderDispatcher.class)
 //$$ public abstract class EntityRenderDispatcherMixin {
-    //$$ private static final String SUBMIT_SHADOW = "Lnet/minecraft/client/renderer/MultiBufferSource;" + "submitShadow(Lcom/mojang/blaze3d/vertex/PoseStack;FLjava/util/List;)V";
-    //$$ private static final String SUBMIT_FLAME = "Lnet/minecraft/client/renderer/MultiBufferSource;" + "submitFlame(Lcom/mojang/blaze3d/vertex/PoseStack;" + "Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lorg/joml/Quaternionf;)V";
+    //$$ private static final String SUBMIT_SHADOW = "Lnet/minecraft/client/renderer/MultiBufferSource;submitShadow(Lcom/mojang/blaze3d/vertex/PoseStack;FLjava/util/List;)V";
+    //$$ private static final String SUBMIT_FLAME = "Lnet/minecraft/client/renderer/MultiBufferSource;submitFlame(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lorg/joml/Quaternionf;)V";
 //$$
     //$$ @Inject(method = "extractEntity", at = @At("RETURN"))
     //$$ private void avel$extractEntityIds(Entity entity, float partialTick, CallbackInfoReturnable<EntityRenderState> cir) {

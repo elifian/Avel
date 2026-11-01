@@ -28,7 +28,7 @@ abstract class RenderTypeMixin {
     //$$ @Final
     //$$ private boolean sortOnUpload;
 //$$
-    //$$ @WrapOperation(method = "end", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/BufferUploader;" + "drawWithShader(Lcom/mojang/blaze3d/vertex/BufferBuilder$RenderedBuffer;)V"))
+    //$$ @WrapOperation(method = "end", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(Lcom/mojang/blaze3d/vertex/BufferBuilder$RenderedBuffer;)V"))
     //$$ private void avel$holdTranslucentEntityDraw(BufferBuilder.RenderedBuffer mesh, Operation<Void> original) {
         //$$ if (!this.sortOnUpload || !AvelTranslucentEntityDraws.hold((RenderType) (Object) this, mesh)) {
             //$$ original.call(mesh);

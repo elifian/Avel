@@ -55,6 +55,9 @@ record AvelLoadedPack(String name, AvelPack pack, AvelElementVariantPacks elemen
                 source = new AvelPatchedPackSource(source, patches);
                 loaded = AvelPackLoader.load(source, Map.of(), stored.values(), stored.profile(), macros, supportedFeatures, reuse);
             }
+            if (loaded.isNative()) {
+                return new AvelLoadedPack(name, loaded, null, AvelGbufferLayout.avelStandard(), false, AvelPackTextures.read(loaded, source), List.of(), null, Map.of());
+            }
             List<AvelPackCompatMapping> mappings = new ArrayList<>();
             mappings.add(AvelInferredCompat.mapping(AvelPackKey.of(name), loaded, source));
             mappings.addAll(packMappings);

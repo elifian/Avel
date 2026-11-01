@@ -3,6 +3,7 @@ package dev.elifian.avel.common.runtime.frame;
 import dev.elifian.avel.common.world.AvelWorldPhase;
 //#if MC >= 26.3
 //$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+//$$ import java.util.Map;
 //#endif
 
 public final class AvelFrameState {
@@ -88,16 +89,6 @@ public final class AvelFrameState {
         this.isBindingVanillaShader = isBindingVanillaShader;
     }
 
-    //#if MC >= 26.3
-    //$$ public ChaosGpuTexture hostAlbedo() {
-        //$$ return this.hostAlbedo;
-    //$$ }
-//$$
-    //$$ public void setHostAlbedo(ChaosGpuTexture hostAlbedo) {
-        //$$ this.hostAlbedo = hostAlbedo;
-    //$$ }
-//$$
-    //#endif
     public boolean isVanillaShaderTextured() {
         return this.isVanillaShaderTextured;
     }
@@ -118,4 +109,25 @@ public final class AvelFrameState {
     public boolean isForeignSurfaceDetail() {
         return this.isForeignSurfaceDetail;
     }
+
+    //#if MC >= 26.3
+    //$$ private ChaosGpuTexture hostAlbedo;
+    //$$ private Map<String, Object> hostDrawUniforms = Map.of();
+//$$
+    //$$ public ChaosGpuTexture hostAlbedo() {
+        //$$ return this.hostAlbedo;
+    //$$ }
+//$$
+    //$$ public void setHostAlbedo(ChaosGpuTexture hostAlbedo) {
+        //$$ this.hostAlbedo = hostAlbedo;
+    //$$ }
+//$$
+    //$$ public Map<String, Object> hostDrawUniforms() {
+        //$$ return this.hostDrawUniforms;
+    //$$ }
+//$$
+    //$$ public void setHostDrawUniforms(Map<String, Object> hostDrawUniforms) {
+        //$$ this.hostDrawUniforms = hostDrawUniforms;
+    //$$ }
+    //#endif
 }

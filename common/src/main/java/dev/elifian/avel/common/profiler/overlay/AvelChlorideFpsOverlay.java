@@ -1,19 +1,13 @@
 package dev.elifian.avel.common.profiler.overlay;
 
+
+import net.minecraft.client.Minecraft;
 //#if MC >= 1.21.1
 import java.lang.reflect.Field;
 //#endif
-import net.minecraft.client.Minecraft;
 
 final class AvelChlorideFpsOverlay {
     private static final int NOT_OCCUPIED = 0;
-//#if MC >= 1.21.1
-    private static final String CHLORIDE_CONFIG_CLASS = "me.srrapero720.chloride.ChlorideConfig";
-    private static final String HIDDEN_MODE = "OFF";
-    private static final String TOP_ALIGNMENT = "TOP";
-    private static final int SHADOW_BOTTOM_PADDING = 1;
-    private static final ChlorideFpsSettings SETTINGS = findChlorideFpsSettings();
-//#endif
 
     private AvelChlorideFpsOverlay() {
     }

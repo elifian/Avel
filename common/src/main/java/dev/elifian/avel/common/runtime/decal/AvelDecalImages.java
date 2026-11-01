@@ -2,10 +2,6 @@ package dev.elifian.avel.common.runtime.decal;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.elifian.avel.common.Avel;
-//#if MC >= 26.3
-//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
-//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
-//#endif
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashMap;
@@ -15,14 +11,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
+//#if MC >= 26.3
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+//#endif
 
 final class AvelDecalImages {
     static final int SIZE = 2048;
-    //#if MC >= 26.3
-    //$$ private static final ResourceLocation TEXTURE_LOCATION = Avel.id("decal_images");
-    //#else
-    private static final int NO_TEXTURE = 0;
-    //#endif
     private static final int TRANSPARENT = 0;
 
     private final Map<ResourceLocation, Placement> placements = new HashMap<>();
@@ -31,16 +26,6 @@ final class AvelDecalImages {
     private int shelfY;
     private int shelfHeight;
     private boolean isDirty;
-
-    //#if MC >= 26.3
-    //$$ ChaosGpuTexture gpuTexture() {
-        //$$ return this.texture == null ? null : ChaosGpu.executor().minecraftTexture(TEXTURE_LOCATION);
-    //$$ }
-    //#else
-    int textureId() {
-        return this.texture == null ? NO_TEXTURE : this.texture.getId();
-    }
-    //#endif
 
     Placement placement(ResourceLocation location) {
         Placement placement = this.placements.get(location);
@@ -107,14 +92,7 @@ final class AvelDecalImages {
             Avel.LOGGER.warn("Decal texture {} does not fit into the {}x{} decal texture", location, SIZE, SIZE);
             return Placement.MISSING;
         }
-        if (this.texture == null) {
-            //#if MC >= 26.3
-            //$$ this.texture = new DynamicTexture("avel decal images", SIZE, SIZE, true);
-            //$$ Minecraft.getInstance().getTextureManager().register(TEXTURE_LOCATION, this.texture);
-            //#else
-            this.texture = new DynamicTexture(SIZE, SIZE, true);
-            //#endif
-        }
+        if (this.texture == null) this.texture = createTexture();
         image.copyRect(this.texture.getPixels(), 0, 0, this.shelfX, this.shelfY, width, height, false, false);
         Placement placement = new Placement((float) this.shelfX / SIZE, (float) this.shelfY / SIZE, (float) width / SIZE, (float) height / SIZE);
         this.shelfX += width;
@@ -130,4 +108,28 @@ final class AvelDecalImages {
             return this.width == 0.0f;
         }
     }
+
+    //#if MC >= 26.3
+    //$$ private static final ResourceLocation TEXTURE_LOCATION = Avel.id("decal_images");
+//$$
+    //$$ ChaosGpuTexture gpuTexture() {
+        //$$ return this.texture == null ? null : ChaosGpu.executor().minecraftTexture(TEXTURE_LOCATION);
+    //$$ }
+//$$
+    //$$ private static DynamicTexture createTexture() {
+        //$$ DynamicTexture texture = new DynamicTexture("avel decal images", SIZE, SIZE, true);
+        //$$ Minecraft.getInstance().getTextureManager().register(TEXTURE_LOCATION, texture);
+        //$$ return texture;
+    //$$ }
+    //#else
+    private static final int NO_TEXTURE = 0;
+
+    int textureId() {
+        return this.texture == null ? NO_TEXTURE : this.texture.getId();
+    }
+
+    private static DynamicTexture createTexture() {
+        return new DynamicTexture(SIZE, SIZE, true);
+    }
+    //#endif
 }

@@ -5,19 +5,19 @@ plugins {
     id 'fabric-loom' apply false
 }
 
-chaosPreprocess.api {
+nexa.api {
     id = 'avel'
     packages 'dev.elifian.avel.common.api'
 }
 
-configure(chaosPreprocess.nodes) {
+configure(nexa.nodes) {
     apply plugin: 'java'
 
     group = project.maven_group
     version = project.mod_version
 
     base {
-        archivesName = "${project.archives_name}-${chaosNode.loader}-${project.minecraft_version}"
+        archivesName = "${project.archives_name}-${nexaNode.loader}-${project.minecraft_version}"
     }
 
     repositories {
@@ -72,7 +72,7 @@ configure(chaosPreprocess.nodes) {
     }
 
     // The common node compiles against the loader its Minecraft version builds on: Fabric for 1.20.1, NeoForge after.
-    def chaosLibLoader = chaosNode.loader != 'common' ? chaosNode.loader
+    def chaosLibLoader = nexaNode.loader != 'common' ? nexaNode.loader
             : project.minecraft_version == '1.20.1' ? 'fabric' : 'neoforge'
     def chaosLibCoordinates = "${chaosLibLoader}-${project.minecraft_version}:${project.chaoslib_version}"
     ext.chaosLibArtifact = "dev.elifian.chaoslib:chaoslib-${chaosLibCoordinates}"
@@ -97,6 +97,21 @@ configure(chaosPreprocess.nodes) {
             builtBy extractSodiumMod
         }
     }
+    // Create nests the Flywheel jar the instancing compat compiles against.
+    def createJars = rootProject.fileTree("libs/neoforge-${project.minecraft_version}") { include 'create-1*.jar' }
+    if (!createJars.isEmpty()) {
+        def extractFlywheel = tasks.register('extractFlywheel', Sync) {
+            from({ zipTree(createJars.singleFile) }) {
+                include 'META-INF/jarjar/flywheel-neoforge-*.jar'
+                eachFile { it.relativePath = new RelativePath(true, 'flywheel.jar') }
+            }
+            into layout.buildDirectory.dir('compat/flywheel')
+            includeEmptyDirs = false
+        }
+        ext.flywheelJar = files(layout.buildDirectory.file('compat/flywheel/flywheel.jar')) {
+            builtBy extractFlywheel
+        }
+    }
     if (project.hasProperty('distant_horizons_version')) {
         def localJar = "distant_horizons_jar_${project.minecraft_version}"
         ext.distantHorizonsMod = rootProject.hasProperty(localJar)
@@ -105,10 +120,10 @@ configure(chaosPreprocess.nodes) {
     }
 }
 
-configure(chaosPreprocess.loaderNodes) {
+configure(nexa.loaderNodes) {
     apply plugin: 'maven-publish'
 
-    ext.shippedLibs = rootProject.layout.buildDirectory.dir("libs/${chaosNode.loader}")
+    ext.shippedLibs = rootProject.layout.buildDirectory.dir("libs/${nexaNode.loader}")
 
     tasks.withType(Jar).configureEach {
         from(rootProject.files('LICENSE', 'NOTICE')) {
@@ -148,7 +163,7 @@ configure(chaosPreprocess.loaderNodes) {
     publishing {
         publications {
             register('mavenJava', MavenPublication) {
-                artifactId = "${project.archives_name}-${chaosNode.loader}-${project.minecraft_version}"
+                artifactId = "${project.archives_name}-${nexaNode.loader}-${project.minecraft_version}"
                 from components.java
             }
         }

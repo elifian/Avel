@@ -154,8 +154,8 @@ api.particles().setFlags(MyParticles.SMOKE_RENDER_TYPE,
 ## Moving blocks (ships, contraptions)
 
 If your mod moves chunks of the world with a matrix, the pack doesn't know about it: positions in shaders are off and
-motion vectors (TAA, motion blur) are zero, which causes the smearing. Wrap the draw in a scope with the current and
-last frame's matrix:
+motion vectors (TAA, motion blur) are zero, which causes the smearing, see also [temporal.md](temporal.md). Wrap the
+draw in a scope with the current and last frame's matrix:
 
 ```java
 AvelChunkTransform transform = AvelChunkTransform.moving(shipModel, shipModelLastFrame);

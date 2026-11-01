@@ -1,12 +1,13 @@
 package dev.elifian.avel.common.world;
 
-//#if MC >= 26.3
-//$$ import com.mojang.renderpearl.api.commands.RenderPass;
-//#endif
+
 import dev.elifian.avel.common.api.control.AvelElementMode;
 import dev.elifian.avel.common.api.control.AvelSceneValue;
 import dev.elifian.avel.common.api.control.AvelSkyElement;
 import net.minecraft.resources.ResourceLocation;
+//#if MC >= 26.3
+//$$ import com.mojang.renderpearl.api.commands.RenderPass;
+//#endif
 
 public interface AvelWorldControl {
     AvelWorldControl NONE = new AvelWorldControl() {
@@ -27,17 +28,6 @@ public interface AvelWorldControl {
     default AvelElementMode mode(AvelSkyElement element) {
         return AvelElementMode.PACK;
     }
-
-//#if MC >= 26.3
-    //$$ default void prepareModElements(AvelFrameInput frameInput) {
-    //$$ }
-//$$
-    //$$ default void renderModElement(AvelSkyElement element, AvelFrameInput frameInput, RenderPass renderPass) {
-    //$$ }
-//#else
-    default void renderModElement(AvelSkyElement element, AvelFrameInput frameInput) {
-    }
-//#endif
 
     default float[] spriteTint(AvelSkyElement element) {
         return null;
@@ -62,4 +52,15 @@ public interface AvelWorldControl {
     default int materialVersion() {
         return 0;
     }
+
+//#if MC >= 26.3
+    //$$ default void prepareModElements(AvelFrameInput frameInput) {
+    //$$ }
+//$$
+    //$$ default void renderModElement(AvelSkyElement element, AvelFrameInput frameInput, RenderPass renderPass) {
+    //$$ }
+//#else
+    default void renderModElement(AvelSkyElement element, AvelFrameInput frameInput) {
+    }
+//#endif
 }

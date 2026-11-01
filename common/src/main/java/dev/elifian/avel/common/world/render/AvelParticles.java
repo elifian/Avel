@@ -107,6 +107,15 @@ public final class AvelParticles {
         drawingRenderType = null;
     }
 
+    public static void enterRegion() {
+        selection = Selection.NONE;
+    }
+
+    public static void exitRegion() {
+        selection = Selection.CALLERS_CHOICE;
+        drawingRenderType = null;
+    }
+
     public static void onLoaderSolidParticlesSection() {
         AvelParticleOrdering ordering = AvelWorld.runtime().particleOrdering();
         if (ordering == null) return;

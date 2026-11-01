@@ -1,4 +1,4 @@
-//#if MC >= 1.21.1
+//#file-if MC >= 1.21.1
 package dev.elifian.avel.common.mixin.compat.sodium.gui;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
@@ -18,9 +18,6 @@ import net.caffeinemc.mods.sodium.client.gui.options.control.ControlElement;
 import net.caffeinemc.mods.sodium.client.gui.widgets.AbstractWidget;
 import net.caffeinemc.mods.sodium.client.util.Dim2i;
 import net.minecraft.client.gui.GuiGraphics;
-//#if MC >= 26.3
-//$$ import net.minecraft.client.input.MouseButtonEvent;
-//#endif
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -31,6 +28,9 @@ import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+//#if MC >= 26.3
+//$$ import net.minecraft.client.input.MouseButtonEvent;
+//#endif
 
 @Mixin(targets = "net.caffeinemc.mods.sodium.client.gui.options.control.SliderControl$SliderControlElement", remap = false)
 abstract class SliderControlElementMixin extends ControlElement {
@@ -164,4 +164,3 @@ abstract class SliderControlElementMixin extends ControlElement {
         }
     }
 }
-//#endif

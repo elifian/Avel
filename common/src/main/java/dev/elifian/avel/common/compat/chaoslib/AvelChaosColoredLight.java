@@ -17,12 +17,6 @@ import net.minecraft.resources.ResourceLocation;
 public final class AvelChaosColoredLight implements AvelInjectionProvider {
     private static final String CHAOSLIB_ID = "chaoslib";
     private static final String SHADER_FOLDER = "shaders/compat/chaoslib/colored_light/";
-    private static final ResourceLocation CHAOSLIB_COLORED_LIGHT =
-//#if MC >= 1.21.1
-            ResourceLocation.withDefaultNamespace("shaders/include/chaos_colored_light.glsl");
-//#else
-            //$$ new ResourceLocation("shaders/include/chaos_colored_light.glsl");
-//#endif
     private static final Set<AvelProgramFamily> LIT_FAMILIES = Set.of(AvelProgramFamily.TERRAIN, AvelProgramFamily.WATER, AvelProgramFamily.BLOCK, AvelProgramFamily.BLOCK_TRANSLUCENT, AvelProgramFamily.ENTITIES, AvelProgramFamily.ENTITIES_TRANSLUCENT);
 
     private final AvelShaderInjection blockLightTint;
@@ -58,17 +52,14 @@ public final class AvelChaosColoredLight implements AvelInjectionProvider {
     }
 
     private static AvelShaderInjection buildBlockLightTint(AvelChaosColorVolume colorVolume, AvelChaosHeldLight heldLight, BooleanSupplier hasDynamicLights) {
-        return AvelShaderInjection.builder(CHAOSLIB_ID)
+        AvelShaderInjection.Builder builder = AvelShaderInjection.builder(CHAOSLIB_ID)
                 .beforeUniformUpdate(() -> refreshLightSources(colorVolume, heldLight))
                 .activeWhile(() -> colorVolume.hasColorVoxels() || heldLight.isLit() || hasDynamicLights.getAsBoolean())
                 .uniformVec3("ColorVolumeCamera", colorVolume::cameraOffset)
                 .uniformVec3("ColorVolumeSize", colorVolume::size)
-                .uniformVec3("ColorVolumeOrigin", colorVolume::origin)
-//#if MC >= 26.3
-                //$$ .samplerBuffer("ColorVolume", colorVolume::texture)
-//#else
-                .samplerBuffer("ColorVolume", colorVolume::textureId)
-//#endif
+                .uniformVec3("ColorVolumeOrigin", colorVolume::origin);
+        bindColorVolume(builder, colorVolume);
+        return builder
                 .uniformFloat("SkyBrightness", AvelChaosColoredLight::skyBrightness)
                 .uniformInt("HasColorVoxels", colorVolume::hasColorVoxelsFlag)
                 .uniformVec4("HeldLightMainHand", heldLight::mainHand)
@@ -81,6 +72,14 @@ public final class AvelChaosColoredLight implements AvelInjectionProvider {
                 .hook(AvelShaderHook.VERTEX_BEFORE, shaderFile("vertex_before.glsl"))
                 .hook(AvelShaderHook.FRAGMENT_AFTER, shaderFile("fragment_after.glsl"))
                 .build();
+    }
+
+    private static void bindColorVolume(AvelShaderInjection.Builder builder, AvelChaosColorVolume colorVolume) {
+//#if MC >= 26.3
+        //$$ builder.samplerBuffer("ColorVolume", colorVolume::texture);
+//#else
+        builder.samplerBuffer("ColorVolume", colorVolume::textureId);
+//#endif
     }
 
     private static float skyBrightness() {
@@ -100,4 +99,10 @@ public final class AvelChaosColoredLight implements AvelInjectionProvider {
     private static ResourceLocation shaderFile(String name) {
         return Avel.id(SHADER_FOLDER + name);
     }
+
+//#if MC >= 1.21.1
+    private static final ResourceLocation CHAOSLIB_COLORED_LIGHT = ResourceLocation.withDefaultNamespace("shaders/include/chaos_colored_light.glsl");
+//#else
+    //$$ private static final ResourceLocation CHAOSLIB_COLORED_LIGHT = new ResourceLocation("shaders/include/chaos_colored_light.glsl");
+//#endif
 }

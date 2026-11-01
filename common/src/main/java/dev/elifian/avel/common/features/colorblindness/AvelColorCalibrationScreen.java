@@ -621,12 +621,6 @@ public final class AvelColorCalibrationScreen extends Screen {
         this.renderTooltip(graphics, mouseX, mouseY);
     }
 
-//#if MC >= 1.21.1
-    @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-    }
-//#endif
-
     private void renderScreenBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         switch (this.phase) {
             case INTRO -> this.renderBlurredWorld(graphics, mouseX, mouseY, partialTick);
@@ -778,16 +772,6 @@ public final class AvelColorCalibrationScreen extends Screen {
         popScale(graphics);
     }
 
-    private static void pushScale(GuiGraphics graphics, float scale) {
-//#if MC >= 26.3
-        //$$ graphics.pose().pushMatrix();
-        //$$ graphics.pose().scale(scale, scale);
-//#else
-        graphics.pose().pushPose();
-        graphics.pose().scale(scale, scale, 1.0F);
-//#endif
-    }
-
     private static void popScale(GuiGraphics graphics) {
 //#if MC >= 26.3
         //$$ graphics.pose().popMatrix();
@@ -926,15 +910,6 @@ public final class AvelColorCalibrationScreen extends Screen {
                 return;
             }
         }
-    }
-
-    private static void beginTooltipLayer(GuiGraphics graphics) {
-//#if MC >= 26.3
-        //$$ graphics.nextStratum();
-//#else
-        graphics.pose().pushPose();
-        graphics.pose().translate(0.0F, 0.0F, TOOLTIP_Z_OFFSET);
-//#endif
     }
 
     private static void endTooltipLayer(GuiGraphics graphics) {

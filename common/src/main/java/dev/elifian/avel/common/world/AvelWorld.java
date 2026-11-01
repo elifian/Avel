@@ -74,27 +74,6 @@ public final class AvelWorld {
         public void enterPhase(AvelWorldPhase phase, AvelFrameInput frameInput) {
         }
 
-//#if MC >= 26.3
-        //$$ @Override
-        //$$ public boolean takeOverDraw(AvelHostDraw draw) {
-            //$$ return false;
-        //$$ }
-//$$
-        //$$ @Override
-        //$$ public boolean takesOverTerrainDraws() {
-            //$$ return false;
-        //$$ }
-//#else
-        @Override
-        public boolean applyVanillaShader(ShaderInstance shader) {
-            return false;
-        }
-
-        @Override
-        public void releaseVanillaShader() {
-        }
-//#endif
-
         @Override
         public boolean isRenderingShadow() {
             return false;
@@ -119,5 +98,26 @@ public final class AvelWorld {
         public AvelTerrainProgram terrainProgram(TerrainLayer layer) {
             return null;
         }
+
+//#if MC >= 26.3
+        //$$ @Override
+        //$$ public boolean takeOverDraw(AvelHostDraw draw) {
+            //$$ return false;
+        //$$ }
+//$$
+        //$$ @Override
+        //$$ public boolean takesOverTerrainDraws() {
+            //$$ return false;
+        //$$ }
+//#else
+        @Override
+        public boolean applyVanillaShader(ShaderInstance shader) {
+            return false;
+        }
+
+        @Override
+        public void releaseVanillaShader() {
+        }
+//#endif
     }
 }

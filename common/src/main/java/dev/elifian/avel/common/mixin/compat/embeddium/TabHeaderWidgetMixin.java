@@ -1,4 +1,4 @@
-//#if MC < 1.21.1
+//#file-if MC < 1.21.1
 //$$ package dev.elifian.avel.common.mixin.compat.embeddium;
 //$$
 //$$ import dev.elifian.avel.common.Avel;
@@ -28,4 +28,3 @@
         //$$ if (Avel.MOD_ID.equals(modId)) this.logoTexture = AVEL_TAB_ICON;
     //$$ }
 //$$ }
-//#endif

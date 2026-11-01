@@ -1,4 +1,4 @@
-//#if MC >= 1.21.1
+//#file-if MC >= 1.21.1
 package dev.elifian.avel.common.mixin.compat.sodium.gui;
 
 import net.caffeinemc.mods.sodium.client.gui.ButtonTheme;
@@ -11,4 +11,3 @@ public interface CenteredFlatWidgetAccessor {
     @Accessor("theme")
     ButtonTheme avel$theme();
 }
-//#endif

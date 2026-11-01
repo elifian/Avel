@@ -1,4 +1,4 @@
-//#if MC < 1.21.1
+//#file-if MC < 1.21.1
 //$$ package dev.elifian.avel.common.compat.sodium.config;
 //$$
 //$$ import com.google.common.collect.ImmutableList;
@@ -66,6 +66,7 @@
                 //$$ .add(shadowCadenceSlider(settings))
                 //$$ .add(shadowReuseSlider(settings))
                 //$$ .add(shadowDistanceSlider(settings))
+                //$$ .add(shadowBlockEntityDistanceSlider(settings))
                 //$$ .build();
         //$$ OptionGroup framePacing = OptionGroup.createBuilder()
                 //$$ .add(framePacingTargetSlider(settings))
@@ -216,6 +217,14 @@
                 //$$ .setControl(slider(AvelVideoSettings.UNLIMITED_SHADOW_DISTANCE_STEP, settings::shadowDistanceLabel))
                 //$$ .setBinding(AvelVideoSettings::stageShadowDistanceStep, AvelVideoSettings::loadShadowDistanceStep)
                 //$$ .setImpact(OptionImpact.HIGH)
+                //$$ .build();
+    //$$ }
+//$$
+    //$$ private static OptionImpl<AvelVideoSettings, Integer> shadowBlockEntityDistanceSlider(AvelVideoSettings settings) {
+        //$$ return integerOption("shadow_block_entities")
+                //$$ .setControl(slider(AvelVideoSettings.MIN_SHADOW_BLOCK_ENTITY_DISTANCE, AvelVideoSettings.MAX_SHADOW_BLOCK_ENTITY_DISTANCE, AvelVideoSettings.SHADOW_BLOCK_ENTITY_DISTANCE_STEP, settings::shadowBlockEntityDistanceLabel))
+                //$$ .setBinding(AvelVideoSettings::applyShadowBlockEntityDistance, AvelVideoSettings::loadShadowBlockEntityDistance)
+                //$$ .setImpact(OptionImpact.MEDIUM)
                 //$$ .build();
     //$$ }
 //$$
@@ -412,4 +421,3 @@
         //$$ }
     //$$ }
 //$$ }
-//#endif

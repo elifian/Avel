@@ -96,7 +96,15 @@ dependencies {
     if (hasIris) {
         irisMods(chaosLibArtifact) { transitive = false }
         irisMods project.sodium_neoforge
-        irisMods "curse.maven:chloride-931925:${project.chloride_file}"
+        if (project.hasProperty('chloride_file')) {
+            irisMods "curse.maven:chloride-931925:${project.chloride_file}"
+        }
+        if (project.hasProperty('distant_horizons_version')) {
+            irisMods distantHorizonsMod
+        }
+        if (rootProject.hasProperty("gameprobe_jar_${mc}")) {
+            irisMods files(rootProject.property("gameprobe_jar_${mc}"))
+        }
         irisMods "maven.modrinth:iris:${project.iris_neoforge_version}"
     }
 }

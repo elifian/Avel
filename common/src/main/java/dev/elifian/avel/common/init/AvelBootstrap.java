@@ -35,9 +35,7 @@ public final class AvelBootstrap {
         if (isClientInitialised) return;
         isClientInitialised = true;
         Avel.LOGGER.info("Avel client bootstrap");
-//#if MC < 26.3
         AvelDistantHorizons.register(AvelRuntimeManager.get());
-//#endif
         AvelRuntimeManager.get().initialise();
         if (AvelChaosLib.isPresent()) {
             AvelChaosColoredLight.register(AvelRuntimeManager.get());

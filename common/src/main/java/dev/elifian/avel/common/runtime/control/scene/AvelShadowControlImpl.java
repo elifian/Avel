@@ -3,29 +3,24 @@ package dev.elifian.avel.common.runtime.control.scene;
 import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.api.shadow.AvelShadowControl;
 import java.util.ArrayList;
-//#if MC >= 26.3
-//$$ import java.util.EnumMap;
-//#endif
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import net.minecraft.client.renderer.RenderType;
-//#if MC >= 26.3
-//$$ import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
-//#endif
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+//#if MC >= 26.3
+//$$ import java.util.EnumMap;
+//$$ import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+//#endif
 
 public final class AvelShadowControlImpl implements AvelShadowControl {
     private final Map<EntityType<?>, Decision> entityTypeDecisions = new IdentityHashMap<>();
     private final Map<BlockEntityType<?>, Decision> blockEntityTypeDecisions = new IdentityHashMap<>();
     private final Map<RenderType, Decision> renderTypeDecisions = new IdentityHashMap<>();
-    //#if MC >= 26.3
-    //$$ private final Map<ChunkSectionLayer, Decision> terrainLayerDecisions = new EnumMap<>(ChunkSectionLayer.class);
-    //#endif
     private final List<OwnedFilter> filtersNewestFirst = new ArrayList<>();
 
     @Override
@@ -42,13 +37,6 @@ public final class AvelShadowControlImpl implements AvelShadowControl {
     public void setCastsShadow(String owner, RenderType renderType, boolean castsShadow) {
         this.renderTypeDecisions.put(Objects.requireNonNull(renderType, "renderType"), new Decision(owner, castsShadow));
     }
-
-    //#if MC >= 26.3
-    //$$ @Override
-    //$$ public void setCastsShadow(String owner, ChunkSectionLayer layer, boolean castsShadow) {
-        //$$ this.terrainLayerDecisions.put(Objects.requireNonNull(layer, "layer"), new Decision(owner, castsShadow));
-    //$$ }
-    //#endif
 
     @Override
     public void setEntityFilter(String owner, EntityFilter filter) {
@@ -89,14 +77,6 @@ public final class AvelShadowControlImpl implements AvelShadowControl {
         Decision decision = this.renderTypeDecisions.get(renderType);
         return decision == null || decision.castsShadow();
     }
-
-    //#if MC >= 26.3
-    //$$ @Override
-    //$$ public boolean castsShadow(ChunkSectionLayer layer) {
-        //$$ Decision decision = this.terrainLayerDecisions.get(layer);
-        //$$ return decision == null || decision.castsShadow();
-    //$$ }
-    //#endif
 
     @Override
     public boolean hasForcedCasters() {
@@ -141,4 +121,19 @@ public final class AvelShadowControlImpl implements AvelShadowControl {
 
     private record OwnedFilter(String owner, EntityFilter filter) {
     }
+
+    //#if MC >= 26.3
+    //$$ private final Map<ChunkSectionLayer, Decision> terrainLayerDecisions = new EnumMap<>(ChunkSectionLayer.class);
+//$$
+    //$$ @Override
+    //$$ public void setCastsShadow(String owner, ChunkSectionLayer layer, boolean castsShadow) {
+        //$$ this.terrainLayerDecisions.put(Objects.requireNonNull(layer, "layer"), new Decision(owner, castsShadow));
+    //$$ }
+//$$
+    //$$ @Override
+    //$$ public boolean castsShadow(ChunkSectionLayer layer) {
+        //$$ Decision decision = this.terrainLayerDecisions.get(layer);
+        //$$ return decision == null || decision.castsShadow();
+    //$$ }
+    //#endif
 }

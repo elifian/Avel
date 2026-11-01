@@ -5,11 +5,11 @@ import dev.elifian.avel.common.runtime.control.scene.AvelSceneControlImpl;
 import dev.elifian.avel.common.runtime.uniform.AvelFrameWriter;
 import dev.elifian.avel.common.world.AvelWorld;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.dimension.DimensionType;
 //#if MC >= 26.3
 //$$ import net.minecraft.world.level.CardinalLighting;
 //#endif
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.dimension.DimensionType;
 
 public final class AvelDimensionUniforms {
     private static final int NETHER_ID = -1;

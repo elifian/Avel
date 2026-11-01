@@ -1,4 +1,4 @@
-//#if MC >= 1.21.1
+//#file-if MC >= 1.21.1
 package dev.elifian.avel.common.mixin.compat.sodium.gui;
 
 import net.caffeinemc.mods.sodium.client.config.structure.Config;
@@ -15,4 +15,3 @@ public interface SodiumOptionAccessor {
     @Accessor("state")
     Config avel$state();
 }
-//#endif

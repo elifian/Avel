@@ -102,15 +102,6 @@ public final class AvelMenuPainter {
         }
     }
 
-    private void paintLayer(GuiGraphics graphics, PlacedLayer placed, AvelMenuFrame frame, int mouseX, int mouseY) {
-//#if MC >= 26.3
-        //$$ ChaosGuiPasses.insert(graphics, () -> this.drawLayer(graphics, placed, frame, mouseX, mouseY));
-//#else
-        graphics.flush();
-        this.drawLayer(graphics, placed, frame, mouseX, mouseY);
-//#endif
-    }
-
     private void drawLayer(GuiGraphics graphics, PlacedLayer placed, AvelMenuFrame frame, int mouseX, int mouseY) {
         if (placed.layer().kind() == AvelMenuLayer.Kind.CUSTOM) {
             this.paintCustom(graphics, placed, frame, mouseX, mouseY);

@@ -1,4 +1,4 @@
-//#if MC >= 1.21.1
+//#file-if MC >= 1.21.1
 package dev.elifian.avel.common.mixin.compat.sodium.gui;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -74,4 +74,3 @@ abstract class PageListWidgetMixin {
         graphics.fill(lineLeft, lineY, entry.getLimitX() - Layout.TEXT_LEFT_PADDING, lineY + 1, color);
     }
 }
-//#endif

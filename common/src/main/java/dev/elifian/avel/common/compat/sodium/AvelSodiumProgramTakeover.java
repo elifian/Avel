@@ -17,6 +17,7 @@ import java.util.Collections;
 import java.util.Locale;
 import java.util.Set;
 import java.util.WeakHashMap;
+import org.joml.Matrix4fc;
 //#if MC >= 1.21.1
 import net.caffeinemc.mods.sodium.client.gl.shader.GlProgram;
 import net.caffeinemc.mods.sodium.client.render.chunk.shader.ChunkShaderInterface;
@@ -26,7 +27,6 @@ import net.caffeinemc.mods.sodium.client.render.chunk.terrain.TerrainRenderPass;
 //$$ import me.jellysquid.mods.sodium.client.render.chunk.shader.ChunkShaderInterface;
 //$$ import me.jellysquid.mods.sodium.client.render.chunk.terrain.TerrainRenderPass;
 //#endif
-import org.joml.Matrix4fc;
 
 public final class AvelSodiumProgramTakeover {
 //#if MC >= 1.21.1
@@ -101,7 +101,6 @@ public final class AvelSodiumProgramTakeover {
 
     public static boolean forwardRegionOffset(float x, float y, float z) {
         if (!isPackProgramBound()) return false;
-        activeRenderPass.restorePipeline();
         if (isUniformPresent(regionOffsetUniform)) activeRenderPass.uniformFloat3(regionOffsetUniform, x, y, z);
         return true;
     }

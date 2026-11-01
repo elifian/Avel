@@ -20,8 +20,10 @@ public final class AvelDimensionEffects {
             //$$ case END -> THE_END;
             //$$ case NONE -> THE_NETHER;
         //$$ };
-        //#else
+    //$$ }
+//#else
+    public static ResourceLocation of(DimensionType type) {
         return type.effectsLocation();
-        //#endif
     }
+//#endif
 }

@@ -33,14 +33,14 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-//#if MC >= 26.3
-//$$ import net.minecraft.client.input.MouseButtonEvent;
-//#endif
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
+//#if MC >= 26.3
+//$$ import net.minecraft.client.input.MouseButtonEvent;
+//#endif
 
 public class AvelSettingsScreen extends AvelStyledScreen {
     private static final int MAX_PAGE_LIST_WIDTH = 125;
@@ -563,22 +563,6 @@ public class AvelSettingsScreen extends AvelStyledScreen {
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
-//#if MC >= 1.21.1
-    @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        this.scroll = Mth.clamp(this.scroll - scrollY * SCROLL_STEP, 0.0, this.maxScroll());
-        this.pageIndex = this.focusedPage();
-        return true;
-    }
-//#else
-    //$$ @Override
-    //$$ public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        //$$ this.scroll = Mth.clamp(this.scroll - delta * SCROLL_STEP, 0.0, this.maxScroll());
-        //$$ this.pageIndex = this.focusedPage();
-        //$$ return true;
-    //$$ }
-//#endif
-
     @Override
     public void removed() {
         AvelRuntimeManager.get().settingsPreview().clear();
@@ -618,4 +602,20 @@ public class AvelSettingsScreen extends AvelStyledScreen {
 
     private record Line(int offset, AvelSettingsOption option) {
     }
+
+//#if MC >= 1.21.1
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        this.scroll = Mth.clamp(this.scroll - scrollY * SCROLL_STEP, 0.0, this.maxScroll());
+        this.pageIndex = this.focusedPage();
+        return true;
+    }
+//#else
+    //$$ @Override
+    //$$ public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        //$$ this.scroll = Mth.clamp(this.scroll - delta * SCROLL_STEP, 0.0, this.maxScroll());
+        //$$ this.pageIndex = this.focusedPage();
+        //$$ return true;
+    //$$ }
+//#endif
 }

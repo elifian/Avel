@@ -16,12 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(BlockRenderDispatcher.class)
 abstract class BlockRenderDispatcherMixin {
-    private static final String RENDER_BATCHED = "renderBatched(Lnet/minecraft/world/level/block/state/BlockState;" + "Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;" + "Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;Z" + "Lnet/minecraft/util/RandomSource;";
-//#if MC >= 1.21.1
-    private static final String LOADER_RENDER_BATCHED = RENDER_BATCHED + "Lnet/neoforged/neoforge/client/model/data/ModelData;Lnet/minecraft/client/renderer/RenderType;)V";
-//#else
-    //$$ private static final String LOADER_RENDER_BATCHED = RENDER_BATCHED + "Lnet/minecraftforge/client/model/data/ModelData;Lnet/minecraft/client/renderer/RenderType;)V";
-//#endif
+    private static final String RENDER_BATCHED = "renderBatched(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;ZLnet/minecraft/util/RandomSource;";
 
     @Inject(method = "renderLiquid", at = @At("HEAD"))
     private void avel$beginFluidContext(BlockPos pos, BlockAndTintGetter level, VertexConsumer consumer, BlockState state, FluidState fluid, CallbackInfo ci) {
@@ -37,4 +32,10 @@ abstract class BlockRenderDispatcherMixin {
     private void avel$beginLoaderBlockContext(CallbackInfo ci, @Local(argsOnly = true) BlockState state, @Local(argsOnly = true) BlockPos pos) {
         AvelVanillaBlockVertex.beginBlockContext(state, pos);
     }
+
+//#if MC >= 1.21.1
+    private static final String LOADER_RENDER_BATCHED = RENDER_BATCHED + "Lnet/neoforged/neoforge/client/model/data/ModelData;Lnet/minecraft/client/renderer/RenderType;)V";
+//#else
+    //$$ private static final String LOADER_RENDER_BATCHED = RENDER_BATCHED + "Lnet/minecraftforge/client/model/data/ModelData;Lnet/minecraft/client/renderer/RenderType;)V";
+//#endif
 }

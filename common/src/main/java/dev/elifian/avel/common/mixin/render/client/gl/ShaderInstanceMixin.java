@@ -13,7 +13,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //#if MC >= 1.21.1
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import java.util.Map;
-import org.spongepowered.asm.mixin.Final;
 //#endif
 
 @Mixin(ShaderInstance.class)
@@ -63,14 +62,4 @@ public abstract class ShaderInstanceMixin implements AvelVanillaShader.Holder {
         return 0;
     }
     //#endif
-
-    @Override
-    public AvelVanillaShader avel$vanillaShader() {
-        return this.avel$vanillaShader;
-    }
-
-    @Override
-    public void avel$setVanillaShader(AvelVanillaShader shader) {
-        this.avel$vanillaShader = shader;
-    }
 }

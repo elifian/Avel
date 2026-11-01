@@ -37,6 +37,8 @@ final class AvelShadowTargets {
     private final boolean[] depthMipmaps = new boolean[SHADOW_DEPTH_TEXTURES];
     private final AvelShadowCache cache;
     private final AvelShadowDirtyRegion dirtyRegion;
+    private final ChaosGpuTexture[] emptyDepthTextures = new ChaosGpuTexture[SHADOW_DEPTH_TEXTURES * 2];
+    private final ChaosGpuTexture[] emptyColorTextures = new ChaosGpuTexture[SHADOW_COLOR_BUFFERS];
     private boolean samplesAllGeometryDepth;
 
     AvelShadowTargets(ChaosGpuExecutor executor, AvelPack pack, AvelFramebuffers framebuffers, int maxResolution, AvelRenderableFormats renderableFormats, Consumer<String> problemReporter) {
@@ -91,6 +93,28 @@ final class AvelShadowTargets {
             this.hardwareDepthCopies[index] = copy;
         }
         return copy;
+    }
+
+    ChaosGpuTexture emptyDepthTexture(int index, boolean isHardware) {
+        boolean comparesDepth = hasHardwareFiltering(index) && (!this.usesSeparateHardwareSamplers || isHardware);
+        int slot = index * 2 + (comparesDepth ? 1 : 0);
+        ChaosGpuTexture texture = this.emptyDepthTextures[slot];
+        if (texture != null) return texture;
+        texture = this.executor.createTexture2D("avel shadowtex" + index + " empty", ChaosGpuTextureFormat.DEPTH32F, 1, 1, 1);
+        this.executor.setSampler(texture, shadowSampler(isDepthNearest(index), false, comparesDepth));
+        this.framebuffers.clearDepthToFar(texture);
+        this.emptyDepthTextures[slot] = texture;
+        return texture;
+    }
+
+    ChaosGpuTexture emptyColorTexture(int index) {
+        ChaosGpuTexture texture = this.emptyColorTextures[index];
+        if (texture != null) return texture;
+        texture = this.executor.createTexture2D("avel shadowcolor" + index + " empty", this.colorFormats[index], 1, 1, 1);
+        this.executor.setSampler(texture, shadowSampler(true, false, false));
+        this.framebuffers.clearColor(texture, clearColor(index));
+        this.emptyColorTextures[index] = texture;
+        return texture;
     }
 
     ChaosGpuTexture colorTexture(int index) {
@@ -182,6 +206,8 @@ final class AvelShadowTargets {
         for (ChaosGpuTexture texture : this.hardwareDepthCopies) AvelGpuResources.closeIfOpen(texture);
         for (ChaosGpuTexture texture : this.colorTextures) AvelGpuResources.closeIfOpen(texture);
         for (ChaosGpuTexture texture : this.alternateColorTextures) AvelGpuResources.closeIfOpen(texture);
+        for (ChaosGpuTexture texture : this.emptyDepthTextures) AvelGpuResources.closeIfOpen(texture);
+        for (ChaosGpuTexture texture : this.emptyColorTextures) AvelGpuResources.closeIfOpen(texture);
         this.cache.close();
     }
 

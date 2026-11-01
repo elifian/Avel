@@ -28,6 +28,10 @@ public abstract class VideoSettingsScreenMixin extends OptionsSubScreen {
         super(lastScreen, options, title);
     }
 
+    private Button avel$createShaderPacksButton() {
+        return Button.builder(Component.translatable("avel.button.shader_packs"), button -> this.minecraft.setScreen(new AvelPackScreen(this))).build();
+    }
+
 //#if MC >= 1.21.1
     @Inject(method = "addOptions", at = @At("TAIL"))
     private void avel$addShaderPacksButton(CallbackInfo ci) {
@@ -43,8 +47,4 @@ public abstract class VideoSettingsScreenMixin extends OptionsSubScreen {
         //$$ this.addRenderableWidget(button);
     //$$ }
 //#endif
-
-    private Button avel$createShaderPacksButton() {
-        return Button.builder(Component.translatable("avel.button.shader_packs"), button -> this.minecraft.setScreen(new AvelPackScreen(this))).build();
-    }
 }

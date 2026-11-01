@@ -208,15 +208,7 @@ public final class AvelHandRenderer {
         VertexSorting savedSorting = RenderSystem.getVertexSorting();
         applyHandProjection(camera, partialTick);
         PoseStack viewBobbing = createViewBobbing(partialTick);
-//#if MC >= 1.21.1
-        Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
-        modelViewStack.pushMatrix();
-        modelViewStack.set(viewBobbing.last().pose());
-        RenderSystem.applyModelViewMatrix();
-        PoseStack armPose = reset(ARM_POSE);
-//#else
-        //$$ PoseStack armPose = viewBobbing;
-//#endif
+        PoseStack armPose = pushViewBobbing(viewBobbing);
         isDrawingHands = true;
         isDrawingTranslucentPass = translucent;
         try {
@@ -225,10 +217,7 @@ public final class AvelHandRenderer {
             HAND_BUFFERS.endBatch();
             isDrawingHands = false;
             RenderSystem.setProjectionMatrix(savedProjection, savedSorting);
-//#if MC >= 1.21.1
-            modelViewStack.popMatrix();
-            RenderSystem.applyModelViewMatrix();
-//#endif
+            popViewBobbing();
         }
     }
 
@@ -287,20 +276,6 @@ public final class AvelHandRenderer {
         return stack;
     }
 
-//#if MC >= 1.21.1
-    private static Object2ObjectLinkedOpenHashMap<RenderType, ByteBufferBuilder> glintBuffers(RenderType... types) {
-        Object2ObjectLinkedOpenHashMap<RenderType, ByteBufferBuilder> buffers = new Object2ObjectLinkedOpenHashMap<>();
-        for (RenderType type : types) buffers.put(type, new ByteBufferBuilder(type.bufferSize()));
-        return buffers;
-    }
-//#else
-    //$$ private static Object2ObjectLinkedOpenHashMap<RenderType, BufferBuilder> glintBuffers(RenderType... types) {
-        //$$ Object2ObjectLinkedOpenHashMap<RenderType, BufferBuilder> buffers = new Object2ObjectLinkedOpenHashMap<>();
-        //$$ for (RenderType type : types) buffers.put(type, new BufferBuilder(type.bufferSize()));
-        //$$ return buffers;
-    //$$ }
-//#endif
-
     private static void drawHandsWithItems(PoseStack armPose, float partialTick) {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
@@ -312,5 +287,39 @@ public final class AvelHandRenderer {
     private static boolean isTranslucentBlockItem(ItemStack stack) {
         return stack.getItem() instanceof BlockItem item && ItemBlockRenderTypes.getChunkRenderType(item.getBlock().defaultBlockState()) == RenderType.translucent();
     }
+
+//#if MC >= 1.21.1
+    private static PoseStack pushViewBobbing(PoseStack viewBobbing) {
+        Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
+        modelViewStack.pushMatrix();
+        modelViewStack.set(viewBobbing.last().pose());
+        RenderSystem.applyModelViewMatrix();
+        return reset(ARM_POSE);
+    }
+
+    private static void popViewBobbing() {
+        RenderSystem.getModelViewStack().popMatrix();
+        RenderSystem.applyModelViewMatrix();
+    }
+
+    private static Object2ObjectLinkedOpenHashMap<RenderType, ByteBufferBuilder> glintBuffers(RenderType... types) {
+        Object2ObjectLinkedOpenHashMap<RenderType, ByteBufferBuilder> buffers = new Object2ObjectLinkedOpenHashMap<>();
+        for (RenderType type : types) buffers.put(type, new ByteBufferBuilder(type.bufferSize()));
+        return buffers;
+    }
+//#else
+    //$$ private static PoseStack pushViewBobbing(PoseStack viewBobbing) {
+        //$$ return viewBobbing;
+    //$$ }
+//$$
+    //$$ private static void popViewBobbing() {
+    //$$ }
+//$$
+    //$$ private static Object2ObjectLinkedOpenHashMap<RenderType, BufferBuilder> glintBuffers(RenderType... types) {
+        //$$ Object2ObjectLinkedOpenHashMap<RenderType, BufferBuilder> buffers = new Object2ObjectLinkedOpenHashMap<>();
+        //$$ for (RenderType type : types) buffers.put(type, new BufferBuilder(type.bufferSize()));
+        //$$ return buffers;
+    //$$ }
+//#endif
 }
 //#endif

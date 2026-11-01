@@ -2,13 +2,13 @@ package dev.elifian.avel.common.mixin.gui.client;
 
 import dev.elifian.avel.common.profiler.overlay.AvelProfilerOverlay;
 import net.minecraft.client.gui.screens.ChatScreen;
-//#if MC >= 26.3
-//$$ import net.minecraft.client.input.MouseButtonEvent;
-//#endif
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+//#if MC >= 26.3
+//$$ import net.minecraft.client.input.MouseButtonEvent;
+//#endif
 
 @Mixin(ChatScreen.class)
 abstract class ChatScreenMixin {

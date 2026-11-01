@@ -1,4 +1,4 @@
-//#if MC >= 1.21.1
+//#file-if MC >= 1.21.1
 package dev.elifian.avel.common.mixin.compat.sodium.gui;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -21,4 +21,3 @@ abstract class ControlElementMixin {
         drawRect.call(element, graphics, x1, y1, x2, y2, AvelSodiumSliderPreview.backgroundColor(element, color));
     }
 }
-//#endif

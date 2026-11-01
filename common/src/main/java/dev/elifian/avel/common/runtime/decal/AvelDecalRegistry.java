@@ -5,9 +5,6 @@ import dev.elifian.avel.common.api.decal.AvelDecalHandle;
 import dev.elifian.avel.common.api.decal.AvelDecalTexture;
 import dev.elifian.avel.common.api.decal.AvelDecals;
 import dev.elifian.avel.common.api.shader.AvelInjectionProvider;
-//#if MC >= 26.3
-//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
-//#endif
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -20,12 +17,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-//#if MC >= 26.3
-//$$ import net.minecraft.data.AtlasIds;
-//#endif
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
+//#if MC >= 26.3
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+//$$ import net.minecraft.data.AtlasIds;
+//#endif
 
 public final class AvelDecalRegistry implements AvelDecals {
     private static final int CHANNEL_MASK = 0xFF;
@@ -84,24 +82,6 @@ public final class AvelDecalRegistry implements AvelDecals {
     int visibleDecalCount() {
         return this.grid.decalCount();
     }
-
-    //#if MC >= 26.3
-    //$$ ChaosGpuTexture dataTexture() {
-        //$$ return this.gpuBuffer.gpuTexture();
-    //$$ }
-//$$
-    //$$ ChaosGpuTexture imageTexture() {
-        //$$ return this.images.gpuTexture();
-    //$$ }
-    //#else
-    int dataTextureId() {
-        return this.gpuBuffer.textureId();
-    }
-
-    int imageTextureId() {
-        return this.images.textureId();
-    }
-    //#endif
 
     Vector3f gridOriginFromCamera() {
         return this.gridOriginFromCamera;
@@ -268,4 +248,22 @@ public final class AvelDecalRegistry implements AvelDecals {
             return Mth.clamp(1.0f - (float) (nowMillis - this.fadeStartMillis) / fadeOutMillis, 0.0f, 1.0f);
         }
     }
+
+    //#if MC >= 26.3
+    //$$ ChaosGpuTexture dataTexture() {
+        //$$ return this.gpuBuffer.gpuTexture();
+    //$$ }
+//$$
+    //$$ ChaosGpuTexture imageTexture() {
+        //$$ return this.images.gpuTexture();
+    //$$ }
+    //#else
+    int dataTextureId() {
+        return this.gpuBuffer.textureId();
+    }
+
+    int imageTextureId() {
+        return this.images.textureId();
+    }
+    //#endif
 }

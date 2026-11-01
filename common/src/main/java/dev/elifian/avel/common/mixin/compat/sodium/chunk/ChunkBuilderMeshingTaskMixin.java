@@ -1,4 +1,4 @@
-//#if MC >= 1.21.1
+//#file-if MC >= 1.21.1
 package dev.elifian.avel.common.mixin.compat.sodium.chunk;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -12,11 +12,6 @@ import net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline.FluidRend
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.tasks.ChunkBuilderMeshingTask;
 import net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting.TranslucentGeometryCollector;
 import net.caffeinemc.mods.sodium.client.world.LevelSlice;
-//#if MC >= 26.3
-//$$ import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
-//#else
-import net.minecraft.client.resources.model.BakedModel;
-//#endif
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
@@ -24,6 +19,11 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+//#if MC >= 26.3
+//$$ import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+//#else
+import net.minecraft.client.resources.model.BakedModel;
+//#endif
 
 @Mixin(value = ChunkBuilderMeshingTask.class, remap = false)
 abstract class ChunkBuilderMeshingTaskMixin {
@@ -63,4 +63,3 @@ abstract class ChunkBuilderMeshingTaskMixin {
         }
     }
 }
-//#endif

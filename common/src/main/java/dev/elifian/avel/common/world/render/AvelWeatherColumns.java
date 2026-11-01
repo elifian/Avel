@@ -1,12 +1,12 @@
 package dev.elifian.avel.common.world.render;
 
 import net.minecraft.core.BlockPos;
-//#if MC < 26.3
-import net.minecraft.core.Holder;
-//#endif
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+//#if MC < 26.3
+import net.minecraft.core.Holder;
+//#endif
 
 public final class AvelWeatherColumns {
     private static final int AREA_BITS = 5;
@@ -47,20 +47,6 @@ public final class AvelWeatherColumns {
         forgetIfInsideArea(minBlockX, minBlockZ, maxBlockX, maxBlockZ);
     }
 
-    //#if MC < 26.3
-    public static Holder<Biome> cachedBiome(BlockPos position) {
-        Column column = column(position.getX(), position.getZ());
-        return column.biomeY == position.getY() ? column.biome : null;
-    }
-
-    public static Holder<Biome> rememberBiome(BlockPos position, Holder<Biome> biome) {
-        Column column = column(position.getX(), position.getZ());
-        column.biomeY = position.getY();
-        column.biome = biome;
-        return biome;
-    }
-    //#endif
-
     public static boolean hasMotionBlockingHeight(int x, int z) {
         return column(x, z).hasMotionBlockingHeight;
     }
@@ -75,34 +61,6 @@ public final class AvelWeatherColumns {
         column.motionBlockingHeight = height;
         return height;
     }
-
-    //#if MC >= 26.3
-    //$$ public static Biome.Precipitation cachedPrecipitation(BlockPos position) {
-        //$$ Column column = column(position.getX(), position.getZ());
-        //$$ return column.precipitationY == position.getY() ? column.precipitation : null;
-    //$$ }
-//$$
-    //$$ public static Biome.Precipitation rememberPrecipitation(BlockPos position, Biome.Precipitation precipitation) {
-        //$$ Column column = column(position.getX(), position.getZ());
-        //$$ column.precipitationY = position.getY();
-        //$$ column.precipitation = precipitation;
-        //$$ return precipitation;
-    //$$ }
-    //#else
-    public static Biome.Precipitation cachedPrecipitation(Biome biome, BlockPos position) {
-        Column column = column(position.getX(), position.getZ());
-        boolean isSameQuery = column.precipitationY == position.getY() && column.precipitationBiome == biome;
-        return isSameQuery ? column.precipitation : null;
-    }
-
-    public static Biome.Precipitation rememberPrecipitation(Biome biome, BlockPos position, Biome.Precipitation precipitation) {
-        Column column = column(position.getX(), position.getZ());
-        column.precipitationY = position.getY();
-        column.precipitationBiome = biome;
-        column.precipitation = precipitation;
-        return precipitation;
-    }
-    //#endif
 
     public static boolean hasLightColor(BlockPos position) {
         return column(position.getX(), position.getZ()).lightY == position.getY();
@@ -145,16 +103,9 @@ public final class AvelWeatherColumns {
         private int x;
         private int z;
         private int generation = -1;
-        //#if MC < 26.3
-        private int biomeY;
-        private Holder<Biome> biome;
-        //#endif
         private boolean hasMotionBlockingHeight;
         private int motionBlockingHeight;
         private int precipitationY;
-        //#if MC < 26.3
-        private Biome precipitationBiome;
-        //#endif
         private Biome.Precipitation precipitation;
         private int lightY;
         private int lightColor;
@@ -164,8 +115,7 @@ public final class AvelWeatherColumns {
             this.z = columnZ;
             this.generation = currentGeneration;
             //#if MC < 26.3
-            this.biomeY = UNKNOWN_Y;
-            this.biome = null;
+            this.forgetBiome();
             //#endif
             this.hasMotionBlockingHeight = false;
             this.precipitationY = UNKNOWN_Y;
@@ -175,5 +125,61 @@ public final class AvelWeatherColumns {
             this.precipitation = null;
             this.lightY = UNKNOWN_Y;
         }
+
+        //#if MC < 26.3
+        private int biomeY;
+        private Holder<Biome> biome;
+
+        private Biome precipitationBiome;
+        //#endif
+
+//#if MC < 26.3
+        private void forgetBiome() {
+            this.biomeY = UNKNOWN_Y;
+            this.biome = null;
+        }
+//#endif
     }
+
+    //#if MC < 26.3
+    public static Holder<Biome> cachedBiome(BlockPos position) {
+        Column column = column(position.getX(), position.getZ());
+        return column.biomeY == position.getY() ? column.biome : null;
+    }
+
+    public static Holder<Biome> rememberBiome(BlockPos position, Holder<Biome> biome) {
+        Column column = column(position.getX(), position.getZ());
+        column.biomeY = position.getY();
+        column.biome = biome;
+        return biome;
+    }
+    //#endif
+
+    //#if MC >= 26.3
+    //$$ public static Biome.Precipitation cachedPrecipitation(BlockPos position) {
+        //$$ Column column = column(position.getX(), position.getZ());
+        //$$ return column.precipitationY == position.getY() ? column.precipitation : null;
+    //$$ }
+//$$
+    //$$ public static Biome.Precipitation rememberPrecipitation(BlockPos position, Biome.Precipitation precipitation) {
+        //$$ Column column = column(position.getX(), position.getZ());
+        //$$ column.precipitationY = position.getY();
+        //$$ column.precipitation = precipitation;
+        //$$ return precipitation;
+    //$$ }
+    //#else
+    public static Biome.Precipitation cachedPrecipitation(Biome biome, BlockPos position) {
+        Column column = column(position.getX(), position.getZ());
+        boolean isSameQuery = column.precipitationY == position.getY() && column.precipitationBiome == biome;
+        return isSameQuery ? column.precipitation : null;
+    }
+
+    public static Biome.Precipitation rememberPrecipitation(Biome biome, BlockPos position, Biome.Precipitation precipitation) {
+        Column column = column(position.getX(), position.getZ());
+        column.precipitationY = position.getY();
+        column.precipitationBiome = biome;
+        column.precipitation = precipitation;
+        return precipitation;
+    }
+    //#endif
 }

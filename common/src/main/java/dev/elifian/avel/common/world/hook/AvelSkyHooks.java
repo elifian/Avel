@@ -28,21 +28,8 @@ public final class AvelSkyHooks {
     private static final int RED = 0;
     private static final int GREEN = 1;
     private static final int BLUE = 2;
-    //#if MC < 26.3
-    private static final int ALPHA = 3;
-    private static final float[] SAVED_SHADER_COLOR = new float[4];
-    //#endif
     private static final Set<AvelSkyElement> MOD_RENDERED_THIS_FRAME = EnumSet.noneOf(AvelSkyElement.class);
-
-    //#if MC >= 26.3
-    //$$ private static final Vector4fc TRANSPARENT = new Vector4f(0.0F, 0.0F, 0.0F, 0.0F);
-    //$$ private static float[] activeTint;
-    //$$ private static boolean hasEnteredSky;
-    //$$ private static boolean isMaskingWeather;
-    //$$ private static RenderPass elementPass;
-    //#else
-    private static boolean isShaderColorTinted;
-    //#endif
+    private static final Set<AvelSkyElement> MAIN_CLAIMS = EnumSet.noneOf(AvelSkyElement.class);
 
     private AvelSkyHooks() {
     }
@@ -75,7 +62,141 @@ public final class AvelSkyHooks {
         //#endif
     }
 
+    public static boolean shouldDrawClouds() {
+        return shouldDrawVanillaElement(AvelSkyElement.CLOUDS, AvelWorld.runtime().shouldDrawClouds());
+    }
+
+    public static boolean shouldDrawWeather() {
+        return shouldDrawVanillaElement(AvelSkyElement.WEATHER, AvelWorld.runtime().shouldDrawWeather());
+    }
+
+    public static boolean shouldSpawnWeatherParticles() {
+        return AvelWorld.runtime().shouldSpawnWeatherParticles();
+    }
+
+    public static void tiltSunPath(PoseStack poseStack) {
+        float degrees = AvelWorld.runtime().sunPathRotation();
+        if (degrees != 0.0f) {
+            //#if MC >= 26.3
+            //$$ poseStack.rotateDegrees(Axis.ZP, degrees);
+            //#else
+            poseStack.mulPose(Axis.ZP.rotationDegrees(degrees));
+            //#endif
+        }
+    }
+
+    public static boolean beginSkyObject(SkyObject object) {
+        AvelSkyElement element = elementOf(object);
+        if (!shouldDrawSkyObject(element, object)) return false;
+        float[] tint = skyObjectTint(element, object);
+        if (tint != null) tintShaderColor(tint);
+        AvelWorld.runtime().setCurrentSkyObject(object);
+        return true;
+    }
+
+    private static boolean shouldDrawVanillaElement(AvelSkyElement element, boolean isEnabledByPack) {
+        return switch (AvelWorld.control().mode(element)) {
+            case PACK -> isEnabledByPack;
+            case VANILLA -> true;
+            case HIDDEN -> false;
+            case MOD -> {
+                renderModElementOnce(element);
+                yield false;
+            }
+        };
+    }
+
+    private static boolean shouldDrawSkyObject(AvelSkyElement element, SkyObject object) {
+        return switch (AvelWorld.control().mode(element)) {
+            case HIDDEN -> false;
+            case MOD -> {
+                renderModSkyObjectOnce(element, object);
+                yield false;
+            }
+            case PACK -> AvelWorld.runtime().shouldDrawSkyObject(object);
+            case VANILLA -> true;
+        };
+    }
+
+    private static AvelSkyElement elementOf(SkyObject object) {
+        return switch (object) {
+            case SUN -> AvelSkyElement.SUN;
+            case MOON -> AvelSkyElement.MOON;
+            case STARS -> AvelSkyElement.STARS;
+            case SKY_DISC, VOID_DISC, SUNSET, HORIZON -> AvelSkyElement.SKY;
+        };
+    }
+
+    private static float[] skyObjectTint(AvelSkyElement element, SkyObject object) {
+        if (object == SkyObject.HORIZON) return AvelWorld.runtime().skyObjectTint(object);
+        return AvelWorld.control().spriteTint(element);
+    }
+
+    private static void renderModElementOnce(AvelSkyElement element) {
+        if (claimModRenderThisFrame(element)) {
+            //#if MC >= 26.3
+            //$$ AvelWorld.control().renderModElement(element, AvelFrameHooks.frameInput(), elementPass);
+            //#else
+            AvelWorld.control().renderModElement(element, AvelFrameHooks.frameInput());
+            //#endif
+        }
+    }
+
+    private static void renderModSkyObjectOnce(AvelSkyElement element, SkyObject object) {
+        if (!claimModRenderThisFrame(element)) return;
+        AvelRuntime runtime = AvelWorld.runtime();
+        runtime.setCurrentSkyObject(object);
+        try {
+            //#if MC >= 26.3
+            //$$ AvelWorld.control().renderModElement(element, AvelFrameHooks.frameInput(), elementPass);
+            //#else
+            AvelWorld.control().renderModElement(element, AvelFrameHooks.frameInput());
+            //#endif
+        } finally {
+            runtime.setCurrentSkyObject(null);
+        }
+    }
+
+    private static boolean claimModRenderThisFrame(AvelSkyElement element) {
+        //#if MC >= 26.3
+        //$$ if (elementPass == null) return false;
+        //#endif
+        if (!AvelFrameHooks.isInFrame() || MOD_RENDERED_THIS_FRAME.contains(element)) return false;
+        MOD_RENDERED_THIS_FRAME.add(element);
+        return true;
+    }
+
+    public static void enterRegion() {
+        MAIN_CLAIMS.clear();
+        MAIN_CLAIMS.addAll(MOD_RENDERED_THIS_FRAME);
+        MOD_RENDERED_THIS_FRAME.clear();
+    }
+
+    public static void exitRegion() {
+        MOD_RENDERED_THIS_FRAME.clear();
+        MOD_RENDERED_THIS_FRAME.addAll(MAIN_CLAIMS);
+    }
+
+    //#if MC < 26.3
+    private static final int ALPHA = 3;
+    private static final float[] SAVED_SHADER_COLOR = new float[4];
+
+    public static boolean beginWeatherMaskOverSkyOverride() {
+        return AvelFrameHooks.isInFrame() && AvelWorld.runtime().beginWeatherMaskOverSkyOverride();
+    }
+
+    public static void endWeatherMaskOverSkyOverride() {
+        AvelWorld.runtime().endWeatherMaskOverSkyOverride();
+    }
+    //#endif
+
     //#if MC >= 26.3
+    //$$ private static final Vector4fc TRANSPARENT = new Vector4f(0.0F, 0.0F, 0.0F, 0.0F);
+    //$$ private static float[] activeTint;
+    //$$ private static boolean hasEnteredSky;
+    //$$ private static boolean isMaskingWeather;
+    //$$ private static RenderPass elementPass;
+//$$
     //$$ public static void ensureSkySection() {
         //$$ if (hasEnteredSky) return;
         //$$ onSkySection();
@@ -161,142 +282,32 @@ public final class AvelSkyHooks {
     //$$ public static boolean isMaskingWeather() {
         //$$ return isMaskingWeather;
     //$$ }
-    //#endif
-
-    public static boolean shouldDrawClouds() {
-        return shouldDrawVanillaElement(AvelSkyElement.CLOUDS, AvelWorld.runtime().shouldDrawClouds());
-    }
-
-    public static boolean shouldDrawWeather() {
-        return shouldDrawVanillaElement(AvelSkyElement.WEATHER, AvelWorld.runtime().shouldDrawWeather());
-    }
-
-    public static boolean shouldSpawnWeatherParticles() {
-        return AvelWorld.runtime().shouldSpawnWeatherParticles();
-    }
-
-    //#if MC < 26.3
-    public static boolean beginWeatherMaskOverSkyOverride() {
-        return AvelFrameHooks.isInFrame() && AvelWorld.runtime().beginWeatherMaskOverSkyOverride();
-    }
-
-    public static void endWeatherMaskOverSkyOverride() {
-        AvelWorld.runtime().endWeatherMaskOverSkyOverride();
-    }
-    //#endif
-
-    public static void tiltSunPath(PoseStack poseStack) {
-        float degrees = AvelWorld.runtime().sunPathRotation();
-        if (degrees != 0.0f) {
-            //#if MC >= 26.3
-            //$$ poseStack.rotateDegrees(Axis.ZP, degrees);
-            //#else
-            poseStack.mulPose(Axis.ZP.rotationDegrees(degrees));
-            //#endif
-        }
-    }
-
-    public static boolean beginSkyObject(SkyObject object) {
-        AvelSkyElement element = elementOf(object);
-        if (!shouldDrawSkyObject(element, object)) return false;
-        float[] tint = skyObjectTint(element, object);
-        if (tint != null) tintShaderColor(tint);
-        AvelWorld.runtime().setCurrentSkyObject(object);
-        return true;
-    }
+//$$
+    //$$ public static void endSkyObject() {
+        //$$ AvelWorld.runtime().setCurrentSkyObject(null);
+        //$$ activeTint = null;
+    //$$ }
+//$$
+    //$$ private static void tintShaderColor(float[] tint) {
+        //$$ activeTint = tint;
+    //$$ }
+    //#else
+    private static boolean isShaderColorTinted;
 
     public static void endSkyObject() {
         AvelWorld.runtime().setCurrentSkyObject(null);
-        //#if MC >= 26.3
-        //$$ activeTint = null;
-        //#else
         if (isShaderColorTinted) {
             isShaderColorTinted = false;
             RenderSystem.setShaderColor(SAVED_SHADER_COLOR[RED], SAVED_SHADER_COLOR[GREEN], SAVED_SHADER_COLOR[BLUE], SAVED_SHADER_COLOR[ALPHA]);
         }
-        //#endif
-    }
-
-    private static boolean shouldDrawVanillaElement(AvelSkyElement element, boolean isEnabledByPack) {
-        return switch (AvelWorld.control().mode(element)) {
-            case PACK -> isEnabledByPack;
-            case VANILLA -> true;
-            case HIDDEN -> false;
-            case MOD -> {
-                renderModElementOnce(element);
-                yield false;
-            }
-        };
-    }
-
-    private static boolean shouldDrawSkyObject(AvelSkyElement element, SkyObject object) {
-        return switch (AvelWorld.control().mode(element)) {
-            case HIDDEN -> false;
-            case MOD -> {
-                renderModSkyObjectOnce(element, object);
-                yield false;
-            }
-            case PACK -> AvelWorld.runtime().shouldDrawSkyObject(object);
-            case VANILLA -> true;
-        };
-    }
-
-    private static AvelSkyElement elementOf(SkyObject object) {
-        return switch (object) {
-            case SUN -> AvelSkyElement.SUN;
-            case MOON -> AvelSkyElement.MOON;
-            case STARS -> AvelSkyElement.STARS;
-            case SKY_DISC, VOID_DISC, SUNSET, HORIZON -> AvelSkyElement.SKY;
-        };
-    }
-
-    private static float[] skyObjectTint(AvelSkyElement element, SkyObject object) {
-        if (object == SkyObject.HORIZON) return AvelWorld.runtime().skyObjectTint(object);
-        return AvelWorld.control().spriteTint(element);
     }
 
     private static void tintShaderColor(float[] tint) {
-        //#if MC >= 26.3
-        //$$ activeTint = tint;
-        //#else
         float[] color = RenderSystem.getShaderColor();
         System.arraycopy(color, 0, SAVED_SHADER_COLOR, 0, SAVED_SHADER_COLOR.length);
         RenderSystem.setShaderColor(color[RED] * tint[RED], color[GREEN] * tint[GREEN], color[BLUE] * tint[BLUE], color[ALPHA]);
         isShaderColorTinted = true;
-        //#endif
     }
+    //#endif
 
-    private static void renderModElementOnce(AvelSkyElement element) {
-        if (claimModRenderThisFrame(element)) {
-            //#if MC >= 26.3
-            //$$ AvelWorld.control().renderModElement(element, AvelFrameHooks.frameInput(), elementPass);
-            //#else
-            AvelWorld.control().renderModElement(element, AvelFrameHooks.frameInput());
-            //#endif
-        }
-    }
-
-    private static void renderModSkyObjectOnce(AvelSkyElement element, SkyObject object) {
-        if (!claimModRenderThisFrame(element)) return;
-        AvelRuntime runtime = AvelWorld.runtime();
-        runtime.setCurrentSkyObject(object);
-        try {
-            //#if MC >= 26.3
-            //$$ AvelWorld.control().renderModElement(element, AvelFrameHooks.frameInput(), elementPass);
-            //#else
-            AvelWorld.control().renderModElement(element, AvelFrameHooks.frameInput());
-            //#endif
-        } finally {
-            runtime.setCurrentSkyObject(null);
-        }
-    }
-
-    private static boolean claimModRenderThisFrame(AvelSkyElement element) {
-        //#if MC >= 26.3
-        //$$ if (elementPass == null) return false;
-        //#endif
-        if (!AvelFrameHooks.isInFrame() || MOD_RENDERED_THIS_FRAME.contains(element)) return false;
-        MOD_RENDERED_THIS_FRAME.add(element);
-        return true;
-    }
 }

@@ -77,7 +77,6 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.ToIntFunction;
-import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -214,7 +213,7 @@ public final class AvelRuntimeManager implements AvelApi {
         return this.tier;
     }
 
-    public void applyRendererSettings(String pack, float renderScale, int shadowCadence, int shadowDistance) {
+    public void applyRendererSettings(String pack, float renderScale, boolean isAdaptive, int shadowCadence, int shadowDistance) {
         AvelConfig current = config();
         boolean hasChanged = current.set(AvelConfig.PACK_NAME, pack);
         hasChanged |= current.set(AvelConfig.RENDER_SCALE, renderScale);
@@ -498,6 +497,7 @@ public final class AvelRuntimeManager implements AvelApi {
         this.objects.clear(owner);
         this.decals.clear(owner);
         this.views.clear(owner);
+        this.regions.unregister(owner);
     }
 
     @Override

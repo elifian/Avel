@@ -29,10 +29,12 @@ abstract class SpriteContentsTickerMixin implements AvelSpriteAnimation.Ticker {
 //#if MC >= 26.3
     //$$ @Inject(method = "tick", at = @At("RETURN"))
     //$$ private void avel$reportFrameToMirror(CallbackInfo ci) {
+        //$$ if (this.avel$animation != null) this.avel$animation.ticked(this.frame, this.subFrame);
+    //$$ }
 //#else
     @Inject(method = "tickAndUpload", at = @At("RETURN"))
     private void avel$reportFrameToMirror(int x, int y, CallbackInfo ci) {
-//#endif
         if (this.avel$animation != null) this.avel$animation.ticked(this.frame, this.subFrame);
     }
+//#endif
 }

@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import net.minecraft.core.SectionPos;
 //#if MC >= 26.3
 //$$ import net.caffeinemc.mods.sodium.client.gpu.device.batch.MultiDrawBatch;
 //#elseif MC >= 1.21.1
@@ -15,7 +16,6 @@ import net.caffeinemc.mods.sodium.client.gl.device.MultiDrawBatch;
 //#else
 //$$ import me.jellysquid.mods.sodium.client.gl.device.MultiDrawBatch;
 //#endif
-import net.minecraft.core.SectionPos;
 
 public final class AvelSodiumSectionDraws {
     private static final Map<MultiDrawBatch, SectionStarts> STARTS_BY_BATCH = new WeakHashMap<>();

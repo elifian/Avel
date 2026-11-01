@@ -30,14 +30,14 @@ import net.minecraft.client.Options;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
-//#if MC >= 26.3
-//$$ import net.minecraft.client.input.KeyEvent;
-//$$ import net.minecraft.client.input.MouseButtonEvent;
-//#endif
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
+//#if MC >= 26.3
+//$$ import net.minecraft.client.input.KeyEvent;
+//$$ import net.minecraft.client.input.MouseButtonEvent;
+//#endif
 
 public class AvelOptionsScreen extends AvelStyledScreen {
     private static final String TITLE_KEY = "avel.options.title";
@@ -159,11 +159,7 @@ public class AvelOptionsScreen extends AvelStyledScreen {
             this.toggleLivePreview();
             return true;
         }
-//#if MC >= 26.3
-        //$$ KeyMapping movementKey = this.movementKey(event);
-//#else
         KeyMapping movementKey = this.movementKey(keyCode, scanCode);
-//#endif
         if (movementKey != null) {
             movementKey.setDown(true);
             return true;
@@ -295,18 +291,6 @@ public class AvelOptionsScreen extends AvelStyledScreen {
         return super.mouseReleased(mouseX, mouseY, button);
 //#endif
     }
-
-//#if MC >= 1.21.1
-    @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        return this.scrollListUnderMouse(mouseX, scrollY) || super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
-    }
-//#else
-    //$$ @Override
-    //$$ public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        //$$ return this.scrollListUnderMouse(mouseX, delta) || super.mouseScrolled(mouseX, mouseY, delta);
-    //$$ }
-//#endif
 
     @Override
     public void onClose() {
@@ -784,4 +768,16 @@ public class AvelOptionsScreen extends AvelStyledScreen {
 
     private record HoveredRow(Row row, int top) {
     }
+
+//#if MC >= 1.21.1
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        return this.scrollListUnderMouse(mouseX, scrollY) || super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+//#else
+    //$$ @Override
+    //$$ public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        //$$ return this.scrollListUnderMouse(mouseX, delta) || super.mouseScrolled(mouseX, mouseY, delta);
+    //$$ }
+//#endif
 }

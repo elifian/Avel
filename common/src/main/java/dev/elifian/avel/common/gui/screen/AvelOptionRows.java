@@ -19,12 +19,12 @@ import dev.elifian.avel.common.pack.option.AvelOptionSet;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
-//#if MC >= 26.3
-//$$ import net.minecraft.client.Minecraft;
-//#endif
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+//#if MC >= 26.3
+//$$ import net.minecraft.client.Minecraft;
+//#endif
 
 final class AvelOptionRows {
     private static final String RESULT_COUNT_KEY = "avel.options.search.results";

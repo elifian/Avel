@@ -9,11 +9,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(CapeLayer.class)
 public abstract class CapeLayerMixin {
-//#if MC >= 26.3
-    //$$ private static final String RENDER = "submit(Lcom/mojang/blaze3d/vertex/PoseStack;" + "Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/renderer/entity/state/AvatarRenderState;FF)V";
-//#else
-    private static final String RENDER = "render(Lcom/mojang/blaze3d/vertex/PoseStack;" + "Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/player/AbstractClientPlayer;" + "FFFFFF)V";
-//#endif
 
     @Inject(method = RENDER, at = @At("HEAD"))
     private void avel$beginCape(CallbackInfo ci) {
@@ -24,4 +19,10 @@ public abstract class CapeLayerMixin {
     private void avel$endCape(CallbackInfo ci) {
         AvelMaterialIds.endItem();
     }
+
+//#if MC >= 26.3
+    //$$ private static final String RENDER = "submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/renderer/entity/state/AvatarRenderState;FF)V";
+//#else
+    private static final String RENDER = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/player/AbstractClientPlayer;FFFFFF)V";
+//#endif
 }

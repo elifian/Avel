@@ -1,8 +1,6 @@
 package dev.elifian.avel.common.runtime.uniform.view;
 
-//#if MC < 26.3
-import dev.elifian.avel.common.compat.sodium.AvelSodiumCompat;
-//#endif
+
 import dev.elifian.avel.common.config.AvelConfig;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.runtime.chunk.AvelChunkDrawTransform;
@@ -65,12 +63,15 @@ public final class AvelShadowReuse {
     }
 
     boolean isStale() {
-        return hasNewTerrain() || this.plannedCasterLayers != this.builtCasterLayers || this.keptFrames >= AvelRuntimeManager.get().setting(AvelConfig.SHADOW_REUSE_FRAMES)
-                //#if MC < 26.3
-                || !AvelSodiumCompat.isSodiumPresent() && areBlocksSettling();
-                //#else
-                //$$ || areBlocksSettling();
-                //#endif
+        return hasNewTerrain() || this.plannedCasterLayers != this.builtCasterLayers || this.keptFrames >= AvelRuntimeManager.get().setting(AvelConfig.SHADOW_REUSE_FRAMES) || needsSettleRebuild();
+    }
+
+    private static boolean needsSettleRebuild() {
+//#if MC < 26.3
+        return !AvelSodiumCompat.isSodiumPresent() && areBlocksSettling();
+//#else
+        //$$ return areBlocksSettling();
+//#endif
     }
 
     void rebuilt() {

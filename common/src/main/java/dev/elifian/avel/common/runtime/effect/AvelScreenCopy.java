@@ -1,17 +1,15 @@
 package dev.elifian.avel.common.runtime.effect;
 
-//#if MC < 26.3
-import com.mojang.blaze3d.pipeline.RenderTarget;
-//#endif
 import dev.elifian.avel.common.runtime.texture.target.AvelTargets;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
-//#if MC >= 26.3
-//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderTarget;
-//#endif
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuSampler;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
+//#if MC >= 26.3
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderTarget;
+//#endif
 //#if MC < 26.3
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import net.minecraft.client.Minecraft;
 //#endif
 
@@ -29,18 +27,6 @@ public final class AvelScreenCopy {
     public AvelScreenCopy(ChaosGpuExecutor executor, AvelTargets targets) {
         this.executor = executor;
         this.targets = targets;
-    }
-
-    public void copyMainTarget() {
-        //#if MC >= 26.3
-        //$$ ChaosGpuRenderTarget main = this.executor.mainRenderTarget();
-        //$$ ensureTextureSize(main.width(), main.height());
-        //#else
-        RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
-        ensureTextureSize(main.width, main.height);
-        //#endif
-        this.executor.blitColor(this.executor.mainRenderTarget(), COLOR_ATTACHMENT, this.targets.framebuffer(this.texture, null), COLOR_ATTACHMENT, IS_LINEAR_FILTERED);
-        this.isSampled = true;
     }
 
     public void stopSampling() {
@@ -64,4 +50,20 @@ public final class AvelScreenCopy {
         this.texture = this.executor.createTexture2D(TEXTURE_LABEL, ChaosGpuTextureFormat.RGBA8, width, height, SINGLE_MIP_LEVEL);
         this.executor.setSampler(this.texture, ChaosGpuSampler.LINEAR_CLAMP);
     }
+
+//#if MC >= 26.3
+    //$$ public void copyMainTarget() {
+        //$$ ChaosGpuRenderTarget main = this.executor.mainRenderTarget();
+        //$$ ensureTextureSize(main.width(), main.height());
+        //$$ this.executor.blitColor(this.executor.mainRenderTarget(), COLOR_ATTACHMENT, this.targets.framebuffer(this.texture, null), COLOR_ATTACHMENT, IS_LINEAR_FILTERED);
+        //$$ this.isSampled = true;
+    //$$ }
+//#else
+    public void copyMainTarget() {
+        RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+        ensureTextureSize(main.width, main.height);
+        this.executor.blitColor(this.executor.mainRenderTarget(), COLOR_ATTACHMENT, this.targets.framebuffer(this.texture, null), COLOR_ATTACHMENT, IS_LINEAR_FILTERED);
+        this.isSampled = true;
+    }
+//#endif
 }

@@ -1,4 +1,4 @@
-//#if MC >= 1.21.1
+//#file-if MC >= 1.21.1
 package dev.elifian.avel.common.compat.sodium.config;
 
 import dev.elifian.avel.common.Avel;
@@ -357,4 +357,3 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
         }
     }
 }
-//#endif

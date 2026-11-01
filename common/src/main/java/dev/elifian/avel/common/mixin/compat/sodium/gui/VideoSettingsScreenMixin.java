@@ -1,4 +1,4 @@
-//#if MC >= 1.21.1
+//#file-if MC >= 1.21.1
 package dev.elifian.avel.common.mixin.compat.sodium.gui;
 
 import dev.elifian.avel.common.compat.sodium.config.AvelSodiumSliderPreview;
@@ -25,4 +25,3 @@ abstract class VideoSettingsScreenMixin {
         AvelSodiumSliderPreview.release();
     }
 }
-//#endif

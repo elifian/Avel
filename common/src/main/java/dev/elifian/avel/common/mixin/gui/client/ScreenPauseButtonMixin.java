@@ -3,14 +3,8 @@ package dev.elifian.avel.common.mixin.gui.client;
 import dev.elifian.avel.common.gui.AvelKeys;
 import dev.elifian.avel.common.gui.AvelPauseButton;
 import java.util.List;
-//#if MC < 26.3
-import net.minecraft.client.Minecraft;
-//#endif
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
-//#if MC >= 26.3
-//$$ import net.minecraft.client.input.KeyEvent;
-//#endif
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -19,6 +13,12 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+//#if MC < 26.3
+import net.minecraft.client.Minecraft;
+//#endif
+//#if MC >= 26.3
+//$$ import net.minecraft.client.input.KeyEvent;
+//#endif
 
 @Mixin(value = Screen.class, priority = 1100)
 abstract class ScreenPauseButtonMixin {
@@ -31,16 +31,6 @@ abstract class ScreenPauseButtonMixin {
 
     @Shadow
     protected abstract void removeWidget(GuiEventListener widget);
-
-//#if MC >= 26.3
-    //$$ @Inject(method = "init(II)V", at = @At("TAIL"))
-    //$$ private void avel$addPauseButtonOnInit(int width, int height, CallbackInfo ci) {
-//#else
-    @Inject(method = "init(Lnet/minecraft/client/Minecraft;II)V", at = @At("TAIL"))
-    private void avel$addPauseButtonOnInit(Minecraft minecraft, int width, int height, CallbackInfo ci) {
-//#endif
-        this.avel$addPauseButton();
-    }
 
     @Inject(method = "rebuildWidgets", at = @At("TAIL"))
     private void avel$addPauseButtonOnRebuild(CallbackInfo ci) {

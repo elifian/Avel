@@ -1,6 +1,7 @@
 package dev.elifian.avel.common.world.terrain;
 
 import dev.elifian.avel.common.mixin.render.client.pipeline.LevelRendererInvoker;
+import dev.elifian.avel.common.world.hook.AvelFrameHooks;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ViewArea;
@@ -38,10 +39,10 @@ public final class AvelVanillaTerrain {
 //#endif
     private static final Matrix4f SHADOW_CLIP = new Matrix4f();
     private static final FrustumIntersection SHADOW_FRUSTUM = new FrustumIntersection();
-//#if MC >= 1.21.1
-//#if MC < 26.3
+//#if MC >= 1.21.1 && MC < 26.3
     private static final Matrix4f MODEL_VIEW = new Matrix4f();
 //#endif
+//#if MC >= 1.21.1
     private static final ObjectArrayList<SectionRenderDispatcher.RenderSection> SHADOW_SECTIONS = new ObjectArrayList<>();
     private static final ObjectArrayList<SectionRenderDispatcher.RenderSection> CAMERA_SECTIONS = new ObjectArrayList<>();
 //#else
@@ -100,28 +101,6 @@ public final class AvelVanillaTerrain {
         //$$ }
     //$$ }
 //#else
-    public static void renderLayer(RenderType layer, Matrix4fc modelView, Matrix4fc projection, double camX, double camY, double camZ) {
-        LevelRendererInvoker renderer = renderer();
-        if (!isShadowPass) {
-            draw(renderer, layer, modelView, projection, camX, camY, camZ);
-            return;
-        }
-//#if MC >= 1.21.1
-        ObjectArrayList<SectionRenderDispatcher.RenderSection> sections = renderer.avel$visibleSections();
-//#else
-        //$$ ObjectArrayList<Object> sections = renderer.avel$renderChunksInFrustum();
-//#endif
-        CAMERA_SECTIONS.addAll(sections);
-        sections.clear();
-        sections.addAll(SHADOW_SECTIONS);
-        try {
-            drawWithoutConsumingTranslucentResort(renderer, layer, modelView, projection, camX, camY, camZ);
-        } finally {
-            sections.clear();
-            sections.addAll(CAMERA_SECTIONS);
-            CAMERA_SECTIONS.clear();
-        }
-    }
 //#endif
 
 //#if MC >= 26.3
@@ -183,52 +162,6 @@ public final class AvelVanillaTerrain {
         //$$ }
     //$$ }
 //#endif
-
-//#if MC < 26.3
-    private static void drawWithoutConsumingTranslucentResort(LevelRendererInvoker renderer, RenderType layer, Matrix4fc modelView, Matrix4fc projection, double camX, double camY, double camZ) {
-        double resortX = renderer.avel$xTransparentOld();
-        double resortY = renderer.avel$yTransparentOld();
-        double resortZ = renderer.avel$zTransparentOld();
-        setLastTranslucentResortPosition(renderer, camX, camY, camZ);
-        try {
-            draw(renderer, layer, modelView, projection, camX, camY, camZ);
-        } finally {
-            setLastTranslucentResortPosition(renderer, resortX, resortY, resortZ);
-        }
-    }
-
-    private static void setLastTranslucentResortPosition(LevelRendererInvoker renderer, double x, double y, double z) {
-        renderer.avel$setXTransparentOld(x);
-        renderer.avel$setYTransparentOld(y);
-        renderer.avel$setZTransparentOld(z);
-    }
-
-    private static void draw(LevelRendererInvoker renderer, RenderType layer, Matrix4fc modelView, Matrix4fc projection, double camX, double camY, double camZ) {
-//#if MC >= 1.21.1
-        renderer.avel$renderSectionLayer(layer, camX, camY, camZ, MODEL_VIEW.set(modelView), PROJECTION.set(projection));
-//#else
-        //$$ POSE.last().pose().set(modelView);
-        //$$ renderer.avel$renderChunkLayer(layer, POSE, camX, camY, camZ, PROJECTION.set(projection));
-//#endif
-    }
-//#endif
-
-    private static boolean isInShadowFrustum(BlockPos sectionOrigin, double camX, double camY, double camZ) {
-        float x = (float) (sectionOrigin.getX() - camX);
-        float y = (float) (sectionOrigin.getY() - camY);
-        float z = (float) (sectionOrigin.getZ() - camZ);
-        float minX = x - MODEL_OVERHANG_PAST_SECTION;
-        float minY = y - MODEL_OVERHANG_PAST_SECTION;
-        float minZ = z - MODEL_OVERHANG_PAST_SECTION;
-        float maxX = x + SECTION_SIZE + MODEL_OVERHANG_PAST_SECTION;
-        float maxY = y + SECTION_SIZE + MODEL_OVERHANG_PAST_SECTION;
-        float maxZ = z + SECTION_SIZE + MODEL_OVERHANG_PAST_SECTION;
-        return shadowCasterBounds.contains(SHADOW_FRUSTUM, minX, minY, minZ, maxX, maxY, maxZ);
-    }
-
-    private static LevelRendererInvoker renderer() {
-        return (LevelRendererInvoker) Minecraft.getInstance().levelRenderer;
-    }
 
 //#if MC < 1.21.1
     //$$ private static Object reusedInfo(int gridIndex, ChunkRenderDispatcher.RenderChunk chunk) {

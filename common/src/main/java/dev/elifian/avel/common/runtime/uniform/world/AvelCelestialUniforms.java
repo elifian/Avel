@@ -4,18 +4,16 @@ import dev.elifian.avel.common.api.control.AvelSceneValue;
 import dev.elifian.avel.common.runtime.control.scene.AvelSceneControlImpl;
 import dev.elifian.avel.common.runtime.uniform.AvelFrameWriter;
 import dev.elifian.avel.common.runtime.uniform.view.AvelViewMatrices;
-//#if MC >= 26.3
-//$$ import net.minecraft.client.Minecraft;
-//#endif
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.util.Mth;
-//#if MC >= 26.3
-//$$ import net.minecraft.world.attribute.EnvironmentAttributes;
-//#endif
 import net.minecraft.world.level.Level;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
+//#if MC >= 26.3
+//$$ import net.minecraft.client.Minecraft;
+//$$ import net.minecraft.world.attribute.EnvironmentAttributes;
+//#endif
 
 public final class AvelCelestialUniforms {
     public static final float DEGREES_TO_RADIANS = (float) (Math.PI / 180.0);
@@ -119,19 +117,6 @@ public final class AvelCelestialUniforms {
         float scaleToCelestialDistance = CELESTIAL_DISTANCE / length;
         viewPosition.set(direction[0] * scaleToCelestialDistance, direction[1] * scaleToCelestialDistance, direction[2] * scaleToCelestialDistance);
         return true;
-    }
-
-    private static int vanillaWorldTime(ClientLevel level) {
-        //#if MC >= 26.3
-        //$$ boolean reportsOverworldTime = Level.NETHER.equals(level.dimension()) || Level.END.equals(level.dimension());
-        //$$ long dayTime = reportsOverworldTime ? level.getOverworldClockTime() : level.getDefaultClockTime();
-        //$$ return (int) (dayTime % AvelTimeUniforms.TICKS_PER_DAY);
-        //#else
-        long dayTime = level.getDayTime();
-        boolean reportsRealDayTime = Level.NETHER.equals(level.dimension()) || Level.END.equals(level.dimension());
-        if (reportsRealDayTime) return (int) (dayTime % AvelTimeUniforms.TICKS_PER_DAY);
-        return (int) level.dimensionType().fixedTime().orElse(dayTime % AvelTimeUniforms.TICKS_PER_DAY);
-        //#endif
     }
 
     private static float celestialAngleWithoutFixedTime(long dayTime) {

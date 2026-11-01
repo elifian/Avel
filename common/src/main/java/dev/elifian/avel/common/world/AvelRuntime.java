@@ -1,5 +1,9 @@
 package dev.elifian.avel.common.world;
 
+
+import dev.elifian.avel.common.api.shader.AvelProgramFamily;
+import dev.elifian.avel.common.pack.properties.directive.AvelParticleOrdering;
+import dev.elifian.avel.common.world.terrain.AvelTerrainProgram;
 //#if MC >= 26.3
 //$$ import com.mojang.renderpearl.api.textures.GpuTextureView;
 //$$ import dev.elifian.avel.common.runtime.draw.host.AvelHostDraw;
@@ -9,16 +13,12 @@ import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.elifian.avel.common.api.shader.AvelShaderInjection;
+import dev.elifian.avel.common.glsl.layout.AvelVertexLayout;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
 //#endif
-import dev.elifian.avel.common.api.shader.AvelProgramFamily;
-import dev.elifian.avel.common.pack.properties.directive.AvelParticleOrdering;
 //#if MC < 26.3
 import dev.elifian.avel.common.world.hook.AvelShaderHooks;
-//#endif
-import dev.elifian.avel.common.world.terrain.AvelTerrainProgram;
-//#if MC < 26.3
 import java.util.List;
 import net.minecraft.client.renderer.ShaderInstance;
 //#endif
@@ -27,34 +27,6 @@ public interface AvelRuntime {
     boolean isActive();
 
     void enterPhase(AvelWorldPhase phase, AvelFrameInput frameInput);
-
-//#if MC >= 26.3
-    //$$ boolean takeOverDraw(AvelHostDraw draw);
-//$$
-    //$$ boolean takesOverTerrainDraws();
-//#else
-    boolean applyVanillaShader(ShaderInstance shader);
-
-    default void jitterKeptVanillaShader(ShaderInstance shader) {
-    }
-
-    void releaseVanillaShader();
-
-    default boolean vanillaShaderMatches(VertexFormat format) {
-        return true;
-    }
-
-    default ChaosGpuPipeline bindRetainedGeometry(ChaosGpuRenderPass pass, ShaderInstance shader, List<AvelShaderInjection> injections) {
-        return null;
-    }
-
-    default ChaosGpuPipeline bindEffectGeometry(ChaosGpuRenderPass pass, ShaderInstance shader, List<AvelShaderInjection> injections) {
-        return null;
-    }
-
-    default void releaseChaosGeometry() {
-    }
-//#endif
 
     boolean isRenderingShadow();
 
@@ -73,27 +45,9 @@ public interface AvelRuntime {
 
     AvelTerrainProgram terrainProgram(TerrainLayer layer);
 
-//#if MC < 26.3
-    default boolean interceptVanillaUniform(Uniform uniform) {
-        return false;
-    }
-
-    default void uploadInterceptedUniforms(VertexBuffer drawnStaticBuffer) {
-    }
-//#endif
-
     default boolean redirectMainTarget() {
         return false;
     }
-
-//#if MC < 26.3
-    default int sceneDepthTexture() {
-        return AvelShaderHooks.NO_SCENE_DEPTH;
-    }
-
-    default void fitScreenSizeToTargets(ShaderInstance shader) {
-    }
-//#endif
 
     default boolean shouldDrawWeather() {
         return true;
@@ -146,45 +100,8 @@ public interface AvelRuntime {
     default void setCurrentSkyObject(SkyObject object) {
     }
 
-//#if MC >= 26.3
-    //$$ default GpuTextureView routeVanillaSkyPass(int width, int height) {
-        //$$ return null;
-    //$$ }
-//$$
-    //$$ default void endVanillaSkyPass() {
-    //$$ }
-//$$
-    //$$ default boolean masksSkyAlpha() {
-        //$$ return false;
-    //$$ }
-//$$
-    //$$ default GpuTextureView weatherMaskTarget() {
-        //$$ return null;
-    //$$ }
-//#else
-    default boolean beginWeatherMaskOverSkyOverride() {
-        return false;
-    }
-
-    default void endWeatherMaskOverSkyOverride() {
-    }
-//#endif
-
     default void forceDrawFamily(AvelProgramFamily family) {
     }
-
-//#if MC >= 26.3
-    //$$ default ChaosGpuTexture translucentDepthTexture() {
-        //$$ return null;
-    //$$ }
-//$$
-    //$$ default void copyTranslucentDepth() {
-    //$$ }
-//#else
-    default int copyTranslucentDepth() {
-        return 0;
-    }
-//#endif
 
     enum SkyObject {
         SUN,
@@ -209,4 +126,85 @@ public interface AvelRuntime {
         TRANSLUCENT,
         TRIPWIRE
     }
+
+//#if MC >= 26.3
+    //$$ boolean takeOverDraw(AvelHostDraw draw);
+//$$
+    //$$ boolean takesOverTerrainDraws();
+//$$
+    //$$ default GpuTextureView routeVanillaSkyPass(int width, int height) {
+        //$$ return null;
+    //$$ }
+//$$
+    //$$ default void endVanillaSkyPass() {
+    //$$ }
+//$$
+    //$$ default boolean masksSkyAlpha() {
+        //$$ return false;
+    //$$ }
+//$$
+    //$$ default GpuTextureView weatherMaskTarget() {
+        //$$ return null;
+    //$$ }
+//$$
+    //$$ default ChaosGpuTexture translucentDepthTexture() {
+        //$$ return null;
+    //$$ }
+//$$
+    //$$ default void copyTranslucentDepth() {
+    //$$ }
+//#else
+    boolean applyVanillaShader(ShaderInstance shader);
+
+    default void jitterKeptVanillaShader(ShaderInstance shader) {
+    }
+
+    void releaseVanillaShader();
+
+    default boolean vanillaShaderMatches(VertexFormat format) {
+        return true;
+    }
+
+    default ChaosGpuPipeline bindRetainedGeometry(ChaosGpuRenderPass pass, ShaderInstance shader, List<AvelShaderInjection> injections) {
+        return null;
+    }
+
+    default ChaosGpuPipeline bindEffectGeometry(ChaosGpuRenderPass pass, ShaderInstance shader, List<AvelShaderInjection> injections) {
+        return null;
+    }
+
+    default ChaosGpuPipeline bindForeignGeometry(ChaosGpuRenderPass pass, ShaderInstance shader, AvelVertexLayout layout) {
+        return null;
+    }
+
+    default void releaseChaosGeometry() {
+    }
+
+    default boolean beginWeatherMaskOverSkyOverride() {
+        return false;
+    }
+
+    default void endWeatherMaskOverSkyOverride() {
+    }
+
+    default int copyTranslucentDepth() {
+        return 0;
+    }
+//#endif
+
+//#if MC < 26.3
+    default boolean interceptVanillaUniform(Uniform uniform) {
+        return false;
+    }
+
+    default void uploadInterceptedUniforms(VertexBuffer drawnStaticBuffer) {
+    }
+
+    default int sceneDepthTexture() {
+        return AvelShaderHooks.NO_SCENE_DEPTH;
+    }
+
+    default void fitScreenSizeToTargets(ShaderInstance shader) {
+    }
+//#endif
 }

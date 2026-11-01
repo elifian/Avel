@@ -10,9 +10,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
-//#if MC >= 26.3
-//$$ import net.minecraft.world.attribute.EnvironmentAttributes;
-//#endif
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.level.biome.Biome;
@@ -20,6 +17,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
 //#if MC >= 26.3
+//$$ import net.minecraft.world.attribute.EnvironmentAttributes;
 //$$ import org.joml.Vector3fc;
 //#endif
 

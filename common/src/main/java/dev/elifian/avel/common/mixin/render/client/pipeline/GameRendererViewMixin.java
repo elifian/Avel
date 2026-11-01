@@ -20,21 +20,7 @@ import net.minecraft.client.DeltaTracker;
 
 @Mixin(GameRenderer.class)
 abstract class GameRendererViewMixin {
-    private static final String RENDER_SCREEN_EFFECT = "Lnet/minecraft/client/renderer/ScreenEffectRenderer;renderScreenEffect(Lnet/minecraft/client/Minecraft;" + "Lcom/mojang/blaze3d/vertex/PoseStack;)V";
-
-//#if MC >= 1.21.1
-    @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;)V"))
-    private void avel$renderExtraViewsFirst(GameRenderer renderer, DeltaTracker deltaTracker, Operation<Void> original) {
-        views().renderDueViews(deltaTracker.getGameTimeDeltaPartialTick(true), () -> original.call(renderer, deltaTracker));
-        original.call(renderer, deltaTracker);
-    }
-//#else
-    //$$ @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;" + "renderLevel(FJLcom/mojang/blaze3d/vertex/PoseStack;)V"))
-    //$$ private void avel$renderExtraViewsFirst(GameRenderer renderer, float partialTick, long finishNanos, PoseStack poseStack, Operation<Void> original) {
-        //$$ views().renderDueViews(partialTick, () -> original.call(renderer, partialTick, finishNanos, new PoseStack()));
-        //$$ original.call(renderer, partialTick, finishNanos, poseStack);
-    //$$ }
-//#endif
+    private static final String RENDER_SCREEN_EFFECT = "Lnet/minecraft/client/renderer/ScreenEffectRenderer;renderScreenEffect(Lnet/minecraft/client/Minecraft;Lcom/mojang/blaze3d/vertex/PoseStack;)V";
 
     @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;bobHurt(Lcom/mojang/blaze3d/vertex/PoseStack;F)V"))
     private void avel$rollExtraViewInsteadOfHurtBob(GameRenderer renderer, PoseStack poseStack, float partialTick, Operation<Void> original) {
@@ -70,4 +56,18 @@ abstract class GameRendererViewMixin {
     private static AvelViewsImpl views() {
         return AvelRuntimeManager.get().views();
     }
+
+//#if MC >= 1.21.1
+    @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;)V"))
+    private void avel$renderExtraViewsFirst(GameRenderer renderer, DeltaTracker deltaTracker, Operation<Void> original) {
+        views().renderDueViews(deltaTracker.getGameTimeDeltaPartialTick(true), () -> original.call(renderer, deltaTracker));
+        original.call(renderer, deltaTracker);
+    }
+//#else
+    //$$ @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;renderLevel(FJLcom/mojang/blaze3d/vertex/PoseStack;)V"))
+    //$$ private void avel$renderExtraViewsFirst(GameRenderer renderer, float partialTick, long finishNanos, PoseStack poseStack, Operation<Void> original) {
+        //$$ views().renderDueViews(partialTick, () -> original.call(renderer, partialTick, finishNanos, new PoseStack()));
+        //$$ original.call(renderer, partialTick, finishNanos, poseStack);
+    //$$ }
+//#endif
 }

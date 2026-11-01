@@ -1,32 +1,29 @@
 package dev.elifian.avel.common.world.hook;
 
+
+import dev.elifian.avel.common.api.control.AvelSceneValue;
+import dev.elifian.avel.common.world.AvelWorld;
+import dev.elifian.avel.common.world.AvelWorldControl;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
 //#if MC < 26.3
 import com.mojang.blaze3d.shaders.FogShape;
 import com.mojang.blaze3d.systems.RenderSystem;
 //#endif
-import dev.elifian.avel.common.api.control.AvelSceneValue;
-import dev.elifian.avel.common.world.AvelWorld;
-import dev.elifian.avel.common.world.AvelWorldControl;
 //#if MC >= 26.3
 //$$ import net.minecraft.client.Minecraft;
 //$$ import net.minecraft.client.multiplayer.ClientLevel;
 //$$ import net.minecraft.client.renderer.fog.FogData;
-//#endif
-import net.minecraft.resources.ResourceLocation;
-//#if MC >= 26.3
 //$$ import net.minecraft.util.Mth;
 //$$ import net.minecraft.world.attribute.EnvironmentAttribute;
 //$$ import net.minecraft.world.attribute.EnvironmentAttributes;
 //$$ import net.minecraft.world.level.MoonPhase;
-//#else
-import net.minecraft.world.level.dimension.DimensionType;
-//#endif
-import net.minecraft.world.phys.Vec3;
-//#if MC >= 26.3
 //$$ import org.joml.Vector3f;
 //$$ import org.joml.Vector3fc;
 //$$ import org.joml.Vector4f;
 //$$ import org.joml.Vector4fc;
+//#else
+import net.minecraft.world.level.dimension.DimensionType;
 //#endif
 
 public final class AvelSceneHooks {
@@ -37,21 +34,54 @@ public final class AvelSceneHooks {
     private static final long TICKS_PER_DAY = 24000L;
     private static final int SPHERE_FOG_SHAPE = 0;
     private static final int CYLINDER_FOG_SHAPE = 1;
-    //#if MC >= 26.3
-    //$$ private static final float FULL_TURN_DEGREES = 360.0f;
-    //$$ private static final float MOON_OFFSET_DEGREES = 180.0f;
-    //$$ private static final double QUARTER_TURN = 0.25;
-    //$$ private static final float NO_FOG = Float.MAX_VALUE;
-    //#else
-    private static final float CLEAR_ALPHA = 0.0f;
-    //#endif
     private static final float[] FOG_RGB = new float[3];
     private static final float[] COLOR_RGB = new float[3];
 
     private AvelSceneHooks() {
     }
 
+    public static float starBrightness(float vanillaBrightness) {
+        return AvelWorld.control().overrideSceneFloat(AvelSceneValue.STAR_BRIGHTNESS, vanillaBrightness);
+    }
+
+    public static float cloudHeight(float vanillaHeight) {
+        return AvelWorld.control().overrideSceneFloat(AvelSceneValue.CLOUD_HEIGHT, vanillaHeight);
+    }
+
+    public static float rainStrength(float vanillaStrength) {
+        return AvelWorld.control().overrideSceneFloat(AvelSceneValue.RAIN_STRENGTH, vanillaStrength);
+    }
+
+    public static float thunderStrength(float vanillaStrength) {
+        return AvelWorld.control().overrideSceneFloat(AvelSceneValue.THUNDER_STRENGTH, vanillaStrength);
+    }
+
+    public static ResourceLocation sunTexture(ResourceLocation vanillaTexture) {
+        return overrideTexture(AvelSceneValue.SUN_TEXTURE, vanillaTexture);
+    }
+
+    public static ResourceLocation moonTexture(ResourceLocation vanillaTexture) {
+        return overrideTexture(AvelSceneValue.MOON_TEXTURE, vanillaTexture);
+    }
+
+    private static ResourceLocation overrideTexture(AvelSceneValue value, ResourceLocation vanillaTexture) {
+        ResourceLocation replacement = AvelWorld.control().overrideSceneTexture(value);
+        return replacement == null ? vanillaTexture : replacement;
+    }
+
+    private static float[] fill(float[] rgb, float red, float green, float blue) {
+        rgb[RED] = red;
+        rgb[GREEN] = green;
+        rgb[BLUE] = blue;
+        return rgb;
+    }
+
     //#if MC >= 26.3
+    //$$ private static final float FULL_TURN_DEGREES = 360.0f;
+    //$$ private static final float MOON_OFFSET_DEGREES = 180.0f;
+    //$$ private static final double QUARTER_TURN = 0.25;
+    //$$ private static final float NO_FOG = Float.MAX_VALUE;
+//$$
     //$$ @SuppressWarnings("unchecked")
     //$$ public static <V> V attribute(EnvironmentAttribute<V> attribute, V value) {
         //$$ if (attribute == EnvironmentAttributes.SUN_ANGLE || attribute == EnvironmentAttributes.STAR_ANGLE) {
@@ -123,6 +153,8 @@ public final class AvelSceneHooks {
         //$$ return AvelWorld.control().overrideSceneVec3(value, rgb) ? new Vector3f(rgb[RED], rgb[GREEN], rgb[BLUE]) : vanillaColor;
     //$$ }
     //#else
+    private static final float CLEAR_ALPHA = 0.0f;
+
     public static float celestialAngle(DimensionType dimensionType, long dayTime) {
         AvelWorldControl control = AvelWorld.control();
         int vanillaTimeOfDay = (int) Math.floorMod(dayTime, TICKS_PER_DAY);
@@ -168,40 +200,4 @@ public final class AvelSceneHooks {
         return new Vec3(rgb[RED], rgb[GREEN], rgb[BLUE]);
     }
     //#endif
-
-    public static float starBrightness(float vanillaBrightness) {
-        return AvelWorld.control().overrideSceneFloat(AvelSceneValue.STAR_BRIGHTNESS, vanillaBrightness);
-    }
-
-    public static float cloudHeight(float vanillaHeight) {
-        return AvelWorld.control().overrideSceneFloat(AvelSceneValue.CLOUD_HEIGHT, vanillaHeight);
-    }
-
-    public static float rainStrength(float vanillaStrength) {
-        return AvelWorld.control().overrideSceneFloat(AvelSceneValue.RAIN_STRENGTH, vanillaStrength);
-    }
-
-    public static float thunderStrength(float vanillaStrength) {
-        return AvelWorld.control().overrideSceneFloat(AvelSceneValue.THUNDER_STRENGTH, vanillaStrength);
-    }
-
-    public static ResourceLocation sunTexture(ResourceLocation vanillaTexture) {
-        return overrideTexture(AvelSceneValue.SUN_TEXTURE, vanillaTexture);
-    }
-
-    public static ResourceLocation moonTexture(ResourceLocation vanillaTexture) {
-        return overrideTexture(AvelSceneValue.MOON_TEXTURE, vanillaTexture);
-    }
-
-    private static ResourceLocation overrideTexture(AvelSceneValue value, ResourceLocation vanillaTexture) {
-        ResourceLocation replacement = AvelWorld.control().overrideSceneTexture(value);
-        return replacement == null ? vanillaTexture : replacement;
-    }
-
-    private static float[] fill(float[] rgb, float red, float green, float blue) {
-        rgb[RED] = red;
-        rgb[GREEN] = green;
-        rgb[BLUE] = blue;
-        return rgb;
-    }
 }

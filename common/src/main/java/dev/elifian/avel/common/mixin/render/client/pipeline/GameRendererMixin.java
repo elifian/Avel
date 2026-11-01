@@ -16,6 +16,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //#if MC >= 26.3
 //$$ import com.llamalad7.mixinextras.sugar.Local;
+//$$ import net.minecraft.client.Minecraft;
 //$$ import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
 //$$ import net.minecraft.client.renderer.state.level.CameraRenderState;
 //$$ import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState;
@@ -28,13 +29,6 @@ import net.minecraft.client.renderer.ItemInHandRenderer;
 
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin {
-//#if MC >= 26.3
-    //$$ private static final String RENDER_LEVEL = "Lnet/minecraft/client/renderer/LevelRenderer;render";
-    //$$ private static final String SUBMIT_HANDS_WITH_ITEMS = "Lnet/minecraft/client/renderer/FirstPersonHandsAndItemsRenderer;submitHandsWithItems";
-//#else
-    private static final String RENDER_HANDS_WITH_ITEMS = "Lnet/minecraft/client/renderer/ItemInHandRenderer;renderHandsWithItems(FLcom/mojang/blaze3d/vertex/" + "PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;" + "Lnet/minecraft/client/player/LocalPlayer;I)V";
-    private static final String RENDER_SCREEN_EFFECT = "Lnet/minecraft/client/renderer/ScreenEffectRenderer;renderScreenEffect(Lnet/minecraft/client/Minecraft;" + "Lcom/mojang/blaze3d/vertex/PoseStack;)V";
-//#endif
 
     @Inject(method = "render", at = @At("HEAD"))
     private void avel$onRenderTick(CallbackInfo ci) {
@@ -48,11 +42,20 @@ public abstract class GameRendererMixin {
         AvelProfilerOverlay.endFrame();
     }
 
+    @Inject(method = "renderLevel", at = @At("TAIL"))
+    private void avel$endLevelFrame(CallbackInfo ci) {
+        AvelFrameHooks.endFrame();
+        AvelComfortFilter.get().applyToWorld();
+    }
+
 //#if MC >= 26.3
+    //$$ private static final String RENDER_LEVEL = "Lnet/minecraft/client/renderer/LevelRenderer;render";
+    //$$ private static final String SUBMIT_HANDS_WITH_ITEMS = "Lnet/minecraft/client/renderer/FirstPersonHandsAndItemsRenderer;submitHandsWithItems";
+//$$
     //$$ @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = RENDER_LEVEL))
     //$$ private void avel$beginLevelFrame(CallbackInfo ci, @Local CameraRenderState cameraState, @Local Matrix4f projectionMatrix) {
         //$$ GameRenderer gameRenderer = (GameRenderer) (Object) this;
-        //$$ AvelFrameHooks.beginFrame(cameraState.viewRotationMatrix, projectionMatrix, gameRenderer.getMainCamera(), gameRenderer.gameRenderState().levelRenderState.worldPartialTicks);
+        //$$ AvelFrameHooks.beginFrame(cameraState.viewRotationMatrix, projectionMatrix, gameRenderer.getMainCamera(), Minecraft.getInstance().level, Minecraft.getInstance().levelRenderer, gameRenderer.gameRenderState().levelRenderState.worldPartialTicks);
     //$$ }
 //$$
     //$$ @WrapWithCondition(method = "renderItemInHand", at = @At(value = "INVOKE", target = SUBMIT_HANDS_WITH_ITEMS))
@@ -60,6 +63,9 @@ public abstract class GameRendererMixin {
         //$$ return AvelHandHooks.shouldVanillaDrawHands();
     //$$ }
 //#else
+    private static final String RENDER_HANDS_WITH_ITEMS = "Lnet/minecraft/client/renderer/ItemInHandRenderer;renderHandsWithItems(FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;Lnet/minecraft/client/player/LocalPlayer;I)V";
+    private static final String RENDER_SCREEN_EFFECT = "Lnet/minecraft/client/renderer/ScreenEffectRenderer;renderScreenEffect(Lnet/minecraft/client/Minecraft;Lcom/mojang/blaze3d/vertex/PoseStack;)V";
+
     @WrapWithCondition(method = "renderItemInHand", at = @At(value = "INVOKE", target = RENDER_HANDS_WITH_ITEMS))
     private boolean avel$shouldVanillaDrawHands(ItemInHandRenderer renderer, float partialTick, PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, LocalPlayer player, int packedLight) {
         return AvelHandHooks.shouldVanillaDrawHands();
@@ -70,10 +76,4 @@ public abstract class GameRendererMixin {
         AvelFrameHooks.enterFinalPhase();
     }
 //#endif
-
-    @Inject(method = "renderLevel", at = @At("TAIL"))
-    private void avel$endLevelFrame(CallbackInfo ci) {
-        AvelFrameHooks.endFrame();
-        AvelComfortFilter.get().applyToWorld();
-    }
 }

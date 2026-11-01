@@ -7,10 +7,10 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.PauseScreen;
 //#if MC >= 26.3
 //$$ import net.minecraft.client.gui.screens.LevelLoadingScreen;
 //#endif
-import net.minecraft.client.gui.screens.PauseScreen;
 //#if MC < 26.3
 import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import org.lwjgl.glfw.GLFW;

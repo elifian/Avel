@@ -7,6 +7,13 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import dev.elifian.avel.common.compat.sodium.AvelSodiumSectionDraws;
 import dev.elifian.avel.common.compat.sodium.shadow.AvelSodiumShadow;
+import org.lwjgl.system.MemoryUtil;
+import org.lwjgl.system.Pointer;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //#if MC >= 1.21.1
 import net.caffeinemc.mods.sodium.client.gl.device.CommandList;
 import net.caffeinemc.mods.sodium.client.gl.device.MultiDrawBatch;
@@ -23,13 +30,6 @@ import net.caffeinemc.mods.sodium.client.render.chunk.terrain.TerrainRenderPass;
 //$$ import me.jellysquid.mods.sodium.client.render.chunk.LocalSectionIndex;
 //$$ import me.jellysquid.mods.sodium.client.render.chunk.region.RenderRegion;
 //#endif
-import org.lwjgl.system.MemoryUtil;
-import org.lwjgl.system.Pointer;
-import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Unique;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = DefaultChunkRenderer.class, remap = false)
 abstract class DefaultChunkRendererMixin {

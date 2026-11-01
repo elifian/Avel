@@ -1,13 +1,13 @@
 package dev.elifian.avel.common.api.shader;
 
 import dev.elifian.chaoslib.common.api.ChaosApi;
-//#if MC >= 26.3
-//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
-//#endif
 import org.joml.Matrix4fc;
 import org.joml.Vector2fc;
 import org.joml.Vector3fc;
 import org.joml.Vector4fc;
+//#if MC >= 26.3
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+//#endif
 
 /**
  * Supplies custom uniforms and samplers to pack programs. Declarations are loaded with the pack and values update once

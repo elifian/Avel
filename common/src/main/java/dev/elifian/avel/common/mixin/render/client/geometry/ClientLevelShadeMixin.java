@@ -3,16 +3,14 @@ package dev.elifian.avel.common.mixin.render.client.geometry;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import dev.elifian.avel.common.world.AvelWorld;
 import net.minecraft.client.multiplayer.ClientLevel;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
 //#if MC >= 26.3
 //$$ import net.minecraft.world.level.CardinalLighting;
+//$$ import org.spongepowered.asm.mixin.Unique;
 //#else
 import net.minecraft.core.Direction;
 //#endif
-import org.spongepowered.asm.mixin.Mixin;
-//#if MC >= 26.3
-//$$ import org.spongepowered.asm.mixin.Unique;
-//#endif
-import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(ClientLevel.class)
 abstract class ClientLevelShadeMixin {

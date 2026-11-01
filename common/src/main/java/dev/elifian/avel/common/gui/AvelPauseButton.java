@@ -24,25 +24,23 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractStringWidget;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
-//#if MC >= 1.21.1
-import net.minecraft.client.gui.components.Tooltip;
-//#endif
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.navigation.ScreenPosition;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
-//#if MC >= 26.3
-//$$ import net.minecraft.client.input.MouseButtonEvent;
-//#endif
 import net.minecraft.network.chat.Component;
-//#if MC >= 1.21.1
-import net.minecraft.network.chat.MutableComponent;
-//#endif
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+//#if MC >= 1.21.1
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.network.chat.MutableComponent;
+//#endif
 //#if MC >= 26.3
+//$$ import java.util.Comparator;
+//$$ import net.minecraft.client.input.MouseButtonEvent;
 //$$ import net.minecraft.client.renderer.RenderPipelines;
 //#else
 import net.minecraft.client.gui.Font;
@@ -54,9 +52,6 @@ public final class AvelPauseButton extends Button {
     public static final int GAP = 4;
     private static final ResourceLocation ICON = Avel.id("textures/gui/pause_button.png");
     private static final Component LABEL = Component.translatable("avel.button.settings");
-//#if MC >= 26.3
-    //$$ private static final String MODS_KEY = "fml.menu.mods";
-//#endif
     private static final List<String> ANCHOR_KEYS = List.of("menu.options", "gui.advancements");
     private static final int ICON_SIZE = 16;
     private static final int MAX_STEPS = 3;
@@ -68,18 +63,9 @@ public final class AvelPauseButton extends Button {
     private static final float RING_TRACK_OPACITY = 0.25f;
     private static final int RGB_MASK = 0x00FFFFFF;
     private static final float HOLD_FADE_MILLIS = 120.0f;
-//#if MC >= 1.21.1
-    private static final ResourceLocation HIGHLIGHTED_SPRITE = ResourceLocation.withDefaultNamespace("widget/button_highlighted");
-//#else
-    //$$ private static final int HIGHLIGHTED_TEXTURE_Y = 86;
-//#endif
 
     private final Screen screen;
     private final boolean isPreview;
-//#if MC >= 1.21.1
-    private final Tooltip shortTooltip = Tooltip.create(shortTooltip());
-    private final Tooltip detailedTooltip = Tooltip.create(detailedTooltip());
-//#endif
     private long holdStartMillis = NOT_HOLDING;
     private float holdProgress;
     private float holdVisibility;
@@ -208,24 +194,6 @@ public final class AvelPauseButton extends Button {
         return nearest;
     }
 
-//#if MC >= 26.3
-    //$$ private static ScreenPosition insertBefore(Screen screen, List<AbstractWidget> widgets, AbstractWidget anchor) {
-        //$$ List<AbstractWidget> row = widgets.stream().filter(widget -> widget.getY() == anchor.getY() && widget.getHeight() == anchor.getHeight()).sorted(Comparator.comparingInt(AbstractWidget::getX)).toList();
-        //$$ int rowWidth = row.stream().mapToInt(AbstractWidget::getWidth).sum() + SIZE + row.size() * GAP;
-        //$$ int x = (screen.width - rowWidth) / 2;
-        //$$ int buttonX = x;
-        //$$ for (AbstractWidget widget : row) {
-            //$$ if (widget == anchor) {
-                //$$ buttonX = x;
-                //$$ x += SIZE + GAP;
-            //$$ }
-            //$$ widget.setX(x);
-            //$$ x += widget.getWidth() + GAP;
-        //$$ }
-        //$$ return new ScreenPosition(buttonX, anchor.getY());
-    //$$ }
-//#endif
-
     private static ScreenPosition findFreeSpot(Screen screen, List<AbstractWidget> widgets) {
         for (int step = 0; step < MAX_STEPS; step++) {
             for (String key : ANCHOR_KEYS) {
@@ -296,21 +264,6 @@ public final class AvelPauseButton extends Button {
         if (!isHolding || this.holdProgress < 1.0f) return;
         this.holdStartMillis = NOT_HOLDING;
         Minecraft.getInstance().setScreen(new AvelButtonLayoutScreen(this.screen));
-    }
-
-    private void renderHighlight(GuiGraphics graphics, float opacity) {
-        if (opacity <= 0.0f) return;
-//#if MC >= 26.3
-        //$$ graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HIGHLIGHTED_SPRITE, this.getX(), this.getY(), this.getWidth(), this.getHeight(), opacity * this.alpha);
-//#elseif MC >= 1.21.1
-        graphics.setColor(1.0f, 1.0f, 1.0f, opacity * this.alpha);
-        graphics.blitSprite(HIGHLIGHTED_SPRITE, this.getX(), this.getY(), this.getWidth(), this.getHeight());
-        graphics.setColor(1.0f, 1.0f, 1.0f, 1.0f);
-//#else
-        //$$ graphics.setColor(1.0f, 1.0f, 1.0f, opacity * this.alpha);
-        //$$ graphics.blitNineSliced(WIDGETS_LOCATION, this.getX(), this.getY(), this.getWidth(), this.getHeight(), 20, 4, 200, 20, 0, HIGHLIGHTED_TEXTURE_Y);
-        //$$ graphics.setColor(1.0f, 1.0f, 1.0f, 1.0f);
-//#endif
     }
 
     private void renderHoldRing(GuiGraphics graphics) {

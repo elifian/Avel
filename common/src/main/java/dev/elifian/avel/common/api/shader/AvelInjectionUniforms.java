@@ -1,9 +1,6 @@
 package dev.elifian.avel.common.api.shader;
 
 import dev.elifian.avel.common.api.shader.AvelShaderInjection.FloatSupplier;
-//#if MC >= 26.3
-//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
-//#endif
 import java.util.List;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
@@ -11,6 +8,9 @@ import org.joml.Matrix4fc;
 import org.joml.Vector2fc;
 import org.joml.Vector3fc;
 import org.joml.Vector4fc;
+//#if MC >= 26.3
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+//#endif
 
 final class AvelInjectionUniforms implements AvelUniformProvider {
     private final String modId;

@@ -1,6 +1,9 @@
 //#file-if MC < 26.3
 package dev.elifian.avel.common.mixin.compat.sable;
 
+
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
 //#if MC >= 1.21.1
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.elifian.avel.common.compat.sable.AvelSableSingleBlocks;
@@ -12,8 +15,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //#endif
-import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Pseudo;
 
 @Pseudo
 @Mixin(targets = "dev.ryanhcode.sable.sublevel.render.vanilla.VanillaSingleSubLevelRenderData", remap = false)

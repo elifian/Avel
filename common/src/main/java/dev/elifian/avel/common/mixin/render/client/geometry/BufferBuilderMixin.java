@@ -40,13 +40,19 @@ abstract class BufferBuilderMixin implements VertexConsumer {
 //$$ @Mixin(value = BufferBuilder.class, priority = 900)
 //$$ abstract class BufferBuilderMixin extends DefaultedVertexConsumer {
 //#endif
-//#if MC < 26.3
-    @Unique
-    private static final float[] AVEL_FULL_BRIGHTNESS = { 1.0f, 1.0f, 1.0f, 1.0f };
-//#endif
 
     @Unique
     private boolean avel$extended;
+
+//#if MC < 26.3
+    @Unique
+    private static final float[] AVEL_FULL_BRIGHTNESS = { 1.0f, 1.0f, 1.0f, 1.0f };
+
+    @Unique
+    private boolean avel$shouldMoveBrightnessIntoAlpha(BakedQuad quad, float[] brightness) {
+        return this.avel$extended && AvelVanillaBlockVertex.shouldMoveBrightnessIntoAlpha(quad, brightness);
+    }
+//#endif
 
 //#if MC >= 26.3
     //$$ @Shadow
@@ -206,12 +212,5 @@ abstract class BufferBuilderMixin implements VertexConsumer {
         //$$ this.elementIndex = 0;
         //$$ this.currentElement = this.format.getElements().get(0);
     //$$ }
-//#endif
-
-//#if MC < 26.3
-    @Unique
-    private boolean avel$shouldMoveBrightnessIntoAlpha(BakedQuad quad, float[] brightness) {
-        return this.avel$extended && AvelVanillaBlockVertex.shouldMoveBrightnessIntoAlpha(quad, brightness);
-    }
 //#endif
 }

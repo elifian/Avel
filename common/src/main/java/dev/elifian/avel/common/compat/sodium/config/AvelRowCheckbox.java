@@ -1,24 +1,20 @@
 package dev.elifian.avel.common.compat.sodium.config;
 
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import net.minecraft.client.gui.GuiGraphics;
 //#if MC >= 1.21.1
 import dev.elifian.avel.common.mixin.compat.sodium.gui.SodiumOptionAccessor;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-//#endif
-import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
-//#if MC >= 1.21.1
 import net.caffeinemc.mods.sodium.client.config.structure.ExternalButtonOption;
 import net.caffeinemc.mods.sodium.client.config.structure.Option;
 import net.caffeinemc.mods.sodium.client.gui.options.control.ControlElement;
 import net.caffeinemc.mods.sodium.client.util.Dim2i;
+import net.minecraft.resources.ResourceLocation;
 //#else
 //$$ import me.jellysquid.mods.sodium.client.gui.options.Option;
 //$$ import me.jellysquid.mods.sodium.client.util.Dim2i;
-//#endif
-import net.minecraft.client.gui.GuiGraphics;
-//#if MC >= 1.21.1
-import net.minecraft.resources.ResourceLocation;
 //#endif
 
 public final class AvelRowCheckbox {
@@ -27,9 +23,6 @@ public final class AvelRowCheckbox {
     //$$ public static final int ACCENT_COLOR = 0xFF94E4D3;
 //#endif
 
-//#if MC >= 1.21.1
-    private static final Map<ResourceLocation, Toggle> SLIDER_TOGGLES = new ConcurrentHashMap<>();
-//#endif
     private static final int SIZE = 10;
     private static final int INSET = 2;
     private static final int RIGHT_PADDING = 6;
@@ -39,46 +32,6 @@ public final class AvelRowCheckbox {
 
     private AvelRowCheckbox() {
     }
-
-//#if MC >= 1.21.1
-    static Toggle addToSlider(ResourceLocation slider, BooleanSupplier isOn, Consumer<Boolean> set) {
-        Toggle toggle = new Toggle(isOn, set);
-        SLIDER_TOGGLES.put(slider, toggle);
-        return toggle;
-    }
-
-    public static boolean hasPendingChanges() {
-        for (Toggle toggle : SLIDER_TOGGLES.values()) {
-            if (toggle.hasPending()) return true;
-        }
-        return false;
-    }
-
-    public static void applyPendingChanges() {
-        for (Toggle toggle : SLIDER_TOGGLES.values()) toggle.applyPending();
-    }
-
-    public static void discardPendingChanges() {
-        for (Toggle toggle : SLIDER_TOGGLES.values()) toggle.discardPending();
-    }
-
-    public static Toggle sliderToggle(Option option) {
-        return SLIDER_TOGGLES.get(((SodiumOptionAccessor) option).avel$id());
-    }
-
-    public static Dim2i scrolledRow(ControlElement element) {
-        Dim2i row = element.getDimensions();
-        return new Dim2i(row.x(), element.getY(), row.width(), row.height());
-    }
-
-    public static boolean isShaderPackRow(Option option) {
-        return option instanceof ExternalButtonOption button && button.getCurrentScreenConsumer() == AvelSodiumConfigEntryPoint.OPEN_PACK_PICKER;
-    }
-//#else
-    //$$ public static Toggle sliderToggle(Option<?> option) {
-        //$$ return option instanceof AvelCheckedSliderOption slider ? slider.toggle() : null;
-    //$$ }
-//#endif
 
     public static void draw(GuiGraphics graphics, Dim2i row, boolean isChecked, boolean isEnabled, int themeColor) {
         int x = row.getLimitX() - RIGHT_PADDING - SIZE;
@@ -126,4 +79,46 @@ public final class AvelRowCheckbox {
             this.pending = null;
         }
     }
+
+//#if MC >= 1.21.1
+    static Toggle addToSlider(ResourceLocation slider, BooleanSupplier isOn, Consumer<Boolean> set) {
+        Toggle toggle = new Toggle(isOn, set);
+        SLIDER_TOGGLES.put(slider, toggle);
+        return toggle;
+    }
+
+    public static boolean hasPendingChanges() {
+        for (Toggle toggle : SLIDER_TOGGLES.values()) {
+            if (toggle.hasPending()) return true;
+        }
+        return false;
+    }
+
+    public static void applyPendingChanges() {
+        for (Toggle toggle : SLIDER_TOGGLES.values()) toggle.applyPending();
+    }
+
+    public static void discardPendingChanges() {
+        for (Toggle toggle : SLIDER_TOGGLES.values()) toggle.discardPending();
+    }
+
+    public static Toggle sliderToggle(Option option) {
+        return SLIDER_TOGGLES.get(((SodiumOptionAccessor) option).avel$id());
+    }
+
+    public static Dim2i scrolledRow(ControlElement element) {
+        Dim2i row = element.getDimensions();
+        return new Dim2i(row.x(), element.getY(), row.width(), row.height());
+    }
+
+    public static boolean isShaderPackRow(Option option) {
+        return option instanceof ExternalButtonOption button && button.getCurrentScreenConsumer() == AvelSodiumConfigEntryPoint.OPEN_PACK_PICKER;
+    }
+
+    private static final Map<ResourceLocation, Toggle> SLIDER_TOGGLES = new ConcurrentHashMap<>();
+//#else
+    //$$ public static Toggle sliderToggle(Option<?> option) {
+        //$$ return option instanceof AvelCheckedSliderOption slider ? slider.toggle() : null;
+    //$$ }
+//#endif
 }

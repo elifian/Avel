@@ -27,13 +27,13 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-//#if MC >= 26.3
-//$$ import net.minecraft.client.input.MouseButtonEvent;
-//#endif
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
+//#if MC >= 26.3
+//$$ import net.minecraft.client.input.MouseButtonEvent;
+//#endif
 
 public final class AvelModOverridesScreen extends AvelStyledScreen {
     private static final int LIST_TOP = MARGIN;
@@ -244,20 +244,6 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
         }
         return false;
     }
-
-//#if MC >= 1.21.1
-    @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        this.scroll = Mth.clamp(this.scroll - scrollY * SCROLL_STEP, 0.0, this.maxScroll());
-        return true;
-    }
-//#else
-    //$$ @Override
-    //$$ public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        //$$ this.scroll = Mth.clamp(this.scroll - delta * SCROLL_STEP, 0.0, this.maxScroll());
-        //$$ return true;
-    //$$ }
-//#endif
 
     private int rowsRight() {
         return MARGIN + this.rowsWidth;
@@ -617,4 +603,18 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
             screen.renderLabel(graphics, x, mainLineY, width, this.label, this.color, valueWidth);
         }
     }
+
+//#if MC >= 1.21.1
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        this.scroll = Mth.clamp(this.scroll - scrollY * SCROLL_STEP, 0.0, this.maxScroll());
+        return true;
+    }
+//#else
+    //$$ @Override
+    //$$ public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        //$$ this.scroll = Mth.clamp(this.scroll - delta * SCROLL_STEP, 0.0, this.maxScroll());
+        //$$ return true;
+    //$$ }
+//#endif
 }

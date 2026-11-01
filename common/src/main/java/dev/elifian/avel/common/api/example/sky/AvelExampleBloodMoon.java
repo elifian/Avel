@@ -196,18 +196,23 @@ public final class AvelExampleBloodMoon implements AvelExample, AvelListener {
         float sunAngleDegrees = level.getTimeOfDay(context.partialTick()) * DEGREES_PER_DAY;
         return new Matrix4f(context.modelView()).rotateY((float) Math.toRadians(MOON_PATH_YAW_DEGREES)).rotateZ((float) Math.toRadians(context.sunPathRotation())).rotateX((float) Math.toRadians(sunAngleDegrees));
     }
+//#endif
 
+//#if MC < 26.3 && MC >= 1.21.1
     private static void drawMoonQuad(Matrix4f pose) {
         float size = MOON_HALF_SIZE;
         float below = -SKY_SPRITE_DISTANCE;
-//#if MC >= 1.21.1
         BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
         builder.addVertex(pose, -size, below, size).setUv(FULL_MOON_U_END, FULL_MOON_V_END);
         builder.addVertex(pose, size, below, size).setUv(0.0f, FULL_MOON_V_END);
         builder.addVertex(pose, size, below, -size).setUv(0.0f, 0.0f);
         builder.addVertex(pose, -size, below, -size).setUv(FULL_MOON_U_END, 0.0f);
         BufferUploader.drawWithShader(builder.buildOrThrow());
-//#else
+    }
+//#elseif MC < 26.3
+    //$$ private static void drawMoonQuad(Matrix4f pose) {
+        //$$ float size = MOON_HALF_SIZE;
+        //$$ float below = -SKY_SPRITE_DISTANCE;
         //$$ BufferBuilder builder = Tesselator.getInstance().getBuilder();
         //$$ builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
         //$$ builder.vertex(pose, -size, below, size).uv(FULL_MOON_U_END, FULL_MOON_V_END).endVertex();

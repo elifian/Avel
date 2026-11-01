@@ -13,19 +13,11 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.tags.TagKey;
-//#if MC >= 26.3
-//$$ import net.minecraft.tags.TagLoader;
-//#endif
-//#if MC >= 26.3
-//$$ import net.minecraft.world.entity.EntityTypes;
-//$$ import net.minecraft.world.item.DyeColor;
-//#else
-import net.minecraft.world.entity.EntityType;
-//#endif
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -33,6 +25,11 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+//#if MC >= 26.3
+//$$ import net.minecraft.tags.TagLoader;
+//$$ import net.minecraft.world.entity.EntityTypes;
+//$$ import net.minecraft.world.item.DyeColor;
+//#endif
 
 final class AvelMaterialRegistryImplTest {
     @BeforeAll
@@ -139,23 +136,13 @@ final class AvelMaterialRegistryImplTest {
         AvelMaterialRegistryImpl registry = new AvelMaterialRegistryImpl();
         registry.install(new AvelMaterials(Map.of(), Map.of(), entities, Map.of()));
 
-//#if MC >= 26.3
-        //$$ assertEquals(80, registry.entityId(EntityTypes.ZOMBIE));
-        //$$ assertEquals(-1, registry.entityId(EntityTypes.SKELETON));
-        //$$ assertEquals(80, registry.specialEntityId(location("minecraft:current_player")));
-        //$$ assertEquals(-1, registry.specialEntityId(location("minecraft:entity_flame")));
-//$$
-        //$$ registry.assignEntityId(EntityTypes.SKELETON, 81);
-        //$$ assertEquals(81, registry.entityId(EntityTypes.SKELETON));
-//#else
-        assertEquals(80, registry.entityId(EntityType.ZOMBIE));
-        assertEquals(-1, registry.entityId(EntityType.SKELETON));
+        assertEquals(80, registry.entityId(zombie()));
+        assertEquals(-1, registry.entityId(skeleton()));
         assertEquals(80, registry.specialEntityId(location("minecraft:current_player")));
         assertEquals(-1, registry.specialEntityId(location("minecraft:entity_flame")));
 
-        registry.assignEntityId(EntityType.SKELETON, 81);
-        assertEquals(81, registry.entityId(EntityType.SKELETON));
-//#endif
+        registry.assignEntityId(skeleton(), 81);
+        assertEquals(81, registry.entityId(skeleton()));
     }
 
     @Test
@@ -214,4 +201,22 @@ final class AvelMaterialRegistryImplTest {
         BuiltInRegistries.ITEM.bindTags(itemTags);
 //#endif
     }
+
+//#if MC >= 26.3
+    //$$ private static EntityType<?> zombie() {
+        //$$ return EntityTypes.ZOMBIE;
+    //$$ }
+//$$
+    //$$ private static EntityType<?> skeleton() {
+        //$$ return EntityTypes.SKELETON;
+    //$$ }
+//#else
+    private static EntityType<?> zombie() {
+        return EntityType.ZOMBIE;
+    }
+
+    private static EntityType<?> skeleton() {
+        return EntityType.SKELETON;
+    }
+//#endif
 }

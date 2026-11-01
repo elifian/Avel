@@ -79,55 +79,6 @@ public final class AvelVanillaBlockVertex {
         return format != null && format == createdExtendedFormat;
     }
 
-//#if MC >= 26.3
-    //$$ public static int extraElementsMask() {
-        //$$ return NORMAL_SEMANTIC_BIT;
-    //$$ }
-//$$
-    //$$ public static boolean useExtendedTerrainFormat(boolean isExtended) {
-        //$$ if (isExtended == usesExtendedTerrainFormat) return false;
-        //$$ usesExtendedTerrainFormat = isExtended;
-        //$$ terrainPipelines().forEach(pipeline -> bindTerrainFormat(pipeline, isExtended));
-        //$$ return true;
-    //$$ }
-//$$
-    //$$ public static int terrainVertexAlignment() {
-        //$$ int vanillaBytes = DefaultVertexFormat.BLOCK.getVertexSize();
-        //$$ return vanillaBytes / IntMath.gcd(vanillaBytes, EXTENDED_VERTEX_BYTES) * EXTENDED_VERTEX_BYTES;
-    //$$ }
-//$$
-    //$$ public static void moveBrightnessIntoAlpha(QuadInstance instance) {
-        //$$ for (int corner = 0; corner < AvelTerrainVertex.CORNER_COUNT; corner++) {
-            //$$ int brightness = instance.getColor(corner) & UNSIGNED_BYTE_MASK;
-            //$$ instance.setColor(corner, ARGB.color(brightness, MAX_UNSIGNED_BYTE, MAX_UNSIGNED_BYTE, MAX_UNSIGNED_BYTE));
-        //$$ }
-    //$$ }
-//$$
-    //$$ private static List<RenderPipeline> terrainPipelines() {
-        //$$ List<RenderPipeline> pipelines = new ArrayList<>(List.of(RenderPipelines.SOLID_TERRAIN, RenderPipelines.SOLID_TERRAIN_MULTIDRAW, RenderPipelines.CUTOUT_TERRAIN, RenderPipelines.CUTOUT_TERRAIN_MULTIDRAW, RenderPipelines.TRANSLUCENT_TERRAIN, RenderPipelines.TRANSLUCENT_TERRAIN_MULTIDRAW, RenderPipelines.WIREFRAME, RenderPipelines.WIREFRAME_MULTIDRAW));
-        //$$ for (OitPipelineSet set : List.of(RenderPipelines.OIT_TERRAIN, RenderPipelines.OIT_TERRAIN_MULTIDRAW)) {
-            //$$ pipelines.add(set.depthBoundsPipeline());
-            //$$ pipelines.add(set.transmittancePipeline());
-            //$$ pipelines.add(set.accumulatePipeline());
-        //$$ }
-        //$$ return pipelines;
-    //$$ }
-//$$
-    //$$ private static void bindTerrainFormat(RenderPipeline pipeline, boolean isExtended) {
-        //$$ List<VertexFormat> bindings = new ArrayList<>(pipeline.getVertexFormatBindings());
-        //$$ bindings.set(0, isExtended ? ExtendedFormat.FORMAT : DefaultVertexFormat.BLOCK);
-        //$$ ((RenderPipelineAccessor) pipeline).avel$setVertexFormats(Collections.unmodifiableList(bindings));
-    //$$ }
-//#elseif MC >= 1.21.1
-    public static int extraElementsMask() {
-        return ExtendedFormat.EXTRA_ELEMENTS_MASK;
-    }
-//#else
-    //$$ public static int firstExtraElementIndex() {
-        //$$ return DefaultVertexFormat.BLOCK.getElements().size();
-    //$$ }
-//#endif
-
     public static void beginFluidContext(BlockState state, FluidState fluid, BlockPos pos) {
         if (AvelWorld.isInstalled()) AvelTerrainVertex.beginFluid(state, fluid, pos.getX(), pos.getY(), pos.getZ());
     }
@@ -163,19 +114,6 @@ public final class AvelVanillaBlockVertex {
         }
     }
 
-//#if MC < 26.3
-    public static boolean shouldMoveBrightnessIntoAlpha(BakedQuad quad, float[] brightness) {
-        return brightness.length == AvelTerrainVertex.CORNER_COUNT && quad.getVertices().length == AvelTerrainVertex.CORNER_COUNT * BLOCK_VERTEX_INTS && AvelWorld.hasSeparateAo();
-    }
-
-    public static void moveBrightnessIntoAlpha(long lastVertexAddress, int stride, float[] brightness) {
-        long firstVertexAddress = lastVertexAddress - (long) (brightness.length - 1) * stride;
-        for (int i = 0; i < brightness.length; i++) {
-            scaleAlpha(firstVertexAddress + (long) i * stride + COLOR_ALPHA, brightness[i]);
-        }
-    }
-//#endif
-
     private static void readCorner(AvelTerrainVertex quad, int corner, long vertexAddress) {
         long stamp = AvelTerrainVertex.packStamp(MemoryUtil.memGetInt(vertexAddress + ENTITY), MemoryUtil.memGetInt(vertexAddress + MID_BLOCK));
         quad.setCorner(corner, MemoryUtil.memGetFloat(vertexAddress + POSITION_X), MemoryUtil.memGetFloat(vertexAddress + POSITION_Y), MemoryUtil.memGetFloat(vertexAddress + POSITION_Z), MemoryUtil.memGetFloat(vertexAddress + TEXTURE_U), MemoryUtil.memGetFloat(vertexAddress + TEXTURE_V), stamp);
@@ -203,14 +141,6 @@ public final class AvelVanillaBlockVertex {
     private static void copyInt(long source, long destination) {
         MemoryUtil.memPutInt(destination, MemoryUtil.memGetInt(source));
     }
-
-//#if MC < 26.3
-    private static void scaleAlpha(long alphaAddress, float brightness) {
-        int alpha = MemoryUtil.memGetByte(alphaAddress) & UNSIGNED_BYTE_MASK;
-        int scaledAlpha = (int) (alpha * brightness + ROUNDING_BIAS);
-        MemoryUtil.memPutByte(alphaAddress, (byte) Math.min(MAX_UNSIGNED_BYTE, scaledAlpha));
-    }
-//#endif
 
     private static final class Mesher {
         private final AvelTerrainVertex quad = new AvelTerrainVertex();
@@ -283,4 +213,72 @@ public final class AvelVanillaBlockVertex {
         //$$ }
 //#endif
     }
+
+//#if MC >= 26.3
+    //$$ public static int extraElementsMask() {
+        //$$ return NORMAL_SEMANTIC_BIT;
+    //$$ }
+//$$
+    //$$ public static boolean useExtendedTerrainFormat(boolean isExtended) {
+        //$$ if (isExtended == usesExtendedTerrainFormat) return false;
+        //$$ usesExtendedTerrainFormat = isExtended;
+        //$$ terrainPipelines().forEach(pipeline -> bindTerrainFormat(pipeline, isExtended));
+        //$$ return true;
+    //$$ }
+//$$
+    //$$ public static int terrainVertexAlignment() {
+        //$$ int vanillaBytes = DefaultVertexFormat.BLOCK.getVertexSize();
+        //$$ return vanillaBytes / IntMath.gcd(vanillaBytes, EXTENDED_VERTEX_BYTES) * EXTENDED_VERTEX_BYTES;
+    //$$ }
+//$$
+    //$$ public static void moveBrightnessIntoAlpha(QuadInstance instance) {
+        //$$ for (int corner = 0; corner < AvelTerrainVertex.CORNER_COUNT; corner++) {
+            //$$ int brightness = instance.getColor(corner) & UNSIGNED_BYTE_MASK;
+            //$$ instance.setColor(corner, ARGB.color(brightness, MAX_UNSIGNED_BYTE, MAX_UNSIGNED_BYTE, MAX_UNSIGNED_BYTE));
+        //$$ }
+    //$$ }
+//$$
+    //$$ private static List<RenderPipeline> terrainPipelines() {
+        //$$ List<RenderPipeline> pipelines = new ArrayList<>(List.of(RenderPipelines.SOLID_TERRAIN, RenderPipelines.SOLID_TERRAIN_MULTIDRAW, RenderPipelines.CUTOUT_TERRAIN, RenderPipelines.CUTOUT_TERRAIN_MULTIDRAW, RenderPipelines.TRANSLUCENT_TERRAIN, RenderPipelines.TRANSLUCENT_TERRAIN_MULTIDRAW, RenderPipelines.WIREFRAME, RenderPipelines.WIREFRAME_MULTIDRAW));
+        //$$ for (OitPipelineSet set : List.of(RenderPipelines.OIT_TERRAIN, RenderPipelines.OIT_TERRAIN_MULTIDRAW)) {
+            //$$ pipelines.add(set.depthBoundsPipeline());
+            //$$ pipelines.add(set.transmittancePipeline());
+            //$$ pipelines.add(set.accumulatePipeline());
+        //$$ }
+        //$$ return pipelines;
+    //$$ }
+//$$
+    //$$ private static void bindTerrainFormat(RenderPipeline pipeline, boolean isExtended) {
+        //$$ List<VertexFormat> bindings = new ArrayList<>(pipeline.getVertexFormatBindings());
+        //$$ bindings.set(0, isExtended ? ExtendedFormat.FORMAT : DefaultVertexFormat.BLOCK);
+        //$$ ((RenderPipelineAccessor) pipeline).avel$setVertexFormats(Collections.unmodifiableList(bindings));
+    //$$ }
+//#elseif MC >= 1.21.1
+    public static int extraElementsMask() {
+        return ExtendedFormat.EXTRA_ELEMENTS_MASK;
+    }
+//#else
+    //$$ public static int firstExtraElementIndex() {
+        //$$ return DefaultVertexFormat.BLOCK.getElements().size();
+    //$$ }
+//#endif
+
+//#if MC < 26.3
+    public static boolean shouldMoveBrightnessIntoAlpha(BakedQuad quad, float[] brightness) {
+        return brightness.length == AvelTerrainVertex.CORNER_COUNT && quad.getVertices().length == AvelTerrainVertex.CORNER_COUNT * BLOCK_VERTEX_INTS && AvelWorld.hasSeparateAo();
+    }
+
+    public static void moveBrightnessIntoAlpha(long lastVertexAddress, int stride, float[] brightness) {
+        long firstVertexAddress = lastVertexAddress - (long) (brightness.length - 1) * stride;
+        for (int i = 0; i < brightness.length; i++) {
+            scaleAlpha(firstVertexAddress + (long) i * stride + COLOR_ALPHA, brightness[i]);
+        }
+    }
+
+    private static void scaleAlpha(long alphaAddress, float brightness) {
+        int alpha = MemoryUtil.memGetByte(alphaAddress) & UNSIGNED_BYTE_MASK;
+        int scaledAlpha = (int) (alpha * brightness + ROUNDING_BIAS);
+        MemoryUtil.memPutByte(alphaAddress, (byte) Math.min(MAX_UNSIGNED_BYTE, scaledAlpha));
+    }
+//#endif
 }
