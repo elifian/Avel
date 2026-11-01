@@ -3,6 +3,7 @@ package dev.elifian.avel.common.runtime.draw;
 import dev.elifian.avel.common.api.shader.AvelModProgram;
 import dev.elifian.avel.common.api.shader.AvelProgramFamily;
 import dev.elifian.avel.common.api.shader.AvelShaderInjection;
+import dev.elifian.avel.common.avsl.compile.AvslCoreShader;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayout;
 import dev.elifian.avel.common.pack.program.AvelDimension;
 import dev.elifian.avel.common.pack.program.AvelProgramKind;
@@ -88,4 +89,14 @@ public final class AvelVanillaShader {
             return this.program == null;
         }
     }
+
+    //#if MC < 26.3
+    public interface Holder {
+        AvelVanillaShader avel$vanillaShader();
+
+        void avel$setVanillaShader(AvelVanillaShader shader);
+
+        AvslCoreShader avel$coreShader();
+    }
+    //#endif
 }

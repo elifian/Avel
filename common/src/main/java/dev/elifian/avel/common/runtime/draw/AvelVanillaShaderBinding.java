@@ -10,6 +10,7 @@ import dev.elifian.avel.common.api.shader.AvelModProgram;
 import dev.elifian.avel.common.api.shader.AvelProgramFamily;
 import dev.elifian.avel.common.api.shader.AvelProgramProvider;
 import dev.elifian.avel.common.api.shader.AvelShaderInjection;
+import dev.elifian.avel.common.avsl.compile.AvslCoreShader;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayout;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayouts;
 import dev.elifian.avel.common.pack.program.AvelDimension;
@@ -28,6 +29,8 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuHostState;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
+import java.nio.FloatBuffer;
+import java.nio.IntBuffer;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumMap;
@@ -111,19 +114,24 @@ public final class AvelVanillaShaderBinding {
         return bindChaosGeometry(pass, shader, injections, cachedShader(shader).layout());
     }
 
+    public ChaosGpuPipeline bindForeign(ChaosGpuRenderPass pass, ShaderInstance shader, AvelVertexLayout layout) {
+        return bindChaosGeometry(pass, shader, List.of(), layout);
+    }
+
     private ChaosGpuPipeline bindChaosGeometry(ChaosGpuRenderPass pass, ShaderInstance shader, List<AvelShaderInjection> injections, AvelVertexLayout layout) {
         AvelVanillaShader vanillaShader = cachedShader(shader);
         Draw draw = drawFor(shader, vanillaShader);
         if (draw.keepsVanilla()) return null;
         AvelProgram program = injections.isEmpty() ? draw.program() : this.library.program(draw.kind(), AvelVanillaDraws.withInjections(draw.program().injections(), injections));
         if (program == null) return null;
-        AvelProgram.Variant variant = program.pollDrawVariant(layout, draw.alphaTest().canDiscard());
-        if (variant == null || variant.isFailed()) return null;
+        AvelProgram.Variant variant = program.drawVariant(layout, draw.alphaTest().canDiscard());
+        if (variant.isFailed()) return null;
         this.executor.captureHostState(this.hostStateBeforeDraw, DRAW_HOST_STATE);
         this.frameState.setBindingVanillaShader(true);
         try {
             writeDrawUniforms(shader, vanillaShader, draw);
             this.gbufferBinding.bindDraw(pass, program, variant);
+            writeCoreShaderUniforms(pass, shader, variant.pipeline());
             return variant.pipeline();
         } catch (RuntimeException exception) {
             restoreStateAfterDraw();
@@ -188,6 +196,7 @@ public final class AvelVanillaShaderBinding {
         try {
             writeDrawUniforms(shader, vanillaShader, draw);
             this.gbufferBinding.bindDraw(pass, program, variant);
+            writeCoreShaderUniforms(pass, shader, variant.pipeline());
             if (shouldBeaconBeamWriteDepth(draw.kind()) || draw.writesShadowDepth()) RenderSystem.depthMask(true);
             return true;
         } catch (RuntimeException exception) {
@@ -208,6 +217,38 @@ public final class AvelVanillaShaderBinding {
         this.drawUniforms.writeAlphaTest(draw.alphaTest());
         this.drawUniforms.writeVanillaDrawRenderStage(vanillaShader.renderStage(this.drawUniforms.renderStage()));
         this.particleDraws.writeDrawState(this.drawUniforms);
+    }
+
+    private static void writeCoreShaderUniforms(ChaosGpuRenderPass pass, ShaderInstance shader, ChaosGpuPipeline pipeline) {
+        AvslCoreShader coreShader = ((AvelVanillaShader.Holder) shader).avel$coreShader();
+        if (coreShader == null) return;
+        for (AvslCoreShader.DrawUniform drawUniform : coreShader.drawUniforms()) {
+            Uniform uniform = shader.getUniform(drawUniform.vanillaName());
+            int slot = pipeline.uniform(drawUniform.glslName());
+            if (uniform != null && slot >= 0) writeCoreShaderUniform(pass, slot, uniform);
+        }
+    }
+
+    private static void writeCoreShaderUniform(ChaosGpuRenderPass pass, int slot, Uniform uniform) {
+        int type = uniform.getType();
+        if (type <= Uniform.UT_INT4) {
+            IntBuffer values = uniform.getIntBuffer();
+            switch (uniform.getCount()) {
+                case 1 -> pass.uniformInt(slot, values.get(0));
+                case 2 -> pass.uniformInt2(slot, values.get(0), values.get(1));
+                default -> pass.uniformInt3(slot, values.get(0), values.get(1), values.get(2));
+            }
+        } else if (type <= Uniform.UT_FLOAT4) {
+            FloatBuffer values = uniform.getFloatBuffer();
+            switch (uniform.getCount()) {
+                case 1 -> pass.uniformFloat(slot, values.get(0));
+                case 2 -> pass.uniformFloat2(slot, values.get(0), values.get(1));
+                case 3 -> pass.uniformFloat3(slot, values.get(0), values.get(1), values.get(2));
+                default -> pass.uniformFloat4(slot, values.get(0), values.get(1), values.get(2), values.get(3));
+            }
+        } else if (type == Uniform.UT_MAT4) {
+            pass.uniformMatrix4(slot, uniform.getFloatBuffer());
+        }
     }
 
     private boolean shouldBeaconBeamWriteDepth(AvelProgramKind kind) {
@@ -248,6 +289,8 @@ public final class AvelVanillaShaderBinding {
     }
 
     private AvelProgramFamily providedFamily(ShaderInstance shader) {
+        AvslCoreShader coreShader = ((AvelVanillaShader.Holder) shader).avel$coreShader();
+        if (coreShader != null) return coreShader.family();
         for (AvelProgramProvider provider : this.programProviders.get()) {
             AvelProgramFamily family = provider.familyFor(shader);
             if (family != null) return family;
@@ -265,6 +308,8 @@ public final class AvelVanillaShaderBinding {
 
     private List<AvelShaderInjection> shaderInjections(ShaderInstance shader) {
         List<AvelShaderInjection> injections = new ArrayList<>(0);
+        AvslCoreShader coreShader = ((AvelVanillaShader.Holder) shader).avel$coreShader();
+        if (coreShader != null) injections.add(coreShader.injection());
         for (AvelProgramProvider provider : this.programProviders.get()) {
             AvelShaderInjection injection = provider.injection(shader);
             if (injection != null && !injection.isEmpty()) injections.add(injection);

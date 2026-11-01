@@ -393,6 +393,73 @@ and the built-in samplers belong to the world passes and are errors in a layer.
 What has no AvelSL form is listed in `CONVERSION.md` in the new folder: compute and geometry programs, Minecraft and
 1D textures, `size.buffer` in pixels, `flip`, uniforms Avel doesn't provide (they read zero) and the like.
 
+## Core shaders for mods
+
+A mod can write a vanilla core shader in AvelSL: `assets/<modid>/shaders/core/<name>.avsl`, with no `.json`, `.vsh` or
+`.fsh` next to it. Without an Avel pack the file compiles into an ordinary vanilla shader, so the mod works the same with
+Avel installed and no pack loaded. With a pack the draw goes through the pack's gbuffer program of the shader's family,
+and the `.avsl` code runs inside it, so the result gets the pack's lighting, shadows and fog.
+
+```glsl
+uniform float Speed = 1.0;
+uniform vec3 Tint = vec3(1.0, 0.4, 1.0);
+texture noise = 3;
+
+shader lighting(entity) family(entities) {
+    vertex {
+        out float height = vertex.position.y;
+    }
+    fragment {
+        float wave = texture(noise, vec2(height, GameTime * Speed)).r;
+        color.rgb = mix(color.rgb, color.rgb * Tint, wave);
+        emission = wave * 0.5;
+    }
+}
+```
+
+- One `shader` block per file. `lighting` is `entity` (directional light, lightmap, overlay; the default), `lightmap` or
+  `none` (full bright, emission defaults to 1). `family` picks the pack program, the default is `entities`.
+- `vertex` sees `vertex.position`, `.color`, `.uv0`, `.uv2` (lightmap UV), `.normal`, `.id`. `out [flat] type name = ...;`
+  passes a value to `fragment`.
+- `fragment` starts with `color` (the main texture at the draw's UV) and `emission`, and sees `fragment.coord` and
+  `fragment.front`. Tint, lighting, overlay and fog are applied after the block.
+- `texture name = N;` reads vanilla shader texture `N` (0-11; on 26.3 the pipeline must declare `SamplerN`).
+  `gtexture`, `overlay` and `lightmap` are 0, 1 and 2.
+- `uniform type Name = default;` (`float`, `vec2`-`vec4`, `int`, `ivec2`, `ivec3`) declares a uniform the mod sets.
+  Vanilla uniforms such as `GameTime`, `ScreenSize`, `ColorModulator` or `FogColor` need no declaration.
+- Functions, constants and `import` work as in packs. Pack-only items (options, targets, passes, the `avel.` library)
+  are errors.
+
+Errors are logged once per shader with file and line. A `.json` (1.20.1, 1.21.1) or `.vsh`/`.fsh` (26.3) with the same
+name wins over the `.avsl`.
+
+**Uniforms and render types from code.** `AvelApi.get().coreShaders()` works on every version, with and without a pack:
+
+```java
+ResourceLocation glow = ResourceLocation.fromNamespaceAndPath("mymod", "glow");
+RenderType type = AvelApi.get().coreShaders().renderType(glow).texture(MY_TEXTURE).blend(AvelCoreBlend.TRANSLUCENT).build();
+AvelCoreUniforms uniforms = AvelApi.get().coreShaders().uniforms(glow);
+uniforms.set("Tint", 1.0f, 0.4f, 1.0f);
+uniforms.setInt("Mode", 2);
+```
+
+- `renderType` builds a quad render type (entity vertex format by default, `format(...)` changes it) with the overlay
+  and lightmap bound; `texture(unit, location)` binds `SamplerN` for `texture name = N;`. Build it once and keep it.
+- `uniforms` holds the values of one shader. Every draw of the shader uses the current values; unset members keep the
+  defaults from the file. `set` throws on an unknown name or a wrong component count.
+- `layout()` and `size()` give the std140 offsets of `AvslUniforms`, and `write(ByteBuffer)` fills a block for your own
+  buffer, so you never pack std140 by hand.
+
+**1.20.1 and 1.21.1 by hand.** `new ShaderInstance(provider, "<modid>:<name>", format)` also works. Uniforms set
+through `AvelCoreUniforms` win over `safeGetUniform("Tint").set(...)`; Avel copies both into the pack program.
+
+**26.3 by hand.** `renderType(...).pipeline()` returns the `RenderPipeline` for your own render pass; bind
+`uniforms.slice()` as `AvslUniforms`. Render types from `build()` bind it themselves. A pipeline of your own points at
+the shader with `withVertexShader("<modid>:core/<name>")` and the same `withFragmentShader`, and uses only what its
+bind group layouts declare: without `Lighting`, `Sampler1`, `Sampler2` or `Fog` it skips directional light, overlay,
+lightmap or fog. If it doesn't declare the `AvslUniforms` uniform buffer, the uniforms are constants with their
+defaults. With a pack Avel binds the same buffers to the pack program.
+
 ## Not in AvelSL yet
 
 - Editor support: no language server or syntax highlighting yet.

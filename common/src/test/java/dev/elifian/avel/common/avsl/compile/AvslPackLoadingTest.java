@@ -16,6 +16,8 @@ import dev.elifian.avel.common.pack.program.AvelProgramId;
 import dev.elifian.avel.common.pack.program.AvelProgramKind;
 import dev.elifian.avel.common.pack.program.AvelProgramSource;
 import dev.elifian.avel.common.pack.program.AvelShaderStage;
+import dev.elifian.avel.common.pack.properties.AvelPackFeature;
+import dev.elifian.avel.common.pack.properties.AvelPackFeatures;
 import dev.elifian.avel.common.pack.properties.directive.AvelPassDirectives;
 import dev.elifian.avel.common.pack.properties.directive.AvelProgramDirectives.BoundResource;
 import dev.elifian.avel.common.pack.source.AvelPackSource;
@@ -23,6 +25,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -257,6 +260,24 @@ class AvslPackLoadingTest {
         String problems = problems();
         assertTrue(problems.contains("pack.avsl:5: can't write sceneTex here: the shadow pass writes shadow targets"), problems);
         assertTrue(problems.contains("pack.avsl:7: can't write shadowTint here: only shadow and shadowcomp passes write shadow targets"), problems);
+    }
+
+    @Test
+    void fetchingRawShadowDepthNeedsNoSeparateSamplers() throws Exception {
+        writePack("""
+                target sceneTex : RGBA16F;
+                pass composite.light { fragment { sceneTex = vec4(texelFetch(shadowtex0, ivec2(textureSize(shadowtex1, 0) / 2), 0).r); } }
+                """ + FINAL_PASS);
+        assertTrue(AvelPackFeatures.missingRequiredFeatures(load(Map.of()).properties(), Set.of()).isEmpty());
+    }
+
+    @Test
+    void filteringRawShadowDepthNeedsSeparateSamplers() throws Exception {
+        writePack("""
+                target sceneTex : RGBA16F;
+                pass composite.light { fragment { sceneTex = texture(shadowtex0, screen.uv); } }
+                """ + FINAL_PASS);
+        assertTrue(AvelPackFeatures.missingRequiredFeatures(load(Map.of()).properties(), Set.of()).contains(AvelPackFeature.SEPARATE_HARDWARE_SAMPLERS));
     }
 
     @Test

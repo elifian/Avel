@@ -139,7 +139,7 @@ AvelShaderInjection.builder("mymod_frost")
 
 | Method | What it does |
 | --- | --- |
-| `hook(hook, file)` | runs a file of statements at a hook |
+| `hook(hook, file)` / `hookSource(hook, glsl)` | runs a file or a string of statements at a hook |
 | `declarations(file)` / `declarationSource(glsl)` | top-level functions and constants, must compile in every stage |
 | `define(name[, value])` | `#define` before your declarations |
 | `varying(name, type)` | value from vertex hooks to fragment hooks (integer types are `flat`) |
@@ -187,3 +187,11 @@ some pack already expects (another mod's shader contract, for example).
 
 `AvelProgramProvider.injection(shader)` returns an injection for one specific `ShaderInstance` of your mod, on top of
 the family injections. Return the same instance every time and register its `uniformProvider()` once.
+
+## Core shaders in AvelSL
+
+A mod can ship a core shader as `assets/<modid>/shaders/core/<name>.avsl` instead of `.json`/`.vsh`/`.fsh`. Without
+a pack it runs as an ordinary vanilla shader; with a pack Avel merges it into the pack's program of its family.
+`api.coreShaders()` builds render types for it (`renderType(id)...build()`, every version) and sets its uniforms by name
+(`uniforms(id).set("Tint", r, g, b)`) with the std140 layout read from the file. See
+[AvelSL core shaders](../avelsl.md#core-shaders-for-mods).

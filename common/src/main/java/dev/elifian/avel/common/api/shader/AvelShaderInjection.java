@@ -39,7 +39,7 @@ public final class AvelShaderInjection {
 
     private AvelShaderInjection(Builder builder) {
         this.uniformProvider = new AvelInjectionUniforms(builder.modId, builder.beforeUniformUpdate, List.copyOf(builder.uniforms));
-        this.hookSources = Collections.unmodifiableMap(loadHookSources(builder.hookFiles));
+        this.hookSources = Collections.unmodifiableMap(loadHookSources(builder.hookSources));
         this.declarationSource = AvelShaderResources.withDefines(this.uniformProvider.samplerDeclarations() + joinDeclarations(builder.declarationSources), builder.defines);
         this.varyings = Collections.unmodifiableMap(new LinkedHashMap<>(builder.varyings));
         this.replacesAlbedo = builder.replacesAlbedo;
@@ -115,10 +115,10 @@ public final class AvelShaderInjection {
         return Objects.hash(this.hookSources, this.declarationSource, this.varyings, this.replacesAlbedo);
     }
 
-    private static Map<AvelShaderHook, String> loadHookSources(Map<AvelShaderHook, ResourceLocation> hookFiles) {
+    private static Map<AvelShaderHook, String> loadHookSources(Map<AvelShaderHook, Supplier<String>> hookSources) {
         Map<AvelShaderHook, String> sources = new EnumMap<>(AvelShaderHook.class);
-        hookFiles.forEach((hook, file) -> {
-            String source = AvelShaderResources.load(file);
+        hookSources.forEach((hook, hookSource) -> {
+            String source = hookSource.get();
             if (!source.isBlank()) sources.put(hook, source);
         });
         return sources;
@@ -148,7 +148,7 @@ public final class AvelShaderInjection {
      */
     public static final class Builder {
         private final String modId;
-        private final Map<AvelShaderHook, ResourceLocation> hookFiles = new EnumMap<>(AvelShaderHook.class);
+        private final Map<AvelShaderHook, Supplier<String>> hookSources = new EnumMap<>(AvelShaderHook.class);
         private final List<Supplier<String>> declarationSources = new ArrayList<>();
         private final Map<String, String> defines = new LinkedHashMap<>();
         private final Map<String, AvelVaryingType> varyings = new LinkedHashMap<>();
@@ -164,10 +164,18 @@ public final class AvelShaderInjection {
         }
 
         /**
-         * Runs one shader file at a hook. Registering another file for the same hook replaces the first.
+         * Runs one shader file at a hook. Registering another file or source for the same hook replaces the first.
          */
         public Builder hook(AvelShaderHook hook, ResourceLocation glslFile) {
-            this.hookFiles.put(Objects.requireNonNull(hook, "hook"), Objects.requireNonNull(glslFile, "glslFile"));
+            Objects.requireNonNull(glslFile, "glslFile");
+            this.hookSources.put(Objects.requireNonNull(hook, "hook"), () -> AvelShaderResources.load(glslFile));
+            return this;
+        }
+
+        /** Runs GLSL statements at a hook, placed like a hook file. */
+        public Builder hookSource(AvelShaderHook hook, String glsl) {
+            Objects.requireNonNull(glsl, "glsl");
+            this.hookSources.put(Objects.requireNonNull(hook, "hook"), () -> glsl);
             return this;
         }
 

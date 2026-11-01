@@ -23,6 +23,8 @@ public final class AvslModule {
     public final Map<String, Setting> menu = new LinkedHashMap<>();
     public final List<Layer> layers = new ArrayList<>();
     public final List<Condition> conditions = new ArrayList<>();
+    public final List<Shader> shaders = new ArrayList<>();
+    public final List<Sampler> samplers = new ArrayList<>();
 
     public record Location(String file, int line) {
         @Override
@@ -49,6 +51,9 @@ public final class AvslModule {
     }
 
     public record Texture(Location location, String name, String path, String format, List<String> size, String pixelFormat, String pixelType) {
+    }
+
+    public record Sampler(Location location, String name, int unit) {
     }
 
     public record Dimension(Location location, String name, List<String> ids) {
@@ -104,6 +109,9 @@ public final class AvslModule {
         public boolean isMenuLayer() {
             return this.type.equals("menu");
         }
+    }
+
+    public record Shader(Location location, String lighting, String family, Body vertex, Body fragment) {
     }
 
     public record Layer(Location location, String name, List<String> color, String texture, Body body, String place, String blend, String fit, String opacity, List<String> pages) {

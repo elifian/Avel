@@ -24,7 +24,8 @@ public final class AvslParser {
     private static final Set<String> EXPRESSION_TYPES = Set.of("bool", "int", "float", "vec2", "vec3", "vec4", "ivec2", "ivec3", "ivec4");
     private static final Set<String> OPENING_DIRECTIVES = Set.of("if", "ifdef", "ifndef");
     private static final Set<String> CONDITIONAL_DIRECTIVES = Set.of("if", "ifdef", "ifndef", "elif", "else", "endif");
-    private static final Set<String> UNGUARDED_ITEMS = Set.of("import", "option", "target", "image", "buffer", "texture", "dimension", "uniform", "variable", "world", "shadow", "raw", "pass", "menu", "layer");
+    private static final Set<String> UNGUARDED_ITEMS = Set.of("import", "option", "target", "image", "buffer", "texture", "dimension", "uniform", "variable", "world", "shadow", "raw", "pass", "menu", "layer", "shader");
+    private static final int SHADER_TEXTURE_UNITS = 12;
 
     @FunctionalInterface
     public interface SourceReader {
@@ -135,6 +136,7 @@ public final class AvslParser {
             case "shadow" -> parseSettings(this.module.shadow);
             case "raw" -> parseRaw();
             case "pass" -> parsePass(location);
+            case "shader" -> parseShader(location);
             case "menu" -> parseMenu();
             case "layer" -> parseLayer(location);
             case "struct" -> parseStruct(location);
@@ -400,7 +402,14 @@ public final class AvslParser {
         String name = identifier();
         expect("=");
         Token path = next();
-        if (path.kind() != AvelGlslLexer.Kind.STRING) throw error(path, "texture needs a quoted path");
+        if (path.kind() == AvelGlslLexer.Kind.NUMBER) {
+            expect(";");
+            this.module.samplers.add(new AvslModule.Sampler(location, name, shaderTextureUnit(path)));
+            return;
+        }
+        if (path.kind() != AvelGlslLexer.Kind.STRING) {
+            throw error(path, "texture needs a quoted path, or in a core shader the shader texture unit, like texture mask = 3;");
+        }
         String format = null;
         List<String> size = List.of();
         String pixelFormat = null;
@@ -430,6 +439,19 @@ public final class AvslParser {
             throw error(path, "raw texture " + name + " needs format(...), size(...) and pixel(format, type)");
         }
         this.module.textures.add(new AvslModule.Texture(location, name, path.text().substring(1, path.text().length() - 1), format, size, pixelFormat, pixelType));
+    }
+
+    private int shaderTextureUnit(Token number) {
+        int unit;
+        try {
+            unit = Integer.parseInt(number.text());
+        } catch (NumberFormatException notInteger) {
+            throw error(number, "a shader texture unit is a whole number, got " + number.text());
+        }
+        if (unit < 0 || unit >= SHADER_TEXTURE_UNITS) {
+            throw error(number, "shader texture units go from 0 to " + (SHADER_TEXTURE_UNITS - 1));
+        }
+        return unit;
     }
 
     private void parseDimension(Location location) {
@@ -604,6 +626,26 @@ public final class AvslParser {
             throw error(first, "a tessControl block needs a tessEvaluation block");
         }
         this.module.passes.add(new AvslModule.Pass(location, passName.type(), passName.name(), when, blend, targetBlend, mipmaps, groups, scale, stages.vertex, stages.tessControl, stages.tessEvaluation, stages.geometry, stages.fragment, stages.compute));
+    }
+
+    private void parseShader(Location location) {
+        Token keyword = next();
+        String lighting = null;
+        String family = null;
+        while (!peek().is("{")) {
+            Token attribute = next();
+            switch (attribute.text()) {
+                case "lighting" -> lighting = parenthesizedWord();
+                case "family" -> family = parenthesizedWord();
+                default -> throw error(attribute, "unknown shader attribute '" + attribute.text() + "', expected lighting or family");
+            }
+        }
+        next();
+        StageBodies stages = stageBodies();
+        if (stages.tessControl != null || stages.tessEvaluation != null || stages.geometry != null || stages.compute != null) {
+            throw error(keyword, "a core shader has only vertex and fragment blocks");
+        }
+        this.module.shaders.add(new AvslModule.Shader(location, lighting, family, stages.vertex, stages.fragment));
     }
 
     private PassName passName(Token first) {

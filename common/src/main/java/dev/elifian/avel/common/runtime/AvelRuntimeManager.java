@@ -46,7 +46,9 @@ import dev.elifian.avel.common.runtime.control.scene.AvelObjectEffectsImpl;
 import dev.elifian.avel.common.runtime.control.scene.AvelParticleControlImpl;
 import dev.elifian.avel.common.runtime.control.scene.AvelSceneControlImpl;
 import dev.elifian.avel.common.runtime.control.scene.AvelShadowControlImpl;
+import dev.elifian.avel.common.runtime.coreshader.AvelCoreShaderRegistry;
 import dev.elifian.avel.common.runtime.decal.AvelDecalRegistry;
+import dev.elifian.avel.common.runtime.effect.AvelTemporalImpl;
 import dev.elifian.avel.common.runtime.frame.AvelFrameControl;
 import dev.elifian.avel.common.runtime.frame.AvelFramePacer;
 import dev.elifian.avel.common.runtime.light.AvelLightRegistry;
@@ -670,6 +672,16 @@ public final class AvelRuntimeManager implements AvelApi {
     @Override
     public AvelGeometry geometry() {
         return this.geometry;
+    }
+
+    @Override
+    public AvelCoreShaderRegistry coreShaders() {
+        return this.coreShaders;
+    }
+
+    @Override
+    public AvelTemporalImpl temporal() {
+        return this.temporal;
     }
 
     private void registerParticleShadowCasters() {

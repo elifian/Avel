@@ -16,6 +16,7 @@ import dev.elifian.avel.common.api.shader.AvelModProgram;
 import dev.elifian.avel.common.api.shader.AvelProgramFamily;
 import dev.elifian.avel.common.api.shader.AvelProgramProvider;
 import dev.elifian.avel.common.api.shader.AvelShaderInjection;
+import dev.elifian.avel.common.avsl.compile.AvslCoreShader;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayout;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayouts;
 import dev.elifian.avel.common.pack.program.AvelDimension;
@@ -34,6 +35,7 @@ import dev.elifian.avel.common.runtime.frame.AvelFrameState;
 import dev.elifian.avel.common.runtime.pass.AvelRenderStage;
 import dev.elifian.avel.common.runtime.program.AvelProgram;
 import dev.elifian.avel.common.runtime.program.AvelProgramLibrary;
+import dev.elifian.avel.common.world.hook.AvelCorePipelines;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBuffer;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuHostState;
@@ -70,6 +72,7 @@ public final class AvelHostDrawBinding {
     private static final Matrix4fc IDENTITY = new Matrix4f();
     private static final ChaosGpuRenderState DEPTH_WRITE = ChaosGpuRenderState.create().depthWrite(true);
     private static final Vector4f NO_COLOR_MODULATION = new Vector4f(1.0F, 1.0F, 1.0F, 1.0F);
+    private static final int FIRST_CORE_BLOCK_BINDING = 2;
 
     private final ChaosGpuExecutor executor;
     private final AvelProgramLibrary library;
@@ -158,6 +161,7 @@ public final class AvelHostDrawBinding {
             this.frameState.setBindingVanillaShader(true);
             writeDrawUniforms(draw, shader, choice, hostState);
             this.gbufferBinding.bindHostDraw(pass, program, variant, hostState.blend(), AvelHostPipelines.geometryState(source));
+            bindCoreShaderBlocks(pass, draw, host.coreShader);
             if (shouldBeaconBeamWriteDepth(choice.kind()) || choice.writesShadowDepth()) {
                 pass.setRenderState(DEPTH_WRITE);
             }
@@ -170,6 +174,7 @@ public final class AvelHostDrawBinding {
         } finally {
             this.frameState.setBindingVanillaShader(false);
             this.frameState.setHostAlbedo(null);
+            this.frameState.setHostDrawUniforms(Map.of());
             pass.close();
             this.executor.restoreHostState(this.hostStateBeforeDraw);
             this.isDrawing = false;
@@ -253,11 +258,22 @@ public final class AvelHostDrawBinding {
         boolean isTextured = shader.layout().attributes().contains(UV0_ATTRIBUTE);
         this.frameState.setVanillaShaderTextured(isTextured);
         this.frameState.setHostAlbedo(albedoTexture);
+        this.frameState.setHostDrawUniforms(draw.uniforms());
         this.drawUniforms.writeHostDraw(this.modelView, projection == null ? IDENTITY : projection, textureMatrix, colorModulator, this.chunkOffset, albedoTexture, hostState.blend());
         this.bindMaterialIds.run();
         this.drawUniforms.writeAlphaTest(choice.alphaTest());
         this.drawUniforms.writeVanillaDrawRenderStage(shader.renderStage(this.drawUniforms.renderStage()));
         this.particleDraws.writeDrawState(this.drawUniforms);
+    }
+
+    private void bindCoreShaderBlocks(ChaosGpuRenderPass pass, AvelHostDraw draw, AvslCoreShader coreShader) {
+        if (coreShader == null) return;
+        List<AvslCoreShader.DrawUniform> blocks = coreShader.drawUniforms();
+        for (int i = 0; i < blocks.size(); i++) {
+            AvslCoreShader.DrawUniform block = blocks.get(i);
+            if (!(declaredUniform(draw, block.vanillaName()) instanceof GpuBufferSlice slice)) continue;
+            pass.uniformBlock(block.glslName(), FIRST_CORE_BLOCK_BINDING + i, this.executor.foreignBuffer(slice.buffer()), slice.offset(), slice.length());
+        }
     }
 
     private static Object declaredUniform(AvelHostDraw draw, String name) {
@@ -280,6 +296,8 @@ public final class AvelHostDrawBinding {
     }
 
     private AvelProgramFamily providedFamily(RenderPipeline source) {
+        AvslCoreShader coreShader = AvelCorePipelines.shader(source);
+        if (coreShader != null) return coreShader.family();
         for (AvelProgramProvider provider : this.programProviders.get()) {
             AvelProgramFamily family = provider.familyFor(source);
             if (family != null) return family;
@@ -297,6 +315,8 @@ public final class AvelHostDrawBinding {
 
     private List<AvelShaderInjection> shaderInjections(RenderPipeline source) {
         List<AvelShaderInjection> injections = new ArrayList<>(0);
+        AvslCoreShader coreShader = AvelCorePipelines.shader(source);
+        if (coreShader != null) injections.add(coreShader.injection());
         for (AvelProgramProvider provider : this.programProviders.get()) {
             AvelShaderInjection injection = provider.injection(source);
             if (injection != null && !injection.isEmpty()) injections.add(injection);
@@ -308,6 +328,7 @@ public final class AvelHostDrawBinding {
         private final String name;
         private final RenderPipeline source;
         private final AvelVertexLayout layout;
+        private final AvslCoreShader coreShader;
         private final Map<AvelProgramFamily, AvelVanillaShader> forced = new EnumMap<>(AvelProgramFamily.class);
         private AvelVanillaShader plain;
 
@@ -315,6 +336,7 @@ public final class AvelHostDrawBinding {
             this.name = name;
             this.source = source;
             this.layout = layout;
+            this.coreShader = AvelCorePipelines.shader(source);
         }
 
         private AvelVanillaShader shaderFor(AvelHostDrawBinding binding, AvelHostDraw draw) {
