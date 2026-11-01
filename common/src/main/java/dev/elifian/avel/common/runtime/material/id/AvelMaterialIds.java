@@ -404,7 +404,7 @@ public final class AvelMaterialIds {
 
     //#if MC < 26.3
     public static void emit(MultiBufferSource.BufferSource source) {
-        if (isFlushingQueuedGeometry) return;
+        if (isFlushingQueuedGeometry || source == Minecraft.getInstance().renderBuffers().crumblingBufferSource()) return;
         if (EMITTING_IDS.matches(QUEUED_IDS)) {
             queuedSource = source;
             return;
