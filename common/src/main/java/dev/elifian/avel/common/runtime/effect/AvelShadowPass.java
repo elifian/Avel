@@ -27,6 +27,7 @@ import dev.elifian.avel.common.world.AvelWorldPhase;
 import dev.elifian.avel.common.world.render.AvelShadowEntities;
 import dev.elifian.avel.common.world.render.AvelShadowEntities.PackCasters;
 import dev.elifian.avel.common.world.terrain.AvelShadowCasterBounds;
+import dev.elifian.avel.common.world.terrain.AvelShadowSkirt;
 import dev.elifian.avel.common.world.terrain.AvelVanillaTerrain;
 import net.minecraft.client.Camera;
 import net.minecraft.world.phys.Vec3;
@@ -234,12 +235,19 @@ public final class AvelShadowPass {
     private void drawOpaqueTerrainAndGeometry(ShadowView view, boolean isSodiumDrawingTerrain, AvelShadowControlImpl casters, int regionHalf, boolean drawsGeometry) {
         int scope = this.profiler.begin(AvelProfileKind.SHADOW, "terrain");
         drawOpaqueTerrain(view, isSodiumDrawingTerrain, casters, regionHalf);
+        if (drawsGeometry) drawTerrainSkirt(view);
         this.profiler.end(scope);
         if (drawsGeometry) {
             int geometryScope = this.profiler.begin(AvelProfileKind.SHADOW, "geometry");
             AvelRuntimeManager.get().geometrySources().drawShadowCasters(view.modelView(), view.projection());
             this.profiler.end(geometryScope);
         }
+    }
+
+    private void drawTerrainSkirt(ShadowView view) {
+        enterCasterPhase(AvelWorldPhase.BLOCK_ENTITIES, AvelRenderStage.BLOCK_ENTITIES);
+        AvelShadowSkirt.render(view.modelView(), view.projection(), view.cameraPosition(), this.terrainCasterBounds.maxDistance());
+        enterCasterPhase(AvelWorldPhase.TERRAIN_OPAQUE, AvelRenderStage.TERRAIN_SOLID);
     }
 
     private void finishShadowPass() {
@@ -279,6 +287,9 @@ public final class AvelShadowPass {
         releaseVanillaShader();
         this.frameState.setShadowPass(false);
         this.frameState.setShadowPhase(null);
+        //#if MC >= 26.3
+        //$$ AvelShadowEntities.endShadowPass();
+        //#endif
         this.drawUniforms.writeShadowPassFlag(false);
         this.drawUniforms.enterRenderStage(AvelRenderStage.NONE, AvelFrameLayout.SKY_OBJECT_NONE);
         this.drawUniforms.resetChunkOffset();
@@ -321,9 +332,6 @@ public final class AvelShadowPass {
             releaseVanillaShader();
             this.profiler.end(scope);
         }
-        //#if MC >= 26.3
-        //$$ AvelShadowEntities.endShadowPass();
-        //#endif
     }
 
     private PackCasters packCasters(String allFlag, String selectedFlag) {

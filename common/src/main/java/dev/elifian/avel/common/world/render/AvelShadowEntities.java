@@ -3,12 +3,14 @@ package dev.elifian.avel.common.world.render;
 //#if MC >= 26.3
 //$$ import com.mojang.blaze3d.ProjectionType;
 //$$ import com.mojang.blaze3d.vertex.PoseStack;
+//$$ import com.mojang.blaze3d.vertex.VertexConsumer;
 //$$ import dev.elifian.avel.common.api.shadow.AvelShadowControl;
 //$$ import dev.elifian.avel.common.compat.chaoslib.AvelChaosLib;
 //$$ import dev.elifian.avel.common.mixin.entity.client.EntityRendererInvoker;
 //$$ import dev.elifian.avel.common.runtime.texture.target.AvelShadowDirtyRegion;
 //$$ import dev.elifian.chaoslib.common.engine.ChaosEngine;
 //$$ import dev.elifian.chaoslib.common.engine.entity.ChaosRetainedEntityDispatcher;
+//$$ import java.util.function.BiConsumer;
 //$$ import net.minecraft.client.Camera;
 //$$ import net.minecraft.client.DeltaTracker;
 //$$ import net.minecraft.client.Minecraft;
@@ -118,6 +120,11 @@ package dev.elifian.avel.common.world.render;
             //$$ }
         //$$ }
         //$$ drawSubmits(casters);
+    //$$ }
+//$$
+    //$$ public static void renderCustomCasters(Matrix4fc modelView, Matrix4fc projection, RenderType renderType, BiConsumer<PoseStack.Pose, VertexConsumer> geometry) {
+        //$$ beginSubmits(modelView).submitCustomGeometry(SHADOW_POSE, renderType, geometry::accept);
+        //$$ FRAME.drawToMainTarget(() -> "Avel shadow custom casters", ProjectionType.ORTHOGRAPHIC);
     //$$ }
 //$$
     //$$ public static void endShadowPass() {
@@ -286,6 +293,7 @@ package dev.elifian.avel.common.world.render;
 //#else
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import dev.elifian.avel.common.api.shadow.AvelShadowControl;
 import dev.elifian.avel.common.compat.chaoslib.AvelChaosLib;
@@ -294,10 +302,12 @@ import dev.elifian.avel.common.runtime.texture.target.AvelShadowDirtyRegion;
 import dev.elifian.avel.common.world.hook.AvelFrameHooks;
 import dev.elifian.chaoslib.common.engine.ChaosEngine;
 import dev.elifian.chaoslib.common.engine.entity.ChaosRetainedEntityDispatcher;
+import java.util.function.BiConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -402,6 +412,16 @@ public final class AvelShadowEntities {
             }
         } finally {
             endShadowDraw(pass.buffers());
+        }
+    }
+
+    public static void renderCustomCasters(Matrix4fc modelView, Matrix4fc projection, RenderType renderType, BiConsumer<PoseStack.Pose, VertexConsumer> geometry) {
+        SHADOW_PROJECTION.set(projection);
+        MultiBufferSource.BufferSource buffers = beginShadowDraw(modelView);
+        try {
+            geometry.accept(SHADOW_POSE.last(), buffers.getBuffer(renderType));
+        } finally {
+            endShadowDraw(buffers);
         }
     }
 
