@@ -83,6 +83,7 @@ public final class AvelVertexLayouts {
     private static final AvelVertexLayout CHAOS_ENGINE = AvelChaosLib.isPresent() ? chaosEngineLayout() : null;
     private static final List<AvelVertexLayout> BUILT_IN = builtIn();
     private static final Map<String, AvelVertexLayout> DYNAMIC_VANILLA_LAYOUTS = new ConcurrentHashMap<>();
+    private static final Map<String, AvelVertexLayout> MOD_DRAW_LAYOUTS = new ConcurrentHashMap<>();
     private static final Map<String, AvelVertexLayout> ADDON_LAYOUTS = new ConcurrentHashMap<>();
     private static final Map<String, String> ADDON_FRAGMENTS = new ConcurrentHashMap<>();
     private static final String ADDON_INIT_DEFAULTS_GLSL = "layout/addon_init_defaults.glsl";
@@ -142,14 +143,50 @@ public final class AvelVertexLayouts {
             if (layout.name().equals(name)) return layout;
         }
         AvelVertexLayout addon = ADDON_LAYOUTS.get(name);
-        return addon != null ? addon : DYNAMIC_VANILLA_LAYOUTS.get(name);
+        if (addon != null) return addon;
+        AvelVertexLayout modDraw = MOD_DRAW_LAYOUTS.get(name);
+        return modDraw != null ? modDraw : DYNAMIC_VANILLA_LAYOUTS.get(name);
     }
 
     public static AvelVertexLayout registerAddon(String name, List<String> attributes, String declarations, String init, String fragment) {
-        List<String> attributeNames = new ArrayList<>(attributes.size());
         StringBuilder prelude = new StringBuilder(AvelShaderResources.load(ATTRIBUTE_LOCATION_GLSL));
+        List<String> attributeNames = declareAttributes(attributes, prelude);
+        prelude.append(declarations)
+                .append('\n')
+                .append(AvelShaderResources.load(VERTEX_STATE_GLSL))
+                .append(AvelShaderResources.load(ADDON_INIT_DEFAULTS_GLSL))
+                .append(init)
+                .append("\n}\n");
+        AvelVertexLayout layout = new AvelVertexLayout(name, attributeNames, prelude.toString(), NOT_SODIUM_TERRAIN);
+        ADDON_LAYOUTS.put(name, layout);
+        ADDON_FRAGMENTS.put(name, fragment);
+        return layout;
+    }
+
+    /**
+     * Registers geometry another mod draws in place of vanilla scene geometry, shaded by the regular pack programs. Blank attributes
+     * leave their location unbound; {@code declarations} follow the vertex state, must define {@code avel_vertex_init()} and
+     * compile under {@code glslVersion} and later.
+     */
+    public static AvelVertexLayout registerModDraw(String name, List<String> attributes, String declarations, int callerTextureUnits, int glslVersion) {
+        StringBuilder prelude = new StringBuilder(AvelShaderResources.load(ATTRIBUTE_LOCATION_GLSL));
+        List<String> attributeNames = declareAttributes(attributes, prelude);
+        prelude.append(AvelShaderResources.load(VERTEX_STATE_GLSL))
+                .append(declarations)
+                .append('\n');
+        AvelVertexLayout layout = new AvelVertexLayout(name, attributeNames, prelude.toString(), NOT_SODIUM_TERRAIN, callerTextureUnits, glslVersion);
+        AvelVertexLayout known = MOD_DRAW_LAYOUTS.putIfAbsent(name, layout);
+        return known != null ? known : layout;
+    }
+
+    private static List<String> declareAttributes(List<String> attributes, StringBuilder prelude) {
+        List<String> attributeNames = new ArrayList<>(attributes.size());
         for (int location = 0; location < attributes.size(); location++) {
             String attribute = attributes.get(location).trim();
+            if (attribute.isEmpty()) {
+                attributeNames.add(UNBOUND_LOCATION);
+                continue;
+            }
             attributeNames.add(attribute.substring(attribute.lastIndexOf(' ') + 1));
             prelude.append("AVEL_ATTRIBUTE_LOCATION(")
                     .append(location)
@@ -157,16 +194,7 @@ public final class AvelVertexLayouts {
                     .append(attribute)
                     .append(";\n");
         }
-        prelude.append(declarations)
-                .append('\n')
-                .append(AvelShaderResources.load(VERTEX_STATE_GLSL))
-                .append(AvelShaderResources.load(ADDON_INIT_DEFAULTS_GLSL))
-                .append(init)
-                .append("\n}\n");
-        AvelVertexLayout layout = new AvelVertexLayout(name, List.copyOf(attributeNames), prelude.toString(), NOT_SODIUM_TERRAIN);
-        ADDON_LAYOUTS.put(name, layout);
-        ADDON_FRAGMENTS.put(name, fragment);
-        return layout;
+        return List.copyOf(attributeNames);
     }
 
     public static boolean isAddon(AvelVertexLayout layout) {

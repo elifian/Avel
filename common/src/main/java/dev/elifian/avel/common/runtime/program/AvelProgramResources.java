@@ -55,6 +55,7 @@ public final class AvelProgramResources {
     private final AvelSamplerResolver samplerResolver;
     private final ChaosGpuBindings bindings = new ChaosGpuBindings();
     private int nextTextureUnit;
+    private int callerTextureUnits;
     private int nextImageUnit;
     private int colorBuffersWrittenInChain;
 
@@ -94,6 +95,7 @@ public final class AvelProgramResources {
     private void bindSamplers(ChaosGpuPass pass, AvelProgram.Variant variant, List<AvelSamplerSource> sources) {
         this.bindings.clear();
         this.nextTextureUnit = 0;
+        this.callerTextureUnits = variant.callerTextureUnits();
         this.nextImageUnit = 0;
         List<AvelProgram.SamplerUniform> samplers = variant.samplerUniforms();
         for (int i = 0; i < samplers.size(); i++) {
@@ -121,7 +123,9 @@ public final class AvelProgramResources {
     }
 
     private int textureUnit(int binding) {
-        return binding == AvelProgram.SamplerUniform.NO_BINDING ? this.nextTextureUnit++ : binding;
+        if (binding != AvelProgram.SamplerUniform.NO_BINDING) return binding;
+        while ((this.callerTextureUnits >>> this.nextTextureUnit & 1) != 0) this.nextTextureUnit++;
+        return this.nextTextureUnit++;
     }
 
     private int bindWritableImage(AvelImage image, int binding) {

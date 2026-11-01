@@ -310,12 +310,14 @@ public final class AvelProgram {
         private final int[] uploadedSamplerUnits;
         private final boolean usesCustomBlock;
         private final boolean writesSwayMotion;
+        private final int callerTextureUnits;
         private ChaosGpuRenderState renderState;
         private boolean hasAttachmentBlends;
         private int[] buffersFlippedAfterPass;
 
-        Variant(ChaosGpuPipeline pipeline, String vertexSource, String fragmentSource, int[] drawBuffers, List<SamplerUniform> samplerUniforms, boolean usesCustomBlock, boolean writesSwayMotion) {
+        Variant(ChaosGpuPipeline pipeline, String vertexSource, String fragmentSource, int[] drawBuffers, List<SamplerUniform> samplerUniforms, boolean usesCustomBlock, boolean writesSwayMotion, int callerTextureUnits) {
             this.writesSwayMotion = writesSwayMotion;
+            this.callerTextureUnits = callerTextureUnits;
             this.pipeline = pipeline;
             this.vertexSource = vertexSource;
             this.fragmentSource = fragmentSource;
@@ -327,11 +329,11 @@ public final class AvelProgram {
         }
 
         static Variant compute(ChaosGpuPipeline pipeline, List<SamplerUniform> samplerUniforms, boolean usesCustomBlock) {
-            return new Variant(pipeline, null, null, DEFAULT_DRAW_BUFFERS, samplerUniforms, usesCustomBlock, false);
+            return new Variant(pipeline, null, null, DEFAULT_DRAW_BUFFERS, samplerUniforms, usesCustomBlock, false, AvelVertexLayout.NO_CALLER_TEXTURE_UNITS);
         }
 
         static Variant failed() {
-            return new Variant(null, null, null, DEFAULT_DRAW_BUFFERS, List.of(), false, false);
+            return new Variant(null, null, null, DEFAULT_DRAW_BUFFERS, List.of(), false, false, AvelVertexLayout.NO_CALLER_TEXTURE_UNITS);
         }
 
         public boolean isFailed() {
@@ -352,6 +354,10 @@ public final class AvelProgram {
 
         public boolean writesSwayMotion() {
             return this.writesSwayMotion;
+        }
+
+        int callerTextureUnits() {
+            return this.callerTextureUnits;
         }
 
         public int[] drawBuffers() {

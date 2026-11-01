@@ -79,6 +79,9 @@ dependencies {
         }
     }
     compileOnly sodiumModJar
+    if (project.hasProperty('flywheelJar')) {
+        compileOnly flywheelJar
+    }
 
     compatMods(chaosLibRunMod) { transitive = false }
     compatMods project.sodium_neoforge

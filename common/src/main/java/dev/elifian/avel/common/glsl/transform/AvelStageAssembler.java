@@ -1,5 +1,6 @@
 package dev.elifian.avel.common.glsl.transform;
 
+import dev.elifian.avel.common.glsl.layout.AvelVertexLayout;
 import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
 import dev.elifian.avel.common.glsl.transform.parse.AvelDirectiveScanner;
 import dev.elifian.avel.common.glsl.transform.parse.AvelGlslLexer.Kind;
@@ -132,6 +133,8 @@ final class AvelStageAssembler {
             this.stage.warn("pack requests #version " + this.stage.packVersion() + "; used instead of " + requested);
             version = this.stage.packVersion();
         }
+        AvelVertexLayout layout = this.program.context().vertexLayout();
+        if (layout != null && layout.glslVersion() > version) version = layout.glslVersion();
         if (this.stage.isTessellation() && version < TESSELLATION_GLSL_VERSION) version = TESSELLATION_GLSL_VERSION;
         if (this.stage.needsVersion430() || this.stage.isCompute()) version = raiseToVersion430(version, requested);
         int maxVersion = this.program.maxGlslVersion();

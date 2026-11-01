@@ -115,7 +115,12 @@ public final class AvelVanillaShaderBinding {
     }
 
     public ChaosGpuPipeline bindForeign(ChaosGpuRenderPass pass, ShaderInstance shader, AvelVertexLayout layout) {
-        return bindChaosGeometry(pass, shader, List.of(), layout);
+        AvelVanillaShader vanillaShader = this.forcedFamily == null ? cachedShader(shader) : cachedForcedShader(shader, this.forcedFamily);
+        Draw draw = drawFor(shader, vanillaShader);
+        if (draw.keepsVanilla()) return null;
+        AvelProgram.Variant variant = draw.program().pollDrawVariant(layout, draw.alphaTest().canDiscard());
+        if (variant == null || variant.isFailed()) return null;
+        return bindVariant(pass, shader, vanillaShader, draw, draw.program(), variant);
     }
 
     private ChaosGpuPipeline bindChaosGeometry(ChaosGpuRenderPass pass, ShaderInstance shader, List<AvelShaderInjection> injections, AvelVertexLayout layout) {
@@ -126,6 +131,10 @@ public final class AvelVanillaShaderBinding {
         if (program == null) return null;
         AvelProgram.Variant variant = program.drawVariant(layout, draw.alphaTest().canDiscard());
         if (variant.isFailed()) return null;
+        return bindVariant(pass, shader, vanillaShader, draw, program, variant);
+    }
+
+    private ChaosGpuPipeline bindVariant(ChaosGpuRenderPass pass, ShaderInstance shader, AvelVanillaShader vanillaShader, Draw draw, AvelProgram program, AvelProgram.Variant variant) {
         this.executor.captureHostState(this.hostStateBeforeDraw, DRAW_HOST_STATE);
         this.frameState.setBindingVanillaShader(true);
         try {

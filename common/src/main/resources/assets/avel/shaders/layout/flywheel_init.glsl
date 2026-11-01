@@ -1,0 +1,20 @@
+void avel_vertex_init() {
+    avel_flw_main();
+    avel_position = flw_vertexPos.xyz - flw_cameraPos;
+    avel_color = flw_vertexColor * avelColorModulator;
+    avel_uv0 = flw_vertexTexCoord;
+    avel_uv1 = vec2(flw_vertexOverlay);
+    vec2 avel_flwLight = flw_vertexLight;
+#ifdef FLW_EMBEDDED
+    FlwLightAo avel_flwEmbeddedLight;
+    if (flw_light(flw_vertexPos.xyz, flw_vertexNormal, avel_flwEmbeddedLight)) avel_flwLight = max(avel_flwLight, avel_flwEmbeddedLight.light);
+#endif
+    avel_uv2 = avel_flwLight + 8.0 / 256.0;
+    avel_normal = flw_vertexNormal;
+    avel_entity = ivec2(0);
+    avel_midTexCoord = avel_uv0;
+    vec3 avel_tangentAxis = abs(avel_normal.y) > 0.999 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+    avel_tangent = vec4(normalize(cross(avel_tangentAxis, avel_normal)), 1.0);
+    avel_unpackMidBlock(vec4(0.0));
+    avel_velocity = vec3(0.0);
+}

@@ -126,7 +126,7 @@ public final class AvelProgramCompiler {
         int highestOutputLocation = bindFragmentOutputs(descriptor, transformed);
         int[] drawBuffers = drawBuffers(source.directives().drawBuffers(), highestOutputLocation);
         if (transformed.writesSwayMotion()) descriptor.fragmentOutput(SWAY_MOTION_OUTPUT, drawBuffers.length);
-        return new Link(this.executor.beginPipeline(descriptor), pipeline -> new AvelProgram.Variant(pipeline, vertexSource, fragmentSource, drawBuffers, samplerUniforms(program, pipeline, transformed), transformed.usesCustomBlock(), transformed.writesSwayMotion()));
+        return new Link(this.executor.beginPipeline(descriptor), pipeline -> new AvelProgram.Variant(pipeline, vertexSource, fragmentSource, drawBuffers, samplerUniforms(program, pipeline, transformed), transformed.usesCustomBlock(), transformed.writesSwayMotion(), layout.callerTextureUnits()));
     }
 
     private Link beginComputeLink(AvelProgram program, AvelTransformedProgram transformed, String label) {

@@ -39,8 +39,8 @@ public final class AvelStagePrelude {
     }
 
     private void declareVertexVariables() {
-        appendLayoutPrelude(vertexLayout().prelude());
         this.prelude.append(INVARIANT_POSITION);
+        appendLayoutPrelude(vertexLayout().prelude());
         boolean isColorRead = this.legacyVaryings.fragmentUsesColor();
         boolean isFogRead = this.legacyVaryings.fragmentUsesFog();
         if (this.legacyVaryings.hasFrontColor()) {

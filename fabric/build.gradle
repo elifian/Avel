@@ -53,6 +53,9 @@ dependencies {
     } else {
         compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.4.1"))
         compileOnly sodiumModJar
+        if (project.hasProperty('flywheelJar')) {
+            compileOnly flywheelJar
+        }
     }
 
     compatMods(chaosLibRunMod) { transitive = false }
