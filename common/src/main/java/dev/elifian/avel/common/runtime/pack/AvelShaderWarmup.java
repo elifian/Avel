@@ -5,6 +5,7 @@ import dev.elifian.avel.common.glsl.layout.AvelVertexLayout;
 import dev.elifian.avel.common.pack.program.AvelProgramKind;
 import dev.elifian.avel.common.runtime.pack.AvelLoadingStatus.Stage;
 import dev.elifian.avel.common.runtime.program.AvelProgram;
+import dev.elifian.chaoslib.common.api.tick.ChaosClock;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -46,9 +47,11 @@ public final class AvelShaderWarmup {
     }
 
     private void compileWithin(long budgetNanos) {
-        long deadline = System.nanoTime() + budgetNanos;
+        long start = ChaosClock.nanos();
+        long deadline = start + budgetNanos;
         finishReady();
-        while (this.inFlight.size() < MAX_IN_FLIGHT && startNext() && System.nanoTime() < deadline) finishReady();
+        while (this.inFlight.size() < MAX_IN_FLIGHT && startNext() && ChaosClock.nanos() < deadline) finishReady();
+        recordWork(start);
     }
 
     public void compileAll() {
@@ -56,10 +59,10 @@ public final class AvelShaderWarmup {
             compileWithin(FRAME_BUDGET_NANOS);
             return;
         }
-        while (this.startedCompilations < this.requiredCompilations) {
-            startNext();
-        }
+        long start = ChaosClock.nanos();
+        while (this.startedCompilations < this.requiredCompilations) startNext();
         finishStarted();
+        recordWork(start);
     }
 
     public void finishStarted() {
@@ -70,6 +73,14 @@ public final class AvelShaderWarmup {
         this.inFlight.clear();
     }
 
+    private void recordWork(long startNanos) {
+        long now = ChaosClock.nanos();
+        this.workNanos += now - startNanos;
+        if (this.isReported || !isDone() || this.requiredCompilations == 0) return;
+        this.isReported = true;
+        Avel.LOGGER.info("Shader warmup: {} programs ready in {} ms ({} ms on the render thread, {} deferred)", this.requiredCompilations, (now - this.firstStartNanos) / 1_000_000L, this.workNanos / 1_000_000L, this.compilations.size() - this.requiredCompilations);
+    }
+
     public void cancelStarted() {
         for (AvelProgram.PendingVariant pending : this.inFlight) pending.cancel();
         this.inFlight.clear();
@@ -78,6 +89,7 @@ public final class AvelShaderWarmup {
     private boolean startNext() {
         if (this.startedCompilations >= this.compilations.size()) return false;
         if (this.startedCompilations >= this.requiredCompilations && !isDone()) return false;
+        if (this.startedCompilations == 0) this.firstStartNanos = ChaosClock.nanos();
         AvelProgram.PendingVariant pending = this.compilations.get(this.startedCompilations).start().get();
         this.startedCompilations++;
         if (pending == null) this.completedCompilations++;

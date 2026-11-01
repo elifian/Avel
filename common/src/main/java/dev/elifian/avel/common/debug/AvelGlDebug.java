@@ -6,6 +6,7 @@ import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.world.AvelWorldPhase;
 import dev.elifian.avel.common.world.hook.AvelFrameHooks;
 import dev.elifian.avel.common.world.hook.AvelShaderHooks;
+import dev.elifian.chaoslib.common.api.tick.ChaosClock;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -26,7 +27,7 @@ public final class AvelGlDebug {
 
     public static boolean shouldLog(Object entry) {
         String key = String.valueOf(entry);
-        long now = System.nanoTime();
+        long now = ChaosClock.nanos();
         synchronized (REPEATS) {
             Repeat repeat = REPEATS.get(key);
             if (repeat == null) {

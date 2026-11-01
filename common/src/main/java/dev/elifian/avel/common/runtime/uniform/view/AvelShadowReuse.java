@@ -5,6 +5,10 @@ import dev.elifian.avel.common.config.AvelConfig;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.runtime.chunk.AvelChunkDrawTransform;
 import dev.elifian.avel.common.runtime.control.scene.AvelShadowControlImpl;
+import dev.elifian.chaoslib.common.api.tick.ChaosClock;
+//#if MC < 26.3
+import dev.elifian.avel.common.compat.sodium.AvelSodiumCompat;
+//#endif
 //#if MC >= 26.3
 //$$ import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 //#else
@@ -45,7 +49,7 @@ public final class AvelShadowReuse {
     }
 
     public static void onBlockChanged() {
-        lastBlockChangeNanos = System.nanoTime();
+        lastBlockChangeNanos = ChaosClock.nanos();
         hasBlockChange = true;
     }
 
@@ -78,7 +82,7 @@ public final class AvelShadowReuse {
         this.builtTerrainChanges = this.plannedTerrainChanges;
         this.builtCasterLayers = this.plannedCasterLayers;
         this.keptFrames = 0;
-        this.lastRebuildNanos = System.nanoTime();
+        this.lastRebuildNanos = ChaosClock.nanos();
     }
 
     void kept() {
@@ -86,7 +90,7 @@ public final class AvelShadowReuse {
     }
 
     private boolean hasNewTerrain() {
-        return this.plannedTerrainChanges != this.builtTerrainChanges && (areBlocksSettling() || System.nanoTime() - this.lastRebuildNanos >= TERRAIN_REBUILD_INTERVAL_NANOS);
+        return this.plannedTerrainChanges != this.builtTerrainChanges && (areBlocksSettling() || ChaosClock.nanos() - this.lastRebuildNanos >= TERRAIN_REBUILD_INTERVAL_NANOS);
     }
 
     private static int casterLayers() {
@@ -99,7 +103,7 @@ public final class AvelShadowReuse {
     }
 
     private static boolean areBlocksSettling() {
-        if (hasBlockChange && System.nanoTime() - lastBlockChangeNanos > BLOCK_CHANGE_SETTLE_NANOS) {
+        if (hasBlockChange && ChaosClock.nanos() - lastBlockChangeNanos > BLOCK_CHANGE_SETTLE_NANOS) {
             hasBlockChange = false;
         }
         return hasBlockChange;

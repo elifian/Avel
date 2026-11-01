@@ -13,9 +13,7 @@ import dev.elifian.avel.common.pack.AvelPack;
 import dev.elifian.avel.common.pack.option.AvelOptionSet;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.runtime.control.AvelMenuStylesImpl.AppliedMenuStyle;
-//#if MC >= 26.3
-//$$ import dev.elifian.chaoslib.common.api.gui.ChaosGuiPasses;
-//#endif
+import dev.elifian.chaoslib.common.api.tick.ChaosClock;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -40,7 +38,7 @@ public final class AvelMenuPainter {
     private static final double OPTION_OFF = 0.0;
     private static final float HOVER_FADE_SECONDS = 0.25f;
 
-    private final long startMillis = Util.getMillis();
+    private final long startMillis = ChaosClock.millis();
     private final AvelMenuGpuLayers gpuLayers = new AvelMenuGpuLayers();
     private final int[] colors = new int[COLORS.length];
     private final List<PlacedLayer> layers = new ArrayList<>();
@@ -76,7 +74,7 @@ public final class AvelMenuPainter {
         for (AppliedMenuStyle applied : manager.menuStyles().applied(screen)) {
             this.apply(applied.style(), applied.weight());
         }
-        this.gpuLayers.releaseUnused(Util.getMillis());
+        this.gpuLayers.releaseUnused(ChaosClock.millis());
     }
 
     public void hoverOption(String optionName) {
@@ -145,7 +143,7 @@ public final class AvelMenuPainter {
         Minecraft minecraft = Minecraft.getInstance();
         RenderTarget target = minecraft.getMainRenderTarget();
         float guiScale = (float) minecraft.getWindow().getGuiScale();
-        long nowMillis = Util.getMillis();
+        long nowMillis = ChaosClock.millis();
         this.updateHoverLevels(nowMillis);
         int clipWidth = Math.min(target.width, Math.round(clipRight * guiScale));
         return new AvelMenuFrame(target.width, target.height, clipWidth, opacity, guiScale, mouseX * guiScale, target.height - mouseY * guiScale, (nowMillis - this.startMillis) / MILLIS_PER_SECOND, this.color(AvelMenuColor.ACCENT), nowMillis, this.optionNumbers, this.optionHovers);

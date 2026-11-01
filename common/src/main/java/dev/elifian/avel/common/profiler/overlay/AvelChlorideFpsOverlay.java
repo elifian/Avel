@@ -20,12 +20,20 @@ final class AvelChlorideFpsOverlay {
         } catch (ReflectiveOperationException | RuntimeException exception) {
             return NOT_OCCUPIED;
         }
-//#else
-        //$$ return NOT_OCCUPIED;
-//#endif
     }
+//#else
+    //$$ static int occupiedTopHeight(Minecraft minecraft) {
+        //$$ return NOT_OCCUPIED;
+    //$$ }
+//#endif
 
 //#if MC >= 1.21.1
+    private static final String CHLORIDE_CONFIG_CLASS = "me.srrapero720.chloride.ChlorideConfig";
+    private static final String HIDDEN_MODE = "OFF";
+    private static final String TOP_ALIGNMENT = "TOP";
+    private static final int SHADOW_BOTTOM_PADDING = 1;
+    private static final ChlorideFpsSettings SETTINGS = findChlorideFpsSettings();
+
     private static ChlorideFpsSettings findChlorideFpsSettings() {
         try {
             Class<?> config = Class.forName(CHLORIDE_CONFIG_CLASS, false, AvelChlorideFpsOverlay.class.getClassLoader());

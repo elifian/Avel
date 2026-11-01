@@ -1,9 +1,8 @@
 package dev.elifian.avel.common.profiler.overlay;
 
+import dev.elifian.chaoslib.common.api.tick.ChaosClock;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosFrameTimer;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuFeature;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTimer;
 
 final class AvelFrameRateMeter {
     private static final long WINDOW_NANOS = 500_000_000L;
@@ -16,9 +15,8 @@ final class AvelFrameRateMeter {
     private static final int TIMER_MARKERS = 2;
 
     private final long[] gpuNanos = new long[TIMER_SCOPES];
-    private ChaosGpuTimer timer;
-    private boolean isTimingGpu;
-    private long frameStartNanos;
+    private ChaosFrameTimer timer;
+    private boolean measuresGpu;
     private long lastFrameEndNanos;
     private long windowNanos;
     private long windowCpuNanos;
@@ -30,23 +28,15 @@ final class AvelFrameRateMeter {
     private int samples;
 
     void beginFrame(boolean measuresGpu) {
-        this.frameStartNanos = System.nanoTime();
-        if (!measuresGpu) {
-            closeTimer();
-            return;
-        }
-        if (this.timer == null) this.timer = createTimer(ChaosGpu.executor());
-        this.isTimingGpu = this.timer != null && this.timer.beginFrame();
-        if (this.isTimingGpu) this.timer.begin(FRAME_SCOPE);
+        if (this.timer == null || measuresGpu != this.measuresGpu) replaceTimer(measuresGpu);
+        this.timer.beginFrame();
+        this.timer.begin(FRAME_SCOPE, true);
     }
 
     void endFrame() {
-        long nowNanos = System.nanoTime();
-        if (this.isTimingGpu) {
-            this.timer.end(FRAME_SCOPE);
-            this.timer.endFrame();
-            this.isTimingGpu = false;
-        }
+        long cpuNanos = this.timer.end(FRAME_SCOPE, true);
+        this.timer.endFrame();
+        long nowNanos = ChaosClock.nanos();
         long elapsed = nowNanos - this.lastFrameEndNanos;
         this.lastFrameEndNanos = nowNanos;
         if (elapsed > PAUSE_NANOS) {
@@ -54,11 +44,9 @@ final class AvelFrameRateMeter {
             return;
         }
         this.windowNanos += elapsed;
-        this.windowCpuNanos += nowNanos - this.frameStartNanos;
+        this.windowCpuNanos += cpuNanos;
         this.windowFrames++;
-        if (this.timer != null) {
-            while (this.timer.collect(this.gpuNanos)) this.windowGpuFrames++;
-        }
+        while (this.timer.collectGpu(this.gpuNanos)) this.windowGpuFrames++;
         if (this.windowNanos >= WINDOW_NANOS) publish();
     }
 
@@ -94,15 +82,10 @@ final class AvelFrameRateMeter {
         this.gpuNanos[FRAME_SCOPE] = 0L;
     }
 
-    private void closeTimer() {
-        if (this.timer == null) return;
-        this.timer.close();
-        this.timer = null;
-        this.isTimingGpu = false;
+    private void replaceTimer(boolean measuresGpu) {
+        if (this.timer != null) this.timer.close();
+        this.timer = measuresGpu ? new ChaosFrameTimer(ChaosGpu.executor(), TIMER_LABEL, TIMER_SCOPES, TIMER_MARKERS) : new ChaosFrameTimer(TIMER_SCOPES);
+        this.measuresGpu = measuresGpu;
         this.gpuMillis = Double.NaN;
-    }
-
-    private static ChaosGpuTimer createTimer(ChaosGpuExecutor executor) {
-        return executor.supports(ChaosGpuFeature.TIMER_QUERY) ? executor.createTimer(TIMER_LABEL, TIMER_SCOPES, TIMER_MARKERS) : null;
     }
 }

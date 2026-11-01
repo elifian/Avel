@@ -10,6 +10,7 @@ import dev.elifian.avel.common.api.event.AvelDayPhase;
 import dev.elifian.avel.common.api.event.AvelListener;
 import dev.elifian.avel.common.api.example.AvelExample;
 import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
+import dev.elifian.chaoslib.common.api.tick.ChaosClock;
 import dev.elifian.chaoslib.common.api.tick.ChaosTicks;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBindings;
@@ -103,7 +104,7 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
     @Override
     public void disable(AvelApi api) {
         this.isRunning = false;
-        this.releaseProgramAtNanos = System.nanoTime() + FADE.plus(PROGRAM_RELEASE_MARGIN).toNanos();
+        this.releaseProgramAtNanos = ChaosClock.nanos() + FADE.plus(PROGRAM_RELEASE_MARGIN).toNanos();
         api.clearOverrides(OWNER);
     }
 
@@ -125,7 +126,7 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
     }
 
     private boolean hasFadeOutFinished() {
-        return System.nanoTime() - this.releaseProgramAtNanos >= 0;
+        return ChaosClock.nanos() - this.releaseProgramAtNanos >= 0;
     }
 
     private void tintNightSky() {

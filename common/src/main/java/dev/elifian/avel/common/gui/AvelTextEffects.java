@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.gui;
 
+import dev.elifian.chaoslib.common.api.tick.ChaosClock;
 import java.util.Optional;
-import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -51,7 +51,7 @@ public final class AvelTextEffects {
     public static void drawShaking(GuiGraphics graphics, Font font, Component text, int x, int y, int color, boolean isBold) {
         Style style = text.getStyle();
         String characters = text.getString();
-        long frame = Util.getMillis() / SHAKE_FRAME_MILLIS;
+        long frame = ChaosClock.millis() / SHAKE_FRAME_MILLIS;
         int glyphX = x;
         for (int i = 0; i < characters.length(); i++) {
             Component glyph = Component.literal(String.valueOf(characters.charAt(i))).withStyle(style);
@@ -124,7 +124,7 @@ public final class AvelTextEffects {
 
     private static void drawChipSignal(GuiGraphics graphics, int left, int top, int right, int bottom, int rgb) {
         int perimeter = 2 * (right - left - 1) + 2 * (bottom - top - 1);
-        int head = (int) (Util.getMillis() / CHIP_SIGNAL_STEP_MILLIS % perimeter);
+        int head = (int) (ChaosClock.millis() / CHIP_SIGNAL_STEP_MILLIS % perimeter);
         int glow = (((rgb >> 16 & 0xFF) + 0xFF) / 2) << 16 | (((rgb >> 8 & 0xFF) + 0xFF) / 2) << 8 | ((rgb & 0xFF) + 0xFF) / 2;
         for (int i = 0; i < CHIP_SIGNAL_LENGTH; i++) {
             int alpha = 0xFF * (CHIP_SIGNAL_LENGTH - i) / CHIP_SIGNAL_LENGTH;

@@ -3,6 +3,7 @@ package dev.elifian.avel.common.runtime.frame;
 import com.mojang.blaze3d.platform.Monitor;
 import com.mojang.blaze3d.platform.Window;
 import dev.elifian.avel.common.config.AvelConfig;
+import dev.elifian.chaoslib.common.api.tick.ChaosClock;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
@@ -27,7 +28,7 @@ public final class AvelFramePacer {
     private final Supplier<AvelConfig> config;
     private final BooleanSupplier isPackActive;
     private int monitorRefreshRate = UNKNOWN_REFRESH_RATE;
-    private long nextMonitorCheckNanos = System.nanoTime();
+    private long nextMonitorCheckNanos = ChaosClock.nanos();
     private int capFramerate = VANILLA_UNLIMITED_FRAMERATE;
     private int clientTicksThisFrame;
 
@@ -93,7 +94,7 @@ public final class AvelFramePacer {
     }
 
     private int monitorRefreshRate(Window window) {
-        long now = System.nanoTime();
+        long now = ChaosClock.nanos();
         if (now - this.nextMonitorCheckNanos >= 0) {
             this.monitorRefreshRate = queryMonitorRefreshRate(window);
             this.nextMonitorCheckNanos = now + MONITOR_RECHECK_NANOS;

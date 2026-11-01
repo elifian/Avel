@@ -66,6 +66,7 @@ import dev.elifian.avel.common.runtime.region.AvelRegionsImpl;
 import dev.elifian.avel.common.runtime.view.AvelViewsImpl;
 import dev.elifian.avel.common.world.AvelWorld;
 import dev.elifian.avel.common.world.render.AvelParticleShadowCasters;
+import dev.elifian.chaoslib.common.api.tick.ChaosClock;
 import dev.elifian.chaoslib.common.api.tick.ChaosTickSpreading;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
@@ -88,7 +89,7 @@ import net.minecraft.world.level.Level;
 public final class AvelRuntimeManager implements AvelApi {
     private static final AvelRuntimeManager INSTANCE = new AvelRuntimeManager();
 
-    private final AvelOverrideClock clock = new AvelOverrideClock(Util::getMillis);
+    private final AvelOverrideClock clock = new AvelOverrideClock(ChaosClock::millis);
     private final AvelSceneControlImpl scene = new AvelSceneControlImpl(this.clock);
     private final AvelElementControlImpl elements = new AvelElementControlImpl(this.clock, this.scene, this::problem);
     private final AvelProgramControlImpl programs = new AvelProgramControlImpl(this.clock);

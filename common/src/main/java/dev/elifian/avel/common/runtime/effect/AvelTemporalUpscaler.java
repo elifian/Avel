@@ -8,6 +8,7 @@ import dev.elifian.avel.common.runtime.pass.AvelAttachments;
 import dev.elifian.avel.common.runtime.pass.AvelPassStates;
 import dev.elifian.avel.common.runtime.texture.target.AvelTargets;
 import dev.elifian.avel.common.world.AvelFrameInput;
+import dev.elifian.chaoslib.common.api.tick.ChaosClock;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBarrier;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBindings;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBlend;
@@ -167,7 +168,7 @@ public final class AvelTemporalUpscaler {
     }
 
     private void updateFrameTiming() {
-        long now = System.nanoTime();
+        long now = ChaosClock.nanos();
         long previous = this.lastFrameNanos;
         this.lastFrameNanos = now;
         if (previous == 0L) return;

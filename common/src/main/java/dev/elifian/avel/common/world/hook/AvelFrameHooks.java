@@ -8,13 +8,18 @@ import dev.elifian.avel.common.world.AvelTerrainRemesher;
 import dev.elifian.avel.common.world.AvelWorld;
 import dev.elifian.avel.common.world.AvelWorldPhase;
 import dev.elifian.avel.common.world.render.AvelParticles;
+import dev.elifian.chaoslib.common.api.tick.ChaosClock;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.LevelRenderer;
+import org.joml.Matrix4f;
+//#if MC < 26.3
+import dev.elifian.avel.common.debug.AvelGlDebug;
+//#endif
 //#if MC >= 26.3
 //$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuHostGlobals;
 //#endif
-import net.minecraft.Util;
-import net.minecraft.client.Camera;
-import net.minecraft.client.Minecraft;
-import org.joml.Matrix4f;
 
 public final class AvelFrameHooks {
     private static final AvelFrameInput FRAME_INPUT = new AvelFrameInput();
@@ -46,7 +51,7 @@ public final class AvelFrameHooks {
         AvelHandHooks.beginFrame(handPartialTick);
 //#endif
         AvelSkyHooks.beginFrame();
-        FRAME_INPUT.set(modelView, projection, camera, partialTick, Util.getNanos(), mainTarget.width, mainTarget.height);
+        FRAME_INPUT.set(modelView, projection, camera, level, levelRenderer, partialTick, ChaosClock.nanos(), mainTarget.width, mainTarget.height);
 //#if MC >= 26.3
         //$$ ChaosGpuHostGlobals.toOpenGlProjection(projection, FRAME_INPUT.projection);
 //#endif

@@ -1,5 +1,6 @@
 package dev.elifian.avel.common.profiler.record;
 
+import dev.elifian.chaoslib.common.api.tick.ChaosClock;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -59,7 +60,7 @@ final class AvelStackSampler {
         while (this.isRunning) {
             LockSupport.parkNanos(INTERVAL_NANOS);
             StackTraceElement[] trace = this.target.getStackTrace();
-            long nowNanos = System.nanoTime();
+            long nowNanos = ChaosClock.nanos();
             if (trace.length > 0) record(trace, nowNanos);
         }
     }

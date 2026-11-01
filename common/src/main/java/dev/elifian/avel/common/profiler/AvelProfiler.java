@@ -6,6 +6,7 @@ import dev.elifian.avel.common.profiler.record.AvelProfileReport;
 import dev.elifian.avel.common.profiler.record.AvelRecording;
 import dev.elifian.avel.common.profiler.record.AvelTraceExport;
 import dev.elifian.avel.common.world.AvelWorldPhase;
+import dev.elifian.chaoslib.common.api.tick.ChaosClock;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -111,7 +112,7 @@ public final class AvelProfiler {
     }
 
     public AvelProfileReport overlayReport() {
-        boolean isReportStale = System.nanoTime() - this.lastFrameEndNanos > STALE_REPORT_NANOS;
+        boolean isReportStale = ChaosClock.nanos() - this.lastFrameEndNanos > STALE_REPORT_NANOS;
         return this.session == null || isReportStale ? null : this.overlayReport;
     }
 
@@ -144,7 +145,7 @@ public final class AvelProfiler {
         if (this.session != null && this.session.isFrameOpen()) finishFrame(this.session);
         boolean shouldProfile = this.recording != null || this.isOverlayEnabled.getAsBoolean();
         if (shouldProfile && this.session == null) {
-            this.session = new AvelProfileSession(ChaosGpu.executor(), System.nanoTime());
+            this.session = new AvelProfileSession(ChaosGpu.executor(), ChaosClock.nanos());
             this.session.setRecording(this.recording);
             Avel.LOGGER.info("Avel profiler started ({})", this.session.hasGpuTimer() ? "GPU timer on" : "GPU timer unsupported, CPU only");
         } else if (!shouldProfile && this.session != null) {
@@ -154,7 +155,7 @@ public final class AvelProfiler {
     }
 
     private void finishFrame(AvelProfileSession current) {
-        long nowNanos = System.nanoTime();
+        long nowNanos = ChaosClock.nanos();
         current.endFrame(nowNanos, this.pacedFrameNanos.getAsLong());
         this.lastFrameEndNanos = nowNanos;
         AvelProfileReport overlay = current.finishOverlayWindow(nowNanos);

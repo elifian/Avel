@@ -2,7 +2,7 @@ package dev.elifian.avel.common.gui.screen;
 
 import static dev.elifian.avel.common.api.menu.AvelMenuColor.ACCENT;
 
-import net.minecraft.Util;
+import dev.elifian.chaoslib.common.api.tick.ChaosClock;
 import net.minecraft.client.gui.GuiGraphics;
 
 final class AvelOptionHighlight {
@@ -16,12 +16,12 @@ final class AvelOptionHighlight {
 
     void start(String optionName) {
         this.highlightedOptionName = optionName;
-        this.startMillis = Util.getMillis();
+        this.startMillis = ChaosClock.millis();
     }
 
     void render(GuiGraphics graphics, String optionName, int x, int y, int width, int height) {
         if (this.highlightedOptionName == null || !this.highlightedOptionName.equals(optionName)) return;
-        long ageMillis = Util.getMillis() - this.startMillis;
+        long ageMillis = ChaosClock.millis() - this.startMillis;
         if (ageMillis >= FADE_DURATION_MILLIS) {
             this.highlightedOptionName = null;
             return;

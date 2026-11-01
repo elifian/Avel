@@ -17,6 +17,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.elifian.avel.common.features.colorblindness.AvelColorProfile.Deficiency;
 import dev.elifian.avel.common.features.colorblindness.AvelColorProfile.Method;
 import dev.elifian.avel.common.gui.widget.AvelFlatButton;
+import dev.elifian.chaoslib.common.api.tick.ChaosClock;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -402,11 +403,11 @@ public final class AvelColorCalibrationScreen extends Screen {
         this.currentAxis = open.get(this.random.nextInt(open.size()));
         this.currentGap = this.random.nextInt(GAP_DIRECTIONS);
         this.currentLayoutSeed = this.random.nextInt(Integer.MAX_VALUE);
-        this.blankUntil = Util.getMillis() + BLANK_MILLIS;
+        this.blankUntil = ChaosClock.millis() + BLANK_MILLIS;
     }
 
     private void answerRing(int gap) {
-        if (this.currentAxis == null || Util.getMillis() < this.blankUntil) return;
+        if (this.currentAxis == null || ChaosClock.millis() < this.blankUntil) return;
         this.currentAxis.staircase.record(gap == this.currentGap);
         this.answeredTrials++;
         List<Axis> pool = this.phase == Phase.VERIFY ? this.verifyAxes : this.axes;
@@ -458,11 +459,11 @@ public final class AvelColorCalibrationScreen extends Screen {
             this.expressOrder[index] = this.expressOrder[swap];
             this.expressOrder[swap] = panel;
         }
-        this.blankUntil = Util.getMillis() + BLANK_MILLIS;
+        this.blankUntil = ChaosClock.millis() + BLANK_MILLIS;
     }
 
     private void answerExpress(int position) {
-        if (Util.getMillis() < this.blankUntil) return;
+        if (ChaosClock.millis() < this.blankUntil) return;
         if (position != NOT_VISIBLE) {
             switch (this.expressOrder[position]) {
                 case PROTAN_PANEL -> this.pickedProtanSimulation++;
@@ -682,22 +683,13 @@ public final class AvelColorCalibrationScreen extends Screen {
             default -> {
             }
         }
-        if (this.currentAxis == null || Util.getMillis() < this.blankUntil) return;
+        if (this.currentAxis == null || ChaosClock.millis() < this.blankUntil) return;
         Axis axis = this.currentAxis;
         float level = (float) axis.staircase.level();
         float[] target = {axis.direction[0] * level, axis.direction[1] * level, axis.direction[2] * level};
         float gapAngle = (float) (Math.PI / 2.0 - this.currentGap * Math.PI / 2.0);
         this.paintStimulus(graphics,
-                () -> this.stimulus.drawRing(this.viewport(left, STIMULUS_TOP, size), new AvelColorStimulus.Ring(this.currentLayoutSeed, BACKGROUND, target, gapAngle, axis.noise), (int) (Util.getMillis() / NOISE_FRAME_MILLIS), axis.correction));
-    }
-
-    private void paintStimulus(GuiGraphics graphics, Runnable draw) {
-//#if MC >= 26.3
-        //$$ ChaosGuiPasses.insert(graphics, draw);
-//#else
-        graphics.flush();
-        draw.run();
-//#endif
+                () -> this.stimulus.drawRing(this.viewport(left, STIMULUS_TOP, size), new AvelColorStimulus.Ring(this.currentLayoutSeed, BACKGROUND, target, gapAngle, axis.noise), (int) (ChaosClock.millis() / NOISE_FRAME_MILLIS), axis.correction));
     }
 
     private void renderExpress(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -711,7 +703,7 @@ public final class AvelColorCalibrationScreen extends Screen {
             int frameColor = position == hovered ? color(ACCENT) : color(MUTED);
             this.renderFrame(graphics, this.expressLeft(position), this.expressTop(), size, frameColor);
         }
-        if (Util.getMillis() < this.blankUntil) return;
+        if (ChaosClock.millis() < this.blankUntil) return;
         this.paintStimulus(graphics, () -> {
             for (int position = 0; position < this.expressOrder.length; position++) {
                 Deficiency simulated = switch (this.expressOrder[position]) {

@@ -8,7 +8,6 @@ public final class AvelProfileFrame {
     public final long[] runs;
     public final long[] draws;
     public final long[] stateChanges;
-    private final long[] startNanos;
     private final long[] drawsAtStart;
     private final long[] stateChangesAtStart;
     private final ChaosGpuCommandCounter counter;
@@ -21,7 +20,6 @@ public final class AvelProfileFrame {
         this.runs = new long[capacity];
         this.draws = new long[capacity];
         this.stateChanges = new long[capacity];
-        this.startNanos = new long[capacity];
         this.drawsAtStart = new long[capacity];
         this.stateChangesAtStart = new long[capacity];
         this.counter = counter;
@@ -30,11 +28,10 @@ public final class AvelProfileFrame {
     void begin(int scope) {
         this.drawsAtStart[scope] = this.counter.submissions();
         this.stateChangesAtStart[scope] = this.counter.stateChanges();
-        this.startNanos[scope] = System.nanoTime();
     }
 
-    void end(int scope) {
-        this.lastCpuNanos = System.nanoTime() - this.startNanos[scope];
+    void end(int scope, long cpuNanos) {
+        this.lastCpuNanos = cpuNanos;
         this.lastDraws = this.counter.submissions() - this.drawsAtStart[scope];
         this.lastStateChanges = this.counter.stateChanges() - this.stateChangesAtStart[scope];
         this.cpuNanos[scope] += this.lastCpuNanos;

@@ -4,10 +4,9 @@ import dev.elifian.avel.common.profiler.overlay.AvelProfileWindow;
 import dev.elifian.avel.common.profiler.record.AvelProfileReport;
 import dev.elifian.avel.common.profiler.record.AvelRecording;
 import dev.elifian.avel.common.world.AvelWorldPhase;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosFrameTimer;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuCommandCounter;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuFeature;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTimer;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import java.util.Arrays;
 import java.util.Locale;
@@ -16,12 +15,13 @@ final class AvelProfileSession {
     private static final int SCOPE_CAPACITY = 256;
     private static final int GPU_MARKERS_PER_FRAME = 384;
     private static final long OVERLAY_WINDOW_NANOS = 1_000_000_000L;
+    private static final int OVERLAY_GPU_SAMPLE_INTERVAL = 7;
     private static final String TIMER_LABEL = "avel profiler";
     private static final String FRAME_SCOPE = "world frame";
     private static final long NOT_RECORDED = -1L;
 
     private final ChaosGpuExecutor executor;
-    private final ChaosGpuTimer timer;
+    private final ChaosFrameTimer timer;
     private final ChaosGpuCommandCounter counter = new ChaosGpuCommandCounter();
     private final AvelProfileScopes scopes = new AvelProfileScopes(SCOPE_CAPACITY);
     private final AvelProfileFrame frame = new AvelProfileFrame(SCOPE_CAPACITY, this.counter);
@@ -36,13 +36,12 @@ final class AvelProfileSession {
     private int openScopeCount;
     private boolean isFrameOpen;
     private boolean isSchedulerOpen;
-    private boolean isTimingGpu;
     private int openSpanScope = AvelProfiler.NO_SCOPE;
     private AvelRecording recording;
 
     AvelProfileSession(ChaosGpuExecutor executor, long nowNanos) {
         this.executor = executor;
-        this.timer = executor.supports(ChaosGpuFeature.TIMER_QUERY) ? executor.createTimer(TIMER_LABEL, SCOPE_CAPACITY, GPU_MARKERS_PER_FRAME) : null;
+        this.timer = new ChaosFrameTimer(executor, TIMER_LABEL, SCOPE_CAPACITY, GPU_MARKERS_PER_FRAME);
         this.overlayWindow = new AvelProfileWindow(OVERLAY_WINDOW_NANOS, SCOPE_CAPACITY, nowNanos);
         this.frameScope = this.scopes.id(AvelProfileKind.FRAME, FRAME_SCOPE);
         for (AvelCpuWork work : AvelCpuWork.values()) {
@@ -56,7 +55,7 @@ final class AvelProfileSession {
     }
 
     boolean hasGpuTimer() {
-        return this.timer != null;
+        return this.timer.hasGpu();
     }
 
     boolean isFrameOpen() {
@@ -75,7 +74,7 @@ final class AvelProfileSession {
         if (scope == AvelProfiler.NO_SCOPE) return;
         if (scope == this.schedulerScope) this.isSchedulerOpen = true;
         this.frame.begin(scope);
-        if (this.isTimingGpu && this.scopes.isGpuTimed(scope)) this.timer.begin(scope);
+        this.timer.begin(scope, this.scopes.isGpuTimed(scope));
         if (isGroupingScope(scope)) {
             int parent = this.openScopeCount == 0 ? AvelProfiler.NO_SCOPE : this.openScopes[this.openScopeCount - 1];
             this.scopes.observeParent(scope, parent);
@@ -85,8 +84,7 @@ final class AvelProfileSession {
 
     void end(int scope) {
         if (scope == AvelProfiler.NO_SCOPE) return;
-        if (this.isTimingGpu && this.scopes.isGpuTimed(scope)) this.timer.end(scope);
-        this.frame.end(scope);
+        this.frame.end(scope, this.timer.end(scope, this.scopes.isGpuTimed(scope)));
         if (scope == this.schedulerScope) {
             this.isSchedulerOpen = false;
         } else if (isGroupingScope(scope)) {
@@ -118,11 +116,12 @@ final class AvelProfileSession {
 
     void setRecording(AvelRecording recording) {
         this.recording = recording;
+        this.timer.setGpuSampleInterval(recording == null ? OVERLAY_GPU_SAMPLE_INTERVAL : 1);
     }
 
     void beginFrame() {
         collectFinishedGpuFrames();
-        this.isTimingGpu = this.timer != null && this.timer.beginFrame();
+        this.timer.beginFrame();
         this.isFrameOpen = true;
         begin(this.frameScope);
     }
@@ -143,11 +142,7 @@ final class AvelProfileSession {
     void endFrame(long frameEndNanos, long pacedFrameNanos) {
         endPhaseSpan();
         end(this.frameScope);
-        boolean wasTimingGpu = this.isTimingGpu;
-        if (wasTimingGpu) {
-            this.timer.endFrame();
-            this.isTimingGpu = false;
-        }
+        boolean wasTimingGpu = this.timer.endFrame();
         this.isFrameOpen = false;
         this.isSchedulerOpen = false;
         this.openScopeCount = 0;
@@ -159,12 +154,12 @@ final class AvelProfileSession {
     }
 
     AvelProfileReport finishOverlayWindow(long nowNanos) {
-        return this.overlayWindow.finishIfDue(nowNanos, this.scopes, hasGpuTimer());
+        return this.overlayWindow.finishIfDue(nowNanos, this.scopes, this.timer.hasGpu());
     }
 
     void close() {
         this.executor.countCommands(null);
-        if (this.timer != null) this.timer.close();
+        this.timer.close();
     }
 
     private void beginSpan(int scope) {
@@ -173,9 +168,8 @@ final class AvelProfileSession {
     }
 
     private void collectFinishedGpuFrames() {
-        if (this.timer == null) return;
         int scopeCount = this.scopes.count();
-        while (this.timer.collect(this.gpuFrameNanos)) {
+        while (this.timer.collectGpu(this.gpuFrameNanos)) {
             this.overlayWindow.addGpuFrame(this.gpuFrameNanos, scopeCount);
             long recordedIndex = this.gpuTimedFrames.isEmpty() ? NOT_RECORDED : this.gpuTimedFrames.dequeueLong();
             if (this.recording != null) this.recording.attachGpu(recordedIndex, this.gpuFrameNanos);

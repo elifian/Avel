@@ -8,6 +8,7 @@ import dev.elifian.avel.common.config.AvelConfig;
 import dev.elifian.avel.common.gui.screen.AvelStyledScreen;
 import dev.elifian.avel.common.profiler.record.AvelProfileReport;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
+import dev.elifian.chaoslib.common.api.tick.ChaosClock;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
@@ -262,17 +263,11 @@ public final class AvelProfilerOverlay {
             fill(graphics, MARGIN, rowTop, panelRight(table.width()), rowTop + table.rowHeight(), z, HOVER_COLOR);
         }
         if (hasScrollBar()) drawScrollBar(graphics, scrollTrackTop(top), z);
-//#if MC >= 26.3
-        //$$ table.drawText(graphics, font, MARGIN + PADDING, contentTop, firstRow);
-//#else
-        TEXT_MATRIX.set(graphics.pose().last().pose()).translate(0.0F, 0.0F, z);
-        table.drawText(font, TEXT_MATRIX, graphics.bufferSource(), MARGIN + PADDING, contentTop, firstRow);
-        graphics.flush();
-//#endif
+        drawTableText(graphics, font, contentTop, z);
     }
 
     private static void drawRecordingDot(GuiGraphics graphics, int left, int top, int z) {
-        if (System.currentTimeMillis() / RECORDING_BLINK_MILLIS % 2 == 0) {
+        if (ChaosClock.millis() / RECORDING_BLINK_MILLIS % 2 == 0) {
             fill(graphics, left, top, left + RECORDING_DOT_SIZE, top + RECORDING_DOT_SIZE, z, RECORDING_COLOR);
         }
     }
@@ -335,16 +330,28 @@ public final class AvelProfilerOverlay {
 //#endif
     }
 
-    private static void drawLine(GuiGraphics graphics, Font font, FormattedCharSequence text, int x, int y, int color, int z) {
-//#if MC >= 26.3
-        //$$ graphics.drawString(font, text, x, y, color, false);
-//#else
-        TEXT_MATRIX.set(graphics.pose().last().pose()).translate(0.0F, 0.0F, z);
-        font.drawInBatch(text, x, y, color, false, TEXT_MATRIX, graphics.bufferSource(), Font.DisplayMode.NORMAL, NO_BACKGROUND, LightTexture.FULL_BRIGHT);
-//#endif
-    }
-
     private static int panelRight(int contentWidth) {
         return MARGIN + contentWidth + 2 * PADDING;
     }
+
+//#if MC >= 26.3
+    //$$ private static void drawTableText(GuiGraphics graphics, Font font, int contentTop, int z) {
+        //$$ table.drawText(graphics, font, MARGIN + PADDING, contentTop, firstRow);
+    //$$ }
+//$$
+    //$$ private static void drawLine(GuiGraphics graphics, Font font, FormattedCharSequence text, int x, int y, int color, int z) {
+        //$$ graphics.drawString(font, text, x, y, color, false);
+    //$$ }
+//#else
+    private static void drawTableText(GuiGraphics graphics, Font font, int contentTop, int z) {
+        TEXT_MATRIX.set(graphics.pose().last().pose()).translate(0.0F, 0.0F, z);
+        table.drawText(font, TEXT_MATRIX, graphics.bufferSource(), MARGIN + PADDING, contentTop, firstRow);
+        graphics.flush();
+    }
+
+    private static void drawLine(GuiGraphics graphics, Font font, FormattedCharSequence text, int x, int y, int color, int z) {
+        TEXT_MATRIX.set(graphics.pose().last().pose()).translate(0.0F, 0.0F, z);
+        font.drawInBatch(text, x, y, color, false, TEXT_MATRIX, graphics.bufferSource(), Font.DisplayMode.NORMAL, NO_BACKGROUND, LightTexture.FULL_BRIGHT);
+    }
+//#endif
 }

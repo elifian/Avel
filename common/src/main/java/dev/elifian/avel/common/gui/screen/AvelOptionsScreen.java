@@ -22,8 +22,8 @@ import dev.elifian.avel.common.gui.screen.AvelOptionRows.SliderRow;
 import dev.elifian.avel.common.gui.widget.AvelFlatButton;
 import dev.elifian.avel.common.pack.AvelPack;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
+import dev.elifian.chaoslib.common.api.tick.ChaosClock;
 import java.util.List;
-import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
@@ -128,7 +128,7 @@ public class AvelOptionsScreen extends AvelStyledScreen {
 //#if MC < 1.21.1
         //$$ if (this.searchBox != null) this.searchBox.tick();
 //#endif
-        boolean isApplyDue = this.isLivePreview && this.draggedSlider == null && Util.getMillis() >= this.previewApplyAtMillis && this.state.hasPendingChanges();
+        boolean isApplyDue = this.isLivePreview && this.draggedSlider == null && ChaosClock.millis() >= this.previewApplyAtMillis && this.state.hasPendingChanges();
         if (isApplyDue) this.applyPendingChanges();
     }
 
@@ -508,7 +508,7 @@ public class AvelOptionsScreen extends AvelStyledScreen {
         this.applyButton.active = hasPendingChanges;
         this.undoButton.active = hasPendingChanges;
         this.resetButton.active = this.state.hasNonDefaultValues();
-        this.previewApplyAtMillis = Util.getMillis() + PREVIEW_APPLY_DELAY_MILLIS;
+        this.previewApplyAtMillis = ChaosClock.millis() + PREVIEW_APPLY_DELAY_MILLIS;
     }
 
     private void openPage(AvelOptionPage page) {

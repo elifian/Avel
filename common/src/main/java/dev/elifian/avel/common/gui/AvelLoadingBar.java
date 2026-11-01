@@ -4,6 +4,7 @@ package dev.elifian.avel.common.gui;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.runtime.pack.AvelLoadingStatus;
 import dev.elifian.avel.common.runtime.pack.AvelWorldLoading;
+import dev.elifian.chaoslib.common.api.tick.ChaosClock;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
@@ -75,7 +76,7 @@ public final class AvelLoadingBar {
             return;
         }
         AvelLoadingStatus status = AvelRuntimeManager.get().loadingStatus();
-        long now = Util.getMillis();
+        long now = ChaosClock.millis();
         if (status != null) {
             shownStatus = status;
             fadeStartMillis = NOT_FADING;

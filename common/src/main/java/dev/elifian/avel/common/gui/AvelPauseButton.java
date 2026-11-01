@@ -11,14 +11,8 @@ import dev.elifian.avel.common.gui.screen.AvelButtonLayoutScreen;
 import dev.elifian.avel.common.gui.screen.AvelSettingsScreen;
 import dev.elifian.avel.common.gui.screen.AvelStyledScreen;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
-//#if MC >= 26.3
-//$$ import java.util.Comparator;
-//#endif
+import dev.elifian.chaoslib.common.api.tick.ChaosClock;
 import java.util.List;
-//#if MC >= 1.21.1
-import net.minecraft.ChatFormatting;
-//#endif
-import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractStringWidget;
@@ -69,7 +63,7 @@ public final class AvelPauseButton extends Button {
     private long holdStartMillis = NOT_HOLDING;
     private float holdProgress;
     private float holdVisibility;
-    private long frameMillis = Util.getMillis();
+    private long frameMillis = ChaosClock.millis();
 
     private AvelPauseButton(Screen screen, int x, int y, boolean isPreview) {
         super(x, y, SIZE, SIZE, LABEL, button -> openSettings(screen), DEFAULT_NARRATION);
@@ -221,8 +215,10 @@ public final class AvelPauseButton extends Button {
 //#else
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
 //#endif
-        if (button != InputConstants.MOUSE_BUTTON_RIGHT || !this.isMouseOver(mouseX, mouseY)) return super.mouseClicked(mouseX, mouseY, button);
-        this.holdStartMillis = Util.getMillis();
+        if (button != InputConstants.MOUSE_BUTTON_RIGHT || !this.isMouseOver(mouseX, mouseY)) {
+            return super.mouseClicked(mouseX, mouseY, button);
+        }
+        this.holdStartMillis = ChaosClock.millis();
         return false;
     }
 
@@ -239,10 +235,12 @@ public final class AvelPauseButton extends Button {
     }
 
     private void renderHoldState(GuiGraphics graphics) {
-        long now = Util.getMillis();
+        long now = ChaosClock.millis();
         float step = (now - this.frameMillis) / HOLD_FADE_MILLIS;
         this.frameMillis = now;
-        if (this.holdStartMillis != NOT_HOLDING && (!this.isHovered() || !isRightButtonHeld())) this.holdStartMillis = NOT_HOLDING;
+        if (this.holdStartMillis != NOT_HOLDING && (!this.isHovered() || !isRightButtonHeld())) {
+            this.holdStartMillis = NOT_HOLDING;
+        }
         boolean isHolding = this.holdStartMillis != NOT_HOLDING;
         if (isHolding) this.holdProgress = Math.min(1.0f, (now - this.holdStartMillis) / (float) HOLD_TO_MOVE_MILLIS);
         boolean isHighlighted = super.isHoveredOrFocused();

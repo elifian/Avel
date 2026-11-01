@@ -1,5 +1,6 @@
 package dev.elifian.avel.common.runtime.frame;
 
+import dev.elifian.chaoslib.common.api.tick.ChaosClock;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -24,7 +25,7 @@ public final class AvelLightChanges {
         if (!camera.isInitialized() || camera.getPosition().distanceToSqr(Vec3.atCenterOf(position)) > NEAR_DISTANCE_SQUARED) {
             return;
         }
-        lastNearChangeNanos = System.nanoTime();
+        lastNearChangeNanos = ChaosClock.nanos();
         hasNearChange = true;
     }
 
@@ -50,7 +51,7 @@ public final class AvelLightChanges {
 
     public static float relight() {
         if (!hasNearChange) return 0.0F;
-        long elapsed = System.nanoTime() - lastNearChangeNanos;
+        long elapsed = ChaosClock.nanos() - lastNearChangeNanos;
         if (elapsed <= HOLD_NANOS) return 1.0F;
         float fade = 1.0F - (float) (elapsed - HOLD_NANOS) / FADE_NANOS;
         if (fade <= 0.0F) {

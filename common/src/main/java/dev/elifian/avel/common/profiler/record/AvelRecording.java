@@ -4,6 +4,7 @@ import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.profiler.AvelLagDetector;
 import dev.elifian.avel.common.profiler.AvelProfileFrame;
 import dev.elifian.avel.common.profiler.AvelProfileScopes;
+import dev.elifian.chaoslib.common.api.tick.ChaosClock;
 import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.ManagementFactory;
 import java.nio.ByteBuffer;
@@ -43,7 +44,7 @@ public final class AvelRecording {
 
     public AvelRecording(Path file, Map<String, String> metadata) {
         this.file = file;
-        this.originNanos = System.nanoTime();
+        this.originNanos = ChaosClock.nanos();
         this.lastFlushNanos = this.originNanos;
         this.samplesFlushedNanos = this.originNanos;
         for (int i = 0; i < RING_FRAMES; i++) this.ring[i] = new AvelRecordedFrame();
@@ -153,7 +154,7 @@ public final class AvelRecording {
             submitChunk();
         }
         this.timelineFlushedIndex = this.nextFrameIndex;
-        this.lastFlushNanos = System.nanoTime();
+        this.lastFlushNanos = ChaosClock.nanos();
     }
 
     private void writeScopes(AvelProfileScopes scopes) {

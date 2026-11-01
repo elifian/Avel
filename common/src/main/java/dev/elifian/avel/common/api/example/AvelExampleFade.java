@@ -2,6 +2,7 @@ package dev.elifian.avel.common.api.example;
 
 import dev.elifian.avel.common.api.AvelApi;
 import dev.elifian.avel.common.api.event.AvelListener;
+import dev.elifian.chaoslib.common.api.tick.ChaosClock;
 import java.time.Duration;
 import java.util.function.Consumer;
 
@@ -45,7 +46,7 @@ public final class AvelExampleFade implements AvelListener {
 
     public float strength() {
         if (!this.isRunning) return NONE;
-        long now = System.nanoTime();
+        long now = ChaosClock.nanos();
         if (this.changeNanos == CLOCK_NOT_STARTED) this.changeNanos = now;
         float progress = this.fadeNanos == 0 ? FULL : Math.min(FULL, (float) (now - this.changeNanos) / this.fadeNanos);
         if (this.isRising) return this.strengthAtChange + (FULL - this.strengthAtChange) * progress;
@@ -62,7 +63,7 @@ public final class AvelExampleFade implements AvelListener {
 
     private void changeDirection(boolean isRising) {
         this.strengthAtChange = strength();
-        this.changeNanos = System.nanoTime();
+        this.changeNanos = ChaosClock.nanos();
         this.isRising = isRising;
     }
 }

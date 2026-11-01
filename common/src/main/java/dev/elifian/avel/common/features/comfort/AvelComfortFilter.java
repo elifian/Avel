@@ -4,6 +4,7 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import dev.elifian.avel.common.config.AvelConfig;
 import dev.elifian.avel.common.features.AvelFeaturePipelines;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
+import dev.elifian.chaoslib.common.api.tick.ChaosClock;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBindings;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBlend;
@@ -158,7 +159,7 @@ public final class AvelComfortFilter {
     }
 
     private float frameSeconds() {
-        long now = System.nanoTime();
+        long now = ChaosClock.nanos();
         float seconds = this.lastFrameNanos == 0L ? 0.0f : (now - this.lastFrameNanos) / NANOS_PER_SECOND;
         this.lastFrameNanos = now;
         return Math.min(seconds, MAX_FRAME_SECONDS);
