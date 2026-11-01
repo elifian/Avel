@@ -10,6 +10,7 @@ import dev.elifian.avel.common.runtime.material.AvelMaterialRegistryImpl;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
@@ -31,9 +32,9 @@ final class AvelPlayerUniforms {
     private AvelPlayerUniforms() {
     }
 
-    static void write(AvelFrameWriter frame, Minecraft minecraft, Camera camera) {
+    static void write(AvelFrameWriter frame, Minecraft minecraft, Camera camera, ClientLevel level) {
         LocalPlayer player = minecraft.player;
-        frame.integer("isEyeInWater", eyeInFluidId(minecraft, camera));
+        frame.integer("isEyeInWater", eyeInFluidId(level, camera));
         writeSettings(frame, minecraft);
         if (isSurvivalPlayer(minecraft, player)) writeVitals(frame, player);
         else writeUnavailableVitals(frame);
@@ -45,10 +46,10 @@ final class AvelPlayerUniforms {
         frame.scalar("constantMood", mood);
     }
 
-    private static int eyeInFluidId(Minecraft minecraft, Camera camera) {
+    private static int eyeInFluidId(ClientLevel level, Camera camera) {
         int vanillaId = eyeInFluidId(camera.getFluidInCamera());
-        if (vanillaId != EYE_IN_AIR || minecraft.level == null) return vanillaId;
-        return eyeInReferencedFluidId(minecraft.level, camera);
+        if (vanillaId != EYE_IN_AIR || level == null) return vanillaId;
+        return eyeInReferencedFluidId(level, camera);
     }
 
     private static int eyeInFluidId(FogType fluid) {

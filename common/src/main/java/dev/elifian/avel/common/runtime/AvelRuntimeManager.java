@@ -62,6 +62,7 @@ import dev.elifian.avel.common.runtime.pack.AvelPackWatcher;
 import dev.elifian.avel.common.runtime.pack.AvelSettingsPreview;
 import dev.elifian.avel.common.runtime.pass.AvelPhaseRenderers;
 import dev.elifian.avel.common.runtime.pass.AvelPipelineRuntime;
+import dev.elifian.avel.common.runtime.region.AvelRegionsImpl;
 import dev.elifian.avel.common.runtime.view.AvelViewsImpl;
 import dev.elifian.avel.common.world.AvelWorld;
 import dev.elifian.avel.common.world.render.AvelParticleShadowCasters;
@@ -112,7 +113,10 @@ public final class AvelRuntimeManager implements AvelApi {
     private final AvelDecalRegistry decals = new AvelDecalRegistry(this::registerInjectionProvider, this.clock::liveMillis);
     private final AvelObjectEffectsImpl objects = new AvelObjectEffectsImpl(this.clock);
     private final AvelViewsImpl views = new AvelViewsImpl();
+    private final AvelRegionsImpl regions = new AvelRegionsImpl();
     private final AvelGeometryImpl geometry = new AvelGeometryImpl();
+    private final AvelCoreShaderRegistry coreShaders = new AvelCoreShaderRegistry();
+    private final AvelTemporalImpl temporal = new AvelTemporalImpl();
     private final AvelSettingsPreview settingsPreview = new AvelSettingsPreview();
     private final AvelPackLifecycle lifecycle = new AvelPackLifecycle(this);
     private final AvelPackWatcher packWatcher = new AvelPackWatcher();
@@ -667,6 +671,11 @@ public final class AvelRuntimeManager implements AvelApi {
     @Override
     public AvelViewsImpl views() {
         return this.views;
+    }
+
+    @Override
+    public AvelRegionsImpl regions() {
+        return this.regions;
     }
 
     @Override

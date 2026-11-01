@@ -37,6 +37,14 @@ public final class AvelTimeUniforms {
         writeWallClock(frame);
     }
 
+    public void writeWorldDay(AvelFrameWriter frame, ClientLevel level) {
+        //#if MC >= 26.3
+        //$$ frame.integer("worldDay", (int) (level.getOverworldClockTime() / TICKS_PER_DAY));
+        //#else
+        frame.integer("worldDay", (int) (level.getDayTime() / TICKS_PER_DAY));
+        //#endif
+    }
+
     private void advanceFrameTimer(long frameNanos) {
         long elapsedNanos = this.hasPreviousFrame ? frameNanos - this.lastFrameNanos : 0L;
         this.frameSeconds = (float) (Math.max(0L, elapsedNanos) / NANOS_PER_SECOND);

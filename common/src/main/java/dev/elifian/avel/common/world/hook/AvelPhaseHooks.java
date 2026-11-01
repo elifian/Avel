@@ -1,5 +1,10 @@
 package dev.elifian.avel.common.world.hook;
 
+
+import dev.elifian.avel.common.world.AvelWorld;
+import dev.elifian.avel.common.world.AvelWorldPhase;
+import java.util.EnumSet;
+import java.util.Set;
 //#if MC >= 26.3
 //$$ import com.mojang.renderpearl.api.commands.RenderPass;
 //$$ import dev.elifian.avel.common.runtime.AvelRuntimeManager;
@@ -17,24 +22,43 @@ import net.minecraft.client.renderer.LightTexture;
 //#endif
 
 public final class AvelPhaseHooks {
+    private static final Set<AvelWorldPhase> REGION_PHASES = EnumSet.of(AvelWorldPhase.SKY, AvelWorldPhase.TERRAIN_OPAQUE, AvelWorldPhase.ENTITIES, AvelWorldPhase.BLOCK_ENTITIES, AvelWorldPhase.DESTROY_OVERLAY, AvelWorldPhase.TERRAIN_TRANSLUCENT, AvelWorldPhase.TRIPWIRE, AvelWorldPhase.PARTICLES, AvelWorldPhase.CLOUDS, AvelWorldPhase.WEATHER, AvelWorldPhase.WORLD_BORDER);
+
     private AvelPhaseHooks() {
     }
 
     public static void enterPhase(AvelWorldPhase phase) {
-        if (AvelFrameHooks.isInFrame()) AvelFrameHooks.announcePhase(phase, null);
-    }
-
-    public static void onEntitiesSection() {
-        enterPhase(AvelWorldPhase.ENTITIES);
-//#if MC < 26.3
-        AvelTranslucentEntityDraws.beginCapture();
-        AvelEntityBatching.begin();
-//#endif
+        if (!AvelFrameHooks.isInFrame()) return;
+        if (AvelFrameHooks.isRenderingRegion() && !REGION_PHASES.contains(phase)) return;
+        AvelFrameHooks.announcePhase(phase, null);
     }
 
     public static void onTerrainSetupSection() {
         if (AvelFrameHooks.isInFrame()) AvelWorld.runtime().beginTerrainSetup();
     }
+
+//#if MC < 26.3
+    public static void onEntitiesSection() {
+        enterPhase(AvelWorldPhase.ENTITIES);
+        if (AvelFrameHooks.isRenderingRegion()) return;
+        AvelTranslucentEntityDraws.beginCapture();
+        AvelEntityBatching.begin();
+    }
+
+    private static void finishOpaqueGeometry(boolean holdsEntityDraws) {
+        AvelHandHooks.drawSolidHands();
+        enterPhase(AvelWorldPhase.DEFERRED);
+        if (holdsEntityDraws) {
+            enterPhase(AvelWorldPhase.ENTITIES_TRANSLUCENT);
+            AvelTranslucentEntityDraws.drawHeld();
+        }
+        enterPhase(AvelWorldPhase.TERRAIN_TRANSLUCENT);
+    }
+//#else
+    //$$ public static void onEntitiesSection() {
+        //$$ enterPhase(AvelWorldPhase.ENTITIES);
+    //$$ }
+//#endif
 
 //#if MC >= 26.3
     //$$ public static void prepareMainPass() {
@@ -57,40 +81,7 @@ public final class AvelPhaseHooks {
     //$$ public static void onParticlesSection() {
         //$$ enterPhase(AvelWorldPhase.PARTICLES);
     //$$ }
-//#else
-    public static void onLoaderSolidParticlesSection() {
-        enterPhase(AvelWorldPhase.PARTICLES);
-        AvelParticles.onLoaderSolidParticlesSection();
-    }
-
-//#if MC >= 1.21.1
-    public static void onTranslucentSection(LightTexture lightTexture, Camera camera, float partialTick) {
-        boolean holdsEntityDraws = AvelTranslucentEntityDraws.endCapture();
-        if (AvelParticles.selectParticlesBeforeDeferred()) {
-            enterPhase(AvelWorldPhase.PARTICLES);
-            Minecraft.getInstance().particleEngine.render(lightTexture, camera, partialTick);
-        }
-        finishOpaqueGeometry(holdsEntityDraws);
-    }
-//#else
-    //$$ public static void onTranslucentSection(PoseStack poseStack, LightTexture lightTexture, Camera camera, float partialTick) {
-        //$$ boolean holdsEntityDraws = AvelTranslucentEntityDraws.endCapture();
-        //$$ if (AvelParticles.selectParticlesBeforeDeferred()) {
-            //$$ enterPhase(AvelWorldPhase.PARTICLES);
-            //$$ Minecraft minecraft = Minecraft.getInstance();
-            //$$ minecraft.particleEngine.render(poseStack, minecraft.renderBuffers().bufferSource(), lightTexture, camera, partialTick);
-        //$$ }
-        //$$ finishOpaqueGeometry(holdsEntityDraws);
-    //$$ }
-//#endif
-
-    public static void onParticlesSection() {
-        enterPhase(AvelWorldPhase.PARTICLES);
-        AvelParticles.onParticlesSection();
-    }
-//#endif
-
-//#if MC >= 26.3
+//$$
     //$$ public static void onLevelRenderEnd(RenderPass renderPass) {
         //$$ AvelHandHooks.drawTranslucentHands(renderPass);
         //$$ enterPhase(AvelWorldPhase.COMPOSITE);
@@ -103,15 +94,46 @@ public final class AvelPhaseHooks {
     }
 //#endif
 
-//#if MC < 26.3
-    private static void finishOpaqueGeometry(boolean holdsEntityDraws) {
-        AvelHandHooks.drawSolidHands();
-        enterPhase(AvelWorldPhase.DEFERRED);
-        if (holdsEntityDraws) {
-            enterPhase(AvelWorldPhase.ENTITIES_TRANSLUCENT);
-            AvelTranslucentEntityDraws.drawHeld();
-        }
-        enterPhase(AvelWorldPhase.TERRAIN_TRANSLUCENT);
+//#if MC < 26.3 && MC >= 1.21.1
+    public static void onLoaderSolidParticlesSection() {
+        enterPhase(AvelWorldPhase.PARTICLES);
+        if (!AvelFrameHooks.isRenderingRegion()) AvelParticles.onLoaderSolidParticlesSection();
     }
+
+    public static void onTranslucentSection(LightTexture lightTexture, Camera camera, float partialTick) {
+        boolean isRegion = AvelFrameHooks.isRenderingRegion();
+        boolean holdsEntityDraws = !isRegion && AvelTranslucentEntityDraws.endCapture();
+        if (!isRegion && AvelParticles.selectParticlesBeforeDeferred()) {
+            enterPhase(AvelWorldPhase.PARTICLES);
+            Minecraft.getInstance().particleEngine.render(lightTexture, camera, partialTick);
+        }
+        finishOpaqueGeometry(holdsEntityDraws);
+    }
+
+    public static void onParticlesSection() {
+        enterPhase(AvelWorldPhase.PARTICLES);
+        if (!AvelFrameHooks.isRenderingRegion()) AvelParticles.onParticlesSection();
+    }
+//#elseif MC < 26.3
+    //$$ public static void onLoaderSolidParticlesSection() {
+        //$$ enterPhase(AvelWorldPhase.PARTICLES);
+        //$$ if (!AvelFrameHooks.isRenderingRegion()) AvelParticles.onLoaderSolidParticlesSection();
+    //$$ }
+//$$
+    //$$ public static void onTranslucentSection(PoseStack poseStack, LightTexture lightTexture, Camera camera, float partialTick) {
+        //$$ boolean isRegion = AvelFrameHooks.isRenderingRegion();
+        //$$ boolean holdsEntityDraws = !isRegion && AvelTranslucentEntityDraws.endCapture();
+        //$$ if (!isRegion && AvelParticles.selectParticlesBeforeDeferred()) {
+            //$$ enterPhase(AvelWorldPhase.PARTICLES);
+            //$$ Minecraft minecraft = Minecraft.getInstance();
+            //$$ minecraft.particleEngine.render(poseStack, minecraft.renderBuffers().bufferSource(), lightTexture, camera, partialTick);
+        //$$ }
+        //$$ finishOpaqueGeometry(holdsEntityDraws);
+    //$$ }
+//$$
+    //$$ public static void onParticlesSection() {
+        //$$ enterPhase(AvelWorldPhase.PARTICLES);
+        //$$ if (!AvelFrameHooks.isRenderingRegion()) AvelParticles.onParticlesSection();
+    //$$ }
 //#endif
 }

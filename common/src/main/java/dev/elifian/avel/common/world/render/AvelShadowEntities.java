@@ -348,7 +348,7 @@ public final class AvelShadowEntities {
 
     public static void renderEntities(Camera camera, Matrix4fc modelView, Matrix4fc projection, PackCasters packCasters, double distance, AvelShadowControl casters, AvelShadowDirtyRegion dirtyRegion) {
         Minecraft minecraft = Minecraft.getInstance();
-        ClientLevel level = minecraft.level;
+        ClientLevel level = AvelFrameHooks.frameInput().level;
         if (level == null) return;
         ShadowView view = ShadowView.of(camera, modelView, projection, distance);
         EntityRenderDispatcher dispatcher = minecraft.getEntityRenderDispatcher();
@@ -383,7 +383,7 @@ public final class AvelShadowEntities {
 
     public static void renderBlockEntities(Camera camera, Matrix4fc modelView, Matrix4fc projection, PackCasters packCasters, double distance, AvelShadowControl casters, AvelShadowDirtyRegion dirtyRegion) {
         Minecraft minecraft = Minecraft.getInstance();
-        ClientLevel level = minecraft.level;
+        ClientLevel level = AvelFrameHooks.frameInput().level;
         if (level == null) return;
         ShadowView view = ShadowView.of(camera, modelView, projection, distance);
         BlockEntityRenderDispatcher dispatcher = minecraft.getBlockEntityRenderDispatcher();
@@ -420,7 +420,7 @@ public final class AvelShadowEntities {
 
     private static void renderEntity(Minecraft minecraft, ClientLevel level, Entity entity, Vec3 cameraPosition, MultiBufferSource buffers) {
         if (entity.tickCount == 0) snapPreviousPositionToCurrent(entity);
-        LevelRendererInvoker levelRenderer = (LevelRendererInvoker) minecraft.levelRenderer;
+        LevelRendererInvoker levelRenderer = (LevelRendererInvoker) AvelFrameHooks.frameInput().levelRenderer;
         float partialTick = entityPartialTick(minecraft, level, entity);
         levelRenderer.avel$renderEntity(entity, cameraPosition.x, cameraPosition.y, cameraPosition.z, partialTick, SHADOW_POSE, buffers);
     }

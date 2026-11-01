@@ -162,3 +162,34 @@ RenderType screen = RenderType.entityCutout(camera.texture());
 - hands, block outline and post effects aren't drawn into views;
 - your own renderers can skip work in views with `api.views().isRenderingView()`;
 - `camera.close()` when you're done.
+
+## Second world in a window of the frame
+
+A view renders to a texture; a region renders another world straight into the pack's G-buffer, inside one screen
+rectangle of the running frame. The window is lit with its own camera, level, sky, fog and time, and shares the
+frame's composite, bloom, upscaler and TAA.
+
+```java
+api.regions().register(OWNER, partialTick -> {
+    AvelRegionView view = new AvelRegionView(otherLevel, camera, modelView, projection, partialTick, x, y, w, h);
+    if (!api.regions().beginRegion(view)) return;
+    try {
+        RenderSystem.setProjectionMatrix(projection, VertexSorting.DISTANCE_TO_ORIGIN);
+        levelRenderer.renderLevel(...);
+    } finally {
+        api.regions().endRegion();
+    }
+});
+```
+
+- the callback runs once per frame, after the main world's opaque geometry and before deferred lighting; call
+  `beginRegion`/`endRegion` only inside it; regions don't nest, but one callback can open several windows in turn;
+- the rectangle is in window pixels, origin bottom left; `beginRegion` returns false when it covers no pixel, then
+  skip the nested render;
+- the region replaces everything the main world drew inside the rectangle, so the rectangle must match what the
+  window shows; there is no stencil;
+- `api.regions().setPassPolicy(OWNER, (pass, stage) -> ...)` chooses the pack passes skipped inside the window;
+  the default skips reflection, ray, bloom, ssao, spark and heat passes;
+- the window has no shadows and doesn't touch the main frame's shadow cache or TAA history;
+- `isSupported()` is false without a pack and on 26.3; `isRenderingRegion()` is true during the nested render;
+- `unregister(OWNER)` when you're done.

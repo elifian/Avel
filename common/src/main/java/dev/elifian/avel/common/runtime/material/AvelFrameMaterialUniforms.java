@@ -2,6 +2,7 @@ package dev.elifian.avel.common.runtime.material;
 
 import dev.elifian.avel.common.api.material.AvelEmission;
 import dev.elifian.avel.common.mixin.render.client.pipeline.GameRendererAccessor;
+import dev.elifian.avel.common.world.hook.AvelFrameHooks;
 import dev.elifian.avel.common.runtime.material.id.AvelDrawIds;
 import dev.elifian.avel.common.runtime.material.id.AvelHeldBlocks;
 import dev.elifian.avel.common.runtime.uniform.AvelFrameLayout;
@@ -72,7 +73,7 @@ public final class AvelFrameMaterialUniforms {
     }
 
     private static BlockPos outlinedBlockPosition(Minecraft minecraft) {
-        if (minecraft.level == null) return null;
+        if (minecraft.level == null || AvelFrameHooks.isRenderingRegion()) return null;
         if (!(minecraft.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return null;
         boolean isOutlineShown = ((GameRendererAccessor) minecraft.gameRenderer).avel$shouldRenderBlockOutline();
         return isOutlineShown ? hit.getBlockPos() : null;

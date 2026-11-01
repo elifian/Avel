@@ -132,4 +132,19 @@ public final class AvelCelestialUniforms {
     private static void writePosition(AvelFrameWriter frame, String name, Vector3fc position) {
         frame.vec3(name, position.x(), position.y(), position.z());
     }
+
+//#if MC >= 26.3
+    //$$ private static int vanillaWorldTime(ClientLevel level) {
+        //$$ boolean reportsOverworldTime = Level.NETHER.equals(level.dimension()) || Level.END.equals(level.dimension());
+        //$$ long dayTime = reportsOverworldTime ? level.getOverworldClockTime() : level.getDefaultClockTime();
+        //$$ return (int) (dayTime % AvelTimeUniforms.TICKS_PER_DAY);
+    //$$ }
+//#else
+    private static int vanillaWorldTime(ClientLevel level) {
+        long dayTime = level.getDayTime();
+        boolean reportsRealDayTime = Level.NETHER.equals(level.dimension()) || Level.END.equals(level.dimension());
+        if (reportsRealDayTime) return (int) (dayTime % AvelTimeUniforms.TICKS_PER_DAY);
+        return (int) level.dimensionType().fixedTime().orElse(dayTime % AvelTimeUniforms.TICKS_PER_DAY);
+    }
+//#endif
 }

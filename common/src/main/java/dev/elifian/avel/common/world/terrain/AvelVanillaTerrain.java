@@ -81,6 +81,92 @@ public final class AvelVanillaTerrain {
         SHADOW_SECTIONS.clear();
     }
 
+    private static boolean isInShadowFrustum(BlockPos sectionOrigin, double camX, double camY, double camZ) {
+        float x = (float) (sectionOrigin.getX() - camX);
+        float y = (float) (sectionOrigin.getY() - camY);
+        float z = (float) (sectionOrigin.getZ() - camZ);
+        float minX = x - MODEL_OVERHANG_PAST_SECTION;
+        float minY = y - MODEL_OVERHANG_PAST_SECTION;
+        float minZ = z - MODEL_OVERHANG_PAST_SECTION;
+        float maxX = x + SECTION_SIZE + MODEL_OVERHANG_PAST_SECTION;
+        float maxY = y + SECTION_SIZE + MODEL_OVERHANG_PAST_SECTION;
+        float maxZ = z + SECTION_SIZE + MODEL_OVERHANG_PAST_SECTION;
+        return shadowCasterBounds.contains(SHADOW_FRUSTUM, minX, minY, minZ, maxX, maxY, maxZ);
+    }
+
+    private static LevelRendererInvoker renderer() {
+        return (LevelRendererInvoker) AvelFrameHooks.frameInput().levelRenderer;
+    }
+
+//#if MC < 26.3
+    private static void drawWithoutConsumingTranslucentResort(LevelRendererInvoker renderer, RenderType layer, Matrix4fc modelView, Matrix4fc projection, double camX, double camY, double camZ) {
+        double resortX = renderer.avel$xTransparentOld();
+        double resortY = renderer.avel$yTransparentOld();
+        double resortZ = renderer.avel$zTransparentOld();
+        setLastTranslucentResortPosition(renderer, camX, camY, camZ);
+        try {
+            draw(renderer, layer, modelView, projection, camX, camY, camZ);
+        } finally {
+            setLastTranslucentResortPosition(renderer, resortX, resortY, resortZ);
+        }
+    }
+
+    private static void setLastTranslucentResortPosition(LevelRendererInvoker renderer, double x, double y, double z) {
+        renderer.avel$setXTransparentOld(x);
+        renderer.avel$setYTransparentOld(y);
+        renderer.avel$setZTransparentOld(z);
+    }
+//#endif
+
+//#if MC < 26.3 && MC >= 1.21.1
+    private static void draw(LevelRendererInvoker renderer, RenderType layer, Matrix4fc modelView, Matrix4fc projection, double camX, double camY, double camZ) {
+        renderer.avel$renderSectionLayer(layer, camX, camY, camZ, MODEL_VIEW.set(modelView), PROJECTION.set(projection));
+    }
+
+    public static void renderLayer(RenderType layer, Matrix4fc modelView, Matrix4fc projection, double camX, double camY, double camZ) {
+        LevelRendererInvoker renderer = renderer();
+        if (!isShadowPass) {
+            draw(renderer, layer, modelView, projection, camX, camY, camZ);
+            return;
+        }
+        ObjectArrayList<SectionRenderDispatcher.RenderSection> sections = renderer.avel$visibleSections();
+        CAMERA_SECTIONS.addAll(sections);
+        sections.clear();
+        sections.addAll(SHADOW_SECTIONS);
+        try {
+            drawWithoutConsumingTranslucentResort(renderer, layer, modelView, projection, camX, camY, camZ);
+        } finally {
+            sections.clear();
+            sections.addAll(CAMERA_SECTIONS);
+            CAMERA_SECTIONS.clear();
+        }
+    }
+//#elseif MC < 26.3
+    //$$ private static void draw(LevelRendererInvoker renderer, RenderType layer, Matrix4fc modelView, Matrix4fc projection, double camX, double camY, double camZ) {
+        //$$ POSE.last().pose().set(modelView);
+        //$$ renderer.avel$renderChunkLayer(layer, POSE, camX, camY, camZ, PROJECTION.set(projection));
+    //$$ }
+//$$
+    //$$ public static void renderLayer(RenderType layer, Matrix4fc modelView, Matrix4fc projection, double camX, double camY, double camZ) {
+        //$$ LevelRendererInvoker renderer = renderer();
+        //$$ if (!isShadowPass) {
+            //$$ draw(renderer, layer, modelView, projection, camX, camY, camZ);
+            //$$ return;
+        //$$ }
+        //$$ ObjectArrayList<Object> sections = renderer.avel$renderChunksInFrustum();
+        //$$ CAMERA_SECTIONS.addAll(sections);
+        //$$ sections.clear();
+        //$$ sections.addAll(SHADOW_SECTIONS);
+        //$$ try {
+            //$$ drawWithoutConsumingTranslucentResort(renderer, layer, modelView, projection, camX, camY, camZ);
+        //$$ } finally {
+            //$$ sections.clear();
+            //$$ sections.addAll(CAMERA_SECTIONS);
+            //$$ CAMERA_SECTIONS.clear();
+        //$$ }
+    //$$ }
+//#endif
+
 //#if MC >= 26.3
     //$$ public static boolean isShadowPass() {
         //$$ return isShadowPass;

@@ -49,6 +49,17 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.ResourceLocation;
+//#if MC < 26.3
+import dev.elifian.avel.common.compat.sodium.AvelSodiumProgramTakeover;
+import dev.elifian.avel.common.mixin.render.client.pipeline.GameRendererAccessor;
+import dev.elifian.avel.common.runtime.draw.AvelVanillaShaderBinding;
+import dev.elifian.avel.common.runtime.region.AvelRegionPipeline;
+import dev.elifian.chaoslib.common.engine.gpu.gl.ChaosGlInterop;
+//#endif
+//#if MC >= 26.3
+//$$ import dev.elifian.avel.common.compat.sodium.AvelSodiumTerrain;
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+//#endif
 
 public final class AvelFrameScheduler {
     private static final int NO_TEXTURE = 0;
@@ -79,6 +90,7 @@ public final class AvelFrameScheduler {
     //#if MC < 26.3
     private final AvelMainTargetRedirect mainTarget;
     private final AvelVanillaShaderBinding vanillaShaderBinding;
+    private final AvelRegionPipeline regionPipeline;
     //#endif
     private final AvelPassChains passChains;
     private final AvelSceneDepthMerge sceneDepthMerge;
@@ -100,11 +112,11 @@ public final class AvelFrameScheduler {
     private int reportedTargetHeight;
     private AvelShaderWarmup shaderWarmup = AvelShaderWarmup.DONE;
 
-    public AvelFrameScheduler(float renderScale, int shadowCadence, AvelPackProperties properties, ChaosGpuExecutor executor, AvelEvents events, AvelMaterialRegistryImpl materials, AvelProgramLibrary library, AvelFrameState frameState, AvelUniformBlocks uniformBlocks, AvelDrawUniforms drawUniforms, AvelStandardUniforms standardUniforms, AvelTargets targets, AvelStorageBuffers storageBuffers, AvelImageClears imageClears, AvelSkyOverride skyOverride,
-            //#if MC < 26.3
-            AvelMainTargetRedirect mainTarget, AvelVanillaShaderBinding vanillaShaderBinding,
-            //#endif
-            AvelPassChains passChains, AvelSceneDepthMerge sceneDepthMerge, AvelCenterDepth centerDepth, AvelShadowPass shadowPass, AvelFsrUpscaler upscaler, Consumer<String> problemReporter, AvelProfiler profiler) {
+//#if MC >= 26.3
+    //$$ public AvelFrameScheduler(float renderScale, int shadowCadence, AvelPackProperties properties, ChaosGpuExecutor executor, AvelEvents events, AvelMaterialRegistryImpl materials, AvelProgramLibrary library, AvelFrameState frameState, AvelUniformBlocks uniformBlocks, AvelDrawUniforms drawUniforms, AvelStandardUniforms standardUniforms, AvelTargets targets, AvelStorageBuffers storageBuffers, AvelImageClears imageClears, AvelSkyOverride skyOverride, AvelPassChains passChains, AvelSceneDepthMerge sceneDepthMerge, AvelCenterDepth centerDepth, AvelShadowPass shadowPass, AvelFsrUpscaler upscaler, Consumer<String> problemReporter, AvelProfiler profiler) {
+//#else
+    public AvelFrameScheduler(float renderScale, int shadowCadence, AvelPackProperties properties, ChaosGpuExecutor executor, AvelEvents events, AvelMaterialRegistryImpl materials, AvelProgramLibrary library, AvelFrameState frameState, AvelUniformBlocks uniformBlocks, AvelDrawUniforms drawUniforms, AvelStandardUniforms standardUniforms, AvelTargets targets, AvelStorageBuffers storageBuffers, AvelImageClears imageClears, AvelSkyOverride skyOverride, AvelMainTargetRedirect mainTarget, AvelVanillaShaderBinding vanillaShaderBinding, AvelRegionPipeline regionPipeline, AvelPassChains passChains, AvelSceneDepthMerge sceneDepthMerge, AvelCenterDepth centerDepth, AvelShadowPass shadowPass, AvelFsrUpscaler upscaler, Consumer<String> problemReporter, AvelProfiler profiler) {
+//#endif
         this.upscaler = upscaler;
         this.renderScale = renderScale;
         this.shadowCadence = shadowCadence;
@@ -124,7 +136,12 @@ public final class AvelFrameScheduler {
         this.skyOverride = skyOverride;
         //#if MC < 26.3
         this.mainTarget = mainTarget;
+        //#endif
+        //#if MC < 26.3
         this.vanillaShaderBinding = vanillaShaderBinding;
+        //#endif
+        //#if MC < 26.3
+        this.regionPipeline = regionPipeline;
         //#endif
         this.passChains = passChains;
         this.sceneDepthMerge = sceneDepthMerge;
@@ -179,7 +196,10 @@ public final class AvelFrameScheduler {
             case DEFERRED -> runDeferredPasses();
             case COMPOSITE -> endGbuffers();
             case FINAL -> runCompositeAndFinalPasses();
-            case HAND -> beginSolidHand();
+            case HAND -> {
+                renderRegions();
+                beginSolidHand();
+            }
             case HAND_TRANSLUCENT -> enterGbuffersPhase(phase, AvelRenderStage.HAND_TRANSLUCENT);
             case SKY -> enterFoggedGbuffersPhase(phase, AvelRenderStage.SKY);
             case TERRAIN_OPAQUE -> enterFoggedGbuffersPhase(phase, AvelRenderStage.TERRAIN_SOLID);
@@ -214,8 +234,9 @@ public final class AvelFrameScheduler {
     }
 
     private void beginFrame(AvelFrameInput frameInput) {
-        ClientLevel level = Minecraft.getInstance().level;
-        if (frameInput == null || level == null || !preparePrograms(level)) return;
+        if (frameInput == null) return;
+        ClientLevel level = frameInput.level;
+        if (level == null || !preparePrograms(level)) return;
         ResourceLocation dimension = level.dimension().location();
         if (!dimension.equals(this.reportedDimension)) {
             this.reportedDimension = dimension;
@@ -225,6 +246,10 @@ public final class AvelFrameScheduler {
         this.skyOverride.resetForFrame();
         this.frameState.setDeferredPassesRun(false);
         this.hasCopiedOpaqueTerrainDepth = false;
+        //#if MC < 26.3
+        this.regionPipeline.beginFrame();
+        //#endif
+        updateRenderScale();
         int width = scaledViewSize(frameInput.width);
         int height = scaledViewSize(frameInput.height);
         AvelTemporalUpscaler temporal = this.upscaler.activeTemporal();
@@ -267,6 +292,12 @@ public final class AvelFrameScheduler {
         return this.shaderWarmup.isDone();
     }
 
+    private void renderRegions() {
+        //#if MC < 26.3
+        this.regionPipeline.renderOncePerFrame(this.frameCounter);
+        //#endif
+    }
+
     private void compileShaderWarmup() {
         AvelRuntimeManager manager = AvelRuntimeManager.get();
         if (!manager.setting(AvelConfig.SHOW_LOADING_PROGRESS)) {
@@ -284,17 +315,16 @@ public final class AvelFrameScheduler {
 
     private AvelShaderWarmup collectShaderWarmup() {
         AvelShaderWarmup.Builder warmup = new AvelShaderWarmup.Builder();
-        //#if MC >= 26.3
-        //$$ if (AvelSodiumCompat.isSodiumPresent()) {
-            //$$ this.library.collectTerrainCompilations(warmup, AvelSodiumTerrain.terrainVertexLayout());
-        //$$ }
-        //#else
-        GameRendererAccessor gameRenderer = (GameRendererAccessor) Minecraft.getInstance().gameRenderer;
-        this.vanillaShaderBinding.collectDrawCompilations(gameRenderer.avel$shaders().values(), warmup);
-        if (AvelSodiumCompat.isSodiumPresent()) {
-            this.library.collectTerrainCompilations(warmup, AvelSodiumProgramTakeover.terrainVertexLayout());
-        }
+        //#if MC < 26.3
+        this.vanillaShaderBinding.collectDrawCompilations(((GameRendererAccessor) Minecraft.getInstance().gameRenderer).avel$shaders().values(), warmup);
         //#endif
+        if (AvelSodiumCompat.isSodiumPresent()) {
+            //#if MC >= 26.3
+            //$$ this.library.collectTerrainCompilations(warmup, AvelSodiumTerrain.terrainVertexLayout());
+            //#else
+            this.library.collectTerrainCompilations(warmup, AvelSodiumProgramTakeover.terrainVertexLayout());
+            //#endif
+        }
         this.library.collectPassCompilations(warmup);
         AvelRuntimeManager.get().geometrySources().collectCompilations(this.library, warmup);
         return warmup.build();
@@ -404,6 +434,7 @@ public final class AvelFrameScheduler {
     }
 
     private void runDeferredPasses() {
+        renderRegions();
         releaseVanillaShader();
         this.events.afterPass(OPAQUE_GBUFFERS_PASS, AvelStage.GBUFFERS_OPAQUE);
         this.executor.captureHostState(this.hostStateBeforePasses, HOST_STATE_BEFORE_PASSES);
@@ -450,6 +481,13 @@ public final class AvelFrameScheduler {
         } finally {
             restoreStateAfterPasses();
         }
+        drawRegionOverlays();
+    }
+
+    private void drawRegionOverlays() {
+        //#if MC < 26.3
+        AvelRuntimeManager.get().regions().drawOverlays();
+        //#endif
     }
 
     private void endFrame() {
@@ -462,8 +500,12 @@ public final class AvelFrameScheduler {
 
     private void copyDepthOutsideHostPass(int depthIndex) {
         releaseVanillaShader();
-        this.targets.copyDepthInto(depthIndex);
-        restoreMainTarget();
+        this.executor.captureHostState(this.hostStateBeforePasses, HOST_STATE_BEFORE_PASSES);
+        try {
+            this.targets.copyDepthInto(depthIndex);
+        } finally {
+            restoreStateAfterPasses();
+        }
     }
 
     private void restoreStateAfterPasses() {

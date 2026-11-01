@@ -73,6 +73,24 @@ public final class AvelWeatherUniforms {
         writeLightningBolt(frame, cameraPosition);
     }
 
+    public void writeRegion(AvelFrameWriter frame, Minecraft minecraft, ClientLevel level, float partialTick, Vec3 cameraPosition) {
+        float rain = Mth.clamp(level.getRainLevel(partialTick), 0.0f, 1.0f);
+        frame.scalar("rainStrength", rain);
+        frame.scalar("wetness", this.scene.applyFloat(AvelSceneValue.WETNESS, rain));
+        frame.scalar("thunderStrength", Mth.clamp(level.getThunderLevel(partialTick), 0.0f, 1.0f));
+        float puddles = this.scene.applyFloat(AvelSceneValue.PUDDLE_WETNESS, rainReachingGround(level, rain, new Vector3d(cameraPosition.x, cameraPosition.y, cameraPosition.z)));
+        frame.scalar("avelPuddleWetness", Mth.clamp(puddles, 0.0f, 1.0f));
+        //#if MC >= 26.3
+        //$$ frame.scalar("cloudHeight", minecraft.gameRenderer.getMainCamera().attributeProbe().getValue(EnvironmentAttributes.CLOUD_HEIGHT, partialTick));
+        //#else
+        frame.scalar("cloudHeight", level.effects().getCloudHeight());
+        //#endif
+        frame.scalar("cloudTime", cloudTime(level, partialTick));
+        Vec3 skyColor = vanillaSkyColor(level, cameraPosition, partialTick);
+        frame.vec3("skyColor", (float) skyColor.x, (float) skyColor.y, (float) skyColor.z);
+        frame.vec4("lightningBoltPosition", 0.0f, 0.0f, 0.0f, 0.0f);
+    }
+
     private void writeWithoutLevel(AvelFrameWriter frame, float frameSeconds) {
         writePrecipitation(frame, 0.0f, 0.0f, frameSeconds);
         writePuddleWetness(frame, 0.0f, frameSeconds);
@@ -120,13 +138,7 @@ public final class AvelWeatherUniforms {
         if (level != this.skyColorLevel || tick != this.skyColorTick) {
             this.skyColorLevel = level;
             this.skyColorTick = tick;
-            //#if MC >= 26.3
-            //$$ Vector3fc vanillaSkyColor = Minecraft.getInstance().gameRenderer.getMainCamera().attributeProbe().getValue(EnvironmentAttributes.SKY_COLOR, partialTick);
-            //$$ this.skyColor = new Vec3(vanillaSkyColor.x(), vanillaSkyColor.y(), vanillaSkyColor.z());
-            //#else
-            Vec3 cameraPosition = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-            this.skyColor = level.getSkyColor(cameraPosition, partialTick);
-            //#endif
+            this.skyColor = vanillaSkyColor(level, partialTick);
         }
         frame.vec3("skyColor", (float) this.skyColor.x, (float) this.skyColor.y, (float) this.skyColor.z);
     }
@@ -155,4 +167,23 @@ public final class AvelWeatherUniforms {
         }
         frame.vec4("lightningBoltPosition", (float) (this.lightningBoltPosition.x - cameraPosition.x()), (float) (this.lightningBoltPosition.y - cameraPosition.y()), (float) (this.lightningBoltPosition.z - cameraPosition.z()), 1.0f);
     }
+
+//#if MC >= 26.3
+    //$$ private static Vec3 vanillaSkyColor(ClientLevel level, Vec3 position, float partialTick) {
+        //$$ return vanillaSkyColor(level, partialTick);
+    //$$ }
+//$$
+    //$$ private static Vec3 vanillaSkyColor(ClientLevel level, float partialTick) {
+        //$$ Vector3fc color = Minecraft.getInstance().gameRenderer.getMainCamera().attributeProbe().getValue(EnvironmentAttributes.SKY_COLOR, partialTick);
+        //$$ return new Vec3(color.x(), color.y(), color.z());
+    //$$ }
+//#else
+    private static Vec3 vanillaSkyColor(ClientLevel level, Vec3 position, float partialTick) {
+        return level.getSkyColor(position, partialTick);
+    }
+
+    private static Vec3 vanillaSkyColor(ClientLevel level, float partialTick) {
+        return vanillaSkyColor(level, Minecraft.getInstance().gameRenderer.getMainCamera().getPosition(), partialTick);
+    }
+//#endif
 }

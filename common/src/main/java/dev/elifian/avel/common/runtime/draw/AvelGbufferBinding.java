@@ -6,19 +6,16 @@ import dev.elifian.avel.common.runtime.pass.AvelPassStates;
 import dev.elifian.avel.common.runtime.program.AvelProgram;
 import dev.elifian.avel.common.runtime.program.AvelProgramResources;
 import dev.elifian.avel.common.runtime.texture.target.AvelTargets;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderState;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+import org.joml.Matrix4fc;
+//#if MC < 26.3
+import dev.elifian.avel.common.runtime.frame.AvelMainTargetRedirect;
+//#endif
 //#if MC >= 26.3
 //$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBlend;
 //#endif
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderTarget;
-//#if MC >= 26.3
-//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderState;
-//#endif
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
-//#if MC < 26.3
-import dev.elifian.chaoslib.common.engine.gpu.gl.ChaosGlInterop;
-//#endif
-import org.joml.Matrix4fc;
 
 public final class AvelGbufferBinding {
 
@@ -32,26 +29,6 @@ public final class AvelGbufferBinding {
     private final AvelProgramResources resources;
     private final ChaosGpuTexture[][] attachmentsByCount = AvelAttachments.reusableTextureArrays();
     private ChaosGpuTexture depthOverride;
-    private ChaosGpuRenderTarget drawTarget;
-
-    //#if MC >= 26.3
-    //$$ public AvelGbufferBinding(AvelTargets targets, AvelFrameState frameState, AvelPassStates passStates, AvelDrawUniforms drawUniforms, AvelProgramResources resources) {
-        //$$ this.targets = targets;
-        //$$ this.frameState = frameState;
-        //$$ this.passStates = passStates;
-        //$$ this.drawUniforms = drawUniforms;
-        //$$ this.resources = resources;
-    //$$ }
-    //#else
-    public AvelGbufferBinding(AvelTargets targets, AvelFrameState frameState, AvelPassStates passStates, AvelDrawUniforms drawUniforms, AvelMainTargetRedirect mainTarget, AvelProgramResources resources) {
-        this.targets = targets;
-        this.frameState = frameState;
-        this.passStates = passStates;
-        this.drawUniforms = drawUniforms;
-        this.mainTarget = mainTarget;
-        this.resources = resources;
-    }
-    //#endif
 
     public void bindDraw(ChaosGpuRenderPass pass, AvelProgram program, AvelProgram.Variant variant) {
         pass.setPipeline(variant.pipeline());
@@ -61,10 +38,11 @@ public final class AvelGbufferBinding {
         int attachmentCount = writesSway ? drawBuffers.length + 1 : drawBuffers.length;
         ChaosGpuTexture[] colors = colorAttachments(drawBuffers, attachmentCount);
         if (writesSway) colors[drawBuffers.length] = this.targets.swayMotionTexture();
-        this.drawTarget = this.targets.framebuffer(colors, depth);
-        pass.setRenderTarget(this.drawTarget);
+        pass.setRenderTarget(this.targets.framebuffer(colors, depth));
         pass.setDrawBuffers(AvelAttachments.sequential(attachmentCount));
-        pass.setRenderState(this.passStates.drawState(program, variant).viewport(0, 0, depth.width(), depth.height()));
+        int[] region = this.frameState.isShadowPass() ? null : this.frameState.regionRect();
+        ChaosGpuRenderState state = this.passStates.drawState(program, variant);
+        pass.setRenderState(region == null ? state.viewport(0, 0, depth.width(), depth.height()) : state.viewport(region[0], region[1], region[2], region[3]));
         this.resources.bind(pass, program, variant);
     }
 
@@ -80,13 +58,6 @@ public final class AvelGbufferBinding {
         this.drawUniforms.writeDrawMatrices(modelView, projection);
     }
 
-    public void unbindDraw() {
-        //#if MC < 26.3
-        this.passStates.restoreBlendBeforeDraw();
-        this.mainTarget.restoreMainTargetBeforeHostUse(ChaosGlInterop.id(this.drawTarget));
-        //#endif
-    }
-
     private ChaosGpuTexture[] colorAttachments(int[] drawBuffers, int attachmentCount) {
         ChaosGpuTexture[] colors = AvelAttachments.reusableTextures(this.attachmentsByCount, attachmentCount);
         boolean isShadowPass = this.frameState.isShadowPass();
@@ -95,4 +66,45 @@ public final class AvelGbufferBinding {
         }
         return colors;
     }
+
+//#if MC < 26.3
+    public void unbindDraw() {
+        this.passStates.restoreBlendBeforeDraw();
+        this.mainTarget.restoreMainTargetBeforeHostUse();
+    }
+//#else
+    //$$ public void unbindDraw() {
+    //$$ }
+//#endif
+
+    //#if MC >= 26.3
+    //$$ public AvelGbufferBinding(AvelTargets targets, AvelFrameState frameState, AvelPassStates passStates, AvelDrawUniforms drawUniforms, AvelProgramResources resources) {
+        //$$ this.targets = targets;
+        //$$ this.frameState = frameState;
+        //$$ this.passStates = passStates;
+        //$$ this.drawUniforms = drawUniforms;
+        //$$ this.resources = resources;
+    //$$ }
+//$$
+    //$$ public void bindHostDraw(ChaosGpuRenderPass pass, AvelProgram program, AvelProgram.Variant variant, ChaosGpuBlend hostBlend, ChaosGpuRenderState geometryState) {
+        //$$ this.passStates.hostBlend(hostBlend);
+        //$$ bindDraw(pass, program, variant);
+        //$$ this.passStates.hostBlend(ChaosGpuBlend.OFF);
+        //$$ pass.setRenderState(geometryState);
+    //$$ }
+//$$
+    //$$ public void bindTerrainDraw(ChaosGpuRenderPass pass, AvelProgram program, AvelProgram.Variant variant, ChaosGpuBlend hostBlend, ChaosGpuRenderState geometryState) {
+        //$$ bindHostDraw(pass, program, variant, hostBlend, geometryState);
+        //$$ this.drawUniforms.writeTerrainDraw(hostBlend);
+    //$$ }
+    //#else
+    public AvelGbufferBinding(AvelTargets targets, AvelFrameState frameState, AvelPassStates passStates, AvelDrawUniforms drawUniforms, AvelMainTargetRedirect mainTarget, AvelProgramResources resources) {
+        this.targets = targets;
+        this.frameState = frameState;
+        this.passStates = passStates;
+        this.drawUniforms = drawUniforms;
+        this.mainTarget = mainTarget;
+        this.resources = resources;
+    }
+    //#endif
 }

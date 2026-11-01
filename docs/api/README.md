@@ -17,6 +17,7 @@ use and when; for the exact contract of a method read its Javadoc.
 | [passes.md](passes.md) | Your own passes in the pack's graph and post effects over the frame |
 | [objects.md](objects.md) | Dynamic lights, decals, glow/outline on entities, particles, shadows |
 | [geometry.md](geometry.md) | Your own geometry in the pack pipeline, hands, extra cameras |
+| [temporal.md](temporal.md) | Ghosting trails: motion for your geometry, rejecting or resetting temporal history |
 | [events.md](events.md) | Frame and pack events, pack options from code |
 | [menu.md](menu.md) | Styling the Avel menus from a mod or a pack |
 
@@ -134,14 +135,17 @@ What each version added:
 - 1 - `apiVersion`, `materials.json`, `AvelModTarget` with `AvelModPass.intoTargets`,
   `AvelPostEffect.withPassesBefore`, `AvelModProgram`, `AvelLightShape`, `AvelDecalTexture`, `AvelOptionRole`,
   `uniform4f`/`uniform1i`/`uniformMatrix4` in geometry draws, chunk section transforms under Sodium, string menu
-  options, registering providers without a reload freeze.
+  options, registering providers without a reload freeze, `depthState`/`clearDepth`/`setSceneDepthMode` for geometry
+  depth, `hookSource`/`declarationSource` in shader injections, `.avsl` core shaders for mods (see
+  [AvelSL](../avelsl.md#core-shaders-for-mods)), `regions()` with `AvelRegionView` (see
+  [geometry](geometry.md#second-world-in-a-window-of-the-frame)), `temporal()` (see [temporal.md](temporal.md)).
 
 ### Release markers
 
 Every API type also carries `@ChaosApi.Since("<Avel release>")` (the annotation comes from ChaosLib). The marker is
 for the build, not for runtime:
 
-- if your mod builds with the chaos-preprocess Gradle plugin, its `chaosApiCheck` reads these markers, works out the
+- if your mod builds with the nexa Gradle plugin, its `nexaApiCheck` reads these markers, works out the
   oldest Avel your code can run on and fails the build when `fabric.mod.json`/`mods.toml` lets an older one in.
   The loader then shows a proper "needs Avel x.y" screen instead of a `NoSuchMethodError` mid-game;
 - `@ChaosApi.Experimental` API may change without warning; the check prints a warning when you use it;

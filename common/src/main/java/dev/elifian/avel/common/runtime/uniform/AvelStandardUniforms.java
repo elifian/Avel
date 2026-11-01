@@ -20,6 +20,8 @@ import dev.elifian.avel.common.runtime.uniform.world.AvelSceneUniforms;
 import dev.elifian.avel.common.runtime.uniform.world.AvelTimeUniforms;
 import dev.elifian.avel.common.runtime.uniform.world.AvelWeatherUniforms;
 import dev.elifian.avel.common.world.AvelFrameInput;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.IntSupplier;
@@ -43,6 +45,7 @@ public final class AvelStandardUniforms {
     private final AvelSceneUniforms scene;
     private final AvelDynamicLightUniforms dynamicLights = new AvelDynamicLightUniforms(AvelRuntimeManager.get().lights());
 
+    private final List<RegionSlot> regionSlots = new ArrayList<>();
     private ClientLevel level;
     private AvelViewMatrices viewMatrices;
     private boolean areDrawDefaultsWritten;
@@ -80,7 +83,7 @@ public final class AvelStandardUniforms {
 
     public boolean writeFrameUniforms(AvelFrameWriter frame, AvelFrameInput input, float renderScale, int frameCounter, int viewWidth, int viewHeight, boolean isShadowFrame) {
         Minecraft minecraft = Minecraft.getInstance();
-        resetHistoryOnLevelChange(minecraft.level);
+        resetHistoryOnLevelChange(input.level);
         writeOneTimeDefaults(frame);
         Camera activeCamera = input.camera != null ? input.camera : minecraft.gameRenderer.getMainCamera();
         float partialTick = input.partialTick;
@@ -103,7 +106,7 @@ public final class AvelStandardUniforms {
         boolean drawsShadowMap = this.shadow.write(frame, this.celestial, viewMatrices, cameraUniforms.position(), isShadowFrame);
         this.dimension.write(frame, this.level);
         this.weather.write(frame, minecraft, this.level, partialTick, frameSeconds, cameraUniforms.position());
-        AvelPlayerUniforms.write(frame, minecraft, activeCamera);
+        AvelPlayerUniforms.write(frame, minecraft, activeCamera, this.level);
         this.statusEffects.write(frame, minecraft, partialTick);
         this.eye.write(frame, minecraft.getCameraEntity(), this.level, partialTick, frameSeconds, cameraUniforms.position());
         this.scene.write(frame);
@@ -115,6 +118,32 @@ public final class AvelStandardUniforms {
         this.view.writeCenterDepth(frame, frameSeconds);
         history.hasHistory = true;
         return drawsShadowMap;
+    }
+
+    public void writeRegionUniforms(AvelFrameWriter frame, AvelFrameInput region, int windowIndex, int frameCounter) {
+        Minecraft minecraft = Minecraft.getInstance();
+        while (this.regionSlots.size() <= windowIndex) this.regionSlots.add(new RegionSlot());
+        RegionSlot slot = this.regionSlots.get(windowIndex);
+        if (slot.level != region.level || slot.lastFrameCounter != frameCounter - 1 && slot.lastFrameCounter != frameCounter) slot.history.reset();
+        slot.level = region.level;
+        slot.lastFrameCounter = frameCounter;
+        AvelViewMatrices mainMatrices = this.viewMatrices;
+        AvelViewMatrices regionMatrices = slot.history.viewMatrices;
+        regionMatrices.write(frame, region, slot.history.hasHistory);
+        this.viewMatrices = regionMatrices;
+        writeSceneDepthUniforms(frame, null, 0);
+        this.viewMatrices = mainMatrices;
+        slot.history.camera.write(frame, region.camera.getPosition(), slot.history.hasHistory);
+        this.celestial.write(frame, region.level, region.partialTick, regionMatrices);
+        this.dimension.write(frame, region.level);
+        this.weather.writeRegion(frame, minecraft, region.level, region.partialTick, region.camera.getPosition());
+        this.time.writeWorldDay(frame, region.level);
+        AvelPlayerUniforms.write(frame, minecraft, region.camera, region.level);
+        slot.history.hasHistory = true;
+    }
+
+    public void restoreMainCelestial(AvelFrameWriter frame, float partialTick) {
+        this.celestial.write(frame, this.level, partialTick, this.viewMatrices);
     }
 
     public void writeFogUniforms(AvelFrameWriter frame) {
@@ -149,4 +178,22 @@ public final class AvelStandardUniforms {
         }
         if (!this.isFogWritten) writeFogUniforms(frame);
     }
+
+    private static final class RegionSlot {
+        final AvelViewHistory history = new AvelViewHistory();
+        ClientLevel level;
+        int lastFrameCounter = Integer.MIN_VALUE;
+    }
+
+//#if MC >= 26.3
+    //$$ private AvelViewHistory historyOfRenderedView() {
+        //$$ return this.mainViewHistory;
+    //$$ }
+//#else
+    private AvelViewHistory historyOfRenderedView() {
+        Object extraView = AvelRuntimeManager.get().views().renderingViewKey();
+        if (extraView == null) return this.mainViewHistory;
+        return this.extraViewHistories.computeIfAbsent(extraView, key -> new AvelViewHistory());
+    }
+//#endif
 }

@@ -3,9 +3,15 @@ package dev.elifian.avel.common.compat.chaoslib;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.elifian.avel.common.api.surface.AvelGbuffer;
+import dev.elifian.avel.common.api.region.AvelRegionShape;
+import dev.elifian.avel.common.api.region.AvelRegionView;
+import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.world.AvelRuntime;
 import dev.elifian.avel.common.world.AvelWorld;
+import dev.elifian.chaoslib.common.api.render.ChaosSecondaryRegion;
+import dev.elifian.chaoslib.common.api.render.ChaosSecondaryShape;
 import dev.elifian.chaoslib.common.api.render.ChaosShaderPackRenderer;
+import dev.elifian.chaoslib.common.compat.shaderpack.ChaosShaderPackRendering;
 import dev.elifian.chaoslib.common.api.shader.ChaosShaderEffect;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
@@ -13,6 +19,8 @@ import net.minecraft.client.renderer.ShaderInstance;
 import org.jetbrains.annotations.Nullable;
 
 public final class AvelChaosShaderPackRenderer implements ChaosShaderPackRenderer {
+    private static final String REGION_OWNER = "chaoslib";
+
     private final AvelChaosShaderEffects shaderEffects = new AvelChaosShaderEffects();
     private final AvelGbuffer gbuffer;
     private AvelRuntime boundRuntime;
@@ -22,12 +30,37 @@ public final class AvelChaosShaderPackRenderer implements ChaosShaderPackRendere
     }
 
     public static void register(AvelGbuffer gbuffer) {
+        AvelRuntimeManager.get().regions().register(REGION_OWNER, ChaosShaderPackRendering::renderSecondaryRegionPasses);
+        AvelRuntimeManager.get().regions().setOverlay(REGION_OWNER, ChaosShaderPackRendering::drawSecondaryRegionOverlays);
         ChaosShaderPackRenderer.register(new AvelChaosShaderPackRenderer(gbuffer));
     }
 
     @Override
     public boolean isActive() {
         return AvelWorld.isActive();
+    }
+
+    @Override
+    public boolean isLoaded() {
+        return AvelWorld.isInstalled();
+    }
+
+    @Override
+    public boolean supportsSecondaryWorld() {
+        return true;
+    }
+
+    @Override
+    public boolean enterSecondaryRegion(ChaosSecondaryRegion region) {
+        ChaosSecondaryShape shape = region.shape();
+        AvelRegionShape regionShape = shape == null ? null : new AvelRegionShape(shape.screenToSurface(), shape.isOval(), shape.mask(), shape.flipsMask());
+        AvelRegionView view = new AvelRegionView(region.level(), region.camera(), region.modelView(), region.projection(), region.partialTick(), region.x(), region.y(), region.width(), region.height(), regionShape);
+        return AvelRuntimeManager.get().regions().beginRegion(view);
+    }
+
+    @Override
+    public void exitSecondaryRegion() {
+        AvelRuntimeManager.get().regions().endRegion();
     }
 
     @Override

@@ -9,7 +9,6 @@ import net.minecraft.client.Minecraft;
 
 public final class AvelMainTargetRedirect {
     private static AvelMainTargetRedirect pendingRestore;
-    private static int pendingFramebuffer;
     private final AvelTargets targets;
     private final AvelFrameState frameState;
 
@@ -23,7 +22,9 @@ public final class AvelMainTargetRedirect {
         ChaosGpuTexture depth = this.targets.depthTexture(0);
         int gbuffers = ChaosGlInterop.id(this.targets.framebuffer(this.targets.colorBuffer(0).readTexture(), depth));
         ChaosGlInterop.bindFramebuffer(gbuffers);
-        RenderSystem.viewport(0, 0, depth.width(), depth.height());
+        int[] region = this.frameState.regionRect();
+        if (region == null) RenderSystem.viewport(0, 0, depth.width(), depth.height());
+        else RenderSystem.viewport(region[0], region[1], region[2], region[3]);
         return true;
     }
 
@@ -32,13 +33,12 @@ public final class AvelMainTargetRedirect {
         if (!redirectToGbuffers()) Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
     }
 
-    public void restoreMainTargetBeforeHostUse(int leftFramebuffer) {
+    public void restoreMainTargetBeforeHostUse() {
         if (!this.frameState.isDrawingGbuffers()) {
             restoreMainTarget();
             return;
         }
         pendingRestore = this;
-        pendingFramebuffer = leftFramebuffer;
     }
 
     public static void restorePendingMainTarget() {
@@ -46,7 +46,7 @@ public final class AvelMainTargetRedirect {
         if (redirect != null) redirect.restoreMainTarget();
     }
 
-    public static void onFramebufferBound(int framebuffer) {
-        if (framebuffer != pendingFramebuffer) pendingRestore = null;
+    public static void onFramebufferBound() {
+        pendingRestore = null;
     }
 }

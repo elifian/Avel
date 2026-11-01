@@ -18,7 +18,27 @@ public final class AvelHandHooks {
     private AvelHandHooks() {
     }
 
+    public static boolean shouldVanillaDrawHands() {
+        return !wereHandsDrawnByPack && !isRenderingExtraView();
+    }
+
+    private static boolean takeOverHands(AvelWorldPhase handPhase) {
+        if (!AvelFrameHooks.isInFrame() || AvelFrameHooks.isRenderingRegion()) return false;
+        AvelPhaseHooks.enterPhase(handPhase);
+        if (!AvelWorld.runtime().isActive()) return false;
+        wereHandsDrawnByPack = true;
+        return true;
+    }
+
+    private static boolean isRenderingExtraView() {
+        return AvelRuntimeManager.get().views().isRenderingView() || AvelFrameHooks.isRenderingRegion();
+    }
+
 //#if MC >= 26.3
+    //$$ private static void drawHands(AvelWorldPhase handPhase, boolean translucent, RenderPass renderPass) {
+        //$$ if (takeOverHands(handPhase)) AvelHandRenderer.draw(translucent, renderPass);
+    //$$ }
+//$$
     //$$ static void beginFrame() {
         //$$ wereHandsDrawnByPack = false;
     //$$ }
@@ -41,6 +61,12 @@ public final class AvelHandHooks {
         //$$ drawHands(AvelWorldPhase.HAND_TRANSLUCENT, true, renderPass);
     //$$ }
 //#else
+    private static void drawHands(AvelWorldPhase handPhase, boolean translucent) {
+        if (takeOverHands(handPhase) && AvelHandRenderer.isVisible() && !isRenderingExtraView()) {
+            AvelHandRenderer.render(translucent, AvelFrameHooks.frameInput().camera, handPartialTick);
+        }
+    }
+
     static void beginFrame(float partialTick) {
         wereHandsDrawnByPack = false;
         handPartialTick = partialTick;
@@ -54,30 +80,4 @@ public final class AvelHandHooks {
         drawHands(AvelWorldPhase.HAND_TRANSLUCENT, true);
     }
 //#endif
-
-    public static boolean shouldVanillaDrawHands() {
-        return !wereHandsDrawnByPack && !isRenderingExtraView();
-    }
-
-//#if MC >= 26.3
-    //$$ private static void drawHands(AvelWorldPhase handPhase, boolean translucent, RenderPass renderPass) {
-//#else
-    private static void drawHands(AvelWorldPhase handPhase, boolean translucent) {
-//#endif
-        if (!AvelFrameHooks.isInFrame()) return;
-        AvelPhaseHooks.enterPhase(handPhase);
-        if (!AvelWorld.runtime().isActive()) return;
-        wereHandsDrawnByPack = true;
-//#if MC >= 26.3
-        //$$ AvelHandRenderer.draw(translucent, renderPass);
-//#else
-        if (AvelHandRenderer.isVisible() && !isRenderingExtraView()) {
-            AvelHandRenderer.render(translucent, AvelFrameHooks.frameInput().camera, handPartialTick);
-        }
-//#endif
-    }
-
-    private static boolean isRenderingExtraView() {
-        return AvelRuntimeManager.get().views().isRenderingView();
-    }
 }

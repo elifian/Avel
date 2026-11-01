@@ -22,6 +22,8 @@ import dev.elifian.avel.common.api.pass.AvelPhaseRenderer;
 import dev.elifian.avel.common.api.pass.AvelStage;
 import dev.elifian.avel.common.api.pass.AvelTargetInfo;
 import dev.elifian.avel.common.api.post.AvelPostEffects;
+import dev.elifian.avel.common.api.region.AvelRegions;
+import dev.elifian.avel.common.api.shader.AvelCoreShaders;
 import dev.elifian.avel.common.api.shader.AvelInjectionProvider;
 import dev.elifian.avel.common.api.shader.AvelProgramFamily;
 import dev.elifian.avel.common.api.shader.AvelProgramProvider;
@@ -200,6 +202,15 @@ public interface AvelApi {
     /** Extra cameras rendering the level into textures (portals, security cameras, mirrors). */
     AvelViews views();
 
+    /** Second worlds drawn into windows of the main frame (portal windows) through the one pack pipeline. */
+    AvelRegions regions();
+
     /** Foreign meshes, such as LOD terrain, drawn by pack programs into the pack render targets. */
     AvelGeometry geometry();
+
+    /** Uniform values and render types for AvelSL core shaders shipped by mods, with and without a pack. */
+    AvelCoreShaders coreShaders();
+
+    /** History control of temporal upscaling and anti-aliasing: resets and rejected areas for content without motion vectors. */
+    AvelTemporal temporal();
 }

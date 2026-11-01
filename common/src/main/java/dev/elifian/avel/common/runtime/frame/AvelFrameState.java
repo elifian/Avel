@@ -15,11 +15,9 @@ public final class AvelFrameState {
     private boolean haveDeferredPassesRun;
     private boolean isBindingVanillaShader;
     private boolean isVanillaShaderTextured;
-    //#if MC >= 26.3
-    //$$ private ChaosGpuTexture hostAlbedo;
-    //#endif
     private boolean isBindingForeignGeometry;
     private boolean isForeignSurfaceDetail;
+    private int[] regionRect;
 
     public boolean isFrameActive() {
         return this.isFrameActive;
@@ -27,6 +25,14 @@ public final class AvelFrameState {
 
     public void setFrameActive(boolean isFrameActive) {
         this.isFrameActive = isFrameActive;
+    }
+
+    public int[] regionRect() {
+        return this.regionRect;
+    }
+
+    public void setRegionRect(int[] regionRect) {
+        this.regionRect = regionRect;
     }
 
     AvelWorldPhase worldPhase() {
@@ -53,7 +59,7 @@ public final class AvelFrameState {
         return this.isGbuffersPhase;
     }
 
-    void setGbuffersPhase(boolean isGbuffersPhase) {
+    public void setGbuffersPhase(boolean isGbuffersPhase) {
         this.isGbuffersPhase = isGbuffersPhase;
     }
 

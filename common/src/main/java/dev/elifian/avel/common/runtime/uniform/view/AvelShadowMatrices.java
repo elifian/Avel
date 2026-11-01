@@ -5,6 +5,7 @@ import static dev.elifian.avel.common.runtime.uniform.world.AvelCelestialUniform
 import dev.elifian.avel.common.pack.properties.AvelPackConstants;
 import dev.elifian.avel.common.runtime.uniform.AvelFrameWriter;
 import dev.elifian.avel.common.runtime.uniform.world.AvelCelestialUniforms;
+import dev.elifian.avel.common.world.hook.AvelFrameHooks;
 import java.util.function.IntSupplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -200,7 +201,7 @@ public final class AvelShadowMatrices {
     private void followRenderDistance() {
         boolean followsRenderDistance = this.orthoNearPlane == RENDER_DISTANCE_PLANE || this.orthoFarPlane == RENDER_DISTANCE_PLANE;
         int renderDistance = followsRenderDistance ? Math.max(Minecraft.getInstance().options.getEffectiveRenderDistance() * BLOCKS_PER_CHUNK, this.geometryShadowReach.getAsInt()) : 0;
-        ClientLevel level = Minecraft.getInstance().level;
+        ClientLevel level = AvelFrameHooks.frameInput().level;
         int levelHeight = this.orthoFarPlane == DEFAULT_ORTHO_FAR_PLANE && level != null ? level.getHeight() : 0;
         if (renderDistance != this.projectedRenderDistance || levelHeight != this.projectedLevelHeight) {
             this.projectedRenderDistance = renderDistance;

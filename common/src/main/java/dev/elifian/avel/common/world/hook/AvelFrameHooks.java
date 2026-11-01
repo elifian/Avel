@@ -19,6 +19,7 @@ import org.joml.Matrix4f;
 public final class AvelFrameHooks {
     private static final AvelFrameInput FRAME_INPUT = new AvelFrameInput();
 
+    private static AvelFrameInput regionInput;
     private static boolean isInFrame;
     private static boolean hasEnteredFinalPhase;
     private static AvelWorldPhase phase = AvelWorldPhase.FRAME_END;
@@ -27,10 +28,14 @@ public final class AvelFrameHooks {
     }
 
 //#if MC >= 26.3
-    //$$ public static void beginFrame(Matrix4f modelView, Matrix4f projection, Camera camera, float partialTick) {
+    //$$ public static void beginFrame(Matrix4f modelView, Matrix4f projection, Camera camera, ClientLevel level, LevelRenderer levelRenderer, float partialTick) {
 //#else
-    public static void beginFrame(Matrix4f modelView, Matrix4f projection, Camera camera, float partialTick, float handPartialTick) {
+    public static void beginFrame(Matrix4f modelView, Matrix4f projection, Camera camera, ClientLevel level, LevelRenderer levelRenderer, float partialTick, float handPartialTick) {
 //#endif
+        if (regionInput != null) {
+            regionInput.levelRenderer = levelRenderer;
+            return;
+        }
         AvelParticles.beginFrame();
         RenderTarget mainTarget = Minecraft.getInstance().getMainRenderTarget();
         isInFrame = true;
@@ -75,7 +80,23 @@ public final class AvelFrameHooks {
         return isInFrame;
     }
 
+    public static boolean isRenderingRegion() {
+        return regionInput != null;
+    }
+
+    public static void enterRegion(AvelFrameInput input) {
+        regionInput = input;
+    }
+
+    public static void exitRegion() {
+        regionInput = null;
+    }
+
     public static AvelFrameInput frameInput() {
+        return regionInput != null ? regionInput : FRAME_INPUT;
+    }
+
+    public static AvelFrameInput mainFrameInput() {
         return FRAME_INPUT;
     }
 
