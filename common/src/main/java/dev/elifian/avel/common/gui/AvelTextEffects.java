@@ -43,19 +43,9 @@ public final class AvelTextEffects {
     public static void drawBold(GuiGraphics graphics, Font font, FormattedCharSequence text, int x, int y, int color) {
         graphics.drawString(font, text, x, y, color, true);
         float pixel = 1.0F / (float) Minecraft.getInstance().getWindow().getGuiScale();
-//#if MC >= 26.3
-        //$$ graphics.pose().pushMatrix();
-        //$$ graphics.pose().translate(pixel, 0.0F);
-//#else
-        graphics.pose().pushPose();
-        graphics.pose().translate(pixel, 0.0F, 0.0F);
-//#endif
+        pushShifted(graphics, pixel);
         graphics.drawString(font, text, x, y, color, false);
-//#if MC >= 26.3
-        //$$ graphics.pose().popMatrix();
-//#else
-        graphics.pose().popPose();
-//#endif
+        pop(graphics);
     }
 
     public static void drawShaking(GuiGraphics graphics, Font font, Component text, int x, int y, int color, boolean isBold) {
@@ -162,4 +152,24 @@ public final class AvelTextEffects {
         }
         graphics.fill(pixelX, pixelY, pixelX + 1, pixelY + 1, color);
     }
+
+//#if MC >= 26.3
+    //$$ private static void pushShifted(GuiGraphics graphics, float x) {
+        //$$ graphics.pose().pushMatrix();
+        //$$ graphics.pose().translate(x, 0.0F);
+    //$$ }
+//$$
+    //$$ private static void pop(GuiGraphics graphics) {
+        //$$ graphics.pose().popMatrix();
+    //$$ }
+//#else
+    private static void pushShifted(GuiGraphics graphics, float x) {
+        graphics.pose().pushPose();
+        graphics.pose().translate(x, 0.0F, 0.0F);
+    }
+
+    private static void pop(GuiGraphics graphics) {
+        graphics.pose().popPose();
+    }
+//#endif
 }

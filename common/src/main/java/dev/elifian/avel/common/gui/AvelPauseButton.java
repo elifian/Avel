@@ -113,12 +113,7 @@ public final class AvelPauseButton extends Button {
             int y = anchor.y() + AvelRuntimeManager.get().setting(offsetYSetting(screen));
             return new ScreenPosition(Mth.clamp(x, 0, Math.max(0, screen.width - SIZE)), Mth.clamp(y, 0, Math.max(0, screen.height - SIZE)));
         }
-//#if MC >= 26.3
-        //$$ AbstractWidget mods = findByKey(widgets, MODS_KEY);
-        //$$ return mods == null ? findFreeSpot(screen, widgets) : insertBefore(screen, widgets, mods);
-//#else
-        return findFreeSpot(screen, widgets);
-//#endif
+        return defaultPosition(screen, widgets);
     }
 
     public static boolean hasCustomPosition(Screen screen) {
@@ -231,13 +226,7 @@ public final class AvelPauseButton extends Button {
         return false;
     }
 
-    @Override
-//#if MC >= 26.3
-    //$$ protected void extractContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        //$$ this.extractDefaultSprite(graphics);
-//#else
-    public void renderString(GuiGraphics graphics, Font font, int color) {
-//#endif
+    private void renderContents(GuiGraphics graphics) {
 //#if MC >= 1.21.1
         if (!this.isPreview) this.setTooltip(Screen.hasShiftDown() ? this.detailedTooltip : this.shortTooltip);
 //#endif
@@ -321,7 +310,55 @@ public final class AvelPauseButton extends Button {
     private static int right(AbstractWidget widget) {
         return widget.getX() + widget.getWidth();
     }
+
+    private static void openSettings(Screen screen) {
+        Minecraft.getInstance().setScreen(new AvelSettingsScreen(screen));
+    }
+
+//#if MC >= 26.3
+    //$$ private static final String MODS_KEY = "fml.menu.mods";
+//$$
+    //$$ private static ScreenPosition insertBefore(Screen screen, List<AbstractWidget> widgets, AbstractWidget anchor) {
+        //$$ List<AbstractWidget> row = widgets.stream().filter(widget -> widget.getY() == anchor.getY() && widget.getHeight() == anchor.getHeight()).sorted(Comparator.comparingInt(AbstractWidget::getX)).toList();
+        //$$ int rowWidth = row.stream().mapToInt(AbstractWidget::getWidth).sum() + SIZE + row.size() * GAP;
+        //$$ int x = (screen.width - rowWidth) / 2;
+        //$$ int buttonX = x;
+        //$$ for (AbstractWidget widget : row) {
+            //$$ if (widget == anchor) {
+                //$$ buttonX = x;
+                //$$ x += SIZE + GAP;
+            //$$ }
+            //$$ widget.setX(x);
+            //$$ x += widget.getWidth() + GAP;
+        //$$ }
+        //$$ return new ScreenPosition(buttonX, anchor.getY());
+    //$$ }
+//$$
+    //$$ private void renderHighlight(GuiGraphics graphics, float opacity) {
+        //$$ if (opacity <= 0.0f) return;
+        //$$ graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HIGHLIGHTED_SPRITE, this.getX(), this.getY(), this.getWidth(), this.getHeight(), opacity * this.alpha);
+    //$$ }
+//#elseif MC >= 1.21.1
+    private void renderHighlight(GuiGraphics graphics, float opacity) {
+        if (opacity <= 0.0f) return;
+        graphics.setColor(1.0f, 1.0f, 1.0f, opacity * this.alpha);
+        graphics.blitSprite(HIGHLIGHTED_SPRITE, this.getX(), this.getY(), this.getWidth(), this.getHeight());
+        graphics.setColor(1.0f, 1.0f, 1.0f, 1.0f);
+    }
+//#else
+    //$$ private void renderHighlight(GuiGraphics graphics, float opacity) {
+        //$$ if (opacity <= 0.0f) return;
+        //$$ graphics.setColor(1.0f, 1.0f, 1.0f, opacity * this.alpha);
+        //$$ graphics.blitNineSliced(WIDGETS_LOCATION, this.getX(), this.getY(), this.getWidth(), this.getHeight(), 20, 4, 200, 20, 0, HIGHLIGHTED_TEXTURE_Y);
+        //$$ graphics.setColor(1.0f, 1.0f, 1.0f, 1.0f);
+    //$$ }
+//#endif
+
 //#if MC >= 1.21.1
+    private static final ResourceLocation HIGHLIGHTED_SPRITE = ResourceLocation.withDefaultNamespace("widget/button_highlighted");
+
+    private final Tooltip shortTooltip = Tooltip.create(shortTooltip());
+    private final Tooltip detailedTooltip = Tooltip.create(detailedTooltip());
 
     private static Component shortTooltip() {
         return Component.empty().append(LABEL).append("\n").append(Component.translatable("avel.button.settings.more").withStyle(ChatFormatting.DARK_GRAY));
@@ -336,9 +373,29 @@ public final class AvelPauseButton extends Button {
     private static Component action(Component input, String descriptionKey) {
         return Component.translatable("avel.button.settings.action", input.copy().withStyle(ChatFormatting.YELLOW), Component.translatable(descriptionKey)).withStyle(ChatFormatting.GRAY);
     }
+//#else
+    //$$ private static final int HIGHLIGHTED_TEXTURE_Y = 86;
 //#endif
 
-    private static void openSettings(Screen screen) {
-        Minecraft.getInstance().setScreen(new AvelSettingsScreen(screen));
+//#if MC >= 26.3
+    //$$ private static ScreenPosition defaultPosition(Screen screen, List<AbstractWidget> widgets) {
+        //$$ AbstractWidget mods = findByKey(widgets, MODS_KEY);
+        //$$ return mods == null ? findFreeSpot(screen, widgets) : insertBefore(screen, widgets, mods);
+    //$$ }
+//$$
+    //$$ @Override
+    //$$ protected void extractContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        //$$ this.extractDefaultSprite(graphics);
+        //$$ this.renderContents(graphics);
+    //$$ }
+//#else
+    private static ScreenPosition defaultPosition(Screen screen, List<AbstractWidget> widgets) {
+        return findFreeSpot(screen, widgets);
     }
+
+    @Override
+    public void renderString(GuiGraphics graphics, Font font, int color) {
+        this.renderContents(graphics);
+    }
+//#endif
 }

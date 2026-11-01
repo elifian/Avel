@@ -222,11 +222,10 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
         //$$ double mouseX = event.x();
         //$$ double mouseY = event.y();
         //$$ int button = event.button();
-        //$$ if (super.mouseClicked(mouseX, mouseY, button)) {
 //#else
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (super.mouseClicked(mouseX, mouseY, button)) {
 //#endif
+        if (super.mouseClicked(mouseX, mouseY, button)) {
             return true;
         }
         boolean isLeftClick = button == InputConstants.MOUSE_BUTTON_LEFT;

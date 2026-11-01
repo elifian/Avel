@@ -23,7 +23,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Random;
 import java.util.function.Consumer;
-import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
@@ -1130,4 +1129,40 @@ public final class AvelColorCalibrationScreen extends Screen {
             return new AvelColorDiagnosis.Measurement(this.staircase.threshold(), this.staircase.ceiling());
         }
     }
+
+//#if MC >= 26.3
+    //$$ private void paintStimulus(GuiGraphics graphics, Runnable draw) {
+        //$$ ChaosGuiPasses.insert(graphics, draw);
+    //$$ }
+//$$
+    //$$ private static void pushScale(GuiGraphics graphics, float scale) {
+        //$$ graphics.pose().pushMatrix();
+        //$$ graphics.pose().scale(scale, scale);
+    //$$ }
+//$$
+    //$$ private static void beginTooltipLayer(GuiGraphics graphics) {
+        //$$ graphics.nextStratum();
+    //$$ }
+//#else
+    private void paintStimulus(GuiGraphics graphics, Runnable draw) {
+        graphics.flush();
+        draw.run();
+    }
+
+    private static void pushScale(GuiGraphics graphics, float scale) {
+        graphics.pose().pushPose();
+        graphics.pose().scale(scale, scale, 1.0F);
+    }
+
+    private static void beginTooltipLayer(GuiGraphics graphics) {
+        graphics.pose().pushPose();
+        graphics.pose().translate(0.0F, 0.0F, TOOLTIP_Z_OFFSET);
+    }
+//#endif
+
+//#if MC >= 1.21.1
+    @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    }
+//#endif
 }

@@ -254,4 +254,22 @@ public final class AvelButtonLayoutScreen extends AvelStyledScreen {
 
     private record Snap(int position, int guide) {
     }
+
+//#if MC >= 26.3
+    //$$ @Override
+    //$$ public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        //$$ double mouseX = event.x();
+        //$$ double mouseY = event.y();
+        //$$ if (!this.isOverButton(mouseX, mouseY)) return super.mouseClicked(mouseX, mouseY, button);
+        //$$ this.startMoving(mouseX, mouseY);
+        //$$ return true;
+    //$$ }
+//#else
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (!this.isOverButton(mouseX, mouseY)) return super.mouseClicked(mouseX, mouseY, button);
+        this.startMoving(mouseX, mouseY);
+        return true;
+    }
+//#endif
 }

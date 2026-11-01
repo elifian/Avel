@@ -126,21 +126,12 @@ public abstract class AvelStyledScreen extends Screen {
 //#endif
         super.render(graphics, mouseX, mouseY, partialTick);
         this.renderContents(graphics, mouseX, mouseY, partialTick);
-        if (!this.showsWorld()) painter.paint(graphics, AvelMenuLayer.Placement.OVERLAY, mouseX, mouseY);
-        else if (this.panelRight() > 0) painter.paint(graphics, AvelMenuLayer.Placement.OVERLAY, mouseX, mouseY, this.panelRight(), PREVIEW_PANEL_OPACITY);
-    }
-
-//#if MC >= 1.21.1
-    @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        if (this.showsWorld()) {
-            this.renderPanelBackground(graphics, mouseX, mouseY);
-            return;
+        if (!this.showsWorld()) {
+            painter.paint(graphics, AvelMenuLayer.Placement.OVERLAY, mouseX, mouseY);
+        } else if (this.panelRight() > 0) {
+            painter.paint(graphics, AvelMenuLayer.Placement.OVERLAY, mouseX, mouseY, this.panelRight(), PREVIEW_PANEL_OPACITY);
         }
-        super.renderBackground(graphics, mouseX, mouseY, partialTick);
-        AvelMenuPainter.get().paint(graphics, AvelMenuLayer.Placement.BACKGROUND, mouseX, mouseY);
     }
-//#endif
 
     private void renderPanelBackground(GuiGraphics graphics, int mouseX, int mouseY) {
         int right = this.panelRight();
@@ -200,11 +191,11 @@ public abstract class AvelStyledScreen extends Screen {
     @Override
 //#if MC >= 26.3
     //$$ public boolean keyReleased(KeyEvent event) {
-        //$$ if (event.key() == InputConstants.KEY_ESCAPE && this.shouldCloseOnEscapeRelease) {
+        //$$ int keyCode = event.key();
 //#else
     public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == InputConstants.KEY_ESCAPE && this.shouldCloseOnEscapeRelease) {
 //#endif
+        if (keyCode == InputConstants.KEY_ESCAPE && this.shouldCloseOnEscapeRelease) {
             this.shouldCloseOnEscapeRelease = false;
             this.onClose();
             return true;
@@ -583,4 +574,38 @@ public abstract class AvelStyledScreen extends Screen {
     int linkWidth(Component label) {
         return this.font.width(label) + this.font.width(LINK_SUFFIX);
     }
+
+//#if MC < 1.21.1
+    //$$ private void renderLegacyBackground(GuiGraphics graphics, AvelMenuPainter painter, int mouseX, int mouseY) {
+        //$$ if (this.showsWorld()) {
+            //$$ this.renderPanelBackground(graphics, mouseX, mouseY);
+        //$$ } else {
+            //$$ this.renderBackground(graphics);
+            //$$ painter.paint(graphics, AvelMenuLayer.Placement.BACKGROUND, mouseX, mouseY);
+        //$$ }
+    //$$ }
+//#endif
+
+//#if MC >= 26.3
+    //$$ private static void beginTooltipLayer(GuiGraphics graphics) {
+        //$$ graphics.nextStratum();
+    //$$ }
+//#else
+    private static void beginTooltipLayer(GuiGraphics graphics) {
+        graphics.pose().pushPose();
+        graphics.pose().translate(0.0F, 0.0F, TOOLTIP_Z_OFFSET);
+    }
+//#endif
+
+//#if MC >= 1.21.1
+    @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if (this.showsWorld()) {
+            this.renderPanelBackground(graphics, mouseX, mouseY);
+            return;
+        }
+        super.renderBackground(graphics, mouseX, mouseY, partialTick);
+        AvelMenuPainter.get().paint(graphics, AvelMenuLayer.Placement.BACKGROUND, mouseX, mouseY);
+    }
+//#endif
 }

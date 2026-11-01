@@ -54,7 +54,7 @@ public final class AvelConfig {
     private static final String CLIENT_FILE = "avel-client.json5";
     private static final String BACKUP_SUFFIX = ".bak";
     private static final String TEMPORARY_SUFFIX = ".tmp";
-    private static final float MIN_RENDER_SCALE = 0.5f;
+    public static final float MIN_RENDER_SCALE = 0.5f;
     private static final float MAX_RENDER_SCALE = 1.0f;
     private static final int MIN_SHADOW_CADENCE = 1;
 
@@ -74,8 +74,8 @@ public final class AvelConfig {
     public static final AvelSetting<Boolean> ADAPTIVE_FRAME_PACING = AvelSetting.flag("adaptiveFramePacing", true, "While a pack is active, cap FPS at framePacingTargetFps.");
     public static final AvelSetting<Integer> FRAME_PACING_TARGET_FPS = AvelSetting.integer("framePacingTargetFps", BOOSTED_MONITOR_FRAME_PACING_TARGET, "Frame pacing target, " + MIN_FRAME_PACING_TARGET_FPS + ".." + MAX_FRAME_PACING_TARGET_FPS + ". 0 = monitor refresh rate, -1 = monitor refresh rate x1.5.").normalizedBy(AvelConfig::normalizeFramePacingTarget);
     public static final AvelSetting<Boolean> SPREAD_ENTITY_TICKS = AvelSetting.flag("spreadEntityTicks", false, "Spread the client ticks of all mobs across frames, not only ChaosLib mobs.");
-    public static final AvelSetting<Boolean> MENU_THROTTLING = AvelSetting.flag("throttleInMenus", true, "Limit FPS to menuFps on pause and while loading.");
-    public static final AvelSetting<Boolean> BACKGROUND_THROTTLING = AvelSetting.flag("throttleInBackground", true, "Limit FPS to backgroundFps while the window is unfocused; skip drawing the world while minimized.");
+    public static final AvelSetting<Boolean> MENU_THROTTLING = AvelSetting.flag("throttleInMenus", true, "With a shader pack: limit FPS to menuFps on pause and while loading.");
+    public static final AvelSetting<Boolean> BACKGROUND_THROTTLING = AvelSetting.flag("throttleInBackground", true, "With a shader pack: limit FPS to backgroundFps while the window is unfocused; skip drawing the world while minimized.");
     public static final AvelSetting<Integer> MENU_FPS = AvelSetting.integer("menuFps", DEFAULT_MENU_FPS, MIN_MENU_FPS, MAX_MENU_FPS, "FPS in menus and on pause, " + MIN_MENU_FPS + ".." + MAX_MENU_FPS + ".");
     public static final AvelSetting<Integer> BACKGROUND_FPS = AvelSetting.integer("backgroundFps", DEFAULT_BACKGROUND_FPS, MIN_BACKGROUND_FPS, MAX_BACKGROUND_FPS, "FPS while the window is unfocused or minimized, " + MIN_BACKGROUND_FPS + ".." + MAX_BACKGROUND_FPS + ".");
     public static final AvelSetting<Boolean> DISTANT_HORIZONS_SHADOWS = AvelSetting.flag("distantHorizonsShadows", true, "With a shader pack and Distant Horizons: LODs cast shadows.");

@@ -25,9 +25,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.ToDoubleFunction;
 import java.util.function.UnaryOperator;
-import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+//#if MC >= 26.3
+//$$ import dev.elifian.chaoslib.common.api.gui.ChaosGuiPasses;
+//#endif
 
 public final class AvelMenuPainter {
     private static final AvelMenuColor[] COLORS = AvelMenuColor.values();
@@ -186,4 +188,15 @@ public final class AvelMenuPainter {
 
     private record PlacedLayer(AvelMenuLayer layer, float opacity) {
     }
+
+//#if MC >= 26.3
+    //$$ private void paintLayer(GuiGraphics graphics, PlacedLayer placed, AvelMenuFrame frame, int mouseX, int mouseY) {
+        //$$ ChaosGuiPasses.insert(graphics, () -> this.drawLayer(graphics, placed, frame, mouseX, mouseY));
+    //$$ }
+//#else
+    private void paintLayer(GuiGraphics graphics, PlacedLayer placed, AvelMenuFrame frame, int mouseX, int mouseY) {
+        graphics.flush();
+        this.drawLayer(graphics, placed, frame, mouseX, mouseY);
+    }
+//#endif
 }

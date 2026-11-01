@@ -15,11 +15,13 @@ abstract class ChatScreenMixin {
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
 //#if MC >= 26.3
     //$$ private void avel$clickProfilerOverlay(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
-        //$$ if (AvelProfilerOverlay.click(event.x(), event.y(), event.button())) {
+        //$$ double mouseX = event.x();
+        //$$ double mouseY = event.y();
+        //$$ int button = event.button();
 //#else
     private void avel$clickProfilerOverlay(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
-        if (AvelProfilerOverlay.click(mouseX, mouseY, button)) {
 //#endif
+        if (AvelProfilerOverlay.click(mouseX, mouseY, button)) {
             cir.setReturnValue(true);
         }
     }

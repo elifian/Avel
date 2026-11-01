@@ -174,11 +174,10 @@ public class AvelOptionsScreen extends AvelStyledScreen {
     @Override
 //#if MC >= 26.3
     //$$ public boolean keyReleased(KeyEvent event) {
-        //$$ KeyMapping movementKey = this.movementKey(event);
 //#else
     public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
-        KeyMapping movementKey = this.movementKey(keyCode, scanCode);
 //#endif
+        KeyMapping movementKey = this.movementKey(keyCode, scanCode);
         if (movementKey != null) {
             movementKey.setDown(false);
             return true;
@@ -228,11 +227,10 @@ public class AvelOptionsScreen extends AvelStyledScreen {
         //$$ double mouseX = event.x();
         //$$ double mouseY = event.y();
         //$$ int button = event.button();
-        //$$ if (super.mouseClicked(mouseX, mouseY, button)) {
 //#else
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (super.mouseClicked(mouseX, mouseY, button)) {
 //#endif
+        if (super.mouseClicked(mouseX, mouseY, button)) {
             return true;
         }
         if (!this.hasPack()) return false;

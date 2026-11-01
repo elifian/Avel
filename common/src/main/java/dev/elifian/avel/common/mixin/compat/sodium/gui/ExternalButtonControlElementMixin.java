@@ -23,8 +23,12 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+//#if MC >= 26.3
+//$$ import net.minecraft.client.input.KeyEvent;
+//$$ import net.minecraft.client.input.MouseButtonEvent;
+//#endif
 
-@Mixin(targets = "net.caffeinemc.mods.sodium.client.gui.options.control." + "ExternalButtonControl$ExternalButtonControlElement", remap = false)
+@Mixin(targets = "net.caffeinemc.mods.sodium.client.gui.options.control.ExternalButtonControl$ExternalButtonControlElement", remap = false)
 abstract class ExternalButtonControlElementMixin extends ControlElement {
     @Shadow
     @Final
@@ -49,11 +53,10 @@ abstract class ExternalButtonControlElementMixin extends ControlElement {
     }
 
 //#if MC >= 26.3
-    //$$ @ModifyArg(method = "extractRenderState", remap = true, index = 2, at = @At(value = "INVOKE",
+    //$$ @ModifyArg(method = "extractRenderState", remap = true, index = 2, at = @At(value = "INVOKE", target = "Lnet/caffeinemc/mods/sodium/client/gui/options/control/ExternalButtonControl$ExternalButtonControlElement;drawString(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/network/chat/Component;III)V"))
 //#else
-    @ModifyArg(method = "render", remap = true, index = 2, at = @At(value = "INVOKE",
+    @ModifyArg(method = "render", remap = true, index = 2, at = @At(value = "INVOKE", target = "Lnet/caffeinemc/mods/sodium/client/gui/options/control/ExternalButtonControl$ExternalButtonControlElement;drawString(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/network/chat/Component;III)V"))
 //#endif
-            target = "Lnet/caffeinemc/mods/sodium/client/gui/options/control/" + "ExternalButtonControl$ExternalButtonControlElement;" + "drawString(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/network/chat/Component;III)V"))
     private int avel$makeRoomForCheckbox(int x) {
         return AvelRowCheckbox.isShaderPackRow(this.option) ? x - AvelRowCheckbox.SPACE : x;
     }

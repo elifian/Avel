@@ -61,4 +61,16 @@ abstract class ScreenPauseButtonMixin {
         AvelPauseButton button = AvelPauseButton.place(screen, this.children);
         if (button != null) this.addRenderableWidget(button);
     }
+
+//#if MC >= 26.3
+    //$$ @Inject(method = "init(II)V", at = @At("TAIL"))
+    //$$ private void avel$addPauseButtonOnInit(int width, int height, CallbackInfo ci) {
+        //$$ this.avel$addPauseButton();
+    //$$ }
+//#else
+    @Inject(method = "init(Lnet/minecraft/client/Minecraft;II)V", at = @At("TAIL"))
+    private void avel$addPauseButtonOnInit(Minecraft minecraft, int width, int height, CallbackInfo ci) {
+        this.avel$addPauseButton();
+    }
+//#endif
 }

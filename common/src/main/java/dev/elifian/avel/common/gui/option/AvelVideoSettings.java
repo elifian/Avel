@@ -461,7 +461,7 @@ public final class AvelVideoSettings {
     }
 
     public static float renderScaleOfStep(int step) {
-        return stepToRenderScalePercent(Mth.clamp(step, FIRST_RENDER_SCALE_STEP, RENDER_SCALE_STEPS)) / PERCENT;
+        return stepToRenderScalePercent(Mth.clamp(step, FIRST_RENDER_SCALE_STEP, NATIVE_RENDER_SCALE_STEP)) / PERCENT;
     }
 
     private static int renderScaleToStep(float renderScale) {

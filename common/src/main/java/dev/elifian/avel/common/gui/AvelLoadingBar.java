@@ -12,7 +12,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.ChatFormatting;
-import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -155,20 +154,11 @@ public final class AvelLoadingBar {
         int contentRight = panel.right() - PANEL_PADDING;
         int labelTop = panel.top() + PANEL_PADDING;
         int barTop = labelTop + font.lineHeight + LABEL_GAP;
-//#if MC >= 26.3
-        //$$ graphics.nextStratum();
-        //$$ graphics.fill(panel.left(), panel.top(), panel.right(), panel.bottom(), withOpacity(panelColor, opacity));
-        //$$ drawLabel(graphics, font, label, contentRight, labelTop, opacity);
-        //$$ drawBar(graphics, contentRight - BAR_WIDTH, barTop, filled, opacity);
-//#else
-        PoseStack pose = graphics.pose();
-        pose.pushPose();
-        pose.translate(0.0f, 0.0f, ABOVE_SCREENS_Z);
+        beginTopLayer(graphics);
         graphics.fill(panel.left(), panel.top(), panel.right(), panel.bottom(), withOpacity(panelColor, opacity));
         drawLabel(graphics, font, label, contentRight, labelTop, opacity);
         drawBar(graphics, contentRight - BAR_WIDTH, barTop, filled, opacity);
-        pose.popPose();
-//#endif
+        endTopLayer(graphics);
     }
 
     private static ScreenRectangle placePanel(GuiGraphics graphics, int width, int height) {
@@ -266,4 +256,22 @@ public final class AvelLoadingBar {
         private int[] uses = new int[0];
         private int lastVariant = -1;
     }
+
+//#if MC >= 26.3
+    //$$ private static void beginTopLayer(GuiGraphics graphics) {
+        //$$ graphics.nextStratum();
+    //$$ }
+//$$
+    //$$ private static void endTopLayer(GuiGraphics graphics) {
+    //$$ }
+//#else
+    private static void beginTopLayer(GuiGraphics graphics) {
+        graphics.pose().pushPose();
+        graphics.pose().translate(0.0f, 0.0f, ABOVE_SCREENS_Z);
+    }
+
+    private static void endTopLayer(GuiGraphics graphics) {
+        graphics.pose().popPose();
+    }
+//#endif
 }
