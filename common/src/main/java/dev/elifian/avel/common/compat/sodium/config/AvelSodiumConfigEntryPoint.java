@@ -213,7 +213,7 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
                     .setName(text("render_scale"))
                     .setTooltip(tooltip("render_scale"))
                     .setDefaultValue(AvelVideoSettings.DEFAULT_RENDER_SCALE_STEP)
-                    .setRange(AvelVideoSettings.FIRST_RENDER_SCALE_STEP, AvelVideoSettings.RENDER_SCALE_STEPS, SLIDER_STEP)
+                    .setRange(AvelVideoSettings.ADAPTIVE_RENDER_SCALE_STEP, AvelVideoSettings.NATIVE_RENDER_SCALE_STEP, SLIDER_STEP)
                     .setValueFormatter(this.settings::renderScaleLabel)
                     .setBinding(this.settings::stageRenderScaleStep, this.settings::loadRenderScaleStep)
                     .setStorageHandler(this.commitSettingsOnce)

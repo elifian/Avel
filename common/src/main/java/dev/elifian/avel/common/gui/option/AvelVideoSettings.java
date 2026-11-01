@@ -21,10 +21,9 @@ import net.minecraft.util.Mth;
 //#endif
 
 public final class AvelVideoSettings {
-    public static final int NATIVE_RENDER_SCALE_STEP = 51;
-    public static final int ADAPTIVE_RENDER_SCALE_STEP = NATIVE_RENDER_SCALE_STEP + 1;
-    public static final int RENDER_SCALE_STEPS = ADAPTIVE_RENDER_SCALE_STEP;
+    public static final int ADAPTIVE_RENDER_SCALE_STEP = 0;
     public static final int FIRST_RENDER_SCALE_STEP = 1;
+    public static final int NATIVE_RENDER_SCALE_STEP = 51;
     public static final int MAX_SHADOW_CADENCE = 4;
     public static final int MAX_SHADOW_DISTANCE_CHUNKS = 32;
     public static final int UNLIMITED_SHADOW_DISTANCE_STEP = MAX_SHADOW_DISTANCE_CHUNKS + 1;
@@ -137,7 +136,7 @@ public final class AvelVideoSettings {
     }
 
     public Component renderScaleLabel(int step) {
-        if (step >= ADAPTIVE_RENDER_SCALE_STEP) return Component.translatable("avel.video.render_scale.adaptive");
+        if (step == ADAPTIVE_RENDER_SCALE_STEP) return Component.translatable("avel.video.render_scale.adaptive");
         int clampedStep = Math.max(FIRST_RENDER_SCALE_STEP, step);
         int percent = stepToRenderScalePercent(clampedStep);
         String preset = renderScalePreset(percent);
@@ -461,7 +460,8 @@ public final class AvelVideoSettings {
     }
 
     public static float renderScaleOfStep(int step) {
-        return stepToRenderScalePercent(Mth.clamp(step, FIRST_RENDER_SCALE_STEP, NATIVE_RENDER_SCALE_STEP)) / PERCENT;
+        int fixedStep = step == ADAPTIVE_RENDER_SCALE_STEP ? NATIVE_RENDER_SCALE_STEP : Mth.clamp(step, FIRST_RENDER_SCALE_STEP, NATIVE_RENDER_SCALE_STEP);
+        return stepToRenderScalePercent(fixedStep) / PERCENT;
     }
 
     private static int renderScaleToStep(float renderScale) {

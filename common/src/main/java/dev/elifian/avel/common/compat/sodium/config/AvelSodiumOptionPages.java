@@ -186,7 +186,7 @@
 //$$
     //$$ private static OptionImpl<AvelVideoSettings, Integer> renderScaleSlider(AvelVideoSettings settings) {
         //$$ return integerOption("render_scale")
-                //$$ .setControl(slider(AvelVideoSettings.FIRST_RENDER_SCALE_STEP, AvelVideoSettings.RENDER_SCALE_STEPS, SLIDER_STEP, settings::renderScaleLabel))
+                //$$ .setControl(slider(AvelVideoSettings.ADAPTIVE_RENDER_SCALE_STEP, AvelVideoSettings.NATIVE_RENDER_SCALE_STEP, SLIDER_STEP, settings::renderScaleLabel))
                 //$$ .setBinding(AvelVideoSettings::stageRenderScaleStep, AvelVideoSettings::loadRenderScaleStep)
                 //$$ .setImpact(OptionImpact.HIGH)
                 //$$ .build();
