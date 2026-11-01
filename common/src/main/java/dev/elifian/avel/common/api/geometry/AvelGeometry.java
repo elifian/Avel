@@ -25,6 +25,18 @@ public interface AvelGeometry {
     int depthTexture(String sourceId, boolean opaqueOnly);
 //#endif
 
+    /**
+     * Depth state of the source this frame; null before its first draw or without an active pack.
+     * The buffer clears when a frame starts, and every {@link #begin} of that frame adds to it.
+     */
+    AvelGeometryDepthState depthState(String sourceId);
+
+    /** Clears the source's depth buffer and its opaque copy. Call outside {@link #begin}/close. */
+    void clearDepth(String sourceId);
+
+    /** Applies from the source's next draw; {@link AvelSceneDepthMode#AUTO} until set. */
+    void setSceneDepthMode(String sourceId, AvelSceneDepthMode mode);
+
     /** Writes the current camera projection with replaced clip planes; false outside a pack frame. */
     boolean projection(float nearPlane, float farPlane, Matrix4f destination);
 

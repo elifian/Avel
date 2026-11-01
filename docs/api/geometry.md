@@ -117,11 +117,39 @@ if (draw != null) {                          // null = no pack, not a world fram
 - `api.geometry().projection(near, far, dest)` and `modelView(dest)` give you the current camera matrices with your
   own clip planes, `shadowView(...)` the shadow matrices inside the shadow pass;
 - each source has its own depth buffer (`depthTexture(id, opaqueOnly)`) that the pack's fullscreen passes see merged
-  with the scene, so fog and lighting work across your geometry;
+  with the scene, so fog and lighting work across your geometry, see [Depth](#depth) below;
 - the shadow caster runs in the shadow pass after opaque terrain and draws with `AvelGeometryLayer.SHADOW`; the pack
   can turn it off with the `enabledFlag` key in its `shaders.properties`.
 
 The full working example is `compat/distanthorizons/AvelDhIntegration`.
+
+### Depth
+
+Every source has two depth buffers: the full one (opaque plus translucent) and an opaque copy.
+
+- both are cleared once when the frame starts. Every `begin` of that frame draws on top, so a source that runs its
+  opaque layer several times per frame (Distant Horizons does) keeps everything it drew;
+- the opaque copy is refreshed each time an `OPAQUE` draw closes, so draw translucent layers after opaque ones;
+- `clearDepth(id)` wipes both immediately, for a source that redraws from scratch mid-frame. Call it outside
+  `begin`/`close`.
+
+How fullscreen passes see the source is set per source with `setSceneDepthMode(id, mode)`:
+
+| Mode | depthtex0/1, `far`, projection in fullscreen passes |
+|---|---|
+| `AUTO` (default) | `MERGED`, unless a fullscreen program of the pack reads your `projectionUniform` (then the pack composes your depth itself) |
+| `MERGED` | your depth merged in, `far` and the projection widened to `reach` |
+| `SEPARATE` | vanilla depth, `far` and projection; the pack reads your buffer through your own samplers |
+
+`depthState(id)` reports this frame's state: whether anything was drawn, whether it's merged into scene
+depth, and the near/far planes of the last projection drawn with:
+
+```java
+AvelGeometryDepthState depth = api.geometry().depthState("mylod");
+if (depth != null && depth.isDrawn() && !depth.isMergedIntoScene()) {
+    // the pack composes mylod itself from its own depth sampler
+}
+```
 
 ## Hands
 

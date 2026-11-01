@@ -1,5 +1,6 @@
 package dev.elifian.avel.common.runtime.texture.target;
 
+import dev.elifian.avel.common.api.geometry.AvelGeometryDepthState;
 import dev.elifian.avel.common.pack.AvelPack;
 import dev.elifian.avel.common.runtime.AvelGpuCapabilities;
 import dev.elifian.avel.common.runtime.texture.AvelCustomTextures;
@@ -19,6 +20,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.SplittableRandom;
+import java.util.function.BiConsumer;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.lwjgl.system.MemoryUtil;
@@ -45,6 +47,8 @@ public final class AvelTargets implements AutoCloseable {
     private static final long SURFACE_DETAIL_SEED = 0x5EED_D157L;
     private static final int MAX_CLEAR_ATTACHMENTS = 8;
     private static final int RGBA_COMPONENTS = 4;
+    private static final int DEPTH_REALLOCATION_DELAY_FRAMES = 3;
+    private static boolean hasAllocatedSceneDepth;
 
     private final ChaosGpuExecutor executor;
     private final AvelPack pack;
@@ -69,11 +73,14 @@ public final class AvelTargets implements AutoCloseable {
     private final ChaosGpuTexture[] sceneDepthTextures = new ChaosGpuTexture[SCENE_DEPTH_COUNT];
     private boolean isSceneDepthMerged;
     private boolean drewForeignSceneGeometry;
+    private boolean hasEmptyShadows;
     private static final float[] NO_SWAY = {0.0f, 0.0f, 0.0f, 0.0f};
     private ChaosGpuTexture translucentDepthCopy;
     private ChaosGpuTexture swayMotion;
     private int width;
     private int height;
+    private int framesSinceDepthAllocation = -1;
+    private boolean adoptsGeometryDepth;
 
     public AvelTargets(ChaosGpuExecutor executor, AvelPack pack, AvelPackTextures packTextures, int maxShadowMapResolution) {
         this.executor = executor;
@@ -180,6 +187,40 @@ public final class AvelTargets implements AutoCloseable {
     }
 
     public void clearFrame(float[] fogColor) {
+        clearColorBuffers(fogColor);
+        if (this.framesSinceDepthAllocation >= 0 && ++this.framesSinceDepthAllocation > DEPTH_REALLOCATION_DELAY_FRAMES) {
+            reallocateMainDepth();
+        }
+        this.framebuffers.clearDepthToFar(this.depthTextures[MAIN_DEPTH]);
+        if (this.swayMotion != null) this.framebuffers.clearColor(this.swayMotion, NO_SWAY);
+        this.drewForeignSceneGeometry = false;
+        for (GeometryDepth depth : this.geometryDepths.values()) {
+            if (depth.isDrawn) {
+                this.drewForeignSceneGeometry |= depth.isInScene;
+                depth.isDrawn = false;
+                depth.isInScene = false;
+                this.framebuffers.clearDepthToFar(depth.full);
+                this.framebuffers.clearDepthToFar(depth.opaque);
+            }
+        }
+        this.isSceneDepthMerged = false;
+    }
+
+    public void clearRegion(float[] fogColor) {
+        clearColorBuffers(fogColor);
+        this.framebuffers.clearDepthToFar(this.depthTextures[MAIN_DEPTH]);
+        if (this.swayMotion != null) this.framebuffers.clearColor(this.swayMotion, NO_SWAY);
+    }
+
+    public void forEachRegionColor(BiConsumer<ChaosGpuTexture, ChaosGpuTextureFormat> consumer) {
+        for (AvelColorBuffer buffer : this.colorBuffers) {
+            if (buffer == null || !buffer.spec().shouldClear() || AvelTextureFormats.isInteger(buffer.format())) continue;
+            consumer.accept(buffer.readTexture(), buffer.format());
+        }
+        if (this.swayMotion != null) consumer.accept(this.swayMotion, ChaosGpuTextureFormat.RG16F);
+    }
+
+    private void clearColorBuffers(float[] fogColor) {
         ChaosGpuTexture[] group = this.clearGroups[MAX_CLEAR_ATTACHMENTS];
         int grouped = 0;
         for (AvelColorBuffer buffer : this.colorBuffers) {
@@ -222,12 +263,16 @@ public final class AvelTargets implements AutoCloseable {
     }
 
     public ChaosGpuTexture depthTexture(int index) {
-        return this.depthTextures[index > MAIN_DEPTH && index < DEPTH_TEXTURE_COUNT ? index : MAIN_DEPTH];
+        if (index <= MAIN_DEPTH || index >= DEPTH_TEXTURE_COUNT) return this.depthTextures[MAIN_DEPTH];
+        if (this.depthTextures[index] == null) {
+            this.depthTextures[index] = createScreenDepthTexture("avel depthtex" + index);
+        }
+        return this.depthTextures[index];
     }
 
     public void copyDepthInto(int depthIndex) {
-        if (depthIndex > MAIN_DEPTH && depthIndex < DEPTH_TEXTURE_COUNT && this.sampledDepth[depthIndex]) {
-            this.executor.copyTexture(this.depthTextures[MAIN_DEPTH], this.depthTextures[depthIndex]);
+        if (isDepthSampled(depthIndex)) {
+            this.executor.copyTexture(this.depthTextures[MAIN_DEPTH], depthTexture(depthIndex));
         }
     }
 
@@ -294,12 +339,19 @@ public final class AvelTargets implements AutoCloseable {
 
     public void clearGeometryDepth(String source) {
         GeometryDepth depth = this.geometryDepths.get(source);
-        if (depth != null && depth.isDrawn) this.framebuffers.clearDepthToFar(depth.full);
+        if (depth == null) return;
+        this.framebuffers.clearDepthToFar(depth.full);
+        this.framebuffers.clearDepthToFar(depth.opaque);
     }
 
     public void copyGeometryOpaqueDepth(String source) {
         GeometryDepth depth = this.geometryDepths.get(source);
         if (depth != null) this.executor.copyTexture(depth.full, depth.opaque);
+    }
+
+    public AvelGeometryDepthState geometryDepthState(String source) {
+        GeometryDepth depth = this.geometryDepths.get(source);
+        return depth == null ? null : new AvelGeometryDepthState(depth.isDrawn, depth.isInScene, depth.near, depth.far);
     }
 
     public void setGeometryProjection(String source, Matrix4fc projection) {
@@ -361,15 +413,19 @@ public final class AvelTargets implements AutoCloseable {
     }
 
     public ChaosGpuTexture shadowDepthTexture(int index) {
-        return this.shadow.depthTexture(index);
+        return this.hasEmptyShadows ? this.shadow.emptyDepthTexture(index, false) : this.shadow.depthTexture(index);
     }
 
     public ChaosGpuTexture shadowHardwareDepthTexture(int index) {
-        return this.shadow.hardwareDepthTexture(index);
+        return this.hasEmptyShadows ? this.shadow.emptyDepthTexture(index, true) : this.shadow.hardwareDepthTexture(index);
     }
 
     public ChaosGpuTexture shadowColorTexture(int index) {
-        return this.shadow.colorTexture(index);
+        return this.hasEmptyShadows ? this.shadow.emptyColorTexture(index) : this.shadow.colorTexture(index);
+    }
+
+    public void setEmptyShadows(boolean hasEmptyShadows) {
+        this.hasEmptyShadows = hasEmptyShadows;
     }
 
     public ChaosGpuTexture shadowColorCompositeWriteTexture(int index) {
@@ -518,7 +574,7 @@ public final class AvelTargets implements AutoCloseable {
     private void recreateDepthTextures() {
         for (int i = 0; i < DEPTH_TEXTURE_COUNT; i++) {
             AvelGpuResources.closeIfOpen(this.depthTextures[i]);
-            this.depthTextures[i] = createScreenDepthTexture("avel depthtex" + i);
+            this.depthTextures[i] = null;
         }
         AvelGpuResources.closeIfOpen(this.translucentDepthCopy);
         this.translucentDepthCopy = null;
@@ -526,6 +582,30 @@ public final class AvelTargets implements AutoCloseable {
         this.swayMotion = null;
         closeGeometryDepths();
         closeSceneDepthTextures();
+        this.depthTextures[MAIN_DEPTH] = createScreenDepthTexture("avel depthtex" + MAIN_DEPTH);
+        this.framesSinceDepthAllocation = 0;
+        this.adoptsGeometryDepth = !hasAllocatedSceneDepth;
+        hasAllocatedSceneDepth = true;
+    }
+
+    private void reallocateMainDepth() {
+        this.framesSinceDepthAllocation = -1;
+        ChaosGpuTexture replaced = this.depthTextures[MAIN_DEPTH];
+        ChaosGpuTexture adopted = this.adoptsGeometryDepth ? adoptGeometryDepth() : null;
+        this.depthTextures[MAIN_DEPTH] = adopted != null ? adopted : createScreenDepthTexture("avel depthtex" + MAIN_DEPTH);
+        AvelGpuResources.closeIfOpen(replaced);
+        this.framebuffers.closeAll();
+    }
+
+    private ChaosGpuTexture adoptGeometryDepth() {
+        for (Map.Entry<String, GeometryDepth> entry : this.geometryDepths.entrySet()) {
+            GeometryDepth depth = entry.getValue();
+            ChaosGpuTexture adopted = depth.full;
+            depth.full = createScreenDepthTexture("avel " + entry.getKey() + " depth");
+            this.framebuffers.clearDepthToFar(depth.full);
+            return adopted;
+        }
+        return null;
     }
 
     private void closeGeometryDepths() {
@@ -652,7 +732,7 @@ public final class AvelTargets implements AutoCloseable {
     }
 
     private static final class GeometryDepth {
-        private final ChaosGpuTexture full;
+        private ChaosGpuTexture full;
         private final ChaosGpuTexture opaque;
         private final Matrix4f inverseProjection = new Matrix4f();
         private boolean isDrawn;

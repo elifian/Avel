@@ -1,15 +1,8 @@
 package dev.elifian.avel.common.runtime.pass;
 
-//#if MC < 26.3
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.shaders.Uniform;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.VertexBuffer;
-import com.mojang.blaze3d.vertex.VertexFormat;
-//#else
-//$$ import com.mojang.renderpearl.api.textures.GpuTextureView;
-//#endif
 import dev.elifian.avel.common.api.control.AvelSkyElement;
+import dev.elifian.avel.common.api.geometry.AvelGeometryDepthState;
+import dev.elifian.avel.common.api.geometry.AvelSceneDepthMode;
 import dev.elifian.avel.common.api.material.AvelEmission;
 import dev.elifian.avel.common.api.pass.AvelStage;
 import dev.elifian.avel.common.api.pass.AvelTargetInfo;
@@ -530,8 +523,13 @@ public final class AvelPipelineRuntime implements AvelRuntime {
         this.gbufferBinding.overrideDepth(source == null ? null : this.targets.drawGeometryDepth(source));
     }
 
-    public void markGeometryInScene(String source, String opaqueProgram, String translucentProgram) {
-        if (!this.library.composesAddonGeometry(opaqueProgram, translucentProgram)) this.targets.markGeometryInScene(source);
+    public void markGeometryInScene(String source, AvelSceneDepthMode mode, String opaqueProgram, String translucentProgram) {
+        boolean isMerged = switch (mode) {
+            case AUTO -> !this.library.composesAddonGeometry(opaqueProgram, translucentProgram);
+            case MERGED -> true;
+            case SEPARATE -> false;
+        };
+        if (isMerged) this.targets.markGeometryInScene(source);
     }
 
     public void setBindingForeignGeometry(boolean isBindingForeignGeometry, boolean isForeignSurfaceDetail) {
@@ -540,6 +538,10 @@ public final class AvelPipelineRuntime implements AvelRuntime {
 
     public void clearGeometryDepth(String source) {
         this.targets.clearGeometryDepth(source);
+    }
+
+    public AvelGeometryDepthState geometryDepthState(String source) {
+        return this.targets.geometryDepthState(source);
     }
 
     public void copyGeometryOpaqueDepth(String source) {

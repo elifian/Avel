@@ -2,9 +2,14 @@ package dev.elifian.avel.common.api.geometry;
 
 import dev.elifian.chaoslib.common.api.ChaosApi;
 import org.joml.Matrix4fc;
+//#if MC >= 26.3
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBuffer;
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuVertexInput;
+//#endif
 
 /**
- * A bound pack program; the caller binds its own vertex array and issues GL draws until {@link #close()}.
+ * A bound pack program; until {@link #close()} the caller draws its geometry with it: GL draws on its own vertex array,
+ * or {@code drawIndexed} under Vulkan.
  * Uniform locations refer to names from {@link AvelVertexFormat#declarations()}; -1 means the name is unused.
  * The first setter rebinds the pack program and its framebuffer; the caller must not replace either until {@link #close()}.
  */

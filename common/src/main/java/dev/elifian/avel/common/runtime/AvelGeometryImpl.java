@@ -1,15 +1,13 @@
 package dev.elifian.avel.common.runtime;
 
-//#if MC < 26.3
 import dev.elifian.avel.common.Avel;
-//#endif
 import dev.elifian.avel.common.api.geometry.AvelGeometry;
+import dev.elifian.avel.common.api.geometry.AvelGeometryDepthState;
 import dev.elifian.avel.common.api.geometry.AvelGeometryDraw;
 import dev.elifian.avel.common.api.geometry.AvelGeometryLayer;
-//#if MC < 26.3
 import dev.elifian.avel.common.api.geometry.AvelGeometryShadow;
-//#endif
 import dev.elifian.avel.common.api.geometry.AvelGeometrySource;
+import dev.elifian.avel.common.api.geometry.AvelSceneDepthMode;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayout;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayouts;
 import dev.elifian.avel.common.pack.program.AvelAddonPrograms;
@@ -38,13 +36,23 @@ import org.joml.Matrix4fc;
 //#if MC < 26.3
 import net.minecraft.client.Minecraft;
 //#endif
-import org.joml.Matrix4f;
-import org.joml.Matrix4fc;
+//#if MC >= 26.3
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBlend;
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBuffer;
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuCompare;
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPrimitive;
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderState;
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+//$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuVertexInput;
+//#else
+import dev.elifian.chaoslib.common.engine.gpu.gl.ChaosGlInterop;
+//#endif
 
 public final class AvelGeometryImpl implements AvelGeometry {
     private final Map<String, AvelGeometrySource> sources = new ConcurrentHashMap<>();
     private final Map<String, String[]> scopeNames = new ConcurrentHashMap<>();
-    //#if MC < 26.3
+    private final Map<String, AvelSceneDepthMode> sceneDepthModes = new ConcurrentHashMap<>();
     private final Set<AvelTerrainProgram> failedPrograms = ConcurrentHashMap.newKeySet();
     private final Set<String> failedShadowCasters = ConcurrentHashMap.newKeySet();
     private final Draw draw = new Draw();
@@ -104,18 +112,26 @@ public final class AvelGeometryImpl implements AvelGeometry {
         String layout = source.format().name();
         AvelProfiler profiler = AvelRuntimeManager.get().profiler();
         int scope = profiler.begin(AvelProfileKind.EXTERNAL, this.scopeNames.get(sourceId)[layer.ordinal()]);
-        if (isOpaque) runtime.clearGeometryDepth(sourceId);
-        boolean restoresMainTarget = !isShadow && !Minecraft.useShaderTransparency();
+        boolean restoresMainTarget = restoresMainTarget(isShadow);
+        //#if MC >= 26.3
+        //$$ ChaosGpu.executor().captureHostState(this.draw.hostState, DRAW_HOST_STATE);
+        //#endif
         ChaosGpuRenderPass pass = ChaosGpu.executor().beginRenderPass("avel " + sourceId);
         if (restoresMainTarget) pass.retainRenderTarget();
         if (!isShadow) {
             runtime.drawIntoGeometryDepth(sourceId);
-            runtime.markGeometryInScene(sourceId, source.opaqueProgram(), source.translucentProgram());
+            runtime.markGeometryInScene(sourceId, this.sceneDepthModes.getOrDefault(sourceId, AvelSceneDepthMode.AUTO), source.opaqueProgram(), source.translucentProgram());
         }
+        //#if MC < 26.3
         Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
+        //#endif
         runtime.setBindingForeignGeometry(true, source.format().usesSurfaceDetail());
         try {
+            //#if MC >= 26.3
+            //$$ program.bind(pass, layout, layer == AvelGeometryLayer.TRANSLUCENT ? ChaosGpuBlend.ALPHA : ChaosGpuBlend.OFF, GEOMETRY_STATE);
+            //#else
             program.bind(pass, layout);
+            //#endif
         } catch (RuntimeException exception) {
             if (restoresMainTarget) program.unbind();
             runtime.drawIntoGeometryDepth(null);
@@ -132,26 +148,27 @@ public final class AvelGeometryImpl implements AvelGeometry {
         }
         this.draw.open(runtime, sourceId, isOpaque, isShadow, program, pass, program.pipeline(layout), profiler, scope);
         return this.draw;
-        //#endif
     }
 
-    //#if MC >= 26.3
-    //$$ @Override
-    //$$ public ChaosGpuTexture depthTexture(String sourceId, boolean opaqueOnly) {
-        //$$ if (!this.sources.containsKey(sourceId) || !(AvelWorld.runtime() instanceof AvelPipelineRuntime runtime)) {
-            //$$ return null;
-        //$$ }
-        //$$ return runtime.geometryDepth(sourceId, opaqueOnly);
-    //$$ }
-    //#else
     @Override
-    public int depthTexture(String sourceId, boolean opaqueOnly) {
+    public AvelGeometryDepthState depthState(String sourceId) {
         if (!this.sources.containsKey(sourceId) || !(AvelWorld.runtime() instanceof AvelPipelineRuntime runtime)) {
-            return 0;
+            return null;
         }
-        return ChaosGlInterop.id(runtime.geometryDepth(sourceId, opaqueOnly));
+        return runtime.geometryDepthState(sourceId);
     }
-    //#endif
+
+    @Override
+    public void clearDepth(String sourceId) {
+        if (this.sources.containsKey(sourceId) && AvelWorld.runtime() instanceof AvelPipelineRuntime runtime) {
+            runtime.clearGeometryDepth(sourceId);
+        }
+    }
+
+    @Override
+    public void setSceneDepthMode(String sourceId, AvelSceneDepthMode mode) {
+        this.sceneDepthModes.put(sourceId, mode);
+    }
 
     public int sceneReach() {
         int reach = 0;
@@ -306,6 +323,69 @@ public final class AvelGeometryImpl implements AvelGeometry {
                 this.profiler = null;
             }
         }
+
+        //#if MC < 26.3
+        private boolean isHostStateSaved;
+        //#endif
+
+//#if MC < 26.3
+        private void restore() {
+            if (this.isHostStateSaved) return;
+            this.pass.restorePipeline();
+            this.isHostStateSaved = true;
+            ChaosGpu.executor().captureHostState(this.hostState, ChaosGpuHostState.RENDER_STATE);
+            ChaosGlInterop.useStandardDepth();
+        }
+//#else
+        //$$ private void restore() {
+        //$$ }
+//#endif
+
+//#if MC >= 26.3
+        //$$ private void restoreHostState() {
+            //$$ ChaosGpu.executor().restoreHostState(this.hostState);
+        //$$ }
+//$$
+        //$$ @Override
+        //$$ public void drawIndexed(ChaosGpuVertexInput vertices, ChaosGpuBuffer indices, boolean wideIndices, int indexCount) {
+            //$$ this.pass.setVertexInput(vertices);
+            //$$ this.pass.drawIndexed(ChaosGpuPrimitive.TRIANGLES, indices, wideIndices, indexCount, 1, 0, 0);
+        //$$ }
+//#else
+        private void restoreHostState() {
+            if (!this.isHostStateSaved) return;
+            this.isHostStateSaved = false;
+            ChaosGpu.executor().restoreHostState(this.hostState);
+        }
+//#endif
+    }
+
+    //#if MC >= 26.3
+    //$$ @Override
+    //$$ public ChaosGpuTexture depthTexture(String sourceId, boolean opaqueOnly) {
+        //$$ if (!this.sources.containsKey(sourceId) || !(AvelWorld.runtime() instanceof AvelPipelineRuntime runtime)) {
+            //$$ return null;
+        //$$ }
+        //$$ return runtime.geometryDepth(sourceId, opaqueOnly);
+    //$$ }
+//$$
+    //$$ private static final int DRAW_HOST_STATE = ChaosGpuHostState.TEXTURE_UNIT;
+    //$$ private static final ChaosGpuRenderState GEOMETRY_STATE = ChaosGpuRenderState.create().cullMode(ChaosGpuRenderState.CullMode.BACK).depthTest(ChaosGpuCompare.LESS_EQUAL).depthWrite(true);
+//$$
+    //$$ private static boolean restoresMainTarget(boolean isShadow) {
+        //$$ return true;
+    //$$ }
+    //#else
+    @Override
+    public int depthTexture(String sourceId, boolean opaqueOnly) {
+        if (!this.sources.containsKey(sourceId) || !(AvelWorld.runtime() instanceof AvelPipelineRuntime runtime)) {
+            return 0;
+        }
+        return ChaosGlInterop.id(runtime.geometryDepth(sourceId, opaqueOnly));
+    }
+
+    private static boolean restoresMainTarget(boolean isShadow) {
+        return !isShadow && !Minecraft.useShaderTransparency();
     }
     //#endif
 }
