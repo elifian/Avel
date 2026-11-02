@@ -38,6 +38,8 @@ import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
 import dev.elifian.avel.common.pack.program.AvelDistantHorizonsPrograms;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.runtime.frame.AvelVanillaFade;
+import dev.elifian.avel.common.runtime.pass.AvelPipelineRuntime;
+import dev.elifian.avel.common.world.AvelWorld;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
@@ -55,8 +57,6 @@ import org.joml.Matrix4f;
 //$$ import com.seibel.distanthorizons.core.util.math.DhVec3d;
 //$$ import com.seibel.distanthorizons.core.util.objects.SortedArraySet;
 //$$ import com.seibel.distanthorizons.core.wrapperInterfaces.render.objects.IVertexBufferWrapper;
-//$$ import dev.elifian.avel.common.runtime.pass.AvelPipelineRuntime;
-//$$ import dev.elifian.avel.common.world.AvelWorld;
 //$$ import dev.elifian.avel.common.world.AvelWorldPhase;
 //$$ import dev.elifian.avel.common.world.hook.AvelPhaseHooks;
 //$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
@@ -94,6 +94,7 @@ public final class AvelDhIntegration {
     private static final float AUTO_OVERDRAW_PREVENTION = -1.0f;
     private static final int VERTEX_STRIDE = 16;
     private static final float NEAR_PLANE_RATIO = 0.2f;
+    private static final float MIN_NEAR_PLANE = 0.05f;
     private static final int POSITION_ATTRIBUTE = 0;
     private static final int COLOR_ATTRIBUTE = 1;
     private static final int DATA_ATTRIBUTE = 2;
@@ -244,15 +245,20 @@ public final class AvelDhIntegration {
 
     private void beginFrame(DhApiRenderParam params) {
         if (!this.isDrawingShadow) {
-            this.nearPlane = Math.min(params.nearClipPlane, NEAR_PLANE_RATIO * AvelVanillaFade.end() / frustumCornerScale(params.mcProjectionMatrix));
+            float nearDistance = Math.min(NEAR_PLANE_RATIO * AvelVanillaFade.end(), nearestUnmeshedColumn());
+            this.nearPlane = Math.max(Math.min(params.nearClipPlane, nearDistance / frustumCornerScale(params.mcProjectionMatrix)), MIN_NEAR_PLANE);
             this.farPlane = params.farClipPlane;
         }
         syncPackState();
     }
 
-    // Distant Horizons assumes a 70 degree fov; NEAR_PLANE_RATIO of the vanilla radius at the real corners matches its own choice under shader packs. Meshed vanilla columns hide LODs in the shader.
+    // Distant Horizons assumes a 70 degree fov; NEAR_PLANE_RATIO of the vanilla radius at the real corners matches its own choice under shader packs. Meshed vanilla columns hide LODs in the shader, unmeshed ones must stay past the near plane.
     private static float frustumCornerScale(DhApiMat4f projection) {
         return (float) Math.sqrt(1.0 + 1.0 / (projection.m00 * projection.m00) + 1.0 / (projection.m11 * projection.m11));
+    }
+
+    private static float nearestUnmeshedColumn() {
+        return AvelWorld.runtime() instanceof AvelPipelineRuntime runtime ? runtime.nearestUnmeshedColumn() : Float.POSITIVE_INFINITY;
     }
 
     private void syncPackState() {

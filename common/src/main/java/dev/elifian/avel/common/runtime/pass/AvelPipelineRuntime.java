@@ -556,6 +556,10 @@ public final class AvelPipelineRuntime implements AvelRuntime {
         return this.targets.geometryDepth(source, opaqueOnly);
     }
 
+    public float nearestUnmeshedColumn() {
+        return this.targets.vanillaColumns().nearestMissingDistance();
+    }
+
     private boolean drawsMainView() {
         return this.frameState.isDrawingGbuffers() && !this.frameState.isShadowPass();
     }

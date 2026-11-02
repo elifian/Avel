@@ -31,6 +31,7 @@ public final class AvelVanillaColumns implements AutoCloseable {
     private final ByteBuffer meshed = MemoryUtil.memCalloc(RING_SIZE * RING_SIZE);
     private final long[] columns = new long[RING_SIZE * RING_SIZE];
     private int frame;
+    private float nearestMissingDistance = Float.POSITIVE_INFINITY;
 
     public AvelVanillaColumns(ChaosGpuExecutor executor) {
         this.executor = executor;
@@ -44,6 +45,11 @@ public final class AvelVanillaColumns implements AutoCloseable {
         return this.texture;
     }
 
+    /** Horizontal block distance from the camera to the closest column in the render distance that vanilla has not meshed. */
+    public float nearestMissingDistance() {
+        return this.nearestMissingDistance;
+    }
+
     /** Rechecks unmeshed columns every frame and meshed ones every {@link #RECHECK_PERIOD} frames. */
     public void update(ClientLevel level, Vec3 camera) {
         int radius = Math.min(Minecraft.getInstance().options.getEffectiveRenderDistance(), MAX_RADIUS);
@@ -53,6 +59,7 @@ public final class AvelVanillaColumns implements AutoCloseable {
         int sectionCount = level.getSectionsCount();
         int phase = this.frame++ % RECHECK_PERIOD;
         boolean changed = false;
+        float nearestMissing = Float.POSITIVE_INFINITY;
         for (int z = centerZ - radius; z <= centerZ + radius; z++) {
             for (int x = centerX - radius; x <= centerX + radius; x++) {
                 int index = (z & RING_MASK) * RING_SIZE + (x & RING_MASK);
@@ -63,9 +70,17 @@ public final class AvelVanillaColumns implements AutoCloseable {
                 changed |= this.columns[index] != column || this.meshed.get(index) != state;
                 this.columns[index] = column;
                 this.meshed.put(index, state);
+                if (state == MISSING) nearestMissing = Math.min(nearestMissing, distance(camera, x, z));
             }
         }
+        this.nearestMissingDistance = nearestMissing;
         if (changed) upload();
+    }
+
+    private static float distance(Vec3 camera, int x, int z) {
+        double dx = Math.max(Math.max(SectionPos.sectionToBlockCoord(x) - camera.x, camera.x - SectionPos.sectionToBlockCoord(x + 1)), 0.0);
+        double dz = Math.max(Math.max(SectionPos.sectionToBlockCoord(z) - camera.z, camera.z - SectionPos.sectionToBlockCoord(z + 1)), 0.0);
+        return (float) Math.sqrt(dx * dx + dz * dz);
     }
 
     private static boolean isMeshed(int x, int z, int minSection, int sectionCount) {
