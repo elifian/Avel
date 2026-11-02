@@ -10,12 +10,13 @@ import java.util.Arrays;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.SectionPos;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.system.MemoryUtil;
 
 /**
- * Ring of chunk columns whose sections vanilla terrain has all meshed, indexed by world chunk coordinates modulo {@link #RING_SIZE}.
- * Foreign scene geometry hides only behind these columns, so unloaded or unlit chunks inside the render distance show it instead of a hole.
+ * Ring of chunk columns that vanilla terrain has fully meshed and drew this frame, indexed by world chunk coordinates modulo {@link #RING_SIZE}.
+ * Foreign scene geometry hides only behind these columns, so unloaded, unlit or culled chunks inside the render distance show it instead of a hole.
  */
 public final class AvelVanillaColumns implements AutoCloseable {
     private static final int RING_SIZE = 128;
@@ -30,6 +31,7 @@ public final class AvelVanillaColumns implements AutoCloseable {
     private final ChaosGpuTexture texture;
     private final ByteBuffer meshed = MemoryUtil.memCalloc(RING_SIZE * RING_SIZE);
     private final long[] columns = new long[RING_SIZE * RING_SIZE];
+    private final boolean[] built = new boolean[RING_SIZE * RING_SIZE];
     private int frame;
     private float nearestMissingDistance = Float.POSITIVE_INFINITY;
 
@@ -50,7 +52,10 @@ public final class AvelVanillaColumns implements AutoCloseable {
         return this.nearestMissingDistance;
     }
 
-    /** Rechecks unmeshed columns every frame and meshed ones every {@link #RECHECK_PERIOD} frames. */
+    /**
+     * Rechecks unmeshed columns every frame and meshed ones every {@link #RECHECK_PERIOD} frames; whether a meshed column was drawn is checked every frame,
+     * since Sodium skips meshed sections its occlusion search reaches only through unmeshed ones, or that lie outside the view or the fog.
+     */
     public void update(ClientLevel level, Vec3 camera) {
         int radius = Math.min(Minecraft.getInstance().options.getEffectiveRenderDistance(), MAX_RADIUS);
         int centerX = SectionPos.posToSectionCoord(camera.x);
@@ -64,13 +69,15 @@ public final class AvelVanillaColumns implements AutoCloseable {
             for (int x = centerX - radius; x <= centerX + radius; x++) {
                 int index = (z & RING_MASK) * RING_SIZE + (x & RING_MASK);
                 long column = SectionPos.asLong(x, 0, z);
-                boolean isKnownMeshed = this.columns[index] == column && this.meshed.get(index) == MESHED;
-                if (isKnownMeshed && index % RECHECK_PERIOD != phase) continue;
-                byte state = isMeshed(x, z, minSection, sectionCount) ? MESHED : MISSING;
-                changed |= this.columns[index] != column || this.meshed.get(index) != state;
-                this.columns[index] = column;
+                boolean isKnownBuilt = this.columns[index] == column && this.built[index];
+                if (!isKnownBuilt || index % RECHECK_PERIOD == phase) {
+                    this.columns[index] = column;
+                    this.built[index] = isMeshed(x, z, minSection, sectionCount);
+                }
+                if (!this.built[index]) nearestMissing = Math.min(nearestMissing, distance(camera, x, z));
+                byte state = this.built[index] && isDrawn(level, x, z) ? MESHED : MISSING;
+                changed |= this.meshed.get(index) != state;
                 this.meshed.put(index, state);
-                if (state == MISSING) nearestMissing = Math.min(nearestMissing, distance(camera, x, z));
             }
         }
         this.nearestMissingDistance = nearestMissing;
@@ -88,6 +95,14 @@ public final class AvelVanillaColumns implements AutoCloseable {
             if (!AvelSodiumCompat.isSectionMeshed(x, y, z)) return false;
         }
         return true;
+    }
+
+    /** Probes the sections around the surface at the column center: a column seen at all shows its surface. */
+    private static boolean isDrawn(ClientLevel level, int x, int z) {
+        int minX = SectionPos.sectionToBlockCoord(x);
+        int minZ = SectionPos.sectionToBlockCoord(z);
+        int surface = level.getHeight(Heightmap.Types.WORLD_SURFACE, minX + 8, minZ + 8);
+        return AvelSodiumCompat.isColumnDrawn(minX, minZ, surface - SectionPos.SECTION_SIZE, surface);
     }
 
     private void upload() {

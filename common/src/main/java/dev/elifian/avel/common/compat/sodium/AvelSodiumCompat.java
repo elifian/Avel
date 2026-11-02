@@ -53,6 +53,11 @@ public final class AvelSodiumCompat {
         return !IS_SODIUM_PRESENT || AvelSodiumSections.isBuilt(x, y, z);
     }
 
+    /** Whether Sodium drew any section of the column between the block heights in its latest visibility search; without Sodium always true. */
+    public static boolean isColumnDrawn(int minX, int minZ, int minY, int maxY) {
+        return !IS_SODIUM_PRESENT || AvelSodiumSections.isDrawn(minX, minZ, minY, maxY);
+    }
+
     static boolean isClassPresent(String className) {
         try {
             Class.forName(className, false, AvelSodiumCompat.class.getClassLoader());
