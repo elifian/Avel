@@ -243,6 +243,7 @@ public final class AvelFrameLayout {
         layout.floatValue("near");
         layout.floatValue("far");
         layout.floatValue("avelSceneFar");
+        layout.floatValue("avelVanillaFadeStart");
         layout.floatValue("avelVanillaFadeEnd");
         layout.floatValue("sunAngle");
         layout.floatValue("shadowAngle");

@@ -15,6 +15,7 @@ import com.seibel.distanthorizons.api.methods.events.abstractEvents.DhApiBeforeT
 import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhApiCancelableEventParam;
 import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhApiEventParam;
 import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhApiRenderParam;
+import com.seibel.distanthorizons.api.objects.math.DhApiMat4f;
 import com.seibel.distanthorizons.core.api.internal.ClientApi;
 import com.seibel.distanthorizons.core.api.internal.rendering.DhRenderState;
 import com.seibel.distanthorizons.core.dependencyInjection.ModAccessorInjector;
@@ -36,6 +37,7 @@ import dev.elifian.avel.common.config.AvelSetting;
 import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
 import dev.elifian.avel.common.pack.program.AvelDistantHorizonsPrograms;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
+import dev.elifian.avel.common.runtime.frame.AvelVanillaFade;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
@@ -240,9 +242,16 @@ public final class AvelDhIntegration {
     }
 
     private void beginFrame(DhApiRenderParam params) {
-        this.nearPlane = params.nearClipPlane;
-        this.farPlane = params.farClipPlane;
+        if (!this.isDrawingShadow) {
+            this.nearPlane = Math.min(params.nearClipPlane, AvelVanillaFade.start() / frustumCornerScale(params.mcProjectionMatrix));
+            this.farPlane = params.farClipPlane;
+        }
         syncPackState();
+    }
+
+    // Distant Horizons assumes a 70 degree fov; anything before the near plane must stay inside the opaque vanilla radius at the real corners.
+    private static float frustumCornerScale(DhApiMat4f projection) {
+        return (float) Math.sqrt(1.0 + 1.0 / (projection.m00 * projection.m00) + 1.0 / (projection.m11 * projection.m11));
     }
 
     private void syncPackState() {
