@@ -19,8 +19,7 @@ vec4 shadeWater(vec3 waterTint, vec4 texel, vec2 lightmapCoord, vec3 viewPositio
     vec3 viewDir = normalize(viewPosition);
     float skyLight = clamp((lightmapCoord.y - 1.0 / 32.0) * 16.0 / 15.0, 0.0, 1.0);
 
-    vec3 tint = vec3(waterTint.r, max(waterTint.g, 0.39), waterTint.b);
-    tint = tint * (2.0 - tint) * vec3(1.0, 0.85, 0.8) * vec3(WATERCOLOR_R, WATERCOLOR_G, WATERCOLOR_B);
+    vec3 tint = waterTint * vec3(WATERCOLOR_R, WATERCOLOR_G, WATERCOLOR_B);
     vec3 surface = shade(texel.rgb * texel.rgb * tint, lightmapCoord, viewPosition, viewNormal, MATERIAL_SOLID, 1.0,
             0.0);
     float facing = max(dot(-viewDir, normal), 0.0);
