@@ -93,6 +93,7 @@ public final class AvelDhIntegration {
     private static final String[] MATERIAL_BLOCK_UNIFORMS = IntStream.range(0, MATERIAL_BLOCKS.size()).mapToObj("avel_dhMaterialBlocks[%d]"::formatted).toArray(String[]::new);
     private static final float AUTO_OVERDRAW_PREVENTION = -1.0f;
     private static final int VERTEX_STRIDE = 16;
+    private static final float NEAR_PLANE_RATIO = 0.2f;
     private static final int POSITION_ATTRIBUTE = 0;
     private static final int COLOR_ATTRIBUTE = 1;
     private static final int DATA_ATTRIBUTE = 2;
@@ -243,13 +244,13 @@ public final class AvelDhIntegration {
 
     private void beginFrame(DhApiRenderParam params) {
         if (!this.isDrawingShadow) {
-            this.nearPlane = Math.min(params.nearClipPlane, AvelVanillaFade.start() / frustumCornerScale(params.mcProjectionMatrix));
+            this.nearPlane = Math.min(params.nearClipPlane, NEAR_PLANE_RATIO * AvelVanillaFade.end() / frustumCornerScale(params.mcProjectionMatrix));
             this.farPlane = params.farClipPlane;
         }
         syncPackState();
     }
 
-    // Distant Horizons assumes a 70 degree fov; anything before the near plane must stay inside the opaque vanilla radius at the real corners.
+    // Distant Horizons assumes a 70 degree fov; NEAR_PLANE_RATIO of the vanilla radius at the real corners matches its own choice under shader packs. Meshed vanilla columns hide LODs in the shader.
     private static float frustumCornerScale(DhApiMat4f projection) {
         return (float) Math.sqrt(1.0 + 1.0 / (projection.m00 * projection.m00) + 1.0 / (projection.m11 * projection.m11));
     }

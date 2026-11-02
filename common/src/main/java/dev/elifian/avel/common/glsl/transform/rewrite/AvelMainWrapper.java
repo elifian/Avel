@@ -17,6 +17,7 @@ import dev.elifian.avel.common.glsl.transform.parse.AvelGlslLexer;
 import dev.elifian.avel.common.glsl.transform.parse.AvelGlslTypes;
 import dev.elifian.avel.common.pack.properties.directive.AvelAlphaTest;
 import dev.elifian.avel.common.runtime.draw.AvelDrawFlag;
+import dev.elifian.avel.common.runtime.frame.AvelVanillaColumns;
 import dev.elifian.avel.common.runtime.uniform.AvelFrameLayout;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -79,6 +80,9 @@ public final class AvelMainWrapper {
         if (this.program.usesSurface()) declareSurface();
         if (this.program.fadesIntoForeignGeometry()) {
             this.footer.append(this.stage.isVertex() ? "out" : "in").append(" float avel_vanillaFadeDistance;\n");
+        }
+        if (this.program.hidesBehindVanillaColumns()) {
+            this.footer.append(this.stage.isVertex() ? "out" : "in").append(" vec2 avel_foreignOffset;\n");
         }
         String foreignFragment = this.program.foreignFragment();
         if (!this.stage.isVertex() && !foreignFragment.isEmpty()) {
@@ -162,6 +166,7 @@ public final class AvelMainWrapper {
         if (this.program.fadesIntoForeignGeometry()) {
             appendStatement("avel_vanillaFadeDistance = length(avel_position.xz)");
         }
+        if (this.program.hidesBehindVanillaColumns()) appendStatement("avel_foreignOffset = avel_position.xz");
         if (appliesSceneLightmap()) appendShaderFile(LIGHTMAP_VERTEX, LIGHTMAP_DEFINES);
         if (this.program.forwardsVertexAlpha()) appendResource("vertex_main_forward_alpha");
         if (this.program.forwardsEntityColor()) appendResource("vertex_main_forward_entity_color");
@@ -214,6 +219,9 @@ public final class AvelMainWrapper {
         }
         if (this.program.drawsForeignSceneGeometry()) {
             appendStatement("if (texelFetch(avel_mainDepth0, ivec2(gl_FragCoord.xy), 0).r < 1.0) discard");
+        }
+        if (this.program.hidesBehindVanillaColumns()) {
+            appendResource("fragment_main_hide_behind_vanilla_columns", Map.of("AVEL_VANILLA_COLUMNS_MASK", Integer.toString(AvelVanillaColumns.RING_MASK)));
         }
         if (this.program.fadesIntoForeignGeometry()) appendResource("fragment_main_fade_into_foreign_geometry");
         if (this.program.replacesAlbedo()) appendResource("fragment_main_reset_albedo");

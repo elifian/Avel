@@ -48,6 +48,11 @@ public final class AvelSodiumCompat {
         if (IS_SODIUM_PRESENT) AvelSodiumShadow.endShadowPass();
     }
 
+    /** Without Sodium every section counts as meshed. */
+    public static boolean isSectionMeshed(int x, int y, int z) {
+        return !IS_SODIUM_PRESENT || AvelSodiumSections.isBuilt(x, y, z);
+    }
+
     static boolean isClassPresent(String className) {
         try {
             Class.forName(className, false, AvelSodiumCompat.class.getClassLoader());

@@ -197,6 +197,10 @@ public final class AvelProgramState {
         return isGbuffersProgram() && isFaded && !this.hasIntermediateStage && AvelVertexLayouts.hasAddons();
     }
 
+    public boolean hidesBehindVanillaColumns() {
+        return drawsForeignSceneGeometry() && !this.hasIntermediateStage;
+    }
+
     public boolean readsSceneDepth() {
         AvelProgramKind kind = this.context.kind();
         return kind != null && kind.group().isFullscreen();

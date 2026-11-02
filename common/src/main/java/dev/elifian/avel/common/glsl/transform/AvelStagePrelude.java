@@ -15,6 +15,7 @@ public final class AvelStagePrelude {
     private static final String FLAT_QUALIFIER = "flat ";
     public static final String ENTITY_COLOR = "avel_entityColor";
     private static final String MAIN_DEPTH_SAMPLER = "avel_mainDepth0";
+    private static final String VANILLA_COLUMNS_SAMPLER = "avel_vanillaColumns";
     private static final String ALBEDO_MIPMAP_LOOKUPS_GLSL = "transform/fragment_albedo_mipmap_lookups.glsl";
     private static final String EXTENSION_DIRECTIVE = "#extension ";
     private static final String ALPHA_TESTED_CONSTANT = "avel_isAlphaTested";
@@ -81,6 +82,10 @@ public final class AvelStagePrelude {
         if (this.program.drawsForeignSceneGeometry()) {
             declare("uniform ", "sampler2D", MAIN_DEPTH_SAMPLER);
             this.program.samplerTypes().put(MAIN_DEPTH_SAMPLER, "sampler2D");
+        }
+        if (this.program.hidesBehindVanillaColumns()) {
+            declare("uniform ", "sampler2D", VANILLA_COLUMNS_SAMPLER);
+            this.program.samplerTypes().put(VANILLA_COLUMNS_SAMPLER, "sampler2D");
         }
         if (this.legacyVaryings.fragmentUsesColor()) declare(INPUT_QUALIFIER, "vec4", "avel_frontColor");
         if (this.legacyVaryings.fragmentUsesFog()) declare(INPUT_QUALIFIER, "float", "avel_fogFragCoord");

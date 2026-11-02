@@ -185,6 +185,7 @@ public final class AvelProgramResources {
             case SCREEN -> this.screenCopy.sampledTexture();
             case GEOMETRY_DEPTH -> this.targets.drawnGeometryDepth();
             case GEOMETRY_OPAQUE_DEPTH -> this.targets.drawnGeometryOpaqueDepth();
+            case VANILLA_COLUMNS -> this.targets.vanillaColumns().texture();
             case BLACK -> this.targets.blackTexture();
         };
     }
