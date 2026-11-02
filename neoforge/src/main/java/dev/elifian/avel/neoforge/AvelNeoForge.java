@@ -6,14 +6,11 @@ import dev.elifian.avel.neoforge.client.AvelNeoForgeStageProfiling;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.loading.FMLEnvironment;
 
-@Mod(Avel.MOD_ID)
+@Mod(value = Avel.MOD_ID, dist = Dist.CLIENT)
 public final class AvelNeoForge {
     public AvelNeoForge(IEventBus modEventBus) {
-        if (FMLEnvironment.dist == Dist.CLIENT) {
-            AvelBootstrap.initClient();
-            AvelNeoForgeStageProfiling.register();
-        }
+        AvelBootstrap.initClient();
+        AvelNeoForgeStageProfiling.register();
     }
 }
