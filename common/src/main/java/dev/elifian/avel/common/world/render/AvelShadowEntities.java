@@ -361,6 +361,7 @@ public final class AvelShadowEntities {
     private static final Matrix4f SHADOW_MODEL_VIEW = new Matrix4f();
     private static final Matrix4f SHADOW_PROJECTION = new Matrix4f();
 
+    private static MultiBufferSource.BufferSource drawingBuffers;
     private static Matrix4f savedProjection;
     private static VertexSorting savedSorting;
 
@@ -393,6 +394,10 @@ public final class AvelShadowEntities {
         } finally {
             endShadowDraw(buffers);
         }
+    }
+
+    public static MultiBufferSource.BufferSource drawingBuffers() {
+        return drawingBuffers;
     }
 
     public static boolean drawsRetainedEntities(PackCasters packCasters) {
@@ -493,6 +498,7 @@ public final class AvelShadowEntities {
         savedProjection = RenderSystem.getProjectionMatrix();
         savedSorting = RenderSystem.getVertexSorting();
         RenderSystem.setProjectionMatrix(SHADOW_PROJECTION, VertexSorting.ORTHOGRAPHIC_Z);
+        drawingBuffers = SHADOW_BUFFERS;
         return SHADOW_BUFFERS;
     }
 
@@ -500,6 +506,7 @@ public final class AvelShadowEntities {
         try {
             buffers.endBatch();
         } finally {
+            drawingBuffers = null;
             RenderSystem.setProjectionMatrix(savedProjection, savedSorting);
             savedProjection = null;
             savedSorting = null;
