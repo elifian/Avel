@@ -361,15 +361,20 @@ pass gbuffers.lightning blend(SRC_ALPHA ONE ONE ONE) {
 
 pass gbuffers.water blend(waterTex: off) {
     vertex {
-        position = projectionMatrix * modelViewMatrix * vertex.position;
+        out flat int isWater = vertex.entity.x == 10001 ? 1 : 0;
+        out float lodWater = float(vertex.midTex == vec2(0.0));
+        vec4 modelPosition = vertex.position;
+        // DH water tops sit at y + 1, vanilla source water at y + 8/9; without this the step shows as a dark seam.
+        if (isWater == 1 && lodWater > 0.5 && vertex.normal.y > 0.5) {
+            modelPosition.y -= 1.0 / 9.0;
+        }
+        position = projectionMatrix * modelViewMatrix * modelPosition;
         out vec2 uv = (textureMatrix * vec4(vertex.uv0, 0.0, 1.0)).xy;
         out vec2 lightUv = vertex.uv2;
         out vec4 tint = vec4(vertex.color.rgb, 1.0);
         out float vertexAlpha = vertex.color.a;
-        out float lodWater = float(vertex.midTex == vec2(0.0));
-        out vec3 viewPosition = (modelViewMatrix * vertex.position).xyz;
+        out vec3 viewPosition = (modelViewMatrix * modelPosition).xyz;
         out vec3 viewNormal = normalize(mat3(normalMatrix) * vertex.normal);
-        out flat int isWater = vertex.entity.x == 10001 ? 1 : 0;
     }
     fragment {
         vec4 albedo = texture(gtexture, uv) * tint;
@@ -400,7 +405,7 @@ pass gbuffers.water blend(waterTex: off) {
             sceneTex = water;
             normalTex = avel.encodeNormal(waveNormal);
             surfaceTex = avel.encodeSurface(lightUv, MATERIAL_WATER);
-            waterTex = vec4(water.a);
+            waterTex = vec4(waterReflectionHue(waterTint), water.a);
             return;
         }
         if (albedo.a < 0.01) {

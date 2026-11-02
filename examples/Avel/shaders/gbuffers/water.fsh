@@ -30,7 +30,7 @@ void main() {
         vec4 water = shadeWater(tint.rgb, texture(gtexture, texcoord), lightmapCoord, viewPosition, viewNormal,
                 thickness);
         color = water;
-        waterData = vec4(water.a);
+        waterData = vec4(waterReflectionHue(tint.rgb), water.a);
         vec3 worldNormal = normalize(mat3(gbufferModelViewInverse) * viewNormal);
         vec3 waveNormal = waterNormal(avel_pixelSnap(avel_toWorld(viewPosition), worldNormal), worldNormal);
         normalData = avel_encodeNormal(waveNormal);

@@ -12,6 +12,12 @@ vec3 waterNormal(vec3 world, vec3 worldNormal) {
 #endif
 }
 
+// Biome hue at unchanged luminance, so grazing reflections keep the water temperature visible.
+vec3 waterReflectionHue(vec3 waterTint) {
+    vec3 tint = waterTint * vec3(WATERCOLOR_R, WATERCOLOR_G, WATERCOLOR_B);
+    return mix(vec3(1.0), tint / max(dot(tint, vec3(0.2126, 0.7152, 0.0722)), 0.001), WATER_REFLECTION_TINT);
+}
+
 vec4 shadeWater(vec3 waterTint, vec4 texel, vec2 lightmapCoord, vec3 viewPosition, vec3 viewNormal, float thickness) {
     vec3 worldNormal = normalize(mat3(gbufferModelViewInverse) * viewNormal);
     vec3 world = avel_pixelSnap(avel_toWorld(viewPosition), worldNormal);
@@ -25,8 +31,8 @@ vec4 shadeWater(vec3 waterTint, vec4 texel, vec2 lightmapCoord, vec3 viewPositio
     float facing = max(dot(-viewDir, normal), 0.0);
     float fresnel = avel_waterFresnel(facing);
     vec3 reflected = reflect(viewDir, normal);
-    vec3 reflection = dimension == 0 ? skyRadiance(reflected) * WATER_SKY_REFLECTION * skyLight * skyLight
-            : avel_toLinear(fogColor) * 0.3;
+    vec3 reflection = (dimension == 0 ? skyRadiance(reflected) * WATER_SKY_REFLECTION * skyLight * skyLight
+            : avel_toLinear(fogColor) * 0.3) * waterReflectionHue(waterTint);
 
     vec3 lightDir = normalize(shadowLightPosition);
 #ifdef SUN_GLINT

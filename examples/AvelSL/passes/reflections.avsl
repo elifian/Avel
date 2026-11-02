@@ -82,7 +82,7 @@ vec3 reflectionCorrection(vec3 scene, vec3 world, vec3 worldNormal, float gloss)
     vec3 skyReflection = dimension == 0 ? skyRadiance(reflected) * WATER_SKY_REFLECTION * skyLight * skyLight
             : avel.toLinear(fogColor) * 0.3;
     float fresnel = avel.waterFresnel(facing);
-    return (hit - skyReflection) * fresnel * confidence * 0.85 * REFLECTION_STRENGTH;
+    return (hit - skyReflection) * texture(waterTex, screen.uv).rgb * fresnel * confidence * 0.85 * REFLECTION_STRENGTH;
 }
 
 // history gets the value to keep for the next frame: the blended reflection and its distance.

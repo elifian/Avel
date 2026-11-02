@@ -30,6 +30,7 @@ const int MATERIAL_WATER = 5;
 const int MATERIAL_DETAIL = 6;
 const int MATERIAL_END_STONE = 7;
 
-const float WATER_SKY_REFLECTION = 2.4;
+const float WATER_SKY_REFLECTION = 1.0;
+const float WATER_REFLECTION_TINT = 0.6;
 
 #endif

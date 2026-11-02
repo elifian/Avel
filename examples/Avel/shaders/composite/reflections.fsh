@@ -88,7 +88,7 @@ vec3 reflectionCorrection(vec3 world, vec3 worldNormal, float gloss) {
     vec3 skyReflection = dimension == 0 ? skyRadiance(reflected) * WATER_SKY_REFLECTION * skyLight * skyLight
             : avel_toLinear(fogColor) * 0.3;
     float fresnel = avel_waterFresnel(facing);
-    return (hit - skyReflection) * fresnel * confidence * 0.85 * REFLECTION_STRENGTH;
+    return (hit - skyReflection) * texture(waterTex, texcoord).rgb * fresnel * confidence * 0.85 * REFLECTION_STRENGTH;
 }
 
 vec3 accumulate(vec3 current, vec3 world) {
