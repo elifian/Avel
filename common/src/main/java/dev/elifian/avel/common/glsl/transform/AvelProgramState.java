@@ -41,6 +41,7 @@ public final class AvelProgramState {
     private final boolean replacesAlbedo;
     private final boolean usesSurface;
     private final AvelLegacyVaryings legacyVaryings;
+    private int nextSamplerBinding = FIRST_SAMPLER_BINDING;
 
     AvelProgramState(AvelProgramSource source, AvelTransformContext context, Map<AvelShaderStage, List<Token>> tokensByStage) {
         this.source = source;
@@ -120,7 +121,14 @@ public final class AvelProgramState {
         if (AvelGlslTypes.isImage(type)) {
             return this.imageBindings.computeIfAbsent(uniform, unbound -> FIRST_IMAGE_BINDING + this.imageBindings.size());
         }
-        return this.samplerBindings.computeIfAbsent(uniform, unbound -> FIRST_SAMPLER_BINDING + this.samplerBindings.size());
+        return this.samplerBindings.computeIfAbsent(uniform, unbound -> claimSamplerBinding());
+    }
+
+    private int claimSamplerBinding() {
+        AvelVertexLayout layout = this.context.vertexLayout();
+        int callerUnits = layout == null ? AvelVertexLayout.NO_CALLER_TEXTURE_UNITS : layout.callerTextureUnits();
+        while (this.nextSamplerBinding < Integer.SIZE && (callerUnits >>> this.nextSamplerBinding & 1) != 0) this.nextSamplerBinding++;
+        return this.nextSamplerBinding++;
     }
 
     public Set<String> unknownUniforms() {
