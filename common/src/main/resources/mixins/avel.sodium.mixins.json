@@ -13,6 +13,7 @@
     "compat.distanthorizons.LodRendererMixin",
     "compat.distanthorizons.LightMapWrapperMixin",
     "compat.flywheel.BackendsMixin",
+    "compat.flywheel.CompilationHarnessMixin",
     "compat.flywheel.FlwLibLinkImplMixin",
     "compat.flywheel.InstancedDrawManagerMixin",
     "compat.flywheel.MaterialRenderStateMixin",

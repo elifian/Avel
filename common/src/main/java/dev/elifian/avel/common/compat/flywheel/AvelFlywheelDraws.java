@@ -13,7 +13,6 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
 import dev.elifian.chaoslib.common.engine.gpu.gl.ChaosGlInterop;
 import dev.engine_room.flywheel.api.material.Material;
 import dev.engine_room.flywheel.api.material.Transparency;
-import dev.engine_room.flywheel.backend.compile.InstancingPrograms;
 import dev.engine_room.flywheel.lib.material.CutoutShaders;
 import java.util.HashMap;
 import java.util.Map;
@@ -41,7 +40,6 @@ public final class AvelFlywheelDraws {
     private static final long[] HOST_BLOCK_OFFSETS = new long[AvelFlywheelProgram.FLYWHEEL_BLOCK_BINDINGS];
     private static final long[] HOST_BLOCK_SIZES = new long[AvelFlywheelProgram.FLYWHEEL_BLOCK_BINDINGS];
 
-    private static InstancingPrograms analyzedPrograms;
     private static ChaosGpuRenderPass boundPass;
     private static boolean hasHostBlocks;
     private static int replacedTextureUnits;
@@ -117,12 +115,12 @@ public final class AvelFlywheelDraws {
         return true;
     }
 
+    /** Flywheel deletes and recompiles its programs when a new material shader appears, so GL program ids get reused. */
+    public static void forgetPrograms() {
+        PROGRAMS.clear();
+    }
+
     private static AvelFlywheelProgram program(int glProgram) {
-        InstancingPrograms programs = InstancingPrograms.get();
-        if (programs != analyzedPrograms) {
-            PROGRAMS.clear();
-            analyzedPrograms = programs;
-        }
         return PROGRAMS.computeIfAbsent(glProgram, analyzed -> Optional.ofNullable(AvelFlywheelProgram.analyze(analyzed))).orElse(null);
     }
 
