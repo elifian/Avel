@@ -59,6 +59,9 @@ public final class AvelVideoSettings {
     public static final int SHADOW_ENTITY_DISTANCE_STEP = 8;
     public static final int MIN_SHADOW_ENTITY_CADENCE = AvelConfig.MIN_SHADOW_ENTITY_CADENCE;
     public static final int MAX_SHADOW_ENTITY_CADENCE = AvelConfig.MAX_SHADOW_ENTITY_CADENCE;
+    public static final int MIN_FAR_LEAVES_DISTANCE = AvelConfig.MIN_FAR_LEAVES_DISTANCE;
+    public static final int MAX_FAR_LEAVES_DISTANCE = AvelConfig.MAX_FAR_LEAVES_DISTANCE;
+    public static final int FAR_LEAVES_DISTANCE_STEP = 8;
     public static final int FPS_PROFILER_OVERLAY = AvelConfig.FPS_PROFILER_OVERLAY;
     public static final int DETAILED_PROFILER_OVERLAY = AvelConfig.DETAILED_PROFILER_OVERLAY;
     public static final int PROFILER_OVERLAY_MODES = DETAILED_PROFILER_OVERLAY + 1;
@@ -212,6 +215,26 @@ public final class AvelVideoSettings {
 
     public void applySpreadEntityTicks(boolean value) {
         AvelRuntimeManager.get().setSetting(AvelConfig.SPREAD_ENTITY_TICKS, value);
+    }
+
+    public boolean loadFarOpaqueLeaves() {
+        return AvelRuntimeManager.get().setting(AvelConfig.FAR_OPAQUE_LEAVES);
+    }
+
+    public void applyFarOpaqueLeaves(boolean value) {
+        AvelRuntimeManager.get().setSetting(AvelConfig.FAR_OPAQUE_LEAVES, value);
+    }
+
+    public int loadFarLeavesDistance() {
+        return AvelRuntimeManager.get().setting(AvelConfig.FAR_LEAVES_DISTANCE);
+    }
+
+    public void applyFarLeavesDistance(int blocks) {
+        AvelRuntimeManager.get().setSetting(AvelConfig.FAR_LEAVES_DISTANCE, blocks);
+    }
+
+    public Component farLeavesDistanceLabel(int blocks) {
+        return markDefault(Component.translatable("avel.video.far_leaves.blocks", blocks), blocks == AvelConfig.DEFAULT_FAR_LEAVES_DISTANCE);
     }
 
     public boolean loadMenuThrottlingEnabled() {

@@ -176,6 +176,7 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
 
         private OptionPageBuilder createExperimentalPage() {
             OptionGroupBuilder experimental = this.builder.createOptionGroup().addOption(toggle("spread_entity_ticks", AvelConfig.SPREAD_ENTITY_TICKS, OptionImpact.MEDIUM).setBinding(this.settings::applySpreadEntityTicks, this.settings::loadSpreadEntityTicks));
+                    .addOption(farOpaqueLeavesSlider());
             return page("experimental", experimental);
         }
 
@@ -252,6 +253,15 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
                     .setRange(AvelVideoSettings.MIN_SHADOW_REUSE_FRAMES, AvelVideoSettings.MAX_SHADOW_REUSE_FRAMES, SLIDER_STEP)
                     .setValueFormatter(this.settings::shadowReuseFramesLabel)
                     .setBinding(this.settings::applyShadowReuseFrames, this.settings::loadShadowReuseFrames)
+                    .setImpact(OptionImpact.MEDIUM);
+        }
+
+        private IntegerOptionBuilder farOpaqueLeavesSlider() {
+            return checkedSlider(Avel.id("far_opaque_leaves"), "far_opaque_leaves", "far_opaque_leaves", this.settings::loadFarOpaqueLeaves, this.settings::applyFarOpaqueLeaves)
+                    .setDefaultValue(AvelConfig.DEFAULT_FAR_LEAVES_DISTANCE)
+                    .setRange(AvelVideoSettings.MIN_FAR_LEAVES_DISTANCE, AvelVideoSettings.MAX_FAR_LEAVES_DISTANCE, AvelVideoSettings.FAR_LEAVES_DISTANCE_STEP)
+                    .setValueFormatter(this.settings::farLeavesDistanceLabel)
+                    .setBinding(this.settings::applyFarLeavesDistance, this.settings::loadFarLeavesDistance)
                     .setImpact(OptionImpact.MEDIUM);
         }
 

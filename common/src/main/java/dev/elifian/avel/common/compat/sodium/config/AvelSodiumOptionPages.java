@@ -117,6 +117,7 @@
 //$$
     //$$ private static Page createExperimentalPage() {
         //$$ OptionGroup experimental = OptionGroup.createBuilder().add(toggle("spread_entity_ticks", AvelConfig.SPREAD_ENTITY_TICKS, AvelVideoSettings::applySpreadEntityTicks, AvelVideoSettings::loadSpreadEntityTicks)).build();
+                //$$ .add(farOpaqueLeavesSlider(settings))
         //$$ return Page.of("experimental", experimental);
     //$$ }
 //$$
@@ -212,6 +213,10 @@
 //$$
     //$$ private static AvelCheckedSliderOption shadowReuseSlider(AvelVideoSettings settings) {
         //$$ return checkedSlider(integerOption("shadow_reuse", "shadow_reuse").setBinding(AvelVideoSettings::applyShadowReuseFrames, AvelVideoSettings::loadShadowReuseFrames).setImpact(OptionImpact.MEDIUM), AvelVideoSettings.MIN_SHADOW_REUSE_FRAMES, AvelVideoSettings.MAX_SHADOW_REUSE_FRAMES, 1, settings::shadowReuseFramesLabel, AvelVideoSettings::loadShadowReuse, AvelVideoSettings::applyShadowReuse);
+    //$$ }
+//$$
+    //$$ private static AvelCheckedSliderOption farOpaqueLeavesSlider(AvelVideoSettings settings) {
+        //$$ return checkedSlider(integerOption("far_opaque_leaves", "far_opaque_leaves").setBinding(AvelVideoSettings::applyFarLeavesDistance, AvelVideoSettings::loadFarLeavesDistance).setImpact(OptionImpact.MEDIUM), AvelVideoSettings.MIN_FAR_LEAVES_DISTANCE, AvelVideoSettings.MAX_FAR_LEAVES_DISTANCE, AvelVideoSettings.FAR_LEAVES_DISTANCE_STEP, settings::farLeavesDistanceLabel, AvelVideoSettings::loadFarOpaqueLeaves, AvelVideoSettings::applyFarOpaqueLeaves);
     //$$ }
 //$$
     //$$ private static OptionImpl<AvelVideoSettings, Integer> shadowDistanceSlider(AvelVideoSettings settings) {

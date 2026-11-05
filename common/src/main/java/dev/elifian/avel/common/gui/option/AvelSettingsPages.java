@@ -107,7 +107,7 @@ public final class AvelSettingsPages {
     }
 
     private static Page experimentalPage(AvelVideoSettings settings, AvelSettingsChanges changes) {
-        return page("experimental", List.of(toggle(changes, "spread_entity_ticks", saves(CPU), settings::loadSpreadEntityTicks, settings::applySpreadEntityTicks)));
+        return page("experimental", List.of(toggle(changes, "spread_entity_ticks", saves(CPU), settings::loadSpreadEntityTicks, settings::applySpreadEntityTicks), checked(changes, slider(changes, "far_opaque_leaves", "far_opaque_leaves", saves(GPU), AvelVideoSettings.MIN_FAR_LEAVES_DISTANCE, AvelVideoSettings.MAX_FAR_LEAVES_DISTANCE, AvelVideoSettings.FAR_LEAVES_DISTANCE_STEP, settings.loadFarLeavesDistance(), settings::applyFarLeavesDistance, settings::farLeavesDistanceLabel), settings::loadFarOpaqueLeaves, settings::applyFarOpaqueLeaves)));
     }
 
     private static Page distantHorizonsPage(AvelVideoSettings settings, AvelSettingsChanges changes) {
