@@ -23,6 +23,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //#if MC >= 1.21.1
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import java.util.List;
 import java.util.Map;
 //#endif
 
@@ -88,11 +89,19 @@ public abstract class ShaderInstanceMixin implements AvelVanillaShader.Holder {
     private Map<String, Object> samplerMap;
 
     @Shadow
+    @Final
+    private List<String> samplerNames;
+
+    @Unique
+    private int[] avel$declaredDefaultSamplerUnits;
+
+    @Shadow
     public abstract void markDirty();
 
     @Inject(method = "setDefaultUniforms", at = @At("HEAD"))
     private void avel$bindDefaultSamplersWithoutGarbage(CallbackInfo ci) {
-        if (AvelShaderHooks.syncDefaultSamplers((ShaderInstance) (Object) this, this.samplerMap)) this.markDirty();
+        if (this.avel$declaredDefaultSamplerUnits == null) this.avel$declaredDefaultSamplerUnits = AvelShaderHooks.declaredDefaultSamplerUnits(this.samplerNames);
+        if (AvelShaderHooks.syncDefaultSamplers((ShaderInstance) (Object) this, this.samplerMap, this.avel$declaredDefaultSamplerUnits)) this.markDirty();
     }
 
     @Inject(method = "setDefaultUniforms", at = @At("TAIL"))

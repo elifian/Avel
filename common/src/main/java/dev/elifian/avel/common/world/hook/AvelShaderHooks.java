@@ -8,6 +8,8 @@ import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.elifian.avel.common.world.AvelRuntime;
 import dev.elifian.avel.common.world.AvelWorld;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -107,15 +109,25 @@ public final class AvelShaderHooks {
         for (int unit = 0; unit < DEFAULT_SAMPLER_NAMES.length; unit++) DEFAULT_SAMPLER_NAMES[unit] = "Sampler" + unit;
     }
 
-    public static boolean syncDefaultSamplers(ShaderInstance shader, Map<String, Object> samplerMap) {
-        boolean overridesSetSampler = shader.getClass() != ShaderInstance.class;
-        boolean changed = false;
+    public static int[] declaredDefaultSamplerUnits(List<String> samplerNames) {
+        int[] units = new int[DEFAULT_SAMPLER_NAMES.length];
+        int count = 0;
         for (int unit = 0; unit < DEFAULT_SAMPLER_NAMES.length; unit++) {
+            if (samplerNames.contains(DEFAULT_SAMPLER_NAMES[unit])) units[count++] = unit;
+        }
+        return Arrays.copyOf(units, count);
+    }
+
+    public static boolean syncDefaultSamplers(ShaderInstance shader, Map<String, Object> samplerMap, int[] declaredUnits) {
+        if (shader.getClass() != ShaderInstance.class) {
+            for (int unit = 0; unit < DEFAULT_SAMPLER_NAMES.length; unit++) shader.setSampler(DEFAULT_SAMPLER_NAMES[unit], RenderSystem.getShaderTexture(unit));
+            return false;
+        }
+        boolean changed = false;
+        for (int unit : declaredUnits) {
             String name = DEFAULT_SAMPLER_NAMES[unit];
             int texture = RenderSystem.getShaderTexture(unit);
-            if (overridesSetSampler) {
-                shader.setSampler(name, texture);
-            } else if (!(samplerMap.get(name) instanceof Integer bound && bound == texture)) {
+            if (!(samplerMap.get(name) instanceof Integer bound && bound == texture)) {
                 samplerMap.put(name, texture);
                 changed = true;
             }
