@@ -19,6 +19,7 @@
     "compat.flywheel.InstancedDrawManagerMixin",
     "compat.flywheel.MaterialRenderStateMixin",
     "compat.flywheel.StorageMixin",
+    "compat.highseas.IrisCompatMixin",
     "compat.indigo.AbstractBlockRenderContextMixin",
     "compat.sable.SubLevelRenderDispatcherMixin",
     "compat.sable.VanillaSingleSubLevelRenderDataMixin",

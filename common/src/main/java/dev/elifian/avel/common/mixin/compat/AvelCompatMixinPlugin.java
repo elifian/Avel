@@ -18,6 +18,7 @@ public final class AvelCompatMixinPlugin implements IMixinConfigPlugin {
     private static final String FABRIC_INDIGO_BLOCK_RENDER_CONTEXT = "net.fabricmc.fabric.impl.client.indigo.renderer.render.AbstractBlockRenderContext";
     private static final String FIGURA_AVATAR = "org.figuramc.figura.avatar.Avatar";
     private static final String FLYWHEEL_LIB_LINK = "dev.engine_room.flywheel.impl.FlwLibLinkImpl";
+    private static final String HIGH_SEAS_IRIS_COMPAT = "com.maxenonyme.highseas.client.IrisCompat";
     private static final String SABLE_SINGLE_BLOCK_RENDER_DATA = "dev.ryanhcode.sable.sublevel.render.vanilla.VanillaSingleSubLevelRenderData";
     private static final String VEIL_FRAMEBUFFER_STACK = "foundry.veil.api.client.render.framebuffer.FramebufferStack";
 
@@ -82,11 +83,11 @@ public final class AvelCompatMixinPlugin implements IMixinConfigPlugin {
 //#if MC >= 1.21.1
     private static final String SODIUM_08_WORLD_RENDERER = "net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer";
 
-    private static final Map<String, List<String>> MARKER_CLASSES_BY_MODULE = Map.ofEntries(Map.entry("sodium", List.of(SODIUM_08_WORLD_RENDERER)), Map.entry("catnip", List.of(CATNIP_SUPER_BYTE_BUFFER)), Map.entry("chaoslib", List.of(CHAOSLIB_ENGINE)), Map.entry("distanthorizons", List.of(DISTANT_HORIZONS_LWJGL_SERVICE)), Map.entry("figura", List.of(FIGURA_AVATAR)), Map.entry("flywheel", List.of(FLYWHEEL_LIB_LINK)), Map.entry("indigo", List.of(FABRIC_INDIGO_BLOCK_RENDER_CONTEXT)), Map.entry("sable", List.of(SABLE_SINGLE_BLOCK_RENDER_DATA)), Map.entry("veil", List.of(VEIL_FRAMEBUFFER_STACK)));
+    private static final Map<String, List<String>> MARKER_CLASSES_BY_MODULE = Map.ofEntries(Map.entry("sodium", List.of(SODIUM_08_WORLD_RENDERER)), Map.entry("catnip", List.of(CATNIP_SUPER_BYTE_BUFFER)), Map.entry("chaoslib", List.of(CHAOSLIB_ENGINE)), Map.entry("distanthorizons", List.of(DISTANT_HORIZONS_LWJGL_SERVICE)), Map.entry("figura", List.of(FIGURA_AVATAR)), Map.entry("flywheel", List.of(FLYWHEEL_LIB_LINK)), Map.entry("highseas", List.of(HIGH_SEAS_IRIS_COMPAT)), Map.entry("indigo", List.of(FABRIC_INDIGO_BLOCK_RENDER_CONTEXT)), Map.entry("sable", List.of(SABLE_SINGLE_BLOCK_RENDER_DATA)), Map.entry("veil", List.of(VEIL_FRAMEBUFFER_STACK)));
 //#else
     //$$ private static final String SODIUM_05_OR_EMBEDDIUM_WORLD_RENDERER = "me.jellysquid.mods.sodium.client.render.SodiumWorldRenderer";
     //$$ private static final String EMBEDDIUM_SHADER_MOD_BRIDGE = "org.embeddedt.embeddium.render.ShaderModBridge";
 //$$
-    //$$ private static final Map<String, List<String>> MARKER_CLASSES_BY_MODULE = Map.ofEntries(Map.entry("sodium", List.of(SODIUM_05_OR_EMBEDDIUM_WORLD_RENDERER)), Map.entry("embeddium", List.of(EMBEDDIUM_SHADER_MOD_BRIDGE)), Map.entry("catnip", List.of(CATNIP_SUPER_BYTE_BUFFER)), Map.entry("chaoslib", List.of(CHAOSLIB_ENGINE)), Map.entry("distanthorizons", List.of(DISTANT_HORIZONS_LWJGL_SERVICE)), Map.entry("figura", List.of(FIGURA_AVATAR)), Map.entry("flywheel", List.of(FLYWHEEL_LIB_LINK)), Map.entry("indigo", List.of(FABRIC_INDIGO_BLOCK_RENDER_CONTEXT)), Map.entry("sable", List.of(SABLE_SINGLE_BLOCK_RENDER_DATA)), Map.entry("veil", List.of(VEIL_FRAMEBUFFER_STACK)));
+    //$$ private static final Map<String, List<String>> MARKER_CLASSES_BY_MODULE = Map.ofEntries(Map.entry("sodium", List.of(SODIUM_05_OR_EMBEDDIUM_WORLD_RENDERER)), Map.entry("embeddium", List.of(EMBEDDIUM_SHADER_MOD_BRIDGE)), Map.entry("catnip", List.of(CATNIP_SUPER_BYTE_BUFFER)), Map.entry("chaoslib", List.of(CHAOSLIB_ENGINE)), Map.entry("distanthorizons", List.of(DISTANT_HORIZONS_LWJGL_SERVICE)), Map.entry("figura", List.of(FIGURA_AVATAR)), Map.entry("flywheel", List.of(FLYWHEEL_LIB_LINK)), Map.entry("highseas", List.of(HIGH_SEAS_IRIS_COMPAT)), Map.entry("indigo", List.of(FABRIC_INDIGO_BLOCK_RENDER_CONTEXT)), Map.entry("sable", List.of(SABLE_SINGLE_BLOCK_RENDER_DATA)), Map.entry("veil", List.of(VEIL_FRAMEBUFFER_STACK)));
 //#endif
 }
