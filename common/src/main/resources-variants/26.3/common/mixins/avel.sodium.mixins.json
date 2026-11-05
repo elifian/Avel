@@ -11,6 +11,7 @@
     "compat.flywheel.FlwLibLinkImplMixin",
     "compat.indigo.AbstractBlockRenderContextMixin",
     "compat.sodium.gui.CenteredFlatWidgetAccessor",
+    "compat.sodium.gui.ConfigManagerMixin",
     "compat.sodium.gui.ControlElementMixin",
     "compat.sodium.gui.ExternalButtonControlElementMixin",
     "compat.sodium.gui.ModHeaderWidgetMixin",

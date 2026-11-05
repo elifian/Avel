@@ -25,6 +25,7 @@
     "compat.sable.VanillaSingleSubLevelRenderDataMixin",
     "compat.veil.FramebufferStackMixin",
     "compat.sodium.gui.CenteredFlatWidgetAccessor",
+    "compat.sodium.gui.ConfigManagerMixin",
     "compat.sodium.chunk.ChunkBuilderMeshingTaskMixin",
     "compat.sodium.chunk.ChunkMeshBufferBuilderMixin",
     "compat.sodium.chunk.ChunkVertexEncoderVertexMixin",
