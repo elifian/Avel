@@ -181,7 +181,7 @@ void main() {
     if (depth < solidDepth - DEPTH_EPSILON) {
         reactive = TRANSLUCENT_REACTIVE;
     }
-    if (solidDepth < terrainDepth - DEPTH_EPSILON) {
+    if (solidDepth < terrainDepth - DEPTH_EPSILON || texelFetch(avel_sway, texel, 0).z > 0.5) {
         reactive = max(reactive, ENTITY_REACTIVE);
     }
 

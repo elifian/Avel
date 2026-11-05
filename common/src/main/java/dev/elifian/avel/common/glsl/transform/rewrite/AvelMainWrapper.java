@@ -240,7 +240,8 @@ public final class AvelMainWrapper {
         if (this.program.usesSurface()) appendSurfaceHooks();
         runHooks(AvelShaderHook.FRAGMENT_AFTER);
         if (this.program.writesSwayMotion()) {
-            appendStatement("avel_swayMotion = (avel_swayCurrent.xy / avel_swayCurrent.w - avel_swayPrevious.xy / avel_swayPrevious.w) * 0.5");
+            String entityCoverage = this.program.drawsVanillaEntities() ? "1.0" : "0.0";
+            appendStatement("avel_swayMotion = vec4((avel_swayCurrent.xy / avel_swayCurrent.w - avel_swayPrevious.xy / avel_swayPrevious.w) * 0.5, " + entityCoverage + ", 1.0)");
         }
     }
 

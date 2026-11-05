@@ -77,6 +77,7 @@ public final class AvelTargets implements AutoCloseable {
     private boolean drewForeignSceneGeometry;
     private boolean hasEmptyShadows;
     private static final float[] NO_SWAY = {0.0f, 0.0f, 0.0f, 0.0f};
+    private static final ChaosGpuTextureFormat SWAY_FORMAT = ChaosGpuTextureFormat.RGBA16F;
     private ChaosGpuTexture translucentDepthCopy;
     private ChaosGpuTexture swayMotion;
     private int width;
@@ -220,7 +221,7 @@ public final class AvelTargets implements AutoCloseable {
             if (buffer == null || !buffer.spec().shouldClear() || AvelTextureFormats.isInteger(buffer.format())) continue;
             consumer.accept(buffer.readTexture(), buffer.format());
         }
-        if (this.swayMotion != null) consumer.accept(this.swayMotion, ChaosGpuTextureFormat.RG16F);
+        if (this.swayMotion != null) consumer.accept(this.swayMotion, SWAY_FORMAT);
     }
 
     private void clearColorBuffers(float[] fogColor) {
@@ -258,7 +259,7 @@ public final class AvelTargets implements AutoCloseable {
 
     public ChaosGpuTexture swayMotionTexture() {
         if (this.swayMotion == null) {
-            this.swayMotion = this.executor.createTexture2D("avel sway motion", ChaosGpuTextureFormat.RG16F, Math.max(1, this.width), Math.max(1, this.height), 1);
+            this.swayMotion = this.executor.createTexture2D("avel sway motion", SWAY_FORMAT, Math.max(1, this.width), Math.max(1, this.height), 1);
             this.executor.setSampler(this.swayMotion, ChaosGpuSampler.NEAREST_CLAMP);
             this.framebuffers.clearColor(this.swayMotion, NO_SWAY);
         }
