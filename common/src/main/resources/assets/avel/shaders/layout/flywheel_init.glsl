@@ -25,7 +25,7 @@ void avel_vertex_init() {
     avel_velocity = vec3(0.0);
 #if defined(AVEL_FLW_CULLABLE) && !defined(FLW_EMBEDDED)
     if (avel_flwCullRange > 0.0) {
-        vec3 avel_flwOffset = abs(avel_flwInstanceOrigin(_flw_unpackInstance(_flw_baseInstance + gl_InstanceID)) - flw_cameraPos);
+        vec3 avel_flwOffset = abs(avel_flwInstanceOrigin(_flw_unpackInstance(AVEL_FLW_INSTANCE_INDEX)) - flw_cameraPos);
         if (max(avel_flwOffset.x, max(avel_flwOffset.y, avel_flwOffset.z)) > avel_flwCullRange) avel_position = vec3(1.0e9, 2.3e9, 4.1e9);
     }
 #endif

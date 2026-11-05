@@ -11,24 +11,37 @@ import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.world.AvelWorld;
 import dev.engine_room.flywheel.api.backend.Engine;
 import dev.engine_room.flywheel.api.material.Material;
+import dev.engine_room.flywheel.api.visualization.VisualizationManager;
+import dev.engine_room.flywheel.backend.compile.IndirectPrograms;
 import dev.engine_room.flywheel.backend.compile.InstancingPrograms;
+import dev.engine_room.flywheel.backend.engine.AbstractInstancer;
+import dev.engine_room.flywheel.backend.engine.DrawManager;
 import dev.engine_room.flywheel.backend.engine.EngineImpl;
 import dev.engine_room.flywheel.backend.engine.MaterialRenderState;
+import dev.engine_room.flywheel.backend.engine.indirect.IndirectCullingGroup;
+import dev.engine_room.flywheel.backend.engine.indirect.IndirectDrawManager;
 import dev.engine_room.flywheel.backend.engine.instancing.InstancedDrawManager;
 import dev.engine_room.flywheel.backend.gl.GlCompat;
 import dev.engine_room.flywheel.lib.backend.SimpleBackend;
 import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.Vec3i;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 
-/** Flywheel instancing backend that is chosen while a pack is installed and draws through the pack programs. */
+/** Flywheel backend that is chosen while a pack is installed and draws through the pack programs, indirect where the GPU allows it. */
 public final class AvelFlywheelBackend {
     private static final String BACKEND_NAME = "flywheel_instancing";
     private static final int PRIORITY = 2000;
     private static final int MAX_ORIGIN_DISTANCE = 256;
     private static final Set<AvelFlywheelShadowSource> SHADOW_SOURCES = Collections.newSetFromMap(new WeakHashMap<>());
     private static final boolean HAS_DRAW_HOOKS = hasDrawHooks();
+    private static final boolean HAS_INDIRECT_HOOKS = AvelFlywheelShadowGroup.class.isAssignableFrom(IndirectCullingGroup.class) && AvelFlywheelShadowSource.class.isAssignableFrom(IndirectDrawManager.class);
+    private static final Matrix4f CULL_VIEW_PROJECTION = new Matrix4f();
 
     private static AvelPhaseRenderer.Registration shadowCasters;
 
@@ -50,8 +63,16 @@ public final class AvelFlywheelBackend {
         shadowCasters = null;
     }
 
+    public static boolean castsShadows(AvelFlywheelShadowSource source) {
+        return SHADOW_SOURCES.contains(source);
+    }
+
     private static boolean isSupported() {
-        return AvelWorld.isInstalled() && HAS_DRAW_HOOKS && GlCompat.SUPPORTS_INSTANCING && InstancingPrograms.allLoaded();
+        return AvelWorld.isInstalled() && HAS_DRAW_HOOKS && (isIndirectSupported() || GlCompat.SUPPORTS_INSTANCING && InstancingPrograms.allLoaded());
+    }
+
+    private static boolean isIndirectSupported() {
+        return HAS_INDIRECT_HOOKS && GlCompat.SUPPORTS_INDIRECT && IndirectPrograms.allLoaded() && AvelFlywheelProgram.canMirrorStorage();
     }
 
     private static boolean hasDrawHooks() {
@@ -67,7 +88,7 @@ public final class AvelFlywheelBackend {
     }
 
     private static Engine createEngine(LevelAccessor level) {
-        InstancedDrawManager drawManager = new InstancedDrawManager(InstancingPrograms.get());
+        DrawManager<? extends AbstractInstancer<?>> drawManager = isIndirectSupported() ? new IndirectDrawManager(IndirectPrograms.get()) : new InstancedDrawManager(InstancingPrograms.get());
         if (drawManager instanceof AvelFlywheelShadowSource source) trackShadowSource(source);
         return new EngineImpl(level, drawManager, MAX_ORIGIN_DISTANCE);
     }
@@ -81,6 +102,14 @@ public final class AvelFlywheelBackend {
     private static void drawShadowCasters(AvelPhaseRenderer.Context context) {
         int cullRange = AvelRuntimeManager.get().setting(AvelConfig.SHADOW_BLOCK_ENTITY_DISTANCE);
         if (!context.isShadowPass() || cullRange == 0) return;
-        for (AvelFlywheelShadowSource source : SHADOW_SOURCES) AvelFlywheelDraws.drawShadowCasters(source, context.poseStack().last().pose(), cullRange);
+        Matrix4f modelView = context.poseStack().last().pose();
+        writeCullViewProjection(context.projection(), modelView, context.camera().getPosition());
+        for (AvelFlywheelShadowSource source : SHADOW_SOURCES) AvelFlywheelDraws.drawShadowCasters(source, modelView, CULL_VIEW_PROJECTION, cullRange);
+    }
+
+    private static void writeCullViewProjection(Matrix4fc projection, Matrix4f modelView, Vec3 camera) {
+        VisualizationManager visualization = VisualizationManager.get(Minecraft.getInstance().level);
+        Vec3i origin = visualization != null ? visualization.renderOrigin() : Vec3i.ZERO;
+        CULL_VIEW_PROJECTION.set(projection).mul(modelView).translate((float) (origin.getX() - camera.x), (float) (origin.getY() - camera.y), (float) (origin.getZ() - camera.z));
     }
 }

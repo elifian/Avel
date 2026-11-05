@@ -12,6 +12,7 @@ import dev.engine_room.flywheel.backend.engine.uniform.Uniforms;
 import dev.engine_room.flywheel.backend.gl.GlStateTracker;
 import dev.engine_room.flywheel.backend.gl.array.GlVertexArray;
 import java.util.List;
+import org.joml.Matrix4fc;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -39,7 +40,7 @@ abstract class InstancedDrawManagerMixin implements AvelFlywheelShadowSource {
     }
 
     @Override
-    public void avel$drawShadowCasters() {
+    public void avel$drawShadowCasters(Matrix4fc cullViewProjection) {
         if (this.draws.isEmpty()) return;
         try (GlStateTracker.State state = GlStateTracker.getRestoreState()) {
             Uniforms.bindAll();

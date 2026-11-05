@@ -22,6 +22,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL31;
+import org.lwjgl.opengl.GL43;
 import org.lwjgl.system.MemoryStack;
 
 /**
@@ -31,14 +32,20 @@ import org.lwjgl.system.MemoryStack;
 final class AvelFlywheelProgram {
     static final int FLYWHEEL_BLOCK_BINDINGS = 8;
     static final int MIRRORED_BLOCK_BASE = 24;
+    static final int FLYWHEEL_STORAGE_BINDINGS = 8;
     private static final int MAX_TEXTURE_UNIT_MASK_BITS = Integer.SIZE;
     private static final int MAX_UNIFORM_COMPONENTS = 16;
     private static final String LAYOUT_PREFIX = "flywheel:";
     private static final String RENAMED_PREFIX = "avel_flw_";
     private static final String INIT_GLSL = "layout/flywheel_init.glsl";
     private static final String CULL_RANGE_UNIFORM = "avel_flwCullRange";
+    private static final String BASE_DRAW_UNIFORM = "_flw_baseDraw";
+    private static final String INDIRECT_INSTANCES = "_flw_instanceIndices";
+    private static final String INSTANCED_INDEX = "_flw_baseInstance + gl_InstanceID";
+    private static final String INDIRECT_INDEX = INDIRECT_INSTANCES + "[flw_baseInstance + gl_InstanceID]";
     private static final String CULL_DECLARATIONS = """
             #define AVEL_FLW_CULLABLE
+            #define AVEL_FLW_INSTANCE_INDEX %s
             uniform float avel_flwCullRange;
             vec3 avel_flwInstanceOrigin(FlwInstance instance) {
                 return %s;
@@ -64,25 +71,28 @@ final class AvelFlywheelProgram {
     private static final Set<String> QUALIFIERS = Set.of("in", "out", "uniform", "buffer", "shared", "flat", "smooth", "noperspective", "centroid", "invariant", "layout", "precision", "attribute", "varying", "return");
     private static final FloatBuffer FLOATS = BufferUtils.createFloatBuffer(MAX_UNIFORM_COMPONENTS);
     private static final IntBuffer INTS = BufferUtils.createIntBuffer(MAX_UNIFORM_COMPONENTS);
+    private static int mirroredStorageBase = -1;
 
     private final int glProgram;
     private final AvelVertexLayout layout;
     private final List<CopiedUniform> uniforms;
     private final List<Sampler> samplers;
     private final List<Block> blocks;
+    private final List<Block> storageBlocks;
     private final int hostTextureUnits;
     private final Map<ChaosGpuPipeline, MirroredLocations> mirroredLocations = new WeakHashMap<>();
 
-    private AvelFlywheelProgram(int glProgram, AvelVertexLayout layout, List<CopiedUniform> uniforms, List<Sampler> samplers, List<Block> blocks, int hostTextureUnits) {
+    private AvelFlywheelProgram(int glProgram, AvelVertexLayout layout, List<CopiedUniform> uniforms, List<Sampler> samplers, List<Block> blocks, List<Block> storageBlocks, int hostTextureUnits) {
         this.glProgram = glProgram;
         this.layout = layout;
         this.uniforms = uniforms;
         this.samplers = samplers;
         this.blocks = blocks;
+        this.storageBlocks = storageBlocks;
         this.hostTextureUnits = hostTextureUnits;
     }
 
-    /** Returns null when the program is not a plain Flywheel instancing program or uses something the mirror cannot carry. */
+    /** Returns null when the program is not a plain Flywheel instancing or indirect program or uses something the mirror cannot carry. */
     static AvelFlywheelProgram analyze(int glProgram) {
         String source = vertexSource(glProgram);
         if (source == null || !source.contains(MAIN_ENTRY) || EXCLUDED_CONTEXT.matcher(source).find()) return null;
@@ -120,8 +130,9 @@ final class AvelFlywheelProgram {
             locatedAttributes.set(location, declaration);
         }
         declarations.append(vertexCode).append('\n');
+        boolean isIndirect = references(vertexCode, INDIRECT_INSTANCES);
         String instanceOrigin = instanceOrigin(vertexCode);
-        if (instanceOrigin != null) declarations.append(CULL_DECLARATIONS.formatted(instanceOrigin));
+        if (instanceOrigin != null) declarations.append(CULL_DECLARATIONS.formatted(isIndirect ? INDIRECT_INDEX : INSTANCED_INDEX, instanceOrigin));
         if (references(vertexCode, LIGHTING_SCENE_OUTPUT)) declarations.append(LIGHTING_SCENES_DEFINE);
         declarations.append(AvelShaderResources.load(INIT_GLSL));
         List<CopiedUniform> uniforms = new ArrayList<>();
@@ -159,9 +170,11 @@ final class AvelFlywheelProgram {
             if (binding >= FLYWHEEL_BLOCK_BINDINGS) return null;
             blocks.add(new Block(GL31.glGetActiveUniformBlockName(glProgram, index), binding));
         }
+        List<Block> storageBlocks = isIndirect ? storageBlocks(glProgram) : List.of();
+        if (storageBlocks == null) return null;
         String layoutName = LAYOUT_PREFIX + Integer.toHexString((String.join(",", locatedAttributes) + declarations).hashCode()) + Integer.toHexString(callerTextureUnits);
         AvelVertexLayout layout = AvelVertexLayouts.registerModDraw(layoutName, locatedAttributes, declarations.toString(), callerTextureUnits, glslVersion);
-        return new AvelFlywheelProgram(glProgram, layout, List.copyOf(uniforms), List.copyOf(samplers), List.copyOf(blocks), hostTextureUnits);
+        return new AvelFlywheelProgram(glProgram, layout, List.copyOf(uniforms), List.copyOf(samplers), List.copyOf(blocks), storageBlocks, hostTextureUnits);
     }
 
     AvelVertexLayout layout() {
@@ -170,6 +183,24 @@ final class AvelFlywheelProgram {
 
     List<Block> blocks() {
         return this.blocks;
+    }
+
+    List<Block> storageBlocks() {
+        return this.storageBlocks;
+    }
+
+    static int mirroredStorageBase() {
+        if (mirroredStorageBase < 0) mirroredStorageBase = GL11.glGetInteger(GL43.GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS) - FLYWHEEL_STORAGE_BINDINGS;
+        return mirroredStorageBase;
+    }
+
+    static boolean canMirrorStorage() {
+        return mirroredStorageBase() >= FLYWHEEL_STORAGE_BINDINGS;
+    }
+
+    void setBaseDraw(ChaosGpuPipeline pipeline, int baseDraw) {
+        int location = this.mirroredLocations.get(pipeline).baseDraw();
+        if (location >= 0) GL30.glUniform1ui(location, baseDraw);
     }
 
     /** 2D texture units Flywheel's own program samples; it binds them from the shader texture slots of the same index. */
@@ -195,9 +226,13 @@ final class AvelFlywheelProgram {
             int index = GL31.glGetUniformBlockIndex(target, block.name());
             if (index != GL31.GL_INVALID_INDEX) GL31.glUniformBlockBinding(target, index, MIRRORED_BLOCK_BASE + block.binding());
         }
+        for (Block block : this.storageBlocks) {
+            int index = GL43.glGetProgramResourceIndex(target, GL43.GL_SHADER_STORAGE_BLOCK, block.name());
+            if (index != GL31.GL_INVALID_INDEX) GL43.glShaderStorageBlockBinding(target, index, mirroredStorageBase() + block.binding());
+        }
         int[] locations = new int[this.uniforms.size()];
         for (int i = 0; i < locations.length; i++) locations[i] = GL20.glGetUniformLocation(target, this.uniforms.get(i).name());
-        return new MirroredLocations(locations, GL20.glGetUniformLocation(target, CULL_RANGE_UNIFORM));
+        return new MirroredLocations(locations, GL20.glGetUniformLocation(target, CULL_RANGE_UNIFORM), GL20.glGetUniformLocation(target, BASE_DRAW_UNIFORM));
     }
 
     private void copy(CopiedUniform uniform, int target) {
@@ -270,6 +305,22 @@ final class AvelFlywheelProgram {
         };
     }
 
+    private static List<Block> storageBlocks(int glProgram) {
+        if (!canMirrorStorage()) return null;
+        List<Block> blocks = new ArrayList<>();
+        int blockCount = GL43.glGetProgramInterfacei(glProgram, GL43.GL_SHADER_STORAGE_BLOCK, GL43.GL_ACTIVE_RESOURCES);
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            IntBuffer property = stack.ints(GL43.GL_BUFFER_BINDING);
+            IntBuffer binding = stack.mallocInt(1);
+            for (int index = 0; index < blockCount; index++) {
+                GL43.glGetProgramResourceiv(glProgram, GL43.GL_SHADER_STORAGE_BLOCK, index, property, null, binding);
+                if (binding.get(0) >= FLYWHEEL_STORAGE_BINDINGS) return null;
+                blocks.add(new Block(GL43.glGetProgramResourceName(glProgram, GL43.GL_SHADER_STORAGE_BLOCK, index), binding.get(0)));
+            }
+        }
+        return List.copyOf(blocks);
+    }
+
     private static String vertexSource(int glProgram) {
         int shaderCount = GL20.glGetProgrami(glProgram, GL20.GL_ATTACHED_SHADERS);
         if (shaderCount <= 0) return null;
@@ -340,7 +391,7 @@ final class AvelFlywheelProgram {
     private record Sampler(String name, int unit) {
     }
 
-    private record MirroredLocations(int[] uniforms, int cullRange) {
+    private record MirroredLocations(int[] uniforms, int cullRange, int baseDraw) {
     }
 
     private record CopiedUniform(String name, int type, int location) {

@@ -13,6 +13,8 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
 import dev.elifian.chaoslib.common.engine.gpu.gl.ChaosGlInterop;
 import dev.engine_room.flywheel.api.material.Material;
 import dev.engine_room.flywheel.api.material.Transparency;
+import dev.engine_room.flywheel.backend.gl.Driver;
+import dev.engine_room.flywheel.backend.gl.GlCompat;
 import dev.engine_room.flywheel.lib.material.CutoutShaders;
 import java.util.HashMap;
 import java.util.Map;
@@ -21,15 +23,17 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL31;
 import org.lwjgl.opengl.GL32;
+import org.lwjgl.opengl.GL40;
+import org.lwjgl.opengl.GL43;
 
 /**
- * Routes each Flywheel instancing draw through the pack program between {@code MaterialRenderState.setup} and the draw call.
+ * Routes each Flywheel draw through the pack program between {@code MaterialRenderState.setup} and the draw call.
  * Draws the pack cannot take yet keep Flywheel's program; the bindings the pack bind replaced are put back before them.
  */
 public final class AvelFlywheelDraws {
@@ -39,6 +43,9 @@ public final class AvelFlywheelDraws {
     private static final int[] HOST_BLOCK_BUFFERS = new int[AvelFlywheelProgram.FLYWHEEL_BLOCK_BINDINGS];
     private static final long[] HOST_BLOCK_OFFSETS = new long[AvelFlywheelProgram.FLYWHEEL_BLOCK_BINDINGS];
     private static final long[] HOST_BLOCK_SIZES = new long[AvelFlywheelProgram.FLYWHEEL_BLOCK_BINDINGS];
+    private static final int[] HOST_STORAGE_BUFFERS = new int[AvelFlywheelProgram.FLYWHEEL_STORAGE_BINDINGS];
+    private static final long[] HOST_STORAGE_OFFSETS = new long[AvelFlywheelProgram.FLYWHEEL_STORAGE_BINDINGS];
+    private static final long[] HOST_STORAGE_SIZES = new long[AvelFlywheelProgram.FLYWHEEL_STORAGE_BINDINGS];
 
     private static ChaosGpuRenderPass boundPass;
     private static ChaosGpuPipeline boundPipeline;
@@ -50,12 +57,13 @@ public final class AvelFlywheelDraws {
     private static boolean areHostBindingsReplaced;
     private static Matrix4f casterModelView;
     private static float casterCullRange;
+    private static int flywheelProgram;
 
     private AvelFlywheelDraws() {
     }
 
     public static boolean beforeSetup(Material material) {
-        if (boundPass != null && GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM) == boundFlywheelProgram && hasSameState(boundMaterial, material)) {
+        if (boundPass != null && flywheelProgram == boundFlywheelProgram && hasSameState(boundMaterial, material)) {
             GlStateManager._glUseProgram(ChaosGlInterop.id(boundPipeline));
             boundProgram.mirrorInto(boundPipeline, casterCullRange);
             return true;
@@ -66,7 +74,6 @@ public final class AvelFlywheelDraws {
 
     public static void afterSetup(Material material) {
         if (!AvelWorld.isInstalled()) return;
-        int flywheelProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         if (takeOver(material, flywheelProgram)) return;
         GlStateManager._glUseProgram(flywheelProgram);
         restoreHostBindings();
@@ -84,11 +91,31 @@ public final class AvelFlywheelDraws {
         hasHostBlocks = false;
     }
 
-    static void drawShadowCasters(AvelFlywheelShadowSource source, Matrix4f modelView, float cullRange) {
+    public static void onProgramBind(int glProgram) {
+        flywheelProgram = glProgram;
+    }
+
+    public static boolean drawIndirect(int mode, int type, int start, int end, long stride) {
+        if (boundPass == null) return false;
+        long offset = start * stride;
+        if (GlCompat.DRIVER != Driver.INTEL) {
+            boundProgram.setBaseDraw(boundPipeline, start);
+            GL43.glMultiDrawElementsIndirect(mode, type, offset, end - start, (int) stride);
+            return true;
+        }
+        for (int draw = start; draw < end; draw++) {
+            boundProgram.setBaseDraw(boundPipeline, draw);
+            GL40.glDrawElementsIndirect(mode, type, offset);
+            offset += stride;
+        }
+        return true;
+    }
+
+    static void drawShadowCasters(AvelFlywheelShadowSource source, Matrix4f modelView, Matrix4fc cullViewProjection, float cullRange) {
         casterModelView = modelView;
         casterCullRange = cullRange;
         try {
-            source.avel$drawShadowCasters();
+            source.avel$drawShadowCasters(cullViewProjection);
         } finally {
             casterModelView = null;
             casterCullRange = 0.0f;
@@ -100,6 +127,7 @@ public final class AvelFlywheelDraws {
         ShaderInstance shader = shaderFor(material);
         if (program == null || shader == null) return false;
         if (!hasHostBlocks) captureHostBlocks();
+        captureStorage(program);
         Matrix4f modelView = casterModelView != null ? casterModelView : RenderSystem.getModelViewMatrix();
         shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, modelView, RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
         AvelRuntime runtime = AvelWorld.runtime();
@@ -123,6 +151,13 @@ public final class AvelFlywheelDraws {
             release();
             return false;
         }
+        if (!isStorageIntact(program)) {
+            release();
+            restoreStorage(program);
+            return false;
+        }
+        int storageBase = AvelFlywheelProgram.mirroredStorageBase();
+        for (AvelFlywheelProgram.Block block : program.storageBlocks()) bindHostStorage(storageBase + block.binding(), block.binding());
         program.mirrorInto(pipeline, casterCullRange);
         for (AvelFlywheelProgram.Block block : program.blocks()) bindHostBlock(AvelFlywheelProgram.MIRRORED_BLOCK_BASE + block.binding(), block.binding());
         boundPipeline = pipeline;
@@ -196,6 +231,34 @@ public final class AvelFlywheelDraws {
         long size = HOST_BLOCK_SIZES[binding];
         if (size == 0) GL30.glBindBufferBase(GL31.GL_UNIFORM_BUFFER, target, HOST_BLOCK_BUFFERS[binding]);
         else GL30.glBindBufferRange(GL31.GL_UNIFORM_BUFFER, target, HOST_BLOCK_BUFFERS[binding], HOST_BLOCK_OFFSETS[binding], size);
+    }
+
+    private static void captureStorage(AvelFlywheelProgram program) {
+        for (AvelFlywheelProgram.Block block : program.storageBlocks()) {
+            int binding = block.binding();
+            HOST_STORAGE_BUFFERS[binding] = GL30.glGetIntegeri(GL43.GL_SHADER_STORAGE_BUFFER_BINDING, binding);
+            HOST_STORAGE_OFFSETS[binding] = GL32.glGetInteger64i(GL43.GL_SHADER_STORAGE_BUFFER_START, binding);
+            HOST_STORAGE_SIZES[binding] = GL32.glGetInteger64i(GL43.GL_SHADER_STORAGE_BUFFER_SIZE, binding);
+        }
+    }
+
+    private static boolean isStorageIntact(AvelFlywheelProgram program) {
+        for (AvelFlywheelProgram.Block block : program.storageBlocks()) {
+            int binding = block.binding();
+            if (GL30.glGetIntegeri(GL43.GL_SHADER_STORAGE_BUFFER_BINDING, binding) != HOST_STORAGE_BUFFERS[binding] || GL32.glGetInteger64i(GL43.GL_SHADER_STORAGE_BUFFER_START, binding) != HOST_STORAGE_OFFSETS[binding]) return false;
+        }
+        return true;
+    }
+
+    private static void restoreStorage(AvelFlywheelProgram program) {
+        for (AvelFlywheelProgram.Block block : program.storageBlocks()) bindHostStorage(block.binding(), block.binding());
+        ChaosGpu.executor().forgetHostBindings();
+    }
+
+    private static void bindHostStorage(int target, int binding) {
+        long size = HOST_STORAGE_SIZES[binding];
+        if (size == 0) GL30.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, target, HOST_STORAGE_BUFFERS[binding]);
+        else GL30.glBindBufferRange(GL43.GL_SHADER_STORAGE_BUFFER, target, HOST_STORAGE_BUFFERS[binding], HOST_STORAGE_OFFSETS[binding], size);
     }
 
     private static void hideDraw() {
