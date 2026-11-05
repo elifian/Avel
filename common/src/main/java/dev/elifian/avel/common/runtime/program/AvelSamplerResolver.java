@@ -117,6 +117,7 @@ final class AvelSamplerResolver {
             case "avel_geometryDepth" -> Fixed.GEOMETRY_DEPTH;
             case "avel_geometryOpaqueDepth" -> Fixed.GEOMETRY_OPAQUE_DEPTH;
             case "avel_vanillaColumns" -> Fixed.VANILLA_COLUMNS;
+            case "avel_movedBlocks" -> Fixed.MOVED_BLOCKS;
             case "avel_mainDepth0" -> new DepthBuffer(0);
             case "avel_mainDepth1" -> new DepthBuffer(1);
             case "avel_mainDepth2" -> new DepthBuffer(2);

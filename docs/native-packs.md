@@ -567,6 +567,10 @@ already compiles to SPIR-V, and the test suite checks that for both example pack
 - one sampler per `uniform` line;
 - no names that are keywords in GLSL 450. `sample` is the usual one: fine in old 330 code, an error here.
 
+`uniform sampler3D avel_movedBlocks;` (`movedBlocks` in AvelSL) holds the world blocks covered by moving block
+spaces such as Sable ships this frame: a 128³ ring indexed by world block coordinates `& 127`, read it with
+`texelFetch`. A texel's `.a` is 1 where a moving block is and 0 elsewhere, `.rgb` is that block's sRGB map color.
+
 ## Block ids
 
 `shaders/block.properties` works as in classic packs: `block.10002 = short_grass tall_grass fern`. The number shows

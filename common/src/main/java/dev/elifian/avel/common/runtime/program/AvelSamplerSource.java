@@ -5,7 +5,7 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 
 sealed interface AvelSamplerSource {
     enum Fixed implements AvelSamplerSource {
-        BLACK, ALBEDO, LIGHTMAP, NORMALS, SPECULAR, NOISE, SKY_OVERRIDE, SCREEN, GEOMETRY_DEPTH, GEOMETRY_OPAQUE_DEPTH, VANILLA_COLUMNS
+        BLACK, ALBEDO, LIGHTMAP, NORMALS, SPECULAR, NOISE, SKY_OVERRIDE, SCREEN, GEOMETRY_DEPTH, GEOMETRY_OPAQUE_DEPTH, VANILLA_COLUMNS, MOVED_BLOCKS
     }
 
     enum TextureShape {

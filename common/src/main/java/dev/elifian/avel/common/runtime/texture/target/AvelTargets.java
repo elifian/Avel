@@ -3,6 +3,7 @@ package dev.elifian.avel.common.runtime.texture.target;
 import dev.elifian.avel.common.api.geometry.AvelGeometryDepthState;
 import dev.elifian.avel.common.pack.AvelPack;
 import dev.elifian.avel.common.runtime.AvelGpuCapabilities;
+import dev.elifian.avel.common.runtime.frame.AvelMovedBlocks;
 import dev.elifian.avel.common.runtime.frame.AvelVanillaColumns;
 import dev.elifian.avel.common.runtime.texture.AvelCustomTextures;
 import dev.elifian.avel.common.runtime.texture.AvelGpuResources;
@@ -71,6 +72,7 @@ public final class AvelTargets implements AutoCloseable {
     private final ChaosGpuTexture surfaceDetailTexture;
     private final AvelCustomTextures customTextures;
     private final AvelVanillaColumns vanillaColumns;
+    private final AvelMovedBlocks movedBlocks;
     private final Map<String, GeometryDepth> geometryDepths = new HashMap<>();
     private final ChaosGpuTexture[] sceneDepthTextures = new ChaosGpuTexture[SCENE_DEPTH_COUNT];
     private boolean isSceneDepthMerged;
@@ -101,6 +103,7 @@ public final class AvelTargets implements AutoCloseable {
         this.surfaceDetailTexture = createSurfaceDetailTexture();
         this.customTextures = new AvelCustomTextures(executor, pack, packTextures, this.problems);
         this.vanillaColumns = new AvelVanillaColumns(executor);
+        this.movedBlocks = new AvelMovedBlocks(executor);
         createDeclaredImages();
     }
 
@@ -381,6 +384,10 @@ public final class AvelTargets implements AutoCloseable {
         return this.vanillaColumns;
     }
 
+    public AvelMovedBlocks movedBlocks() {
+        return this.movedBlocks;
+    }
+
     public float[] sceneGeometryDepthRange() {
         for (GeometryDepth depth : this.geometryDepths.values()) {
             if (depth.isInScene && depth.isDrawn && depth.far > 0.0f) {
@@ -575,6 +582,7 @@ public final class AvelTargets implements AutoCloseable {
         this.shadow.close();
         this.customTextures.close();
         this.vanillaColumns.close();
+        this.movedBlocks.close();
         for (AvelImage image : this.imagesByName.values()) image.close();
         AvelGpuResources.closeIfOpen(this.blackTexture);
         AvelGpuResources.closeIfOpen(this.whiteTexture);

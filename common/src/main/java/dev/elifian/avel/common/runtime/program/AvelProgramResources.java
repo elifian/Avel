@@ -137,6 +137,7 @@ public final class AvelProgramResources {
     private static TextureShape textureShape(AvelSamplerSource source) {
         if (source instanceof CustomTexture custom) return custom.shape();
         if (source instanceof SampledImage sampled && sampled.image().is3D()) return TextureShape.THREE_DIMENSIONAL;
+        if (source == Fixed.MOVED_BLOCKS) return TextureShape.THREE_DIMENSIONAL;
         return TextureShape.TWO_DIMENSIONAL;
     }
 
@@ -186,6 +187,7 @@ public final class AvelProgramResources {
             case GEOMETRY_DEPTH -> this.targets.drawnGeometryDepth();
             case GEOMETRY_OPAQUE_DEPTH -> this.targets.drawnGeometryOpaqueDepth();
             case VANILLA_COLUMNS -> this.targets.vanillaColumns().texture();
+            case MOVED_BLOCKS -> this.targets.movedBlocks().texture();
             case BLACK -> this.targets.blackTexture();
         };
     }

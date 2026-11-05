@@ -361,6 +361,7 @@ public final class AvelFrameScheduler {
         this.frame.scalar("avelVanillaFadeStart", fadesVanilla ? AvelVanillaFade.start() : 0.0f);
         this.frame.scalar("avelVanillaFadeEnd", fadesVanilla ? AvelVanillaFade.end() : 0.0f);
         if (fadesVanilla) this.targets.vanillaColumns().update(level, frameInput.camera.getPosition());
+        this.targets.movedBlocks().update(level, frameInput.partialTick);
         AvelMaterialIds.beginFrame(this.frame, this.materials, this.mainHandCarriesBrighterLight);
         this.uniformBlocks.writeBiomeUniforms(level, frameInput.camera.getPosition());
         //#if MC >= 26.3

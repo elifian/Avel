@@ -287,6 +287,7 @@ A block is the body of `main`. Plain GLSL, plus these names:
 | `compute.id`, `.local`, `.group`, `.index`, `.groups` | compute | invocation ids |
 | `imageStore(image, ...)`, `imageLoad(image, ...)` | compute | writes an image |
 | `gtexture`, `lightmap`, `normals`, `specular`, `noisetex`, `depthtex0..2`, `shadowtex0/1`, `shadowtex0HW/1HW`, `shadowcolor0/1` | any | built-in samplers |
+| `movedBlocks` | any | `sampler3D` of world blocks covered by moving block spaces, see [native packs](native-packs.md#bindings) |
 | `projectionMatrix`, `modelViewMatrix`, `normalMatrix`, `textureMatrix` | any | matrices of the current draw |
 | `entityColor` | gbuffers entity passes | the entity's overlay as a mix colour, hurt red or creeper white, strength in `.a` |
 | `avel.toWorld(...)`, `avel.hash12(...)`, ... | any | the Avel GLSL library, see [native packs](native-packs.md) |

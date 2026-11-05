@@ -27,6 +27,8 @@ final class AvslPassCompiler {
     private static final String WRITTEN_PREFIX = "avsl_written_";
     private static final Set<String> BUILT_IN_SAMPLERS = Set.of("gtexture", "lightmap", "normals", "specular", "noisetex", "depthtex0", "depthtex1", "depthtex2", "shadowtex0", "shadowtex1", "shadowtex0HW", "shadowtex1HW", "shadowcolor0", "shadowcolor1");
     private static final Set<String> RAW_SHADOW_SAMPLERS = Set.of("shadowtex0", "shadowtex1");
+    private static final String MOVED_BLOCKS = "movedBlocks";
+    private static final String MOVED_BLOCKS_SAMPLER = "avel_movedBlocks";
     private static final Set<String> UNFILTERED_FETCHES = Set.of("texelFetch", "textureSize");
     private static final Pattern BRANCH = Pattern.compile("\\s*#\\s*(ifdef|ifndef|if|elif|else|endif)\\b(.*)", Pattern.DOTALL);
     private static final Pattern TRAILING_COMMENTS = Pattern.compile("/\\*.*?\\*/|//.*");
@@ -118,8 +120,8 @@ final class AvslPassCompiler {
         this.testedDimensions.addAll(this.names.macros().testedDimensions());
         appendFlags(source, writer);
         for (String sampler : writer.samplers) {
-            boolean isShadow = SHADOW_SAMPLERS.contains(sampler);
-            source.append("uniform ").append(isShadow ? "sampler2DShadow " : "sampler2D ").append(sampler).append(";\n");
+            String type = SHADOW_SAMPLERS.contains(sampler) ? "sampler2DShadow " : sampler.equals(MOVED_BLOCKS_SAMPLER) ? "sampler3D " : "sampler2D ";
+            source.append("uniform ").append(type).append(sampler).append(";\n");
         }
         appendLayout(source, stage, body.layout(), writer);
         for (String raw : this.names.module().rawBlocks) source.append(raw.strip()).append('\n');
@@ -352,6 +354,10 @@ final class AvslPassCompiler {
                 this.samplers.add(word);
                 if (isFilteredRawShadowDepth(word, tokens, index)) AvslPassCompiler.this.filtersRawShadowDepth = true;
                 return word;
+            }
+            if (word.equals(MOVED_BLOCKS)) {
+                this.samplers.add(MOVED_BLOCKS_SAMPLER);
+                return MOVED_BLOCKS_SAMPLER;
             }
             if (names.isDimension(word)) AvslPassCompiler.this.testedDimensions.add(word);
             if (names.isDimension(word) || names.options().get(word) == AvslModule.OptionType.BOOL) {
