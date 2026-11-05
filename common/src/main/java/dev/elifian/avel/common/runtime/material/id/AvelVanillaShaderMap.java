@@ -111,7 +111,7 @@ public final class AvelVanillaShaderMap {
         boolean isBlockEntities = phase == AvelWorldPhase.BLOCK_ENTITIES;
         return switch (shader) {
             case "position", "rendertype_lines", "rendertype_leash", "rendertype_lightning", "rendertype_beacon_beam" -> AvelAlphaTest.OFF;
-            case "position_color", "rendertype_outline" -> AvelAlphaTest.NON_ZERO;
+            case "position_color" -> AvelAlphaTest.NON_ZERO;
             case "position_tex" -> isSky ? AvelAlphaTest.OFF : AvelAlphaTest.NON_ZERO;
             case "position_tex_color" -> isSky ? AvelAlphaTest.OFF : AvelAlphaTest.CUTOUT;
             case "rendertype_solid", "rendertype_translucent", "rendertype_translucent_moving_block", "rendertype_tripwire" -> blockModelAlphaTest(phase, isShadowPass);
@@ -167,9 +167,8 @@ public final class AvelVanillaShaderMap {
             case "rendertype_lines" -> AvelProgramKind.GBUFFERS_LINE;
             case "rendertype_lightning" -> AvelProgramKind.GBUFFERS_LIGHTNING;
             case "rendertype_leash", "position_color_lightmap", "position", "position_color" -> AvelProgramKind.GBUFFERS_BASIC;
-            case "rendertype_water_mask" -> KEEP_VANILLA_SHADER;
+            case "rendertype_water_mask", "rendertype_outline" -> KEEP_VANILLA_SHADER;
             case "rendertype_crumbling" -> AvelProgramKind.GBUFFERS_DAMAGEDBLOCK;
-            case "rendertype_outline" -> AvelProgramKind.GBUFFERS_ENTITIES_GLOWING;
             case "rendertype_clouds" -> AvelProgramKind.GBUFFERS_CLOUDS;
             case "particle" -> particleKind(phase);
             case "position_tex", "position_tex_color", "position_color_tex_lightmap" -> AvelProgramKind.GBUFFERS_TEXTURED;
