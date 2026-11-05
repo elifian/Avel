@@ -20,6 +20,7 @@ use and when; for the exact contract of a method read its Javadoc.
 | [temporal.md](temporal.md) | Ghosting trails: motion for your geometry, rejecting or resetting temporal history |
 | [events.md](events.md) | Frame and pack events, pack options from code |
 | [menu.md](menu.md) | Styling the Avel menus from a mod or a pack |
+| [settings.md](settings.md) | Your own pages in the Avel settings screen |
 
 ## Setup
 
@@ -138,7 +139,8 @@ What each version added:
   options, registering providers without a reload freeze, `depthState`/`clearDepth`/`setSceneDepthMode` for geometry
   depth, `hookSource`/`declarationSource` in shader injections, `.avsl` core shaders for mods (see
   [AvelSL](../avelsl.md#core-shaders-for-mods)), `regions()` with `AvelRegionView` (see
-  [geometry](geometry.md#second-world-in-a-window-of-the-frame)), `temporal()` (see [temporal.md](temporal.md)).
+  [geometry](geometry.md#second-world-in-a-window-of-the-frame)), `temporal()` (see [temporal.md](temporal.md)),
+  `settingsIntegrations()` (see [settings.md](settings.md)).
 
 ### Release markers
 

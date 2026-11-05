@@ -23,6 +23,7 @@ import dev.elifian.avel.common.api.pass.AvelStage;
 import dev.elifian.avel.common.api.pass.AvelTargetInfo;
 import dev.elifian.avel.common.api.post.AvelPostEffects;
 import dev.elifian.avel.common.api.region.AvelRegions;
+import dev.elifian.avel.common.api.settings.AvelSettingsIntegrations;
 import dev.elifian.avel.common.api.shader.AvelCoreShaders;
 import dev.elifian.avel.common.api.shader.AvelInjectionProvider;
 import dev.elifian.avel.common.api.shader.AvelProgramFamily;
@@ -175,6 +176,9 @@ public interface AvelApi {
 
     /** Colours and background or overlay layers of the Avel menus, with or without a pack. */
     AvelMenuStyles menuStyles();
+
+    /** Mod pages of the Avel settings screen. */
+    AvelSettingsIntegrations settingsIntegrations();
 
     /**
      * Model transforms of moving geometry (ships, contraptions, moved level sections): position in every pack program

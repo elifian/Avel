@@ -36,6 +36,7 @@ import dev.elifian.avel.common.runtime.control.AvelMenuStylesImpl;
 import dev.elifian.avel.common.runtime.control.AvelPackOptionsImpl;
 import dev.elifian.avel.common.runtime.control.AvelPostEffectsImpl;
 import dev.elifian.avel.common.runtime.control.AvelProgramControlImpl;
+import dev.elifian.avel.common.runtime.control.AvelSettingsIntegrationsImpl;
 import dev.elifian.avel.common.runtime.control.override.AvelOverrideClock;
 import dev.elifian.avel.common.runtime.control.override.AvelOverridePolicy;
 import dev.elifian.avel.common.runtime.control.override.AvelOverrideTarget;
@@ -95,6 +96,7 @@ public final class AvelRuntimeManager implements AvelApi {
     private final AvelProgramControlImpl programs = new AvelProgramControlImpl(this.clock);
     private final AvelPostEffectsImpl postEffects = new AvelPostEffectsImpl(this.clock);
     private final AvelMenuStylesImpl menuStyles = new AvelMenuStylesImpl(this.clock);
+    private final AvelSettingsIntegrationsImpl settingsIntegrations = new AvelSettingsIntegrationsImpl();
     private final AvelChunkTransformRegistry chunkTransforms = new AvelChunkTransformRegistry();
     private final AvelEvents events = new AvelEvents(this::problem);
     private final AvelPackOptionsImpl options = new AvelPackOptionsImpl(this);
@@ -633,6 +635,11 @@ public final class AvelRuntimeManager implements AvelApi {
     @Override
     public AvelMenuStylesImpl menuStyles() {
         return this.menuStyles;
+    }
+
+    @Override
+    public AvelSettingsIntegrationsImpl settingsIntegrations() {
+        return this.settingsIntegrations;
     }
 
     @Override

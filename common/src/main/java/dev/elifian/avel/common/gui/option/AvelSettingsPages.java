@@ -9,6 +9,8 @@ import static dev.elifian.avel.common.gui.option.AvelImpact.medium;
 import static dev.elifian.avel.common.gui.option.AvelImpact.saves;
 import static dev.elifian.avel.common.gui.option.AvelImpact.varies;
 
+import dev.elifian.avel.common.api.settings.AvelSettingsEntry;
+import dev.elifian.avel.common.api.settings.AvelSettingsPage;
 import dev.elifian.avel.common.gui.option.AvelSettingsChanges.Value;
 import dev.elifian.avel.common.gui.option.AvelSettingsOption.Action;
 import dev.elifian.avel.common.gui.option.AvelSettingsOption.Cycle;
@@ -42,6 +44,9 @@ public final class AvelSettingsPages {
         AvelVideoSettings settings = AvelVideoSettings.get();
         List<Page> pages = new ArrayList<>(List.of(shadersPage(settings, changes), renderingPage(settings, changes), toolsPage(settings, changes), specialPage(settings, changes), experimentalPage(settings, changes)));
         if (settings.hasDistantHorizons()) pages.add(distantHorizonsPage(settings, changes));
+        for (AvelSettingsPage page : AvelRuntimeManager.get().settingsIntegrations().pages()) {
+            pages.add(integrationPage(page, changes));
+        }
         return pages;
     }
 
@@ -115,18 +120,55 @@ public final class AvelSettingsPages {
         return new Page(Component.translatable("avel.video.page.distant_horizons"), List.of(List.of(toggle(changes, "distant_horizons_shadows", high(GPU_CPU), settings::loadDistantHorizonsShadows, settings::applyDistantHorizonsShadows), toggle(changes, "distant_horizons_translucent", low(GPU), settings::loadDistantHorizonsTranslucent, settings::applyDistantHorizonsTranslucent))), true);
     }
 
+    private static Page integrationPage(AvelSettingsPage page, AvelSettingsChanges changes) {
+        List<List<AvelSettingsOption>> groups = new ArrayList<>();
+        for (List<AvelSettingsEntry> group : page.groups()) {
+            groups.add(group.stream().map(entry -> integrationOption(entry, changes)).toList());
+        }
+        return new Page(page.title(), groups, true);
+    }
+
+    private static AvelSettingsOption integrationOption(AvelSettingsEntry entry, AvelSettingsChanges changes) {
+        if (entry instanceof AvelSettingsEntry.Toggle toggle) {
+            return toggle(changes, toggle.name(), toggle.tooltip(), null, toggle.load(), toggle.apply());
+        }
+        if (entry instanceof AvelSettingsEntry.Cycle cycle) return cycle(changes, cycle);
+        if (entry instanceof AvelSettingsEntry.Slider slider) {
+            return slider(changes, slider.name(), slider.tooltip(), null, slider.min(), slider.max(), slider.step(), slider.load().getAsInt(), slider.apply(), slider.label());
+        }
+        AvelSettingsEntry.Action action = (AvelSettingsEntry.Action) entry;
+        return action(action.name(), action.tooltip(), null, ALWAYS, action::button, action.open());
+    }
+
+    private static Cycle cycle(AvelSettingsChanges changes, AvelSettingsEntry.Cycle cycle) {
+        Value<Integer> value = changes.track(cycle.load().getAsInt(), cycle.apply()::accept);
+        return new Cycle(cycle.name(), cycle.tooltip(), null, ALWAYS, () -> cycle.label().apply(value.get()), direction -> value.set(Math.floorMod(value.get() + direction, cycle.count())), null, null, value::isChanged);
+    }
+
     private static Toggle toggle(AvelSettingsChanges changes, String key, AvelImpact impact, BooleanSupplier load, Consumer<Boolean> apply) {
+        return toggle(changes, text(key), tooltip(key), impact, load, apply);
+    }
+
+    private static Toggle toggle(AvelSettingsChanges changes, Component name, Component tooltip, AvelImpact impact, BooleanSupplier load, Consumer<Boolean> apply) {
         Value<Boolean> value = changes.track(load.getAsBoolean(), apply);
-        return new Toggle(text(key), tooltip(key), impact, value::get, value::set, value::isChanged);
+        return new Toggle(name, tooltip, impact, value::get, value::set, value::isChanged);
     }
 
     private static Action action(String key, AvelImpact impact, BooleanSupplier active, Supplier<Component> label, Consumer<Screen> open) {
-        return new Action(text(key), tooltip(key), impact, active, label, open, null, null, false, NEVER);
+        return action(text(key), tooltip(key), impact, active, label, open);
+    }
+
+    private static Action action(Component name, Component tooltip, AvelImpact impact, BooleanSupplier active, Supplier<Component> label, Consumer<Screen> open) {
+        return new Action(name, tooltip, impact, active, label, open, null, null, false, NEVER);
     }
 
     private static Slider slider(AvelSettingsChanges changes, String nameKey, String tooltipKey, AvelImpact impact, int min, int max, int step, int initial, IntConsumer apply, IntFunction<Component> label) {
+        return slider(changes, text(nameKey), tooltip(tooltipKey), impact, min, max, step, initial, apply, label);
+    }
+
+    private static Slider slider(AvelSettingsChanges changes, Component name, Component tooltip, AvelImpact impact, int min, int max, int step, int initial, IntConsumer apply, IntFunction<Component> label) {
         Value<Integer> value = changes.track(initial, apply::accept);
-        return new Slider(text(nameKey), tooltip(tooltipKey), impact, ALWAYS, () -> (value.get() - min) / (double) (max - min), position -> label.apply(valueAt(position, min, max, step)), position -> value.set(valueAt(position, min, max, step)), null, null, null, value::isChanged);
+        return new Slider(name, tooltip, impact, ALWAYS, () -> (value.get() - min) / (double) (max - min), position -> label.apply(valueAt(position, min, max, step)), position -> value.set(valueAt(position, min, max, step)), null, null, null, value::isChanged);
     }
 
     private static Slider checked(AvelSettingsChanges changes, Slider slider, BooleanSupplier load, Consumer<Boolean> apply) {
