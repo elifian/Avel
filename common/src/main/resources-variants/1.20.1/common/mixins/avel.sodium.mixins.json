@@ -13,6 +13,7 @@
     "compat.distanthorizons.LightMapWrapperMixin",
     "compat.embeddium.ShaderModBridgeMixin",
     "compat.embeddium.TabHeaderWidgetMixin",
+    "compat.figura.AvatarMixin",
     "compat.flywheel.FlwLibLinkImplMixin",
     "compat.indigo.AbstractBlockRenderContextMixin",
     "compat.veil.FramebufferStackMixin",

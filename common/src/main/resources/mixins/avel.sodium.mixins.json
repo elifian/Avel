@@ -12,6 +12,7 @@
     "compat.distanthorizons.LWJGL3ServiceMixin",
     "compat.distanthorizons.LodRendererMixin",
     "compat.distanthorizons.LightMapWrapperMixin",
+    "compat.figura.AvatarMixin",
     "compat.flywheel.BackendsMixin",
     "compat.flywheel.CompilationHarnessMixin",
     "compat.flywheel.FlwLibLinkImplMixin",
