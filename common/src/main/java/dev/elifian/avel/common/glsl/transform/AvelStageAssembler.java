@@ -150,7 +150,9 @@ final class AvelStageAssembler {
         if (maxVersion < AvelGlslTransformer.NATIVE_GLSL_VERSION) {
             this.stage.fail("native packs need GLSL " + AvelGlslTransformer.NATIVE_GLSL_VERSION + "; this GPU supports GLSL " + maxVersion);
         }
-        return AvelGlslTransformer.NATIVE_GLSL_VERSION + CORE_PROFILE_SUFFIX;
+        AvelVertexLayout layout = this.program.context().vertexLayout();
+        int version = layout != null ? Math.max(AvelGlslTransformer.NATIVE_GLSL_VERSION, layout.glslVersion()) : AvelGlslTransformer.NATIVE_GLSL_VERSION;
+        return version + CORE_PROFILE_SUFFIX;
     }
 
     private int raiseToVersion430(int version, String requested) {

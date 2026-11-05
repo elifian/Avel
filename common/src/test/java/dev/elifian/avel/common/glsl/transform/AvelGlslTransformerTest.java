@@ -380,8 +380,8 @@ class AvelGlslTransformerTest {
     }
 
     @Test
-    void layoutStorageBlocksKeepTheirBindings() {
-        AvelVertexLayout layout = AvelVertexLayouts.registerModDraw("test_storage_layout", List.of(), "layout(std430, binding = 5) restrict readonly buffer LayoutInstances { uint layoutInstances[]; };\nvoid avel_vertex_init() {}\n", 0, 0);
+    void modDrawLayoutKeepsItsStorageBindingsAndVersion() {
+        AvelVertexLayout layout = AvelVertexLayouts.registerModDraw("test_storage_layout", List.of(), "layout(std430, binding = 5) restrict readonly buffer LayoutInstances { uint layoutInstances[]; };\nvoid avel_vertex_init() {}\n", 0, 460);
         String vertex = """
                 #version 450 core
                 buffer exposure { float average; } exposureData;
@@ -399,6 +399,7 @@ class AvelGlslTransformerTest {
         AvelTransformedProgram result = AvelGlslTransformer.transform(program, context(AvelProgramKind.GBUFFERS_TERRAIN, new int[] {0}, layout, MODERN_GLSL, Map.of(), Map.of(), List.of()));
         String text = result.stages().get(AvelShaderStage.VERTEX);
         assertEquals(List.of(), result.errors());
+        assertEquals("#version 460 core", line(text, "#version"));
         assertEquals("layout(std430, binding = 5) restrict readonly buffer LayoutInstances { uint layoutInstances[]; };", line(text, "buffer LayoutInstances"));
         assertEquals("layout(std430, binding = 2) buffer exposure { float average; } exposureData;", line(text, "buffer exposure"));
     }
