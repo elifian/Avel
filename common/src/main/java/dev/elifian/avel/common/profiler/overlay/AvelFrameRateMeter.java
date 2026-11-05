@@ -13,6 +13,7 @@ final class AvelFrameRateMeter {
     private static final int FRAME_SCOPE = 0;
     private static final int TIMER_SCOPES = 1;
     private static final int TIMER_MARKERS = 2;
+    private static final int GPU_SAMPLE_INTERVAL = 7;
 
     private final long[] gpuNanos = new long[TIMER_SCOPES];
     private ChaosFrameTimer timer;
@@ -69,7 +70,7 @@ final class AvelFrameRateMeter {
     private void publish() {
         this.framesPerSecond = this.windowFrames * NANOS_PER_SECOND / this.windowNanos;
         this.cpuMillis = this.windowCpuNanos / NANOS_PER_MILLI / this.windowFrames;
-        this.gpuMillis = this.windowGpuFrames > 0 ? this.gpuNanos[FRAME_SCOPE] / NANOS_PER_MILLI / this.windowGpuFrames : Double.NaN;
+        if (this.windowGpuFrames > 0) this.gpuMillis = this.gpuNanos[FRAME_SCOPE] / NANOS_PER_MILLI / this.windowGpuFrames;
         this.samples++;
         resetWindow();
     }
@@ -85,6 +86,7 @@ final class AvelFrameRateMeter {
     private void replaceTimer(boolean measuresGpu) {
         if (this.timer != null) this.timer.close();
         this.timer = measuresGpu ? new ChaosFrameTimer(ChaosGpu.executor(), TIMER_LABEL, TIMER_SCOPES, TIMER_MARKERS) : new ChaosFrameTimer(TIMER_SCOPES);
+        this.timer.setGpuSampleInterval(GPU_SAMPLE_INTERVAL);
         this.measuresGpu = measuresGpu;
         this.gpuMillis = Double.NaN;
     }
