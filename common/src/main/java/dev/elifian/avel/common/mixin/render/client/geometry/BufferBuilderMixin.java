@@ -2,6 +2,7 @@ package dev.elifian.avel.common.mixin.render.client.geometry;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import dev.elifian.avel.common.compat.sodium.AvelSodiumCompat;
 import dev.elifian.avel.common.world.terrain.AvelVanillaBlockVertex;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -12,18 +13,22 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //#if MC >= 26.3
 //$$ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 //$$ import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+//$$ import com.mojang.blaze3d.vertex.MeshData;
 //$$ import com.mojang.blaze3d.vertex.VertexConsumer;
 //$$ import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 //$$ import org.spongepowered.asm.mixin.Final;
 //$$ import org.spongepowered.asm.mixin.Mutable;
+//$$ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 //#elseif MC >= 1.21.1
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mutable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 //#else
 //$$ import com.mojang.blaze3d.vertex.DefaultedVertexConsumer;
 //$$ import com.mojang.blaze3d.vertex.PoseStack;
@@ -81,13 +86,17 @@ abstract class BufferBuilderMixin implements VertexConsumer {
     //$$ }
 //$$
     //$$ @ModifyReturnValue(method = "beginVertex", at = @At("RETURN"))
-    //$$ private long avel$stampBlockContext(long vertexPointer) {
-        //$$ if (this.avel$extended) AvelVanillaBlockVertex.stampBlockContext(vertexPointer);
+    //$$ private long avel$finishQuadAndStampBlockContext(long vertexPointer) {
+        //$$ if (!this.avel$extended) return vertexPointer;
+        //$$ if (AvelVanillaBlockVertex.completesQuad(this.vertices - 1)) {
+            //$$ AvelVanillaBlockVertex.writeQuadAttributesEndingAt(vertexPointer - this.vertexSize, this.vertexSize);
+        //$$ }
+        //$$ AvelVanillaBlockVertex.stampBlockContext(vertexPointer);
         //$$ return vertexPointer;
     //$$ }
 //$$
-    //$$ @Inject(method = "endLastVertex", at = @At("HEAD"))
-    //$$ private void avel$writeCompletedQuadAttributes(CallbackInfo ci) {
+    //$$ @Inject(method = "build", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/BufferBuilder;endLastVertex()V"))
+    //$$ private void avel$writeLastQuadAttributes(CallbackInfoReturnable<MeshData> cir) {
         //$$ if (this.avel$extended && AvelVanillaBlockVertex.completesQuad(this.vertices)) {
             //$$ AvelVanillaBlockVertex.writeQuadAttributesEndingAt(this.vertexPointer, this.vertexSize);
         //$$ }
@@ -114,18 +123,22 @@ abstract class BufferBuilderMixin implements VertexConsumer {
         if (mode == VertexFormat.Mode.QUADS && AvelVanillaBlockVertex.isExtended(format)) {
             this.avel$extended = true;
             this.initialElementsToFill &= ~AvelVanillaBlockVertex.extraElementsMask();
-            this.fastFormat = true;
+            this.fastFormat = !AvelSodiumCompat.isSodiumPresent();
         }
     }
 
     @ModifyReturnValue(method = "beginVertex", at = @At("RETURN"))
-    private long avel$stampBlockContext(long vertexPointer) {
-        if (this.avel$extended) AvelVanillaBlockVertex.stampBlockContext(vertexPointer);
+    private long avel$finishQuadAndStampBlockContext(long vertexPointer) {
+        if (!this.avel$extended) return vertexPointer;
+        if (AvelVanillaBlockVertex.completesQuad(this.vertices - 1)) {
+            AvelVanillaBlockVertex.writeQuadAttributesEndingAt(vertexPointer - this.vertexSize, this.vertexSize);
+        }
+        AvelVanillaBlockVertex.stampBlockContext(vertexPointer);
         return vertexPointer;
     }
 
-    @Inject(method = "endLastVertex", at = @At("HEAD"))
-    private void avel$writeCompletedQuadAttributes(CallbackInfo ci) {
+    @Inject(method = "build", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/BufferBuilder;endLastVertex()V"))
+    private void avel$writeLastQuadAttributes(CallbackInfoReturnable<MeshData> cir) {
         if (this.avel$extended && AvelVanillaBlockVertex.completesQuad(this.vertices)) {
             AvelVanillaBlockVertex.writeQuadAttributesEndingAt(this.vertexPointer, this.vertexSize);
         }
