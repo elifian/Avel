@@ -126,7 +126,10 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
         }
 
         private OptionPageBuilder createRenderingPage() {
-            OptionGroupBuilder rendering = this.builder.createOptionGroup().addOption(renderScaleSlider()).addOption(upscalerSharpnessSlider());
+            OptionGroupBuilder rendering = this.builder.createOptionGroup()
+                    .addOption(renderScaleSlider())
+                    .addOption(upscalerSharpnessSlider())
+                    .addOption(toggle("render_scale_without_shaders", AvelConfig.RENDER_SCALE_WITHOUT_SHADERS, OptionImpact.HIGH).setBinding(this.settings::applyRenderScaleWithoutShaders, this.settings::loadRenderScaleWithoutShaders));
             OptionGroupBuilder shadows = this.builder.createOptionGroup()
                     .addOption(shadowCadenceSlider())
                     .addOption(shadowReuseSlider())

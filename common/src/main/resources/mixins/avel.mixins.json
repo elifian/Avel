@@ -22,6 +22,7 @@
     "gui.client.GameRendererGuiMixin",
     "render.client.pipeline.GameRendererMixin",
     "render.client.pipeline.GameRendererViewMixin",
+    "render.client.pipeline.GameRendererScaleMixin",
     "text.client.FontManagerMixin",
     "text.client.FontMixin",
     "text.client.SignRendererTextMixin",

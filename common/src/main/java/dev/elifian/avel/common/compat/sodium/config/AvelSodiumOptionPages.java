@@ -61,6 +61,7 @@
         //$$ OptionGroup rendering = OptionGroup.createBuilder()
                 //$$ .add(renderScaleSlider(settings))
                 //$$ .add(upscalerSharpnessSlider(settings))
+                //$$ .add(toggle("render_scale_without_shaders", AvelConfig.RENDER_SCALE_WITHOUT_SHADERS, AvelVideoSettings::applyRenderScaleWithoutShaders, AvelVideoSettings::loadRenderScaleWithoutShaders))
                 //$$ .build();
         //$$ OptionGroup shadows = OptionGroup.createBuilder()
                 //$$ .add(shadowCadenceSlider(settings))

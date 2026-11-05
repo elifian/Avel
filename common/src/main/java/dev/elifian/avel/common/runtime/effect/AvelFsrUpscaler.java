@@ -80,6 +80,10 @@ public final class AvelFsrUpscaler {
             sharpenToMainTarget(active.resolve(this.input, targets, outputWidth, outputHeight), outputWidth, outputHeight, sharpness);
             return;
         }
+        upscaleToMainTarget(this.input, this.input.width(), this.input.height(), outputWidth, outputHeight);
+    }
+
+    public void upscaleToMainTarget(ChaosGpuTexture source, int sourceWidth, int sourceHeight, int outputWidth, int outputHeight) {
         if (this.upscaled == null || this.upscaled.width() != outputWidth || this.upscaled.height() != outputHeight) {
             closeTarget(this.upscaledTarget, this.upscaled);
             this.upscaled = this.executor.createTexture2D("avel fsr upscaled", ChaosGpuTextureFormat.RGBA8, outputWidth, outputHeight, SINGLE_LEVEL);
@@ -94,9 +98,9 @@ public final class AvelFsrUpscaler {
             pass.setRenderTarget(this.upscaledTarget);
             pass.setDrawBuffers(AvelAttachments.sequential(1));
             pass.setRenderState(this.state.viewport(0, 0, outputWidth, outputHeight));
-            pass.bind(this.bindings.clear().texture2D(SOURCE_UNIT, this.input));
+            pass.bind(this.bindings.clear().texture2D(SOURCE_UNIT, source));
             pass.uniformInt(this.easuSource, SOURCE_UNIT);
-            pass.uniformFloat2(this.easuSourceSize, this.input.width(), this.input.height());
+            pass.uniformFloat2(this.easuSourceSize, sourceWidth, sourceHeight);
             pass.uniformFloat2(this.easuOutputSize, outputWidth, outputHeight);
             pass.drawFullscreen();
 

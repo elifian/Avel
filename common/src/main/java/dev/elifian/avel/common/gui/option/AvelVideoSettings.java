@@ -225,6 +225,14 @@ public final class AvelVideoSettings {
         AvelRuntimeManager.get().setSetting(AvelConfig.TEXT_MESH_CACHE, value);
     }
 
+    public boolean loadRenderScaleWithoutShaders() {
+        return AvelRuntimeManager.get().setting(AvelConfig.RENDER_SCALE_WITHOUT_SHADERS);
+    }
+
+    public void applyRenderScaleWithoutShaders(boolean value) {
+        AvelRuntimeManager.get().setSetting(AvelConfig.RENDER_SCALE_WITHOUT_SHADERS, value);
+    }
+
     public boolean loadFarOpaqueLeaves() {
         return AvelRuntimeManager.get().setting(AvelConfig.FAR_OPAQUE_LEAVES);
     }

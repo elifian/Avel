@@ -75,7 +75,8 @@ public final class AvelSettingsPages {
         List<AvelSettingsOption> resolution = resolutionOptions(settings, changes);
         List<AvelSettingsOption> shadows = shadowOptions(settings, changes);
         List<AvelSettingsOption> framePacing = framePacingOptions(settings, changes);
-        return page("rendering", resolution, shadows, framePacing);
+        List<AvelSettingsOption> unshadedScaling = List.of(toggle(changes, "render_scale_without_shaders", high(GPU), settings::loadRenderScaleWithoutShaders, settings::applyRenderScaleWithoutShaders));
+        return page("rendering", resolution, unshadedScaling, shadows, framePacing);
     }
 
     private static List<AvelSettingsOption> resolutionOptions(AvelVideoSettings settings, AvelSettingsChanges changes) {
