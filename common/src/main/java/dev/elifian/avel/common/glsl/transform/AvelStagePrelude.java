@@ -14,6 +14,7 @@ public final class AvelStagePrelude {
     private static final String NO_QUALIFIER = "";
     private static final String FLAT_QUALIFIER = "flat ";
     public static final String ENTITY_COLOR = "avel_entityColor";
+    public static final String ENTITY_COLOR_UNIFORM = "entityColor";
     private static final String MAIN_DEPTH_SAMPLER = "avel_mainDepth0";
     private static final String VANILLA_COLUMNS_SAMPLER = "avel_vanillaColumns";
     private static final String ALBEDO_MIPMAP_LOOKUPS_GLSL = "transform/fragment_albedo_mipmap_lookups.glsl";

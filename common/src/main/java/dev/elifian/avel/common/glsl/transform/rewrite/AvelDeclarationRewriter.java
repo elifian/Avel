@@ -24,7 +24,6 @@ public final class AvelDeclarationRewriter {
     private static final String MAIN_FUNCTION = "main";
     private static final String PACK_TEXTURE_SAMPLER = "texture";
     private static final String MAIN_TEXTURE_SAMPLER = "gtexture";
-    private static final String ENTITY_COLOR_UNIFORM = "entityColor";
 
     private final AvelStageContext stage;
     private final AvelTokenEdits edits;
@@ -161,7 +160,7 @@ public final class AvelDeclarationRewriter {
     }
 
     private boolean isForwardedEntityColor(String name) {
-        return name.equals(ENTITY_COLOR_UNIFORM) && this.program.forwardsEntityColor() && (this.stage.isVertex() || this.stage.isFragment());
+        return name.equals(AvelStagePrelude.ENTITY_COLOR_UNIFORM) && this.program.forwardsEntityColor() && (this.stage.isVertex() || this.stage.isFragment());
     }
 
     private void readForwardedEntityColor(String packType, Declarator declarator, List<Declarator> keptDeclarators) {

@@ -215,6 +215,7 @@ public final class AvelProgramState {
     }
 
     public String frameMemberReadInstead(String name) {
+        if (name.equals(AvelStagePrelude.ENTITY_COLOR_UNIFORM) && forwardsEntityColor()) return AvelStagePrelude.ENTITY_COLOR;
         if (drawsForeignSceneGeometry()) {
             String drawMember = AvelFrameLayout.foreignGeometryOverridable(name);
             if (drawMember != null) return drawMember;

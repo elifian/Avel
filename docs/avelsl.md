@@ -288,6 +288,7 @@ A block is the body of `main`. Plain GLSL, plus these names:
 | `imageStore(image, ...)`, `imageLoad(image, ...)` | compute | writes an image |
 | `gtexture`, `lightmap`, `normals`, `specular`, `noisetex`, `depthtex0..2`, `shadowtex0/1`, `shadowtex0HW/1HW`, `shadowcolor0/1` | any | built-in samplers |
 | `projectionMatrix`, `modelViewMatrix`, `normalMatrix`, `textureMatrix` | any | matrices of the current draw |
+| `entityColor` | gbuffers entity passes | the entity's overlay as a mix colour, hurt red or creeper white, strength in `.a` |
 | `avel.toWorld(...)`, `avel.hash12(...)`, ... | any | the Avel GLSL library, see [native packs](native-packs.md) |
 
 A pass reads every target, image, texture and buffer its blocks and the functions they call mention, and writes
