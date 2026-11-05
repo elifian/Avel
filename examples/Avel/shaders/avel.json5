@@ -79,6 +79,7 @@
         AURORA_BRIGHTNESS: { value: 1.0, values: [0.5, 1.0, 1.5, 2.0, 3.0], slider: true },
 
         WATER_ALPHA: { value: 0.3, values: [0.1, 0.2, 0.3, 0.45, 0.55, 0.7, 0.85], slider: true },
+        WATER_DEPTH_DARKENING: { value: 0.03, values: [0.0, 0.01, 0.02, 0.03, 0.05, 0.08, 0.12], slider: true },
         WATER_WAVES: false,
         WATER_WAVE_STRENGTH: { value: 1.0, values: [0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0], slider: true },
         WATER_WAVE_SPEED: { value: 1.0, values: [0.25, 0.5, 0.75, 1.0, 1.5, 2.0], slider: true },
@@ -210,7 +211,7 @@
         SKY: ["STARS", "STAR_BRIGHTNESS", "AURORA", "AURORA_BRIGHTNESS"],
         MATERIAL: ["[WATER]", "[WAVING]", "[LAVA]"],
         WATER: [
-            "WATER_ALPHA", "WATER_FOG_DENSITY", "REFLECTION_STRENGTH", "SUN_GLINT", "[WATER_WAVE_SETTINGS]",
+            "WATER_ALPHA", "WATER_DEPTH_DARKENING", "WATER_FOG_DENSITY", "REFLECTION_STRENGTH", "SUN_GLINT", "[WATER_WAVE_SETTINGS]",
             "[WATER_COLOR]", "[UNDERWATER_COLOR]"
         ],
         WATER_WAVE_SETTINGS: ["WATER_WAVES", "<empty>", "WATER_WAVE_STRENGTH", "WATER_WAVE_SPEED"],
@@ -281,6 +282,7 @@
     world: {
         clouds: "off",
         separateAo: true,
+        separateEntityDraws: true,
         sunPathRotation: "SUN_PATH_ROTATION",
     },
 
@@ -288,8 +290,9 @@
         resolution: "SHADOW_RESOLUTION",
         distance: "SHADOW_DISTANCE",
         entityDistanceMul: 0.25,
+        distortion: "SHADOW_DISTORTION",
         hardwareFiltering: true,
-        translucent: false,
+        translucent: true,
     },
 
     targets: {

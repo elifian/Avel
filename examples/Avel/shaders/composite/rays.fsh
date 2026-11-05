@@ -4,7 +4,7 @@
 #include "/avel/shadow.glsl"
 
 uniform sampler2D depthtex0;
-uniform sampler2DShadow shadowtex0;
+uniform sampler2DShadow shadowtex1;
 
 layout(location = 0) in vec2 texcoord;
 
@@ -47,7 +47,7 @@ vec3 volumetricLight() {
     float light = 0.0;
     for (int i = 0; i < RAY_STEPS; i++) {
         vec3 coord = avel_distortShadow(shadowOrigin + shadowStep * t, SHADOW_DISTORTION) * 0.5 + 0.5;
-        float visible = texture(shadowtex0, vec3(coord.xy, coord.z - 0.0005));
+        float visible = texture(shadowtex1, vec3(coord.xy, coord.z - 0.0005));
         light += visible * exp(-t * density);
         t += stepLength;
     }
@@ -74,7 +74,7 @@ vec3 waterRays() {
         vec3 rayPoint = direction * t;
         vec4 shadowClip = shadowProjection * (shadowModelView * vec4(rayPoint, 1.0));
         vec3 coord = avel_distortShadow(shadowClip.xyz, SHADOW_DISTORTION) * 0.5 + 0.5;
-        float visible = texture(shadowtex0, vec3(coord.xy, coord.z - 0.0005));
+        float visible = texture(shadowtex1, vec3(coord.xy, coord.z - 0.0005));
         vec2 shaft = (rayPoint.xz + cameraPosition.xz) * 0.35 - lightDir.xz * (rayPoint.y + cameraPosition.y) * 0.35;
         float flicker = 0.55 + 0.9 * avel_valueNoise(shaft + vec2(time, time * 0.7));
         light += visible * flicker * exp(-t * 0.09);

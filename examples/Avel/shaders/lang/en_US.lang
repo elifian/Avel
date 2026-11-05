@@ -87,6 +87,7 @@ value.AURORA.1=Some nights, more often in cold biomes
 value.AURORA.2=Every clear night
 option.AURORA_BRIGHTNESS=Aurora Brightness
 option.WATER_ALPHA=Water Opacity
+option.WATER_DEPTH_DARKENING=Depth Darkening
 option.WATER_WAVES=Water Waves
 option.WATER_WAVE_STRENGTH=Wave Strength
 option.WATER_WAVE_SPEED=Wave Speed

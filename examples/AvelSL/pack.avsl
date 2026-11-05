@@ -20,6 +20,7 @@ uniform float frostBuildup = smooth(23, if(biome_precipitation == PPT_SNOW, rain
 world {
     clouds = off;
     separateAo = true;
+    separateEntityDraws = true;
     sunPathRotation = SUN_PATH_ROTATION;
 }
 
@@ -29,7 +30,7 @@ shadow {
     entityDistanceMul = 0.25;
     distortion = SHADOW_DISTORTION;
     hardwareFiltering = true;
-    translucent = false;
+    translucent = true;
 }
 
 target sceneTex : RGBA16F;
@@ -57,7 +58,7 @@ pass shadow when(SHADOWS) {
         out vec4 tint = vertex.color;
         int id = vertex.entity.x;
         out flat int faint = !GRASS_SHADOWS && id == 10002 ? 1 : 0;
-        if (id == 10001) {
+        if (renderStage == MC_RENDER_STAGE_TERRAIN_TRANSLUCENT && id != 10001) {
             position = vec4(-10.0, -10.0, -10.0, 1.0);
             return;
         }
@@ -321,6 +322,10 @@ pass gbuffers.entities {
             discard;
         }
         albedo.rgb = mix(albedo.rgb, entityColor.rgb, entityColor.a);
+        // Vanilla draws spectator and invisible entities with vertex alpha 0.15, which nearly vanishes over shaded scenes.
+        if (tint.a < 0.5) {
+            albedo.a = min(albedo.a * 2.5, 1.0);
+        }
         sceneTex = vec4(shade(albedo.rgb, lightUv, viewPosition, viewNormal, MATERIAL_SOLID, 1.0, 0.0), albedo.a);
         normalTex = avel.encodeNormal(mat3(gbufferModelViewInverse) * viewNormal);
         surfaceTex = avel.encodeSurface(lightUv, MATERIAL_DETAIL);

@@ -154,6 +154,21 @@ vec3 atmosphereFog(vec3 scene, vec3 viewDir, float distance, float fogEnd) {
     return fogged;
 }
 
+// Fog the game pulls closer than its own default, such as mod biome or effect fog (Thaumaturge taint) and boss fog.
+// Fluids, blindness and darkness have their own fog here, and vanilla's Nether default is min(far, 192) / 2.
+float environmentalFog(vec3 viewPosition, bool isSky) {
+    float defaultEnd = dimension == -1 ? min(far, 192.0) * 0.5 : far;
+    if (isEyeInWater != 0 || fogEnd >= defaultEnd * 0.95) {
+        return 0.0;
+    }
+    if (isSky) {
+        return 1.0;
+    }
+    vec3 feet = mat3(gbufferModelViewInverse) * viewPosition;
+    float distance = fogShape == 1 ? max(length(feet.xz), abs(feet.y)) : length(feet);
+    return clamp((distance - fogStart) / max(fogEnd - fogStart, 0.001), 0.0, 1.0);
+}
+
 pass composite.fog {
     fragment {
         vec2 uv = mediumDistortion(screen.uv);
@@ -170,6 +185,10 @@ pass composite.fog {
             uv.x += sin(uv.y * 180.0 + frameTimeCounter * 5.0) * 0.0012 * haze;
         }
         vec3 scene = texture(sceneTex, uv).rgb;
+        // Below the horizon no sky geometry covers the clear color, so border fog would fade terrain into a different color.
+        if (isSky && dimension == 0 && dot(viewDir, normalize(upPosition)) < 0.0) {
+            scene = skyRadiance(viewDir);
+        }
 
         if (isEyeInWater == 1) {
             float sky = float(eyeBrightnessSmooth.y) / 240.0;
@@ -222,6 +241,7 @@ pass composite.fog {
                 scene = mix(scene, cloudColor, cloud.a);
             }
         }
+        scene = mix(scene, avel.toLinear(fogColor), environmentalFog(viewPosition, isSky));
 
         vec4 weather = texture(weatherTex, uv);
         scene = scene * (1.0 - weather.a) + weather.rgb;

@@ -3,9 +3,11 @@
 
 #include "/avel/noise.glsl"
 
+// Schlick's approximation for an air to water interface (n = 1.333): 2% straight down, total at grazing angles.
 float avel_waterFresnel(float facing) {
     float grazing = 1.0 - facing;
-    return grazing * grazing * grazing * 0.85 + 0.15;
+    float grazing2 = grazing * grazing;
+    return grazing2 * grazing2 * grazing * 0.98 + 0.02;
 }
 
 float avel_waterHeight(vec2 position, float time) {

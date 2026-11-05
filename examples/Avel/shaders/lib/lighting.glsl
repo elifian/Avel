@@ -6,7 +6,8 @@
 #include "/avel/shadow.glsl"
 #include "/avel/lighting.glsl"
 
-uniform sampler2DShadow shadowtex0;
+uniform sampler2D shadowtex0;
+uniform sampler2DShadow shadowtex1;
 uniform int renderStage;
 uniform float screenBrightness;
 
@@ -49,13 +50,37 @@ float shadowVisibility(vec3 feet, vec3 worldNormal, float bias, float softness, 
         float x = noise + float(i);
         float angle = fract(x * 2.427) * 3.1415927;
         vec2 offset = vec2(cos(angle), sin(angle)) * (x / float(rings)) * radius;
-        sum += texture(shadowtex0, vec3(coord.xy + offset, coord.z));
-        sum += texture(shadowtex0, vec3(coord.xy - offset, coord.z));
+        sum += texture(shadowtex1, vec3(coord.xy + offset, coord.z));
+        sum += texture(shadowtex1, vec3(coord.xy - offset, coord.z));
     }
     float fade = smoothstep(SHADOW_DISTANCE * 0.75, SHADOW_DISTANCE * 0.95, distance);
     return mix(sum / float(rings * 2), outside, fade);
 #else
     return outside;
+#endif
+}
+
+// Per-channel weight of WATER_DEPTH_DARKENING: red fades first, so deep floors turn blue-green.
+const vec3 WATER_ABSORPTION = vec3(3.75, 1.125, 0.75);
+
+// Water writes only shadowtex0, so the depth gap between it and the receiver is the sun's path under water.
+vec3 sunThroughWater(vec3 feet) {
+#ifdef SHADOWS
+    float distance = length(feet);
+    if (distance > SHADOW_DISTANCE * 0.95) {
+        return vec3(1.0);
+    }
+    vec4 clip = shadowProjection * (shadowModelView * vec4(feet, 1.0));
+    vec3 coord = avel_distortShadow(clip.xyz, SHADOW_DISTORTION) * 0.5 + 0.5;
+    if (any(lessThan(coord, vec3(0.0))) || any(greaterThan(coord, vec3(1.0)))) {
+        return vec3(1.0);
+    }
+    ivec2 texel = min(ivec2(coord.xy * vec2(textureSize(shadowtex0, 0))), textureSize(shadowtex0, 0) - 1);
+    float path = max(coord.z - texelFetch(shadowtex0, texel, 0).r, 0.0) * 8.0 / abs(shadowProjection[2][2]);
+    float fade = smoothstep(SHADOW_DISTANCE * 0.75, SHADOW_DISTANCE * 0.95, distance);
+    return mix(exp(-WATER_ABSORPTION * WATER_DEPTH_DARKENING * path), vec3(1.0), fade);
+#else
+    return vec3(1.0);
 #endif
 }
 
@@ -152,6 +177,7 @@ vec3 shade(vec3 albedo, vec2 lightmapCoord, vec3 viewPosition, vec3 viewNormal, 
             shadow *= 1.0 + 0.004 * noon * max(80.0 - distance, 0.0);
         }
         shadow *= lit * shadowTime;
+        sunlight *= sunThroughWater(shadowFeet);
     }
     bool hand = renderStage == MC_RENDER_STAGE_HAND_SOLID || renderStage == MC_RENDER_STAGE_HAND_TRANSLUCENT;
     if (hand) {

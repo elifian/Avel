@@ -5,6 +5,8 @@
 #include "/lib/waving.glsl"
 #include "/lib/shore.glsl"
 
+uniform int renderStage;
+
 out vec2 texcoord;
 out vec4 tint;
 flat out int faint;
@@ -18,7 +20,7 @@ void main() {
 #else
     faint = id == 10002 ? 1 : 0;
 #endif
-    if (id == 10001) {
+    if (renderStage == MC_RENDER_STAGE_TERRAIN_TRANSLUCENT && id != 10001) {
         gl_Position = vec4(-10.0, -10.0, -10.0, 1.0);
         return;
     }

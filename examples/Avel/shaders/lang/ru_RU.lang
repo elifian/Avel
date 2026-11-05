@@ -87,6 +87,7 @@ value.AURORA.1=Иногда, чаще в холодных биомах
 value.AURORA.2=Каждую ясную ночь
 option.AURORA_BRIGHTNESS=Яркость сияния
 option.WATER_ALPHA=Непрозрачность воды
+option.WATER_DEPTH_DARKENING=Затемнение глубины
 option.WATER_WAVES=Волны на воде
 option.WATER_WAVE_STRENGTH=Сила волн
 option.WATER_WAVE_SPEED=Скорость волн

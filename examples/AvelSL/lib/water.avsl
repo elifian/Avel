@@ -24,6 +24,8 @@ vec4 shadeWater(vec3 waterTint, vec4 texel, vec2 lightmapCoord, vec3 viewPositio
     vec3 tint = waterTint * vec3(WATERCOLOR_R, WATERCOLOR_G, WATERCOLOR_B);
     vec3 surface = shade(texel.rgb * texel.rgb * tint, lightmapCoord, viewPosition, viewNormal, MATERIAL_SOLID, 1.0,
             0.0);
+    float depthFade = isEyeInWater == 0 ? 1.0 - exp(-max(thickness, 0.0) * WATER_DEPTH_DARKENING) : 0.0;
+    surface = mix(surface, waterFogColor(skyLight), depthFade);
     float facing = max(dot(-viewDir, normal), 0.0);
     float fresnel = avel.waterFresnel(facing);
     vec3 reflected = reflect(viewDir, normal);
@@ -43,7 +45,8 @@ vec4 shadeWater(vec3 waterTint, vec4 texel, vec2 lightmapCoord, vec3 viewPositio
         }
     }
 
-    float opacity = avel.waterOpacity(texel.a, thickness, facing, WATER_ALPHA);
+    // Thickness goes through depthFade alone; passing it here too would stack a second, fixed depth opacity.
+    float opacity = mix(avel.waterOpacity(texel.a, 0.0, facing, WATER_ALPHA), 1.0, depthFade);
     if (isEyeInWater == 1) {
         fresnel = 1.0 - facing * 0.7;
         reflection = waterFogColor(skyLight) * 1.5;
