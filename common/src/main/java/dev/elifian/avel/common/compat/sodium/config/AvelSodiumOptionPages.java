@@ -42,7 +42,7 @@
     //$$ public static List<Page> createPages() {
         //$$ AvelVideoSettings settings = AvelVideoSettings.get();
         //$$ settings.loadProfile();
-        //$$ List<Page> pages = new ArrayList<>(List.of(createShadersPage(settings), createRenderingPage(settings), createToolsPage(settings), createSpecialPage(settings), createExperimentalPage()));
+        //$$ List<Page> pages = new ArrayList<>(List.of(createShadersPage(settings), createRenderingPage(settings), createToolsPage(settings), createSpecialPage(settings), createExperimentalPage(settings)));
         //$$ if (settings.hasDistantHorizons()) pages.add(createDistantHorizonsPage());
         //$$ return pages;
     //$$ }
@@ -115,9 +115,12 @@
         //$$ return Page.of("special", special);
     //$$ }
 //$$
-    //$$ private static Page createExperimentalPage() {
-        //$$ OptionGroup experimental = OptionGroup.createBuilder().add(toggle("spread_entity_ticks", AvelConfig.SPREAD_ENTITY_TICKS, AvelVideoSettings::applySpreadEntityTicks, AvelVideoSettings::loadSpreadEntityTicks)).build();
+    //$$ private static Page createExperimentalPage(AvelVideoSettings settings) {
+        //$$ OptionGroup experimental = OptionGroup.createBuilder()
+                //$$ .add(toggle("spread_entity_ticks", AvelConfig.SPREAD_ENTITY_TICKS, AvelVideoSettings::applySpreadEntityTicks, AvelVideoSettings::loadSpreadEntityTicks))
+                //$$ .add(toggle("text_mesh_cache", AvelConfig.TEXT_MESH_CACHE, AvelVideoSettings::applyTextMeshCache, AvelVideoSettings::loadTextMeshCache))
                 //$$ .add(farOpaqueLeavesSlider(settings))
+                //$$ .build();
         //$$ return Page.of("experimental", experimental);
     //$$ }
 //$$

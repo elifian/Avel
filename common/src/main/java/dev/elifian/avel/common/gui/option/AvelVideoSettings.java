@@ -217,6 +217,14 @@ public final class AvelVideoSettings {
         AvelRuntimeManager.get().setSetting(AvelConfig.SPREAD_ENTITY_TICKS, value);
     }
 
+    public boolean loadTextMeshCache() {
+        return AvelRuntimeManager.get().setting(AvelConfig.TEXT_MESH_CACHE);
+    }
+
+    public void applyTextMeshCache(boolean value) {
+        AvelRuntimeManager.get().setSetting(AvelConfig.TEXT_MESH_CACHE, value);
+    }
+
     public boolean loadFarOpaqueLeaves() {
         return AvelRuntimeManager.get().setting(AvelConfig.FAR_OPAQUE_LEAVES);
     }

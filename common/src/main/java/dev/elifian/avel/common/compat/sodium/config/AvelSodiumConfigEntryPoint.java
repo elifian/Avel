@@ -175,7 +175,9 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
         }
 
         private OptionPageBuilder createExperimentalPage() {
-            OptionGroupBuilder experimental = this.builder.createOptionGroup().addOption(toggle("spread_entity_ticks", AvelConfig.SPREAD_ENTITY_TICKS, OptionImpact.MEDIUM).setBinding(this.settings::applySpreadEntityTicks, this.settings::loadSpreadEntityTicks));
+            OptionGroupBuilder experimental = this.builder.createOptionGroup()
+                    .addOption(toggle("spread_entity_ticks", AvelConfig.SPREAD_ENTITY_TICKS, OptionImpact.MEDIUM).setBinding(this.settings::applySpreadEntityTicks, this.settings::loadSpreadEntityTicks))
+                    .addOption(toggle("text_mesh_cache", AvelConfig.TEXT_MESH_CACHE, OptionImpact.LOW).setBinding(this.settings::applyTextMeshCache, this.settings::loadTextMeshCache))
                     .addOption(farOpaqueLeavesSlider());
             return page("experimental", experimental);
         }

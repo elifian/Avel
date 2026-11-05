@@ -499,6 +499,8 @@
   "avel.calibration.doctor.term.tritan.3": "Tritanopia",
   "avel.video.spread_entity_ticks": "Spread Mob Ticks",
   "avel.video.spread_entity_ticks.tooltip": "Ticks each mob on the client at its own moment between two game ticks instead of all at once, which smooths frame times with many mobs around. Covers every mob, not only ChaosLib mobs. Your own character and what you ride are not affected. Mobs from mods that expect vanilla timing may twitch; turn it off if they do.",
+  "avel.video.text_mesh_cache": "Text Mesh Cache",
+  "avel.video.text_mesh_cache.tooltip": "Remembers the glyph geometry of sign text, name tags and text displays and replays it with the current position and light instead of laying the text out every frame. Text that is obfuscated or keeps changing is drawn normally. The cache is cleared when resources or the language change.",
   "avel.video.far_opaque_leaves": "Solid Far Leaves",
   "avel.video.far_opaque_leaves.tooltip": "Needs Sodium. Leaves farther than the set distance are drawn as solid blocks: no see-through holes and no faces between neighbouring leaves. Distant trees look denser and flatter but cost less. Leaves near you are unchanged. Chunk sections are rebuilt when the checkbox or the distance changes and when you move to a different distance band.",
   "avel.video.far_leaves.blocks": "%s blocks",

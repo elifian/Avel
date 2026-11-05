@@ -7,6 +7,9 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+//#if MC >= 1.21.1 && MC < 26.3
+import dev.elifian.avel.common.world.text.AvelTextMeshCache;
+//#endif
 
 @Mixin(EntityRenderer.class)
 public abstract class EntityRendererMixin {
@@ -18,11 +21,17 @@ public abstract class EntityRendererMixin {
             return;
         }
         AvelMaterialIds.beginNameTag();
+//#if MC >= 1.21.1 && MC < 26.3
+        AvelTextMeshCache.enterComponents();
+//#endif
     }
 
     @Inject(method = NAME_TAG, at = @At("RETURN"))
     private void avel$endNameTag(CallbackInfo ci) {
         AvelMaterialIds.endSpecialEntity();
+//#if MC >= 1.21.1 && MC < 26.3
+        AvelTextMeshCache.leave();
+//#endif
     }
 
 //#if MC >= 26.3
