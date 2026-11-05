@@ -41,6 +41,10 @@ public final class AvelFlywheelDraws {
     private static final long[] HOST_BLOCK_SIZES = new long[AvelFlywheelProgram.FLYWHEEL_BLOCK_BINDINGS];
 
     private static ChaosGpuRenderPass boundPass;
+    private static ChaosGpuPipeline boundPipeline;
+    private static AvelFlywheelProgram boundProgram;
+    private static int boundFlywheelProgram;
+    private static Material boundMaterial;
     private static boolean hasHostBlocks;
     private static int replacedTextureUnits;
     private static boolean areHostBindingsReplaced;
@@ -50,8 +54,14 @@ public final class AvelFlywheelDraws {
     private AvelFlywheelDraws() {
     }
 
-    public static void beforeSetup() {
+    public static boolean beforeSetup(Material material) {
+        if (boundPass != null && GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM) == boundFlywheelProgram && hasSameState(boundMaterial, material)) {
+            GlStateManager._glUseProgram(ChaosGlInterop.id(boundPipeline));
+            boundProgram.mirrorInto(boundPipeline, casterCullRange);
+            return true;
+        }
         release();
+        return false;
     }
 
     public static void afterSetup(Material material) {
@@ -115,6 +125,10 @@ public final class AvelFlywheelDraws {
         }
         program.mirrorInto(pipeline, casterCullRange);
         for (AvelFlywheelProgram.Block block : program.blocks()) bindHostBlock(AvelFlywheelProgram.MIRRORED_BLOCK_BASE + block.binding(), block.binding());
+        boundPipeline = pipeline;
+        boundProgram = program;
+        boundFlywheelProgram = flywheelProgram;
+        boundMaterial = material;
         return true;
     }
 
@@ -136,10 +150,17 @@ public final class AvelFlywheelDraws {
         return material.transparency() != Transparency.OPAQUE;
     }
 
+    private static boolean hasSameState(Material bound, Material next) {
+        return bound == next || (bound.blur() == next.blur() && bound.mipmap() == next.mipmap() && bound.backfaceCulling() == next.backfaceCulling() && bound.polygonOffset() == next.polygonOffset() && bound.depthTest() == next.depthTest() && bound.transparency() == next.transparency() && bound.writeMask() == next.writeMask() && bound.cutout() == next.cutout() && bound.texture().equals(next.texture()));
+    }
+
     private static void release() {
         ChaosGpuRenderPass pass = boundPass;
         if (pass == null) return;
         boundPass = null;
+        boundPipeline = null;
+        boundProgram = null;
+        boundMaterial = null;
         try {
             pass.close();
         } finally {

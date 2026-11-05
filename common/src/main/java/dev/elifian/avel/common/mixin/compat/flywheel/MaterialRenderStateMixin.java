@@ -12,9 +12,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = MaterialRenderState.class, remap = false)
 abstract class MaterialRenderStateMixin implements AvelFlywheelMaterialHooks {
-    @Inject(method = "setup", at = @At("HEAD"), require = 0, remap = false)
-    private static void avel$releasePackDraw(Material material, CallbackInfo info) {
-        AvelFlywheelDraws.beforeSetup();
+    @Inject(method = "setup", at = @At("HEAD"), cancellable = true, require = 0, remap = false)
+    private static void avel$reusePackDraw(Material material, CallbackInfo info) {
+        if (AvelFlywheelDraws.beforeSetup(material)) info.cancel();
     }
 
     @Inject(method = "setup", at = @At("RETURN"), require = 0, remap = false)
