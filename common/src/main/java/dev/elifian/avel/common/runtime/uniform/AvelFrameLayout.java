@@ -298,6 +298,8 @@ public final class AvelFrameLayout {
         layout.floatValue("avelPuddleWetness");
         layout.floatValue("avelPostWeight");
         layout.floatValue("avelColorBlindnessSeverity");
+        layout.floatValue("avelColorBlindnessRedGreen");
+        layout.floatValue("avelColorBlindnessBlueYellow");
         layout.floatValue("avelBrightnessLimit");
         layout.floatValue("avelScreenEffectScale");
         layout.floatValue("avelFovEffectScale");

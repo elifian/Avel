@@ -308,8 +308,10 @@ afterwards. Declare the ones you use like any uniform:
 
 | Uniform | Type | Meaning |
 | --- | --- | --- |
-| `avelColorBlindness` | `int` | 0 typical, 1 protan, 2 deutan, 3 tritan (from the calibration or a doctor's diagnosis) |
-| `avelColorBlindnessSeverity` | `float` | 0..1, 1 = the cone type is missing |
+| `avelColorBlindness` | `int` | 0 typical, 1 protan, 2 deutan, 3 tritan: the axis with the larger loss (from the calibration or a doctor's diagnosis) |
+| `avelColorBlindnessSeverity` | `float` | 0..1 loss of that axis, 1 = the cone type is missing |
+| `avelColorBlindnessRedGreen` | `float` | 0..1 red-green loss (L or M cones, type in `avelColorBlindness` when it dominates) |
+| `avelColorBlindnessBlueYellow` | `float` | 0..1 blue-yellow loss (S cones); both can be set at once |
 | `avelColorCorrection` | `int` | 1 when Avel corrects colors after your final pass |
 | `avelFlashProtection` | `int` | 1 when the player turned on Flash Protection: skip strobes, lightning flashes, sudden bloom |
 | `avelBrightnessLimit` | `float` | 0.4..1 in display (sRGB) units, 1 = no limit |

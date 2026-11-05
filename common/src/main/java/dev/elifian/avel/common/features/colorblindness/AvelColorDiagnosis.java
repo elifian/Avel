@@ -2,15 +2,14 @@ package dev.elifian.avel.common.features.colorblindness;
 
 import net.minecraft.util.Mth;
 
-public record AvelColorDiagnosis(AvelColorProfile.Deficiency deficiency, float severity, float lSeverity, float mSeverity, float sSeverity) {
+public record AvelColorDiagnosis(AvelColorProfile.RedGreen redGreenType, float redGreen, float blueYellow, float lSeverity, float mSeverity, float sSeverity) {
     public static final double NORMAL_L_THRESHOLD = 0.02;
     public static final double NORMAL_M_THRESHOLD = 0.02;
     public static final double NORMAL_S_THRESHOLD = 0.05;
 
     private static final float RED_GREEN_MIN_SEVERITY = 0.3f;
     private static final float CLEAR_RED_GREEN_SEVERITY = 0.6f;
-    private static final float TRITAN_MIN_SEVERITY = 0.4f;
-    private static final float TRITAN_MARGIN = 0.2f;
+    private static final float BLUE_YELLOW_MIN_SEVERITY = 0.4f;
     private static final float CLEAR_CONE_ASYMMETRY = 0.3f;
     private static final int MIN_EXPRESS_VOTES = 3;
     private static final float BORDERLINE_SEVERITY = 0.12f;
@@ -20,33 +19,36 @@ public record AvelColorDiagnosis(AvelColorProfile.Deficiency deficiency, float s
         float lSeverity = l.severity(NORMAL_L_THRESHOLD);
         float mSeverity = m.severity(NORMAL_M_THRESHOLD);
         float sSeverity = s.severity(NORMAL_S_THRESHOLD);
-        float redGreen = Math.max(lSeverity, mSeverity);
-        if (sSeverity >= TRITAN_MIN_SEVERITY && sSeverity >= redGreen + TRITAN_MARGIN) {
-            return new AvelColorDiagnosis(AvelColorProfile.Deficiency.TRITAN, sSeverity, lSeverity, mSeverity, sSeverity);
-        }
-        if (redGreen < RED_GREEN_MIN_SEVERITY || redGreen < CLEAR_RED_GREEN_SEVERITY && votes.seesOriginalAsOdd()) {
-            return new AvelColorDiagnosis(AvelColorProfile.Deficiency.NONE, 0.0f, lSeverity, mSeverity, sSeverity);
-        }
+        float coneRedGreen = Math.max(lSeverity, mSeverity);
+        float blueYellow = sSeverity >= BLUE_YELLOW_MIN_SEVERITY ? sSeverity : 0.0f;
         float protanScore = protanScore(lSeverity, mSeverity, votes);
-        AvelColorProfile.Deficiency deficiency = protanScore > 0.0f ? AvelColorProfile.Deficiency.PROTAN : AvelColorProfile.Deficiency.DEUTAN;
-        return new AvelColorDiagnosis(deficiency, redGreen, lSeverity, mSeverity, sSeverity);
+        AvelColorProfile.RedGreen type = protanScore > 0.0f ? AvelColorProfile.RedGreen.PROTAN : AvelColorProfile.RedGreen.DEUTAN;
+        boolean isRedGreenVetoed = coneRedGreen < CLEAR_RED_GREEN_SEVERITY && votes.seesOriginalAsOdd();
+        float redGreen = coneRedGreen < RED_GREEN_MIN_SEVERITY || isRedGreenVetoed ? 0.0f : coneRedGreen;
+        return new AvelColorDiagnosis(type, redGreen, blueYellow, lSeverity, mSeverity, sSeverity);
+    }
+
+    public boolean hasLoss() {
+        return this.redGreen > 0.0f || this.blueYellow > 0.0f;
+    }
+
+    public AvelColorProfile profile() {
+        return AvelColorProfile.recommended(this.redGreenType, this.redGreen, this.blueYellow, AvelColorProfile.DEFAULT_STRENGTH);
     }
 
     public boolean isRedGreenBorderline() {
         return Math.abs(Math.max(this.lSeverity, this.mSeverity) - RED_GREEN_MIN_SEVERITY) < BORDERLINE_SEVERITY;
     }
 
-    public boolean isTritanBorderline() {
-        float redGreen = Math.max(this.lSeverity, this.mSeverity);
-        return Math.abs(this.sSeverity - TRITAN_MIN_SEVERITY) < BORDERLINE_SEVERITY && this.sSeverity > redGreen + TRITAN_MARGIN - BORDERLINE_SEVERITY;
+    public boolean isBlueYellowBorderline() {
+        return Math.abs(this.sSeverity - BLUE_YELLOW_MIN_SEVERITY) < BORDERLINE_SEVERITY;
     }
 
     public boolean isExpressBorderline(ExpressVotes votes) {
-        float redGreen = Math.max(this.lSeverity, this.mSeverity);
+        float coneRedGreen = Math.max(this.lSeverity, this.mSeverity);
         int simulationVotes = votes.pickedDeutanSimulation() + votes.pickedProtanSimulation();
-        boolean isVetoUnclear = redGreen >= RED_GREEN_MIN_SEVERITY && redGreen < CLEAR_RED_GREEN_SEVERITY && Math.abs(votes.pickedOriginal() - simulationVotes) <= 1;
-        boolean isRedGreen = this.deficiency == AvelColorProfile.Deficiency.PROTAN || this.deficiency == AvelColorProfile.Deficiency.DEUTAN;
-        boolean isTypeUnclear = isRedGreen && Math.abs(protanScore(this.lSeverity, this.mSeverity, votes)) < BORDERLINE_TYPE_SCORE;
+        boolean isVetoUnclear = coneRedGreen >= RED_GREEN_MIN_SEVERITY && coneRedGreen < CLEAR_RED_GREEN_SEVERITY && Math.abs(votes.pickedOriginal() - simulationVotes) <= 1;
+        boolean isTypeUnclear = this.redGreen > 0.0f && Math.abs(protanScore(this.lSeverity, this.mSeverity, votes)) < BORDERLINE_TYPE_SCORE;
         return isVetoUnclear || isTypeUnclear;
     }
 

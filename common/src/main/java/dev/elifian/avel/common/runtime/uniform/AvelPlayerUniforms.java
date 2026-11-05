@@ -94,8 +94,10 @@ final class AvelPlayerUniforms {
 
     private static void writeAccessibility(AvelFrameWriter frame) {
         AvelColorProfile colorBlindness = AvelColorCorrection.get().savedProfile();
-        frame.integer("avelColorBlindness", colorBlindness.deficiency().ordinal());
-        frame.scalar("avelColorBlindnessSeverity", colorBlindness.severity());
+        frame.integer("avelColorBlindness", colorBlindness.dominant().ordinal());
+        frame.scalar("avelColorBlindnessSeverity", colorBlindness.dominantSeverity());
+        frame.scalar("avelColorBlindnessRedGreen", colorBlindness.redGreen());
+        frame.scalar("avelColorBlindnessBlueYellow", colorBlindness.blueYellow());
         frame.flag("avelColorCorrection", colorBlindness.corrects());
         frame.flag("avelFlashProtection", AvelRuntimeManager.get().setting(AvelConfig.FLASH_PROTECTION));
         frame.scalar("avelBrightnessLimit", AvelComfortFilter.brightnessLimit());

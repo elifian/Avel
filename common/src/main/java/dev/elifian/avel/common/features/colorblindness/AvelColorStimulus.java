@@ -30,7 +30,7 @@ public final class AvelColorStimulus {
     private ChaosGpuPipeline pipeline;
     private boolean hasFailed;
 
-    public void drawRing(Viewport viewport, Ring ring, int noiseSeed, AvelColorProfile correction) {
+    public void drawRing(Viewport viewport, Ring ring, int noiseSeed) {
         ChaosGpuRenderPass pass = this.begin(viewport);
         if (pass == null) return;
         try {
@@ -42,7 +42,6 @@ public final class AvelColorStimulus {
             pass.uniformFloat3(this.pipeline.uniform("stimulusBackground"), ring.background()[0], ring.background()[1], ring.background()[2]);
             pass.uniformFloat3(this.pipeline.uniform("stimulusTarget"), target[0], target[1], target[2]);
             pass.uniformFloat(this.pipeline.uniform("stimulusGap"), ring.gapAngle());
-            this.bindCorrection(pass, correction);
             pass.drawFullscreen();
         } finally {
             this.end(pass);
@@ -60,17 +59,10 @@ public final class AvelColorStimulus {
             pass.uniformFloat3(this.pipeline.uniform("stimulusSimulationRow0"), simulation[0], simulation[1], simulation[2]);
             pass.uniformFloat3(this.pipeline.uniform("stimulusSimulationRow1"), simulation[3], simulation[4], simulation[5]);
             pass.uniformFloat3(this.pipeline.uniform("stimulusSimulationRow2"), simulation[6], simulation[7], simulation[8]);
-            this.bindCorrection(pass, null);
             pass.drawFullscreen();
         } finally {
             this.end(pass);
         }
-    }
-
-    private void bindCorrection(ChaosGpuRenderPass pass, AvelColorProfile correction) {
-        boolean isCorrected = correction != null && correction.corrects();
-        pass.uniformInt(this.pipeline.uniform("stimulusCorrected"), isCorrected ? 1 : 0);
-        if (isCorrected) AvelColorCorrection.get().bindProfile(pass, this.pipeline, correction);
     }
 
     private ChaosGpuRenderPass begin(Viewport viewport) {

@@ -21,7 +21,6 @@ uniform float stimulusNoise;
 uniform vec3 stimulusBackground;
 uniform vec3 stimulusTarget;
 uniform float stimulusGap;
-uniform bool stimulusCorrected;
 uniform vec3 stimulusSimulationRow0;
 uniform vec3 stimulusSimulationRow1;
 uniform vec3 stimulusSimulationRow2;
@@ -103,9 +102,6 @@ void main() {
     vec2 local = (gl_FragCoord.xy - stimulusViewport.xy) / stimulusViewport.zw * 2.0 - 1.0;
     float pixel = 2.0 / stimulusViewport.z;
     vec3 linear = tiles(local, pixel);
-    if (stimulusCorrected) {
-        linear = colorCorrect(linear);
-    }
     float dither = (random(ivec2(gl_FragCoord.xy), uint(stimulusNoiseSeed), 9u) - 0.5) / 255.0;
     color = vec4(clamp(colorToEncoded(max(linear, vec3(0.0))) + dither, 0.0, 1.0), 1.0);
 }

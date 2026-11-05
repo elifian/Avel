@@ -39,7 +39,7 @@ Every pack is turned into a render graph once, when it loads. After that, each f
 
 ### Accessibility
 
-- **Colour blindness correction.** A short test in game finds which colours you confuse and how strongly, then tunes a correction while you look at items and the world.
+- **Colour blindness correction.** A short test in game measures red-green and blue-yellow colour vision separately, so combined losses are covered too, then tunes a correction while you look at items and the world.
 
 ### For mod developers
 
