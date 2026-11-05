@@ -380,6 +380,30 @@ class AvelGlslTransformerTest {
     }
 
     @Test
+    void layoutStorageBlocksKeepTheirBindings() {
+        AvelVertexLayout layout = AvelVertexLayouts.registerModDraw("test_storage_layout", List.of(), "layout(std430, binding = 5) restrict readonly buffer LayoutInstances { uint layoutInstances[]; };\nvoid avel_vertex_init() {}\n", 0, 0);
+        String vertex = """
+                #version 450 core
+                buffer exposure { float average; } exposureData;
+                void main() { gl_Position = vec4(exposureData.average + float(layoutInstances[0])); }
+                """;
+        String fragment = """
+                #version 450 core
+                layout(location = 0) out vec4 color;
+                void main() { color = vec4(1.0); }
+                """;
+        Map<AvelShaderStage, String> stages = new EnumMap<>(AvelShaderStage.class);
+        stages.put(AvelShaderStage.VERTEX, vertex);
+        stages.put(AvelShaderStage.FRAGMENT, fragment);
+        AvelProgramSource program = new AvelProgramSource(AvelDimension.OVERWORLD, AvelProgramId.of(AvelProgramKind.GBUFFERS_TERRAIN), "gbuffers_terrain", stages, new AvelProgramDirectives(new int[] {0}, null, null, null, null, Map.of(), Map.of("exposure", 2)));
+        AvelTransformedProgram result = AvelGlslTransformer.transform(program, context(AvelProgramKind.GBUFFERS_TERRAIN, new int[] {0}, layout, MODERN_GLSL, Map.of(), Map.of(), List.of()));
+        String text = result.stages().get(AvelShaderStage.VERTEX);
+        assertEquals(List.of(), result.errors());
+        assertEquals("layout(std430, binding = 5) restrict readonly buffer LayoutInstances { uint layoutInstances[]; };", line(text, "buffer LayoutInstances"));
+        assertEquals("layout(std430, binding = 2) buffer exposure { float average; } exposureData;", line(text, "buffer exposure"));
+    }
+
+    @Test
     void zeroInitialisesPrivateVariables() {
         String fragment = """
                 #version 330 core

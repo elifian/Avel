@@ -1,14 +1,18 @@
 package dev.elifian.avel.common.glsl.transform.rewrite;
 
+import dev.elifian.avel.common.glsl.layout.AvelVertexLayout;
 import dev.elifian.avel.common.glsl.transform.AvelStageContext;
 import dev.elifian.avel.common.glsl.transform.parse.AvelGlslDeclarations.ParsedStatement;
 import dev.elifian.avel.common.glsl.transform.parse.AvelGlslDeclarations.StatementKind;
 import dev.elifian.avel.common.glsl.transform.parse.AvelGlslDeclarations;
+import dev.elifian.avel.common.glsl.transform.parse.AvelGlslLexer;
 import dev.elifian.avel.common.glsl.transform.parse.AvelGlslLexer.Token;
 import dev.elifian.avel.common.glsl.transform.parse.AvelGlslTypes;
 import dev.elifian.avel.common.glsl.transform.parse.AvelTokenEdits;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public final class AvelSamplerBindings {
     private static final String BINDING = "binding";
@@ -23,14 +27,26 @@ public final class AvelSamplerBindings {
     public static String bind(AvelStageContext stage, List<Token> tokens) {
         AvelTokenEdits edits = new AvelTokenEdits(tokens);
         Map<String, Integer> storageBuffers = stage.program().source().directives().storageBuffers();
+        Set<String> layoutStorageBlocks = layoutStorageBlocks(stage);
         for (ParsedStatement parsed : AvelGlslDeclarations.parse(tokens)) {
             if (isUnboundOpaqueUniform(tokens, parsed)) {
                 bindDeclaration(stage, edits, parsed);
-            } else if (parsed.hasQualifier(STORAGE_QUALIFIER)) {
+            } else if (parsed.hasQualifier(STORAGE_QUALIFIER) && !layoutStorageBlocks.contains(blockName(tokens, parsed))) {
                 bindStorageBlock(stage, edits, tokens, parsed, storageBuffers);
             }
         }
         return edits.render();
+    }
+
+    private static Set<String> layoutStorageBlocks(AvelStageContext stage) {
+        AvelVertexLayout layout = stage.program().context().vertexLayout();
+        if (!stage.isVertex() || layout == null || !layout.prelude().contains(STORAGE_QUALIFIER)) return Set.of();
+        List<Token> tokens = AvelGlslLexer.tokenize(layout.prelude());
+        Set<String> names = new HashSet<>();
+        for (ParsedStatement parsed : AvelGlslDeclarations.parse(tokens)) {
+            if (parsed.hasQualifier(STORAGE_QUALIFIER)) names.add(blockName(tokens, parsed));
+        }
+        return names;
     }
 
     private static boolean isUnboundOpaqueUniform(List<Token> tokens, ParsedStatement parsed) {
