@@ -192,20 +192,20 @@ public final class AvelShadowPass {
         if (reusesEntities) {
             this.heldEntityUpdates++;
             drawEntities(camera, view, casters, EntityGroup.PLAYER);
-        } else if (holdsEntities) {
-            drawEntities(camera, view, casters, EntityGroup.OTHERS);
-            drawBlockEntities(camera, view, casters);
-            this.targets.holdShadowCasters();
-            this.heldEntityUpdates = 0;
-            drawEntities(camera, view, casters, EntityGroup.PLAYER);
         } else {
-            drawEntities(camera, view, casters, EntityGroup.ALL);
+            drawEntities(camera, view, casters, holdsEntities ? EntityGroup.OTHERS : EntityGroup.ALL);
             drawBlockEntities(camera, view, casters);
+            drawModCasters(camera, view, false);
+            if (holdsEntities) {
+                releaseVanillaShader();
+                this.targets.holdShadowCasters();
+                this.heldEntityUpdates = 0;
+                drawEntities(camera, view, casters, EntityGroup.PLAYER);
+            }
         }
         //#if MC >= 1.21.1 && MC < 26.3
         if (shouldDrawOpaqueTerrain()) drawSubLevels(view);
         //#endif
-        drawModCasters(camera, view, false);
         releaseVanillaShader();
         int copiesScope = this.profiler.begin(AvelProfileKind.SHADOW, "copies");
         this.targets.copyShadowDepth();

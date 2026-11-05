@@ -107,7 +107,7 @@
   "avel.video.shadow_entities": "Entity Shadows",
   "avel.video.shadow_entities.tooltip": "How far from the camera mobs and players cast shadows. Each one is drawn again on the CPU for the shadow map, so lower values help in crowded places. Applies at once.",
   "avel.video.shadow_entity_cadence": "Entity Shadow Updates",
-  "avel.video.shadow_entity_cadence.tooltip": "Redraw shadows of mobs, other players and block entities only on every Nth shadow update; your own player stays smooth. Saves CPU time, other moving shadows lag a little. Needs Shadow Reuse.",
+  "avel.video.shadow_entity_cadence.tooltip": "Redraw shadows of mobs, other players, block entities and Flywheel models only on every Nth shadow update; your own player stays smooth. Saves CPU time, other moving shadows lag a little. Needs Shadow Reuse.",
   "avel.video.shadow_entity_cadence.every_update": "Every update",
   "avel.video.shadow_entity_cadence.updates": "Every %s updates",
   "avel.video.adaptive_frame_pacing": "Adaptive Frame Pacing",
