@@ -63,7 +63,7 @@ public final class AvelFrameScheduler {
     private static final String SHADOW_PROFILE_SCOPE = "shadow";
     private static final int MINIMUM_VIEW_SIZE = 1;
     private static final float OPAQUE_ALPHA = 1.0f;
-    private static final int HOST_STATE_BEFORE_PASSES = ChaosGpuHostState.TEXTURE_UNIT | ChaosGpuHostState.RESET_BINDINGS;
+    private static final int HOST_STATE_BEFORE_PASSES = ChaosGpuHostState.TEXTURE_UNIT | ChaosGpuHostState.RESET_BINDINGS | ChaosGpuHostState.RENDER_STATE;
 
     private final float renderScale;
     private final int shadowCadence;

@@ -35,6 +35,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4fc;
 //#if MC < 26.3
 import dev.elifian.avel.common.runtime.draw.AvelVanillaShaderBinding;
+import dev.elifian.avel.common.runtime.frame.AvelMainTargetRedirect;
 //#endif
 //#if MC >= 26.3
 //$$ import com.mojang.blaze3d.pipeline.RenderTarget;
@@ -303,12 +304,15 @@ public final class AvelShadowPass {
     }
 
     private void leaveShadowPass() {
+        //#if MC < 26.3
+        AvelMainTargetRedirect.restorePendingMainTarget();
+        //#endif
         releaseVanillaShader();
-        this.frameState.setShadowPass(false);
-        this.frameState.setShadowPhase(null);
         //#if MC >= 26.3
         //$$ AvelShadowEntities.endShadowPass();
         //#endif
+        this.frameState.setShadowPass(false);
+        this.frameState.setShadowPhase(null);
         this.drawUniforms.writeShadowPassFlag(false);
         this.drawUniforms.enterRenderStage(AvelRenderStage.NONE, AvelFrameLayout.SKY_OBJECT_NONE);
         this.drawUniforms.resetChunkOffset();

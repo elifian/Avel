@@ -64,6 +64,7 @@ public final class AvelMaterialIds {
     private static final Reference2IntOpenHashMap<TrimMaterial> TRIM_ITEM_IDS = new Reference2IntOpenHashMap<>();
 
     private static int queuedDrawDepth;
+    private static BlockEntityDraw blockEntityDraw = BlockEntityDraw.NONE;
     private static int entityIdBeforeSpecialPart;
     private static AvelPackOnlyMaterialIds packOnlyIds = AvelPackOnlyMaterialIds.UNRESOLVED;
     private static int lastLevelIdentityHash;
@@ -136,13 +137,16 @@ public final class AvelMaterialIds {
         SAVED_ITEM_IDS.clear();
         entityIdBeforeSpecialPart = NO_ID;
         queuedDrawDepth = 0;
+        blockEntityDraw = BlockEntityDraw.NONE;
         AvelPipelineRuntime pipeline = activePipeline();
         if (pipeline != null) uploadIfChanged(pipeline, NO_DRAW_IDS);
     }
 
     private static void writeEntity(Entity rendered, float partialTick, AvelDrawIds ids) {
         if (AvelWorld.isActive()) {
-            ENTITY_MOTION.writeMotion(rendered, partialTick, ids);
+            AvelPipelineRuntime pipeline = activePipeline();
+            if (pipeline != null && pipeline.isRenderingShadow()) ids.clearMotion();
+            else ENTITY_MOTION.writeMotion(rendered, partialTick, ids);
             ids.entityId = entityId(rendered);
             ids.emission = materials().emission(rendered.getType());
             ids.objectEffects = objects().entityEffects(rendered.getUUID());
@@ -186,6 +190,7 @@ public final class AvelMaterialIds {
     }
 
     public static void endBlockEntity() {
+        blockEntityDraw = BlockEntityDraw.NONE;
         EMITTING_IDS.blockEntityId = NO_ID;
         EMITTING_IDS.emission = AvelEmission.NONE;
         EMITTING_IDS.objectEffects = AvelObjectDrawEffects.NONE;
@@ -254,6 +259,7 @@ public final class AvelMaterialIds {
         resetSubmitTracking();
         SAVED_ITEM_IDS.clear();
         queuedDrawDepth = 0;
+        blockEntityDraw = BlockEntityDraw.NONE;
     }
 
     private static AvelPipelineRuntime activePipeline() {
@@ -309,6 +315,12 @@ public final class AvelMaterialIds {
             TRIM_ITEM_IDS.put(material, materials().specialItemId(trimItemName));
         }
         return TRIM_ITEM_IDS.getInt(material);
+    }
+
+    private enum BlockEntityDraw {
+        NONE,
+        STARTED,
+        QUEUED
     }
 
     //#if MC >= 26.3
@@ -370,6 +382,7 @@ public final class AvelMaterialIds {
     }
 
     public static void beginBlockEntity(BlockEntity rendered) {
+        blockEntityDraw = BlockEntityDraw.STARTED;
         writeBlockEntity(rendered, EMITTING_IDS);
     }
 
@@ -405,15 +418,21 @@ public final class AvelMaterialIds {
     //#if MC < 26.3
     public static void emit(MultiBufferSource.BufferSource source) {
         if (isFlushingQueuedGeometry || source == Minecraft.getInstance().renderBuffers().crumblingBufferSource()) return;
+        if (blockEntityDraw == BlockEntityDraw.QUEUED && source == queuedSource) return;
         if (EMITTING_IDS.matches(QUEUED_IDS)) {
-            queuedSource = source;
+            queueUnder(source);
             return;
         }
         if (!RenderSystem.isOnRenderThread()) return;
         AvelPipelineRuntime pipeline = activePipeline();
         if (pipeline != null) drawGeometryQueuedUnderPreviousIds(source);
         QUEUED_IDS.copyFrom(EMITTING_IDS);
+        queueUnder(source);
+    }
+
+    private static void queueUnder(MultiBufferSource.BufferSource source) {
         queuedSource = source;
+        if (blockEntityDraw == BlockEntityDraw.STARTED) blockEntityDraw = BlockEntityDraw.QUEUED;
     }
 
     public static void beginArmor(LivingEntity wearer, EquipmentSlot slot) {

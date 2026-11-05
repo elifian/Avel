@@ -34,7 +34,7 @@ public final class AvelMainTargetRedirect {
     }
 
     public void restoreMainTargetBeforeHostUse() {
-        if (!this.frameState.isDrawingGbuffers()) {
+        if (!this.frameState.isDrawingGbuffers() && !this.frameState.isShadowPass()) {
             restoreMainTarget();
             return;
         }

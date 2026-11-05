@@ -1,6 +1,7 @@
 //#file-if MC < 26.3
 package dev.elifian.avel.common.world.render;
 
+import dev.elifian.avel.common.world.AvelWorld;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -22,7 +23,7 @@ public final class AvelEntityBatching {
     }
 
     public static void begin() {
-        isActive = true;
+        isActive = AvelWorld.isActive();
     }
 
     public static void flush() {
@@ -38,6 +39,7 @@ public final class AvelEntityBatching {
     }
 
     public static Iterable<Entity> groupedByType(Iterable<Entity> entities) {
+        if (!isActive) return entities;
         SORTED.clear();
         entities.forEach(SORTED::add);
         SORTED.sort(BY_TYPE);
