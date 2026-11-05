@@ -11,6 +11,7 @@ import java.util.Set;
 //#endif
 //#if MC < 26.3
 import dev.elifian.avel.common.runtime.material.AvelTranslucentEntityDraws;
+import dev.elifian.avel.common.runtime.material.AvelTranslucentEntityDraws.Order;
 import dev.elifian.avel.common.world.render.AvelEntityBatching;
 import dev.elifian.avel.common.world.render.AvelParticles;
 import net.minecraft.client.Camera;
@@ -45,14 +46,17 @@ public final class AvelPhaseHooks {
         AvelEntityBatching.begin();
     }
 
-    private static void finishOpaqueGeometry(boolean holdsEntityDraws) {
+    private static void finishOpaqueGeometry() {
         AvelHandHooks.drawSolidHands();
         enterPhase(AvelWorldPhase.DEFERRED);
-        if (holdsEntityDraws) {
-            enterPhase(AvelWorldPhase.ENTITIES_TRANSLUCENT);
-            AvelTranslucentEntityDraws.drawHeld();
-        }
+        drawHeldEntities(Order.AFTER_DEFERRED);
         enterPhase(AvelWorldPhase.TERRAIN_TRANSLUCENT);
+    }
+
+    private static void drawHeldEntities(Order order) {
+        if (!AvelWorld.isActive() || AvelFrameHooks.isRenderingRegion() || !AvelTranslucentEntityDraws.holds(order)) return;
+        enterPhase(AvelWorldPhase.ENTITIES_TRANSLUCENT);
+        AvelTranslucentEntityDraws.drawHeld(order);
     }
 //#else
     //$$ public static void onEntitiesSection() {
@@ -102,15 +106,16 @@ public final class AvelPhaseHooks {
 
     public static void onTranslucentSection(LightTexture lightTexture, Camera camera, float partialTick) {
         boolean isRegion = AvelFrameHooks.isRenderingRegion();
-        boolean holdsEntityDraws = !isRegion && AvelTranslucentEntityDraws.endCapture();
+        if (!isRegion) AvelTranslucentEntityDraws.endCapture();
         if (!isRegion && AvelParticles.selectParticlesBeforeDeferred()) {
             enterPhase(AvelWorldPhase.PARTICLES);
             Minecraft.getInstance().particleEngine.render(lightTexture, camera, partialTick);
         }
-        finishOpaqueGeometry(holdsEntityDraws);
+        finishOpaqueGeometry();
     }
 
     public static void onParticlesSection() {
+        drawHeldEntities(Order.AFTER_TRANSLUCENT_TERRAIN);
         enterPhase(AvelWorldPhase.PARTICLES);
         if (!AvelFrameHooks.isRenderingRegion()) AvelParticles.onParticlesSection();
     }
@@ -122,16 +127,17 @@ public final class AvelPhaseHooks {
 //$$
     //$$ public static void onTranslucentSection(PoseStack poseStack, LightTexture lightTexture, Camera camera, float partialTick) {
         //$$ boolean isRegion = AvelFrameHooks.isRenderingRegion();
-        //$$ boolean holdsEntityDraws = !isRegion && AvelTranslucentEntityDraws.endCapture();
+        //$$ if (!isRegion) AvelTranslucentEntityDraws.endCapture();
         //$$ if (!isRegion && AvelParticles.selectParticlesBeforeDeferred()) {
             //$$ enterPhase(AvelWorldPhase.PARTICLES);
             //$$ Minecraft minecraft = Minecraft.getInstance();
             //$$ minecraft.particleEngine.render(poseStack, minecraft.renderBuffers().bufferSource(), lightTexture, camera, partialTick);
         //$$ }
-        //$$ finishOpaqueGeometry(holdsEntityDraws);
+        //$$ finishOpaqueGeometry();
     //$$ }
 //$$
     //$$ public static void onParticlesSection() {
+        //$$ drawHeldEntities(Order.AFTER_TRANSLUCENT_TERRAIN);
         //$$ enterPhase(AvelWorldPhase.PARTICLES);
         //$$ if (!AvelFrameHooks.isRenderingRegion()) AvelParticles.onParticlesSection();
     //$$ }

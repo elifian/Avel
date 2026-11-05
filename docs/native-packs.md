@@ -267,6 +267,7 @@ shadow: { resolution: "SHADOW_RESOLUTION", distance: "SHADOW_DISTANCE", hardware
 | `underwaterOverlay` | bool | The vanilla underwater texture overlay. |
 | `separateAo` | bool | Vertex AO goes to the alpha of `avel_vertex_color()` instead of being baked into the colour. |
 | `oldLighting` | bool | Vanilla directional shading on blocks. |
+| `separateEntityDraws` | bool | Translucent entities (spectator and invisible players, ghosts, translucent items) draw after the deferred passes, so they don't overwrite the gbuffers of the surfaces behind them. |
 | `sunPathRotation` | number | Tilt of the sun path, in degrees. |
 | `dynamicHandLight` | bool | Light from the item in your hand. Turn it off if your pack lights the hand itself. |
 

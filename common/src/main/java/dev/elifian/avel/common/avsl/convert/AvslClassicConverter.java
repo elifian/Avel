@@ -78,7 +78,7 @@ public final class AvslClassicConverter {
     private static final List<String> PIPELINE_PREFIXES = List.of("colortex", "shadowcolor", "shadowtex", "depthtex", "gcolor", "gdepth", "gnormal", "composite", "gaux");
     private static final Set<String> CODE_EXTENSIONS = Set.of("vsh", "fsh", "gsh", "csh", "tcs", "tes", "glsl", "inc");
     private static final Set<String> CONVERTED_FILES = Set.of("shaders.properties", "dimension.properties");
-    private static final List<String> WORLD_SETTINGS = List.of("sun", "moon", "stars", "sky", "clouds", "weather", "weatherParticles", "dynamicHandLight", "vignette", "underwaterOverlay", "separateAo", "oldLighting");
+    private static final List<String> WORLD_SETTINGS = List.of("sun", "moon", "stars", "sky", "clouds", "weather", "weatherParticles", "dynamicHandLight", "vignette", "underwaterOverlay", "separateAo", "oldLighting", "separateEntityDraws");
     private static final Map<String, String> SHADOW_SETTINGS = new LinkedHashMap<>();
     private static final Set<String> CONSTANT_SETTINGS = Set.of("sunPathRotation", "shadowMapResolution", "shadowDistance", "shadowDistanceRenderMul", "entityShadowDistanceMul", "shadowHardwareFiltering");
     private static final Map<String, String> VANILLA_DIMENSIONS = Map.of("world0", "minecraft:overworld", "world-1", "minecraft:the_nether", "world1", "minecraft:the_end");
