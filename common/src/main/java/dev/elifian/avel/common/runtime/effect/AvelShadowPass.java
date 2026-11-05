@@ -37,6 +37,9 @@ import org.joml.Matrix4fc;
 import dev.elifian.avel.common.runtime.draw.AvelVanillaShaderBinding;
 import dev.elifian.avel.common.runtime.frame.AvelMainTargetRedirect;
 //#endif
+//#if MC >= 1.21.1 && MC < 26.3
+import dev.elifian.avel.common.compat.sable.AvelSableShadowCasters;
+//#endif
 //#if MC >= 26.3
 //$$ import com.mojang.blaze3d.pipeline.RenderTarget;
 //$$ import com.mojang.blaze3d.systems.RenderSystem;
@@ -199,6 +202,9 @@ public final class AvelShadowPass {
             drawEntities(camera, view, casters, EntityGroup.ALL);
             drawBlockEntities(camera, view, casters);
         }
+        //#if MC >= 1.21.1 && MC < 26.3
+        if (shouldDrawOpaqueTerrain()) drawSubLevels(view);
+        //#endif
         drawModCasters(camera, view, false);
         releaseVanillaShader();
         int copiesScope = this.profiler.begin(AvelProfileKind.SHADOW, "copies");
@@ -220,6 +226,9 @@ public final class AvelShadowPass {
         //$$ this.drawUniforms.setShadowProjection(view.projection());
         //#endif
         boolean isSodiumDrawingTerrain = false;
+        //#if MC >= 1.21.1 && MC < 26.3
+        AvelSableShadowCasters.beginStaticCasters();
+        //#endif
         try {
             this.frameState.setShadowPhase(AvelWorldPhase.TERRAIN_OPAQUE);
             isSodiumDrawingTerrain = beginTerrain(view);
@@ -235,6 +244,9 @@ public final class AvelShadowPass {
         } finally {
             endTerrain(isSodiumDrawingTerrain);
             releaseVanillaShader();
+            //#if MC >= 1.21.1 && MC < 26.3
+            AvelSableShadowCasters.endStaticCasters();
+            //#endif
             this.targets.endStaticShadowCasters();
             //#if MC >= 26.3
             //$$ this.drawUniforms.setShadowProjection(this.shadowMatrices.projection());
@@ -477,6 +489,18 @@ public final class AvelShadowPass {
     private static void drawVanillaLayer(RenderType layer, ShadowView view) {
         Vec3 camera = view.cameraPosition();
         AvelVanillaTerrain.renderLayer(layer, view.modelView(), view.projection(), camera.x, camera.y, camera.z);
+    }
+    //#endif
+    //#if MC >= 1.21.1 && MC < 26.3
+
+    private void drawSubLevels(ShadowView view) {
+        if (!AvelSableShadowCasters.hasSubLevels()) return;
+        int scope = this.profiler.begin(AvelProfileKind.SHADOW, "sublevels");
+        this.targets.shadowDirtyRegion().markUnbounded();
+        enterCasterPhase(AvelWorldPhase.TERRAIN_OPAQUE, AvelRenderStage.TERRAIN_SOLID);
+        AvelSableShadowCasters.drawShadowCasters(view.modelView(), view.projection(), view.cameraPosition());
+        releaseVanillaShader();
+        this.profiler.end(scope);
     }
     //#endif
 }

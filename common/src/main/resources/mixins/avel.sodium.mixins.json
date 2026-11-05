@@ -20,6 +20,7 @@
     "compat.flywheel.MaterialRenderStateMixin",
     "compat.flywheel.StorageMixin",
     "compat.indigo.AbstractBlockRenderContextMixin",
+    "compat.sable.SubLevelRenderDispatcherMixin",
     "compat.sable.VanillaSingleSubLevelRenderDataMixin",
     "compat.veil.FramebufferStackMixin",
     "compat.sodium.gui.CenteredFlatWidgetAccessor",
