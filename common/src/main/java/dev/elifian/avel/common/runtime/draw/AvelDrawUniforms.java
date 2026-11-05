@@ -282,6 +282,7 @@ public final class AvelDrawUniforms {
     }
 
     //#if MC < 26.3
+    private final Matrix4f drawTextureMatrix = new Matrix4f();
     private ShaderInstance capturedShader;
 
     public void jitterProjection(Uniform projection) {
@@ -298,6 +299,7 @@ public final class AvelDrawUniforms {
         selectSectionOf(shader);
         writeMatrices(this.drawModelView, this.drawProjection);
         writeColorModulatorOf(shader);
+        writeTextureMatrixOf(shader);
         writeChunkOffsetOf(shader);
         writeAlbedoTexture(RenderSystem.getShaderTexture(0));
         writeBlendFunction();
@@ -316,6 +318,8 @@ public final class AvelDrawUniforms {
             writeProjection(this.drawProjection);
         } else if (uniform == shader.COLOR_MODULATOR) {
             writeColorModulator(uniform.getFloatBuffer());
+        } else if (uniform == shader.TEXTURE_MATRIX) {
+            writeTextureMatrix(uniform.getFloatBuffer());
         }
     }
 
@@ -353,6 +357,16 @@ public final class AvelDrawUniforms {
         Uniform colorModulator = shader.COLOR_MODULATOR;
         if (colorModulator != null) writeColorModulator(colorModulator.getFloatBuffer());
         else resetColorModulator();
+    }
+
+    private void writeTextureMatrixOf(ShaderInstance shader) {
+        Uniform textureMatrix = shader.TEXTURE_MATRIX;
+        if (textureMatrix != null) writeTextureMatrix(textureMatrix.getFloatBuffer());
+        else this.frame.mat4At(TEXTURE_MATRIX, IDENTITY);
+    }
+
+    private void writeTextureMatrix(FloatBuffer matrix) {
+        this.frame.mat4At(TEXTURE_MATRIX, this.drawTextureMatrix.set(0, matrix));
     }
 
     private void writeChunkOffsetOf(ShaderInstance shader) {

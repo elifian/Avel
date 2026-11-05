@@ -42,7 +42,6 @@ import java.util.function.Supplier;
 import net.minecraft.client.renderer.ShaderInstance;
 
 public final class AvelVanillaShaderBinding {
-    private static final String LAYOUT_NAME_SEPARATOR = "_";
     private static final String UV0_ATTRIBUTE = "UV0";
     private static final int DRAW_HOST_STATE = ChaosGpuHostState.TEXTURE_UNIT;
 
@@ -334,7 +333,7 @@ public final class AvelVanillaShaderBinding {
         AvelVertexLayout layout = this.layoutsByFormat.get(format);
         if (layout == null) {
             List<String> attributes = format.getElementAttributeNames();
-            layout = AvelVertexLayouts.vanilla(String.join(LAYOUT_NAME_SEPARATOR, attributes), attributes);
+            layout = AvelVertexLayouts.vanilla(attributes);
             this.layoutsByFormat.put(format, layout);
         }
         return layout;

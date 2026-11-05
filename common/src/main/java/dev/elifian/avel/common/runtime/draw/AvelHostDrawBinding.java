@@ -62,7 +62,6 @@ import org.joml.Vector4f;
 
 public final class AvelHostDrawBinding {
     private static final int DRAW_HOST_STATE = ChaosGpuHostState.TEXTURE_UNIT;
-    private static final String LAYOUT_NAME_SEPARATOR = "_";
     private static final String UV0_ATTRIBUTE = "UV0";
     private static final String ALBEDO_SAMPLER = "Sampler0";
     private static final String DYNAMIC_TRANSFORMS = "DynamicTransforms";
@@ -291,7 +290,7 @@ public final class AvelHostDrawBinding {
                     .flatMap(binding -> binding.getElements().stream())
                     .map(element -> element.name())
                     .toList();
-            return AvelVertexLayouts.vanilla(String.join(LAYOUT_NAME_SEPARATOR, attributes), attributes);
+            return AvelVertexLayouts.vanilla(attributes);
         });
     }
 

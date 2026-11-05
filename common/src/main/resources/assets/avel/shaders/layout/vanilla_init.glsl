@@ -29,7 +29,7 @@ void avel_vertex_init() {
 #ifdef AVEL_LOCATION_Normal
     avel_normal = Normal;
 #else
-    avel_normal = vec3(0.0, 1.0, 0.0);
+    avel_normal = normalize(modelViewMatrixInverse[3].xyz - avel_position);
 #endif
 #ifdef AVEL_SUPPLIED_avel_Entity
     avel_entity = avel_Entity;

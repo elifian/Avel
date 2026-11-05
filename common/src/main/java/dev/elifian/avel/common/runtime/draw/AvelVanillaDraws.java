@@ -22,6 +22,8 @@ import java.util.Set;
 
 final class AvelVanillaDraws {
     private static final String UV0_ATTRIBUTE = "UV0";
+    private static final String LIGHTMAP_ATTRIBUTE = "UV2";
+    private static final String NORMAL_ATTRIBUTE = "Normal";
     private static final String POSITION_ATTRIBUTE = "Position";
     private static final char NAMESPACE_SEPARATOR = ':';
     private static final Set<AvelWorldPhase> GBUFFERS_PHASES = gbuffersPhases();
@@ -124,6 +126,7 @@ final class AvelVanillaDraws {
     private AvelProgramKind requestedKind(String shaderName, AvelVanillaShader shader, AvelWorldPhase phase, DrawPass drawPass) {
         AvelProgramFamily family = shader.providedFamily();
         AvelProgramKind kind = family != null ? AvelVanillaShaderMap.kind(family, phase) : AvelVanillaShaderMap.kind(shaderName, phase);
+        if (kind == null && drawPass != DrawPass.SHADOW && drawsModModel(shaderName, shader)) kind = AvelVanillaShaderMap.modModelKind(phase);
         if (kind == null && drawPass == DrawPass.SHADOW && castsModShadow(shaderName, shader, phase)) {
             return AvelProgramKind.GBUFFERS_ENTITIES;
         }
@@ -135,6 +138,11 @@ final class AvelVanillaDraws {
         boolean isEntityPhase = phase == AvelWorldPhase.ENTITIES || phase == AvelWorldPhase.BLOCK_ENTITIES;
         List<String> attributes = shader.layout().attributes();
         return isEntityPhase && shaderName.indexOf(NAMESPACE_SEPARATOR) >= 0 && attributes.contains(POSITION_ATTRIBUTE) && attributes.contains(UV0_ATTRIBUTE);
+    }
+
+    private static boolean drawsModModel(String shaderName, AvelVanillaShader shader) {
+        List<String> attributes = shader.layout().attributes();
+        return shaderName.indexOf(NAMESPACE_SEPARATOR) >= 0 && attributes.contains(POSITION_ATTRIBUTE) && attributes.contains(UV0_ATTRIBUTE) && attributes.contains(LIGHTMAP_ATTRIBUTE) && attributes.contains(NORMAL_ATTRIBUTE);
     }
 
     private static List<AvelShaderInjection> withShaderInjections(AvelVanillaShader shader, List<AvelShaderInjection> familyInjected) {

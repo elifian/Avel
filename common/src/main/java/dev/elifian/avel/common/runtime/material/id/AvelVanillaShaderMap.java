@@ -95,6 +95,16 @@ public final class AvelVanillaShaderMap {
         };
     }
 
+    public static AvelProgramKind modModelKind(AvelWorldPhase phase) {
+        return switch (phase) {
+            case ENTITIES -> AvelProgramKind.GBUFFERS_ENTITIES;
+            case ENTITIES_TRANSLUCENT -> AvelProgramKind.GBUFFERS_ENTITIES_TRANSLUCENT;
+            case BLOCK_ENTITIES -> AvelProgramKind.GBUFFERS_BLOCK;
+            case HAND, HAND_TRANSLUCENT -> handKindByTranslucency(phase == AvelWorldPhase.HAND_TRANSLUCENT);
+            default -> KEEP_VANILLA_SHADER;
+        };
+    }
+
     public static AvelAlphaTest alphaTest(String shader, AvelWorldPhase phase, boolean isShadowPass) {
         if (shader == null) return AvelAlphaTest.CUTOUT;
         boolean isSky = phase == AvelWorldPhase.SKY && !isShadowPass;

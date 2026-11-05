@@ -35,6 +35,7 @@ public final class AvelVertexLayouts {
     private static final int SODIUM_08_UNBOUND_LEADING_LOCATIONS = 0;
 
     private static final String VANILLA_LAYOUT_PREFIX = "vanilla:";
+    private static final String VANILLA_LAYOUT_SEPARATOR = "_";
     private static final String FULLSCREEN_LAYOUT_NAME = "avel:FULLSCREEN";
     private static final String SODIUM_08_LAYOUT_NAME = "sodium:0.8";
     private static final String SODIUM_05_LAYOUT_NAME = "sodium:0.5";
@@ -69,13 +70,13 @@ public final class AvelVertexLayouts {
     private static final String SODIUM_08_CONSTANTS_GLSL = "layout/sodium_0.8_constants.glsl";
 //#endif
 
-    private static final AvelVertexLayout BLOCK = vanillaLayout("BLOCK", List.of("Position", "Color", "UV0", "UV2", "Normal"));
-    private static final AvelVertexLayout NEW_ENTITY = vanillaLayout("NEW_ENTITY", List.of("Position", "Color", "UV0", "UV1", "UV2", "Normal"));
-    private static final AvelVertexLayout PARTICLE = vanillaLayout("PARTICLE", List.of("Position", "UV0", "Color", "UV2"));
-    private static final AvelVertexLayout POSITION_COLOR = vanillaLayout("POSITION_COLOR", List.of("Position", "Color"));
-    private static final AvelVertexLayout POSITION_TEX = vanillaLayout("POSITION_TEX", List.of("Position", "UV0"));
-    private static final AvelVertexLayout POSITION_TEX_COLOR = vanillaLayout("POSITION_TEX_COLOR", List.of("Position", "UV0", "Color"));
-    private static final AvelVertexLayout POSITION_COLOR_TEX = vanillaLayout("POSITION_COLOR_TEX", List.of("Position", "Color", "UV0"));
+    private static final AvelVertexLayout BLOCK = vanillaLayout(List.of("Position", "Color", "UV0", "UV2", "Normal"));
+    private static final AvelVertexLayout NEW_ENTITY = vanillaLayout(List.of("Position", "Color", "UV0", "UV1", "UV2", "Normal"));
+    private static final AvelVertexLayout PARTICLE = vanillaLayout(List.of("Position", "UV0", "Color", "UV2"));
+    private static final AvelVertexLayout POSITION_COLOR = vanillaLayout(List.of("Position", "Color"));
+    private static final AvelVertexLayout POSITION_TEX = vanillaLayout(List.of("Position", "UV0"));
+    private static final AvelVertexLayout POSITION_TEX_COLOR = vanillaLayout(List.of("Position", "UV0", "Color"));
+    private static final AvelVertexLayout POSITION_COLOR_TEX = vanillaLayout(List.of("Position", "Color", "UV0"));
     private static final AvelVertexLayout FULLSCREEN = new AvelVertexLayout(FULLSCREEN_LAYOUT_NAME, List.of(), composePrelude(NO_DEFINES, VERTEX_STATE_GLSL, FULLSCREEN_INIT_GLSL), NOT_SODIUM_TERRAIN);
     private static final AvelVertexLayout SODIUM_08 = sodiumLayout(SODIUM_08_LAYOUT_NAME, SODIUM_08_UNBOUND_LEADING_LOCATIONS, SODIUM_08_MESHER_ATTRIBUTES, composePrelude(SODIUM_08_DEFINES, ATTRIBUTE_LOCATION_GLSL, SODIUM_08_ATTRIBUTES_GLSL, SODIUM_08_CONSTANTS_GLSL, VERTEX_STATE_GLSL, SODIUM_SHARED_GLSL, SODIUM_08_INIT_GLSL));
     private static final AvelVertexLayout SODIUM_05 = sodiumLayout(SODIUM_05_LAYOUT_NAME, SODIUM_05_UNBOUND_LEADING_LOCATIONS, SODIUM_05_MESHER_ATTRIBUTES, sodium05FormatPrelude(SODIUM_05_ATTRIBUTES_GLSL));
@@ -209,15 +210,15 @@ public final class AvelVertexLayouts {
         return isAddon(layout) ? ADDON_FRAGMENTS.get(layout.name()) : "";
     }
 
-    public static AvelVertexLayout vanilla(String formatName, List<String> elementNames) {
-        AvelVertexLayout layout = vanillaLayout(formatName, elementNames);
+    public static AvelVertexLayout vanilla(List<String> elementNames) {
+        AvelVertexLayout layout = vanillaLayout(elementNames);
         AvelVertexLayout known = byName(layout.name());
         if (layout.equals(known)) return known;
         DYNAMIC_VANILLA_LAYOUTS.put(layout.name(), layout);
         return layout;
     }
 
-    private static AvelVertexLayout vanillaLayout(String formatName, List<String> elementNames) {
+    private static AvelVertexLayout vanillaLayout(List<String> elementNames) {
         List<String> attributes = new ArrayList<>(elementNames);
         Map<String, String> suppliedDefines = new LinkedHashMap<>();
         for (String extended : EXTENDED_NAMES) {
@@ -227,7 +228,7 @@ public final class AvelVertexLayouts {
         Map<String, String> defines = vanillaAttributeLocationDefines(attributes);
         defines.putAll(suppliedDefines);
         String prelude = composePrelude(defines, ATTRIBUTE_LOCATION_GLSL, VANILLA_ATTRIBUTES_GLSL, VERTEX_STATE_GLSL, VANILLA_INIT_GLSL);
-        return new AvelVertexLayout(VANILLA_LAYOUT_PREFIX + formatName, List.copyOf(attributes), prelude, NOT_SODIUM_TERRAIN);
+        return new AvelVertexLayout(VANILLA_LAYOUT_PREFIX + String.join(VANILLA_LAYOUT_SEPARATOR, elementNames), List.copyOf(attributes), prelude, NOT_SODIUM_TERRAIN);
     }
 
     private static Map<String, String> vanillaAttributeLocationDefines(List<String> attributes) {
