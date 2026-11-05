@@ -39,6 +39,9 @@ api.unregisterPhaseRenderer(beams);
 - whatever you put into `bufferSource()` is flushed by Avel after your callback through the family's pack
   program, don't call `endBatch` yourself;
 - `castingShadow()` also calls you in the shadow pass with `isShadowPass() == true`;
+- a shadow caster is assumed to draw anywhere, so Avel redraws the whole cached shadow map every frame; `boundedBy(boxes -> ...)`
+  lists the world boxes it draws into (`boxes.addBox(box, margin)`, `boxes.markUnbounded()` as an escape) and only those
+  are redrawn, so the boxes must cover everything it draws, including where moving parts were last frame;
 - phases: anything from `AvelPhase` that draws geometry (`TERRAIN_OPAQUE`, `ENTITIES`, `BLOCK_ENTITIES`, `PARTICLES`,
   `WEATHER` ...), not `DEFERRED`/`COMPOSITE`/`FINAL`;
 - a renderer that throws gets unregistered and reported.

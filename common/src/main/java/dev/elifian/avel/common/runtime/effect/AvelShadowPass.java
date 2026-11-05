@@ -284,8 +284,10 @@ public final class AvelShadowPass {
 
     private void drawModCasters(Camera camera, ShadowView view, boolean isTranslucentPass) {
         AvelPhaseRenderers phaseRenderers = AvelRuntimeManager.get().phaseRenderers();
-        if (phaseRenderers.hasShadowCasters()) this.targets.shadowDirtyRegion().markUnbounded();
+        int scope = this.profiler.begin(AvelProfileKind.SHADOW, "mod_casters");
+        if (!isTranslucentPass) phaseRenderers.collectShadowBounds(this.targets.shadowDirtyRegion());
         phaseRenderers.drawShadowCasters(isTranslucentPass, camera, view.modelView(), view.projection(), phase -> enterCasterPhase(phase, renderStageOf(phase)));
+        this.profiler.end(scope);
     }
 
     private static AvelRenderStage renderStageOf(AvelWorldPhase phase) {
@@ -429,7 +431,7 @@ public final class AvelShadowPass {
 //$$
     //$$ private void drawTranslucentTerrain(ShadowView view, boolean isSodiumDrawingTerrain) {
         //$$ int scope = this.profiler.begin(AvelProfileKind.SHADOW, "translucent");
-        //$$ this.frameState.setShadowPhase(AvelWorldPhase.TERRAIN_TRANSLUCENT);
+        //$$ enterCasterPhase(AvelWorldPhase.TERRAIN_TRANSLUCENT, AvelRenderStage.TERRAIN_TRANSLUCENT);
         //$$ if (isSodiumDrawingTerrain) AvelSodiumCompat.renderTranslucentShadowTerrain();
         //$$ else drawVanillaGroup(view, ChunkSectionLayerGroup.TRANSLUCENT);
         //$$ this.profiler.end(scope);
@@ -466,7 +468,7 @@ public final class AvelShadowPass {
 
     private void drawTranslucentTerrain(ShadowView view, boolean isSodiumDrawingTerrain) {
         int scope = this.profiler.begin(AvelProfileKind.SHADOW, "translucent");
-        this.frameState.setShadowPhase(AvelWorldPhase.TERRAIN_TRANSLUCENT);
+        enterCasterPhase(AvelWorldPhase.TERRAIN_TRANSLUCENT, AvelRenderStage.TERRAIN_TRANSLUCENT);
         if (isSodiumDrawingTerrain) AvelSodiumCompat.renderTranslucentShadowTerrain();
         else drawVanillaLayer(RenderType.translucent(), view);
         this.profiler.end(scope);

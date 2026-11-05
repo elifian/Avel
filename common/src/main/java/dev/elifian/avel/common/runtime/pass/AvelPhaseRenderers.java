@@ -130,8 +130,11 @@ package dev.elifian.avel.common.runtime.pass;
         //$$ }
     //$$ }
 //$$
-    //$$ public boolean hasShadowCasters() {
-        //$$ return !this.shadowCasters.isEmpty();
+    //$$ public void collectShadowBounds(AvelPhaseRenderer.ShadowBoxes boxes) {
+        //$$ for (AvelPhaseRenderer.Registration registration : this.shadowCasters) {
+            //$$ if (registration.shadowBounds() != null) registration.shadowBounds().collect(boxes);
+            //$$ else boxes.markUnbounded();
+        //$$ }
     //$$ }
 //$$
     //$$ public void drawShadowCasters(boolean isTranslucentPass, Camera camera, Matrix4fc shadowModelView, Matrix4fc projection, Consumer<AvelWorldPhase> enterShadowPhase) {
@@ -413,8 +416,11 @@ public final class AvelPhaseRenderers {
         }
     }
 
-    public boolean hasShadowCasters() {
-        return !this.shadowCasters.isEmpty();
+    public void collectShadowBounds(AvelPhaseRenderer.ShadowBoxes boxes) {
+        for (AvelPhaseRenderer.Registration registration : this.shadowCasters) {
+            if (registration.shadowBounds() != null) registration.shadowBounds().collect(boxes);
+            else boxes.markUnbounded();
+        }
     }
 
     public void drawShadowCasters(boolean isTranslucentPass, Camera camera, Matrix4fc shadowModelView, Matrix4fc projection, Consumer<AvelWorldPhase> enterShadowPhase) {

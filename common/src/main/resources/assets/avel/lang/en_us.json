@@ -289,6 +289,7 @@
   "avel.profiler.scope.shadow.block_entities": "Shadow: block entities",
   "avel.profiler.scope.shadow.translucent": "Shadow: translucent terrain",
   "avel.profiler.scope.shadow.geometry": "Shadow: mod geometry",
+  "avel.profiler.scope.shadow.mod_casters": "Shadow: mod casters",
   "avel.profiler.scope.shadow.copies": "Shadow: depth copies and mipmaps",
   "avel.profiler.scope.phase.frame_begin": "Frame start",
   "avel.profiler.scope.phase.sky": "Sky",

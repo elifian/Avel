@@ -290,6 +290,7 @@
   "avel.profiler.scope.shadow.block_entities": "Тени: блок-сущности",
   "avel.profiler.scope.shadow.translucent": "Тени: полупрозрачный ландшафт",
   "avel.profiler.scope.shadow.geometry": "Тени: геометрия модов",
+  "avel.profiler.scope.shadow.mod_casters": "Тени: объекты модов",
   "avel.profiler.scope.shadow.copies": "Тени: копии глубины и mipmap",
   "avel.profiler.scope.phase.frame_begin": "Начало кадра",
   "avel.profiler.scope.phase.sky": "Небо",

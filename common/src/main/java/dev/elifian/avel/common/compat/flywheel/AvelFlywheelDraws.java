@@ -45,6 +45,7 @@ public final class AvelFlywheelDraws {
     private static int replacedTextureUnits;
     private static boolean areHostBindingsReplaced;
     private static Matrix4f casterModelView;
+    private static float casterCullRange;
 
     private AvelFlywheelDraws() {
     }
@@ -73,12 +74,14 @@ public final class AvelFlywheelDraws {
         hasHostBlocks = false;
     }
 
-    static void drawShadowCasters(AvelFlywheelShadowSource source, Matrix4f modelView) {
+    static void drawShadowCasters(AvelFlywheelShadowSource source, Matrix4f modelView, float cullRange) {
         casterModelView = modelView;
+        casterCullRange = cullRange;
         try {
             source.avel$drawShadowCasters();
         } finally {
             casterModelView = null;
+            casterCullRange = 0.0f;
         }
     }
 
@@ -110,7 +113,7 @@ public final class AvelFlywheelDraws {
             release();
             return false;
         }
-        program.mirrorInto(pipeline);
+        program.mirrorInto(pipeline, casterCullRange);
         for (AvelFlywheelProgram.Block block : program.blocks()) bindHostBlock(AvelFlywheelProgram.MIRRORED_BLOCK_BASE + block.binding(), block.binding());
         return true;
     }

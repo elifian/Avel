@@ -75,11 +75,12 @@ public final class AvelFlywheelBackend {
     private static void trackShadowSource(AvelFlywheelShadowSource source) {
         SHADOW_SOURCES.add(source);
         if (shadowCasters != null) return;
-        shadowCasters = AvelApi.get().registerPhaseRenderer(AvelPhaseRenderer.Registration.inPhase(Avel.MOD_ID, AvelPhase.BLOCK_ENTITIES, AvelProgramFamily.BLOCK, AvelFlywheelBackend::drawShadowCasters).castingShadow());
+        shadowCasters = AvelApi.get().registerPhaseRenderer(AvelPhaseRenderer.Registration.inPhase(Avel.MOD_ID, AvelPhase.BLOCK_ENTITIES, AvelProgramFamily.BLOCK, AvelFlywheelBackend::drawShadowCasters).castingShadow().boundedBy(AvelFlywheelShadowBounds::collect));
     }
 
     private static void drawShadowCasters(AvelPhaseRenderer.Context context) {
-        if (!context.isShadowPass() || AvelRuntimeManager.get().setting(AvelConfig.SHADOW_BLOCK_ENTITY_DISTANCE) == 0) return;
-        for (AvelFlywheelShadowSource source : SHADOW_SOURCES) AvelFlywheelDraws.drawShadowCasters(source, context.poseStack().last().pose());
+        int cullRange = AvelRuntimeManager.get().setting(AvelConfig.SHADOW_BLOCK_ENTITY_DISTANCE);
+        if (!context.isShadowPass() || cullRange == 0) return;
+        for (AvelFlywheelShadowSource source : SHADOW_SOURCES) AvelFlywheelDraws.drawShadowCasters(source, context.poseStack().last().pose(), cullRange);
     }
 }

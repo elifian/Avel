@@ -18,6 +18,7 @@
     "compat.flywheel.FlwLibLinkImplMixin",
     "compat.flywheel.InstancedDrawManagerMixin",
     "compat.flywheel.MaterialRenderStateMixin",
+    "compat.flywheel.StorageMixin",
     "compat.indigo.AbstractBlockRenderContextMixin",
     "compat.sable.VanillaSingleSubLevelRenderDataMixin",
     "compat.veil.FramebufferStackMixin",

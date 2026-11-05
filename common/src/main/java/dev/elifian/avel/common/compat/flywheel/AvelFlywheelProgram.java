@@ -36,11 +36,23 @@ final class AvelFlywheelProgram {
     private static final String LAYOUT_PREFIX = "flywheel:";
     private static final String RENAMED_PREFIX = "avel_flw_";
     private static final String INIT_GLSL = "layout/flywheel_init.glsl";
+    private static final String CULL_RANGE_UNIFORM = "avel_flwCullRange";
+    private static final String CULL_DECLARATIONS = """
+            #define AVEL_FLW_CULLABLE
+            uniform float avel_flwCullRange;
+            vec3 avel_flwInstanceOrigin(FlwInstance instance) {
+                return %s;
+            }
+            """;
     private static final String LIGHTING_SCENE_OUTPUT = "flw_vertexLightingSceneId";
     private static final String LIGHTING_SCENES_DEFINE = "#define AVEL_FLW_LIGHTING_SCENES\n";
     private static final String MAIN_ENTRY = "_flw_main(";
     private static final Pattern EXCLUDED_CONTEXT = Pattern.compile("^\\s*#\\s*define\\s+_FLW_(?:CRUMBLING|OIT)\\b", Pattern.MULTILINE);
     private static final Pattern COMMENT = Pattern.compile("//[^\\n]*|/\\*.*?\\*/", Pattern.DOTALL);
+    private static final Pattern INSTANCE_STRUCT = Pattern.compile("\\bstruct\\s+FlwInstance\\s*\\{([^}]*)\\}");
+    private static final Pattern POSE_FIELD = Pattern.compile("\\bmat4\\s+pose\\s*;");
+    private static final Pattern POSITION_FIELD = Pattern.compile("\\bvec3\\s+position\\s*;");
+    private static final Pattern PIVOT_FIELD = Pattern.compile("\\bvec3\\s+pivot\\s*;");
     private static final Pattern LINE_CONTINUATION = Pattern.compile("\\\\\\r?\\n");
     private static final Pattern VERSION = Pattern.compile("^\\s*#\\s*version\\s+(\\d+)[^\\n]*$", Pattern.MULTILINE);
     private static final Pattern ATTRIBUTE = Pattern.compile("^\\s*in\\s+(\\w+)\\s+(\\w+)\\s*;\\s*$");
@@ -59,7 +71,7 @@ final class AvelFlywheelProgram {
     private final List<Sampler> samplers;
     private final List<Block> blocks;
     private final int hostTextureUnits;
-    private final Map<ChaosGpuPipeline, int[]> mirroredLocations = new WeakHashMap<>();
+    private final Map<ChaosGpuPipeline, MirroredLocations> mirroredLocations = new WeakHashMap<>();
 
     private AvelFlywheelProgram(int glProgram, AvelVertexLayout layout, List<CopiedUniform> uniforms, List<Sampler> samplers, List<Block> blocks, int hostTextureUnits) {
         this.glProgram = glProgram;
@@ -108,6 +120,8 @@ final class AvelFlywheelProgram {
             locatedAttributes.set(location, declaration);
         }
         declarations.append(vertexCode).append('\n');
+        String instanceOrigin = instanceOrigin(vertexCode);
+        if (instanceOrigin != null) declarations.append(CULL_DECLARATIONS.formatted(instanceOrigin));
         if (references(vertexCode, LIGHTING_SCENE_OUTPUT)) declarations.append(LIGHTING_SCENES_DEFINE);
         declarations.append(AvelShaderResources.load(INIT_GLSL));
         List<CopiedUniform> uniforms = new ArrayList<>();
@@ -163,16 +177,16 @@ final class AvelFlywheelProgram {
         return this.hostTextureUnits;
     }
 
-    /** Copies Flywheel's current uniform values into the bound pack program; samplers and blocks are linked once per pipeline. */
-    void mirrorInto(ChaosGpuPipeline pipeline) {
+    void mirrorInto(ChaosGpuPipeline pipeline, float cullRange) {
         int target = ChaosGlInterop.id(pipeline);
-        int[] locations = this.mirroredLocations.computeIfAbsent(pipeline, mirrored -> link(target));
-        for (int i = 0; i < locations.length; i++) {
-            if (locations[i] >= 0) copy(this.uniforms.get(i), locations[i]);
+        MirroredLocations mirrored = this.mirroredLocations.computeIfAbsent(pipeline, linked -> link(target));
+        for (int i = 0; i < mirrored.uniforms().length; i++) {
+            if (mirrored.uniforms()[i] >= 0) copy(this.uniforms.get(i), mirrored.uniforms()[i]);
         }
+        if (mirrored.cullRange() >= 0) GL20.glUniform1f(mirrored.cullRange(), cullRange);
     }
 
-    private int[] link(int target) {
+    private MirroredLocations link(int target) {
         for (Sampler sampler : this.samplers) {
             int location = GL20.glGetUniformLocation(target, sampler.name());
             if (location >= 0) GL20.glUniform1i(location, sampler.unit());
@@ -183,7 +197,7 @@ final class AvelFlywheelProgram {
         }
         int[] locations = new int[this.uniforms.size()];
         for (int i = 0; i < locations.length; i++) locations[i] = GL20.glGetUniformLocation(target, this.uniforms.get(i).name());
-        return locations;
+        return new MirroredLocations(locations, GL20.glGetUniformLocation(target, CULL_RANGE_UNIFORM));
     }
 
     private void copy(CopiedUniform uniform, int target) {
@@ -270,6 +284,15 @@ final class AvelFlywheelProgram {
         return null;
     }
 
+    private static String instanceOrigin(String vertexCode) {
+        Matcher struct = INSTANCE_STRUCT.matcher(vertexCode);
+        if (!struct.find()) return null;
+        String fields = struct.group(1);
+        if (POSE_FIELD.matcher(fields).find()) return "instance.pose[3].xyz";
+        if (POSITION_FIELD.matcher(fields).find() && PIVOT_FIELD.matcher(fields).find()) return "instance.position + instance.pivot";
+        return null;
+    }
+
     private static void collectGlobalName(String line, Set<String> renamed) {
         String name = globalName(line);
         if (name != null && !FLYWHEEL_NAME.matcher(name).find()) renamed.add(name);
@@ -315,6 +338,9 @@ final class AvelFlywheelProgram {
     }
 
     private record Sampler(String name, int unit) {
+    }
+
+    private record MirroredLocations(int[] uniforms, int cullRange) {
     }
 
     private record CopiedUniform(String name, int type, int location) {

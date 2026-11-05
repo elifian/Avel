@@ -1,5 +1,6 @@
 package dev.elifian.avel.common.runtime.texture.target;
 
+import dev.elifian.avel.common.api.pass.AvelPhaseRenderer;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import net.minecraft.util.Mth;
@@ -8,7 +9,7 @@ import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector4f;
 
-public final class AvelShadowDirtyRegion {
+public final class AvelShadowDirtyRegion implements AvelPhaseRenderer.ShadowBoxes {
     private static final int TEXEL_MARGIN = 4;
     private static final int CORNERS = 8;
 
@@ -52,6 +53,7 @@ public final class AvelShadowDirtyRegion {
         clearRegion();
     }
 
+    @Override
     public void markUnbounded() {
         this.isUnbounded = true;
     }
@@ -88,10 +90,12 @@ public final class AvelShadowDirtyRegion {
         this.top = Math.max(this.top, this.heldTop);
     }
 
+    @Override
     public void addBox(AABB box, double margin) {
         addBox(box.minX - margin, box.minY - margin, box.minZ - margin, box.maxX + margin, box.maxY + margin, box.maxZ + margin);
     }
 
+    @Override
     public void addBox(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
         if (this.isUnbounded) return;
         float minNdcX = Float.POSITIVE_INFINITY;
