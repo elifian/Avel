@@ -1,6 +1,4 @@
-const float CHAOSLIB_SKY_ONLY_LIGHTMAP_U = 0.5 / 16.0;
 const float CHAOSLIB_MIN_TOTAL_LIGHT = 0.02;
-const float CHAOSLIB_MAX_LIGHT_SCALE = 6.0;
 const float CHAOSLIB_SURFACE_TINT = 1.0;
 const float CHAOSLIB_SATURATION = 1.5;
 const float CHAOSLIB_DISPLAY_GAMMA = 2.2;

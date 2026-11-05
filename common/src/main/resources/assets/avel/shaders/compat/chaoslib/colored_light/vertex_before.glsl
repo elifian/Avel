@@ -1,7 +1,6 @@
     chaoslib_position = avelChunkTransformed != 0
             ? (gbufferModelViewInverse * (modelViewMatrix * vec4(avel_position, 1.0))).xyz : avel_position;
-    chaoslib_lightmapCoord = vec2(avel_staticBlockLightmap, avel_uv2.y);
-    vec3 chaoslib_staticLight = chaoslib_lightmapAt(chaoslib_lightmapCoord);
+    vec3 chaoslib_staticLight = chaoslib_lightmapAt(vec2(avel_staticBlockLightmap, avel_uv2.y));
     vec3 chaoslib_litLight = max(chaoslib_staticLight, vec3(CHAOSLIB_MIN_TOTAL_LIGHT));
     chaoslib_heldLightTint = vec3(0.0);
     if (avelDynamicLightCount > 0 || max(chaoslib_HeldLightMainHand.a, chaoslib_HeldLightOffHand.a) > 0.0) {
