@@ -4,12 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.elifian.avel.common.api.surface.AvelGbufferLayout;
-import dev.elifian.avel.common.pack.program.AvelDimension;
-import dev.elifian.avel.common.pack.program.AvelProgramId;
-import dev.elifian.avel.common.pack.program.AvelProgramKind;
-import dev.elifian.avel.common.pack.program.AvelProgramSource;
-import dev.elifian.avel.common.pack.program.AvelShaderStage;
-import dev.elifian.avel.common.pack.properties.directive.AvelProgramDirectives;
+import dev.elifian.avel.common.glsl.directive.AvelProgramDirectives;
+import dev.elifian.avel.common.glsl.program.AvelDimension;
+import dev.elifian.avel.common.glsl.program.AvelProgramId;
+import dev.elifian.avel.common.glsl.program.AvelProgramKind;
+import dev.elifian.avel.common.glsl.program.AvelProgramSource;
+import dev.elifian.avel.common.glsl.program.AvelShaderStage;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -23,7 +23,7 @@ class AvelTrigonometryTest {
         Map<AvelShaderStage, String> stages = new EnumMap<>(AvelShaderStage.class);
         stages.put(AvelShaderStage.VERTEX, VERTEX);
         stages.put(AvelShaderStage.FRAGMENT, source);
-        AvelProgramSource program = new AvelProgramSource(AvelDimension.OVERWORLD, AvelProgramId.of(AvelProgramKind.COMPOSITE), "composite", stages, new AvelProgramDirectives(new int[] {0}, null, null, null, null, null, null));
+        AvelProgramSource program = new AvelProgramSource(AvelDimension.OVERWORLD, AvelProgramId.of(AvelProgramKind.COMPOSITE), "composite", stages, new AvelProgramDirectives(new int[] {0}, null, null, null, null));
         AvelTransformContext context = new AvelTransformContext(AvelProgramKind.COMPOSITE, null, new int[] {0}, Map.of(), List.of(), null, AvelGlslTransformerTest.MODERN_GLSL, Map.of(), AvelGbufferLayout.defaults(), true, false, reducesTrigonometry);
         return AvelGlslTransformer.transform(program, context).stages().get(AvelShaderStage.FRAGMENT);
     }

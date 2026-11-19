@@ -1,10 +1,12 @@
 package dev.elifian.avel.common.glsl.transform;
 
 import dev.elifian.avel.common.api.shader.AvelShaderHook;
+import dev.elifian.avel.common.glsl.program.AvelProgramSource;
+import dev.elifian.avel.common.glsl.program.AvelShaderStage;
 import dev.elifian.avel.common.glsl.transform.AvelStageAssembler.AssembledStage;
 import dev.elifian.avel.common.glsl.transform.parse.AvelDirectiveScanner;
-import dev.elifian.avel.common.glsl.transform.parse.AvelGlslLexer.Token;
 import dev.elifian.avel.common.glsl.transform.parse.AvelGlslLexer;
+import dev.elifian.avel.common.glsl.transform.parse.AvelGlslLexer.Token;
 import dev.elifian.avel.common.glsl.transform.parse.AvelSixteenBitTypes;
 import dev.elifian.avel.common.glsl.transform.rewrite.AvelDeclarationRewriter;
 import dev.elifian.avel.common.glsl.transform.rewrite.AvelLegacyBuiltinRewriter;
@@ -16,8 +18,6 @@ import dev.elifian.avel.common.glsl.transform.sanitize.AvelInterfaceBlocks;
 import dev.elifian.avel.common.glsl.transform.sanitize.AvelPrecisionQualifiers;
 import dev.elifian.avel.common.glsl.transform.sanitize.AvelReservedNames;
 import dev.elifian.avel.common.glsl.transform.sanitize.AvelTrigonometry;
-import dev.elifian.avel.common.pack.program.AvelProgramSource;
-import dev.elifian.avel.common.pack.program.AvelShaderStage;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -28,9 +28,7 @@ public final class AvelGlslTransformer {
     public static final String PACK_MAIN = "avel_pack_main";
     public static final String OUTPUT_PREFIX = "avel_out_";
     public static final String COLOR_ALIAS = "avel_gcolor";
-    public static final String CUSTOM_BLOCK_NAME = "AvelCustom";
     public static final int CUSTOM_BLOCK_BINDING = 1;
-    public static final int NATIVE_GLSL_VERSION = 450;
     public static final String RENAMED_PREFIX = "avel_pack_";
     public static final int CORE_GLSL_VERSION = 330;
     public static final int MINIMUM_GLSL_VERSION = 150;
@@ -57,7 +55,7 @@ public final class AvelGlslTransformer {
             usesCustomBlock |= assembled.usesCustomBlock();
             hooks.addAll(hooksRunBy(stage));
         }
-        return new AvelTransformedProgram(Collections.unmodifiableMap(stageSources), Collections.unmodifiableMap(program.samplerTypes()), program.bindings(), Collections.unmodifiableMap(program.outputs()), usesFrameBlock, usesCustomBlock, List.copyOf(hooks), List.copyOf(program.warnings()), List.copyOf(program.errors()), List.copyOf(program.unknownUniforms()), program.writesSwayMotion());
+        return new AvelTransformedProgram(Collections.unmodifiableMap(stageSources), Collections.unmodifiableMap(program.samplerTypes()), Collections.unmodifiableMap(program.outputs()), usesFrameBlock, usesCustomBlock, List.copyOf(hooks), List.copyOf(program.warnings()), List.copyOf(program.errors()), List.copyOf(program.unknownUniforms()), program.writesSwayMotion());
     }
 
     private static Map<AvelShaderStage, List<Token>> tokenizeStages(AvelProgramSource source, boolean reducesTrigonometry) {

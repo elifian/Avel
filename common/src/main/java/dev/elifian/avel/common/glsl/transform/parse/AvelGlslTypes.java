@@ -1,6 +1,6 @@
 package dev.elifian.avel.common.glsl.transform.parse;
 
-import dev.elifian.avel.common.runtime.uniform.AvelFrameLayout;
+import dev.elifian.avel.common.glsl.layout.AvelFrameLayout;
 import java.util.Set;
 
 public final class AvelGlslTypes {

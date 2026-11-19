@@ -7,14 +7,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import dev.elifian.avel.common.api.shader.AvelShaderHook;
 import dev.elifian.avel.common.api.shader.AvelShaderInjection;
 import dev.elifian.avel.common.api.surface.AvelGbufferLayout;
+import dev.elifian.avel.common.glsl.directive.AvelProgramDirectives;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayout;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayouts;
-import dev.elifian.avel.common.pack.program.AvelDimension;
-import dev.elifian.avel.common.pack.program.AvelProgramId;
-import dev.elifian.avel.common.pack.program.AvelProgramKind;
-import dev.elifian.avel.common.pack.program.AvelProgramSource;
-import dev.elifian.avel.common.pack.program.AvelShaderStage;
-import dev.elifian.avel.common.pack.properties.directive.AvelProgramDirectives;
+import dev.elifian.avel.common.glsl.program.AvelDimension;
+import dev.elifian.avel.common.glsl.program.AvelProgramId;
+import dev.elifian.avel.common.glsl.program.AvelProgramKind;
+import dev.elifian.avel.common.glsl.program.AvelProgramSource;
+import dev.elifian.avel.common.glsl.program.AvelShaderStage;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -119,7 +119,7 @@ class AvelGlslTransformerTest {
                 }
                 """);
         stages.put(AvelShaderStage.FRAGMENT, "#version 330 core\nin Data { vec2 uv; } vIn;\nlayout(location = 0) out vec4 albedo;\nvoid main() { albedo = vec4(vIn.uv, 0.0, 1.0); }\n");
-        AvelProgramSource program = new AvelProgramSource(AvelDimension.OVERWORLD, AvelProgramId.of(AvelProgramKind.COMPOSITE), "composite", stages, new AvelProgramDirectives(new int[] {0}, null, null, null, null, null, null));
+        AvelProgramSource program = new AvelProgramSource(AvelDimension.OVERWORLD, AvelProgramId.of(AvelProgramKind.COMPOSITE), "composite", stages, new AvelProgramDirectives(new int[] {0}, null, null, null, null));
         AvelTransformedProgram result = AvelGlslTransformer.transform(program, context(AvelProgramKind.COMPOSITE, new int[] {0}, null, MODERN_GLSL, Map.of(), Map.of(), List.of()));
         String geometry = result.stages().get(AvelShaderStage.GEOMETRY);
         assertEquals("in vec2 Data_uv_vsh[];", line(geometry, "in vec2 Data_uv_vsh"));
@@ -291,7 +291,7 @@ class AvelGlslTransformerTest {
                 }
                 """);
         AvelProgramKind kind = AvelProgramKind.GBUFFERS_TERRAIN;
-        AvelProgramSource program = new AvelProgramSource(AvelDimension.OVERWORLD, AvelProgramId.of(kind), kind.fileName(), stages, new AvelProgramDirectives(new int[] {0}, null, null, null, null, null, null));
+        AvelProgramSource program = new AvelProgramSource(AvelDimension.OVERWORLD, AvelProgramId.of(kind), kind.fileName(), stages, new AvelProgramDirectives(new int[] {0}, null, null, null, null));
         AvelTransformedProgram result = AvelGlslTransformer.transform(program, context(kind, new int[] {0}, AvelVertexLayouts.vanillaBlock(), MODERN_GLSL, Map.of(), Map.of(), List.of()));
         assertEquals(List.of(), result.errors());
         assertEquals("#version 330 core", line(result.stages().get(AvelShaderStage.VERTEX), "#version"));
@@ -363,29 +363,11 @@ class AvelGlslTransformerTest {
     }
 
     @Test
-    void storageBufferBindings() {
-        String compute = """
-                #version 450 core
-                layout(local_size_x = 1) in;
-                buffer exposure { float average; } exposureData;
-                layout(std140) restrict buffer tiles { vec4 values[]; };
-                void main() { exposureData.average = values[0].x; }
-                """;
-        AvelTransformedProgram result = transformCompute(compute, Map.of("exposure", 0, "tiles", 3));
-        String text = result.stages().get(AvelShaderStage.COMPUTE);
-        assertEquals("#version 450 core", line(text, "#version"));
-        assertEquals("layout(std430, binding = 0) buffer exposure { float average; } exposureData;", line(text, "buffer exposure"));
-        assertEquals("layout(std140, binding = 3) restrict buffer tiles { vec4 values[]; };", line(text, "buffer tiles"));
-        assertEquals(List.of("compute: buffer tiles is not in this pass's reads or writes"), transformCompute(compute, Map.of("exposure", 0)).errors());
-    }
-
-    @Test
     void modDrawLayoutKeepsItsStorageBindingsAndVersion() {
         AvelVertexLayout layout = AvelVertexLayouts.registerModDraw("test_storage_layout", List.of(), "layout(std430, binding = 5) restrict readonly buffer LayoutInstances { uint layoutInstances[]; };\nvoid avel_vertex_init() {}\n", 0, 460);
         String vertex = """
                 #version 450 core
-                buffer exposure { float average; } exposureData;
-                void main() { gl_Position = vec4(exposureData.average + float(layoutInstances[0])); }
+                void main() { gl_Position = vec4(float(layoutInstances[0])); }
                 """;
         String fragment = """
                 #version 450 core
@@ -395,13 +377,12 @@ class AvelGlslTransformerTest {
         Map<AvelShaderStage, String> stages = new EnumMap<>(AvelShaderStage.class);
         stages.put(AvelShaderStage.VERTEX, vertex);
         stages.put(AvelShaderStage.FRAGMENT, fragment);
-        AvelProgramSource program = new AvelProgramSource(AvelDimension.OVERWORLD, AvelProgramId.of(AvelProgramKind.GBUFFERS_TERRAIN), "gbuffers_terrain", stages, new AvelProgramDirectives(new int[] {0}, null, null, null, null, Map.of(), Map.of("exposure", 2)));
+        AvelProgramSource program = new AvelProgramSource(AvelDimension.OVERWORLD, AvelProgramId.of(AvelProgramKind.GBUFFERS_TERRAIN), "gbuffers_terrain", stages, new AvelProgramDirectives(new int[] {0}, null, null, null, null));
         AvelTransformedProgram result = AvelGlslTransformer.transform(program, context(AvelProgramKind.GBUFFERS_TERRAIN, new int[] {0}, layout, MODERN_GLSL, Map.of(), Map.of(), List.of()));
         String text = result.stages().get(AvelShaderStage.VERTEX);
         assertEquals(List.of(), result.errors());
         assertEquals("#version 460 core", line(text, "#version"));
         assertEquals("layout(std430, binding = 5) restrict readonly buffer LayoutInstances { uint layoutInstances[]; };", line(text, "buffer LayoutInstances"));
-        assertEquals("layout(std430, binding = 2) buffer exposure { float average; } exposureData;", line(text, "buffer exposure"));
     }
 
     @Test
@@ -505,6 +486,28 @@ class AvelGlslTransformerTest {
     }
 
     @Test
+    void extensionKeywordsStayKeywordsInOlderVersions() {
+        String vertex = """
+                #version 400 compatibility
+                #extension GL_ARB_shader_image_load_store : enable
+                #extension GL_ARB_shader_storage_buffer_object : enable
+                layout(r32ui) uniform writeonly uimage3D voxels;
+                layout(std430, binding = 0) buffer Counts { uint counts[]; };
+                void main() {
+                    gl_Position = ftransform();
+                }
+                """;
+        Map<AvelShaderStage, String> stages = new EnumMap<>(AvelShaderStage.class);
+        stages.put(AvelShaderStage.VERTEX, vertex);
+        stages.put(AvelShaderStage.FRAGMENT, FRAG_DATA);
+        AvelProgramSource program = new AvelProgramSource(AvelDimension.OVERWORLD, AvelProgramId.of(AvelProgramKind.GBUFFERS_TERRAIN), "gbuffers_terrain", stages, new AvelProgramDirectives(new int[] {0}, null, null, null, null));
+        AvelTransformContext context = new AvelTransformContext(AvelProgramKind.GBUFFERS_TERRAIN, AvelVertexLayouts.vanillaBlock(), new int[] {0}, Map.of(), List.of(), null, MODERN_GLSL, Map.of(), AvelGbufferLayout.defaults(), true, true, false);
+        String text = AvelGlslTransformer.transform(program, context).stages().get(AvelShaderStage.VERTEX);
+        assertTrue(text.contains("uniform writeonly uimage3D voxels;"), text);
+        assertTrue(text.contains("buffer Counts"), text);
+    }
+
+    @Test
     void swayTimeLeavesParametersOfTheSameNameAlone() {
         String vertex = """
                 #version 120
@@ -517,7 +520,7 @@ class AvelGlslTransformerTest {
         Map<AvelShaderStage, String> stages = new EnumMap<>(AvelShaderStage.class);
         stages.put(AvelShaderStage.VERTEX, vertex);
         stages.put(AvelShaderStage.FRAGMENT, FRAG_DATA);
-        AvelProgramSource program = new AvelProgramSource(AvelDimension.OVERWORLD, AvelProgramId.of(AvelProgramKind.GBUFFERS_TERRAIN), "gbuffers_terrain", stages, new AvelProgramDirectives(new int[] {0}, null, null, null, null, null, null));
+        AvelProgramSource program = new AvelProgramSource(AvelDimension.OVERWORLD, AvelProgramId.of(AvelProgramKind.GBUFFERS_TERRAIN), "gbuffers_terrain", stages, new AvelProgramDirectives(new int[] {0}, null, null, null, null));
         AvelTransformContext context = new AvelTransformContext(AvelProgramKind.GBUFFERS_TERRAIN, AvelVertexLayouts.vanillaBlock(), new int[] {0}, Map.of(), List.of(), null, MODERN_GLSL, Map.of(), AvelGbufferLayout.defaults(), true, true, false);
         String text = AvelGlslTransformer.transform(program, context).stages().get(AvelShaderStage.VERTEX);
         assertEquals("float wave(float x, float avel_pack_frameTimeCounter) { return sin(x + avel_pack_frameTimeCounter); }", line(text, "float wave("));
@@ -554,15 +557,8 @@ class AvelGlslTransformerTest {
         Map<AvelShaderStage, String> stages = new EnumMap<>(AvelShaderStage.class);
         stages.put(AvelShaderStage.VERTEX, vertex);
         stages.put(AvelShaderStage.FRAGMENT, fragment);
-        AvelProgramSource program = new AvelProgramSource(AvelDimension.OVERWORLD, AvelProgramId.of(kind), kind.fileName(), stages, new AvelProgramDirectives(drawBuffers, null, null, null, null, null, null));
+        AvelProgramSource program = new AvelProgramSource(AvelDimension.OVERWORLD, AvelProgramId.of(kind), kind.fileName(), stages, new AvelProgramDirectives(drawBuffers, null, null, null, null));
         return AvelGlslTransformer.transform(program, context(kind, drawBuffers, layout, maxGlsl, customUniforms, constantOverrides, injections));
-    }
-
-    private static AvelTransformedProgram transformCompute(String compute, Map<String, Integer> storageBuffers) {
-        Map<AvelShaderStage, String> stages = new EnumMap<>(AvelShaderStage.class);
-        stages.put(AvelShaderStage.COMPUTE, compute);
-        AvelProgramSource program = new AvelProgramSource(AvelDimension.ROOT, new AvelProgramId(AvelProgramKind.COMPOSITE, 0), "measure", stages, new AvelProgramDirectives(null, new int[] {1, 1, 1}, null, new int[] {1, 1, 1}, null, Map.of(), storageBuffers));
-        return AvelGlslTransformer.transform(program, context(AvelProgramKind.COMPOSITE, null, null, MODERN_GLSL, Map.of(), Map.of(), List.of()));
     }
 
     private static AvelTransformContext context(AvelProgramKind kind, int[] drawBuffers, AvelVertexLayout layout, int maxGlsl, Map<String, String> customUniforms, Map<String, String> constantOverrides, List<AvelShaderInjection> injections) {

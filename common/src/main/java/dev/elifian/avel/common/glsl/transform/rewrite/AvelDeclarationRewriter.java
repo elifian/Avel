@@ -1,17 +1,17 @@
 package dev.elifian.avel.common.glsl.transform.rewrite;
 
+import dev.elifian.avel.common.glsl.layout.AvelFrameLayout;
+import dev.elifian.avel.common.glsl.program.AvelAddonPrograms;
 import dev.elifian.avel.common.glsl.transform.AvelGlslTransformer;
 import dev.elifian.avel.common.glsl.transform.AvelProgramState;
 import dev.elifian.avel.common.glsl.transform.AvelStageContext;
 import dev.elifian.avel.common.glsl.transform.AvelStagePrelude;
+import dev.elifian.avel.common.glsl.transform.parse.AvelGlslDeclarations;
 import dev.elifian.avel.common.glsl.transform.parse.AvelGlslDeclarations.Declarator;
 import dev.elifian.avel.common.glsl.transform.parse.AvelGlslDeclarations.ParsedStatement;
-import dev.elifian.avel.common.glsl.transform.parse.AvelGlslDeclarations;
 import dev.elifian.avel.common.glsl.transform.parse.AvelGlslLexer;
 import dev.elifian.avel.common.glsl.transform.parse.AvelGlslTypes;
 import dev.elifian.avel.common.glsl.transform.parse.AvelTokenEdits;
-import dev.elifian.avel.common.pack.program.AvelAddonPrograms;
-import dev.elifian.avel.common.runtime.uniform.AvelFrameLayout;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -188,7 +188,7 @@ public final class AvelDeclarationRewriter {
         String frameMemberType = AvelGlslTypes.frameMemberType(name);
         if (frameMemberType != null) return new BlockMember(AvelFrameLayout.BLOCK_NAME, frameMemberType);
         String customType = this.program.customUniforms().get(name);
-        return customType == null ? null : new BlockMember(AvelGlslTransformer.CUSTOM_BLOCK_NAME, customType);
+        return customType == null ? null : new BlockMember(AvelFrameLayout.CUSTOM_BLOCK_NAME, customType);
     }
 
     private void adaptBlockMember(String packType, Declarator declarator, BlockMember blockMember, List<Declarator> keptDeclarators) {

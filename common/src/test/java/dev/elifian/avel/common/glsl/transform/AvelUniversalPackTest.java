@@ -3,11 +3,11 @@ package dev.elifian.avel.common.glsl.transform;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import dev.elifian.avel.common.glsl.program.AvelDimension;
+import dev.elifian.avel.common.glsl.program.AvelProgramId;
+import dev.elifian.avel.common.glsl.program.AvelProgramKind;
 import dev.elifian.avel.common.pack.AvelPack;
 import dev.elifian.avel.common.pack.load.AvelPackLoader;
-import dev.elifian.avel.common.pack.program.AvelDimension;
-import dev.elifian.avel.common.pack.program.AvelProgramId;
-import dev.elifian.avel.common.pack.program.AvelProgramKind;
 import dev.elifian.avel.common.pack.source.AvelPackSource;
 import java.io.IOException;
 import java.nio.file.Files;

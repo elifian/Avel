@@ -219,9 +219,7 @@ public final class AvelLegacyBuiltinRewriter {
 
     private int rewriteTextureIdentifier(int index) {
         int next = this.edits.nextSignificant(index + 1);
-        if (!this.edits.token(next).isPunctuation("(")) {
-            return this.stage.declaresTextureSampler() ? this.edits.replaceToken(index, MAIN_TEXTURE_SAMPLER) : index;
-        }
+        if (!this.edits.token(next).isPunctuation("(")) return this.stage.declaresTextureSampler() ? this.edits.replaceToken(index, MAIN_TEXTURE_SAMPLER) : index;
         int albedoEnd = replaceAlbedoLookup(index, next);
         return albedoEnd != NO_TOKEN ? albedoEnd : rewriteAlbedoMipmapLookup(index, CORE_TEXTURE_FUNCTION);
     }

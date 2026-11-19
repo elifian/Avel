@@ -1,8 +1,8 @@
 package dev.elifian.avel.common.glsl.transform.rewrite;
 
+import dev.elifian.avel.common.glsl.program.AvelShaderStage;
 import dev.elifian.avel.common.glsl.transform.parse.AvelGlslLexer.Token;
 import dev.elifian.avel.common.glsl.transform.parse.AvelTokenEdits;
-import dev.elifian.avel.common.pack.program.AvelShaderStage;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;

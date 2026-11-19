@@ -1,3 +1,4 @@
+    avel_swayDistanceSign = 1.0;
     if (avelChunkTransformed != 0) {
         mat4 avel_objectMotion = avelChunkMotion;
         avel_objectMotion[3].xyz += previousCameraPosition - cameraPosition;

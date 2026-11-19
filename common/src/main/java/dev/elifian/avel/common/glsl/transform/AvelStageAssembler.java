@@ -1,16 +1,14 @@
 package dev.elifian.avel.common.glsl.transform;
 
+import dev.elifian.avel.common.AvelShaderResources;
+import dev.elifian.avel.common.glsl.layout.AvelFrameLayout;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayout;
-import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
 import dev.elifian.avel.common.glsl.transform.parse.AvelDirectiveScanner;
+import dev.elifian.avel.common.glsl.transform.parse.AvelGlslLexer;
 import dev.elifian.avel.common.glsl.transform.parse.AvelGlslLexer.Kind;
 import dev.elifian.avel.common.glsl.transform.parse.AvelGlslLexer.Token;
-import dev.elifian.avel.common.glsl.transform.parse.AvelGlslLexer;
 import dev.elifian.avel.common.glsl.transform.rewrite.AvelMainWrapper;
-import dev.elifian.avel.common.glsl.transform.rewrite.AvelSamplerBindings;
 import dev.elifian.avel.common.glsl.transform.sanitize.AvelTrigonometry;
-import dev.elifian.avel.common.runtime.uniform.AvelFrameLayout;
-import java.util.List;
 import java.util.Map;
 
 final class AvelStageAssembler {
@@ -40,27 +38,23 @@ final class AvelStageAssembler {
         String code = generatedPrelude() + swayTimePrelude() + trigonometryPrelude(packCode) + RESTART_LINE_NUMBERS + endingWithNewline(packCode) + AvelMainWrapper.wrapPackMain(this.stage);
         boolean usesFrameBlock = false;
         boolean usesCustomBlock = false;
-        List<Token> tokens = AvelGlslLexer.tokenize(code);
-        for (Token token : tokens) {
+        for (Token token : AvelGlslLexer.tokenize(code)) {
             if (token.kind() == Kind.IDENTIFIER) {
                 usesFrameBlock |= AvelFrameLayout.contains(token.text());
                 usesCustomBlock |= this.program.customUniforms().containsKey(token.text());
             }
         }
-        if (this.program.declaresBindings()) code = AvelSamplerBindings.bind(this.stage, tokens);
         String source = header(version) + code;
         return new AssembledStage(source, usesFrameBlock, usesCustomBlock);
     }
 
     private String swayTimePrelude() {
-        return this.stage.isVertex() && this.program.writesSwayMotion() ? AvelShaderResources.load(AvelMainWrapper.SWAY_TIME_PRELUDE) : "";
+        return this.stage.isVertex() && this.program.writesSwayMotion() ? AvelShaderResources.load(AvelMainWrapper.SWAY_TIME_PRELUDE) + AvelMainWrapper.SWAY_TIME_MACRO : "";
     }
 
     private static String trigonometryPrelude(String packCode) {
         String prelude = "";
-        if (packCode.contains(AvelTrigonometry.REDUCED_SINE + "(") || packCode.contains(AvelTrigonometry.REDUCED_COSINE + "(")) {
-            prelude += AvelShaderResources.load(REDUCED_TRIGONOMETRY);
-        }
+        if (packCode.contains(AvelTrigonometry.REDUCED_SINE + "(") || packCode.contains(AvelTrigonometry.REDUCED_COSINE + "(")) prelude += AvelShaderResources.load(REDUCED_TRIGONOMETRY);
         if (packCode.contains(AvelTrigonometry.LATTICE_HASH + "(")) prelude += AvelShaderResources.load(LATTICE_HASH);
         return prelude;
     }
@@ -79,53 +73,22 @@ final class AvelStageAssembler {
         header.append("#version ").append(version).append('\n');
         for (String extension : this.stage.extensions()) header.append(extension).append('\n');
         for (String error : this.stage.errors()) header.append("#error avel: ").append(error).append('\n');
-        boolean declaresBindings = this.program.declaresBindings();
-        header.append(declaresBindings ? AvelFrameLayout.boundGlsl() : AvelFrameLayout.glsl());
-        if (declaresBindings) appendFrameMemberOverrides(header);
-        appendCustomUniformBlock(header, declaresBindings);
-        if (declaresBindings) appendBoundResources(header);
+        header.append(AvelFrameLayout.glsl());
+        appendCustomUniformBlock(header);
         return header.toString();
     }
 
-    private void appendFrameMemberOverrides(StringBuilder header) {
-        for (AvelFrameLayout.Member member : AvelFrameLayout.members()) {
-            String readInstead = this.program.frameMemberReadInstead(member.name());
-            if (readInstead != null) {
-                header.append("#define ").append(member.name()).append(' ').append(readInstead).append('\n');
-            }
-        }
-    }
-
-    private void appendCustomUniformBlock(StringBuilder header, boolean declaresBinding) {
+    private void appendCustomUniformBlock(StringBuilder header) {
         Map<String, String> customUniforms = this.program.customUniforms();
         if (customUniforms.isEmpty()) return;
-        String blockLayout = declaresBinding ? "layout(std140, binding = " + AvelGlslTransformer.CUSTOM_BLOCK_BINDING + ")" : "layout(std140)";
-        header.append(blockLayout)
-                .append(" uniform ")
-                .append(AvelGlslTransformer.CUSTOM_BLOCK_NAME)
+        header.append("layout(std140) uniform ")
+                .append(AvelFrameLayout.CUSTOM_BLOCK_NAME)
                 .append(" {\n");
         customUniforms.forEach((name, type) -> header.append("    ").append(type).append(' ').append(name).append(";\n"));
         header.append("};\n");
     }
 
-    private void appendBoundResources(StringBuilder header) {
-        this.program.source().directives().boundResources().forEach((name, resource) -> {
-            header.append("layout(binding = ").append(this.program.binding(resource.uniform(), resource.type()));
-            if (resource.isImage()) header.append(", ").append(resource.imageFormat());
-            header.append(") uniform ")
-                    .append(resource.type())
-                    .append(' ')
-                    .append(resource.uniform())
-                    .append(";\n#define ")
-                    .append(name)
-                    .append(' ')
-                    .append(resource.uniform())
-                    .append('\n');
-        });
-    }
-
     private String selectVersion() {
-        if (this.program.declaresBindings()) return nativeVersion();
         String requested = requestedVersion();
         int requestedNumber = AvelDirectiveScanner.leadingNumber(requested);
         int version = requestedNumber;
@@ -143,16 +106,6 @@ final class AvelStageAssembler {
             version = maxVersion;
         }
         return version == requestedNumber ? requested : version + CORE_PROFILE_SUFFIX;
-    }
-
-    private String nativeVersion() {
-        int maxVersion = this.program.maxGlslVersion();
-        if (maxVersion < AvelGlslTransformer.NATIVE_GLSL_VERSION) {
-            this.stage.fail("native packs need GLSL " + AvelGlslTransformer.NATIVE_GLSL_VERSION + "; this GPU supports GLSL " + maxVersion);
-        }
-        AvelVertexLayout layout = this.program.context().vertexLayout();
-        int version = layout != null ? Math.max(AvelGlslTransformer.NATIVE_GLSL_VERSION, layout.glslVersion()) : AvelGlslTransformer.NATIVE_GLSL_VERSION;
-        return version + CORE_PROFILE_SUFFIX;
     }
 
     private int raiseToVersion430(int version, String requested) {

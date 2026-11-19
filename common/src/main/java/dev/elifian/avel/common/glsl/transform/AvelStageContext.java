@@ -1,9 +1,9 @@
 package dev.elifian.avel.common.glsl.transform;
 
 import dev.elifian.avel.common.api.shader.AvelShaderHook;
+import dev.elifian.avel.common.glsl.program.AvelShaderStage;
 import dev.elifian.avel.common.glsl.transform.parse.AvelGlslLexer.Token;
 import dev.elifian.avel.common.glsl.transform.parse.AvelTokenEdits;
-import dev.elifian.avel.common.pack.program.AvelShaderStage;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;

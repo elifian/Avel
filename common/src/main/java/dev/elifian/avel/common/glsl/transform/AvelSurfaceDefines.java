@@ -8,6 +8,8 @@ import dev.elifian.avel.common.glsl.transform.parse.AvelGlslTypes;
 import dev.elifian.avel.common.glsl.transform.rewrite.AvelFragmentOutputs;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.IntFunction;
 
 public final class AvelSurfaceDefines {
     private static final String DEFINE_PREFIX = "AVEL_SURFACE_";
@@ -26,15 +28,16 @@ public final class AvelSurfaceDefines {
     private AvelSurfaceDefines() {
     }
 
-    public static Map<String, String> of(AvelGbufferLayout layout, AvelFragmentOutputs outputs, AvelStageContext stage) {
+    /** {@code outputFor} gives the fragment output behind a colortex index, or null when the program does not write it. */
+    public static Map<String, String> of(AvelGbufferLayout layout, IntFunction<AvelFragmentOutputs.Output> outputFor, Consumer<String> warn) {
         Map<String, String> defines = new LinkedHashMap<>();
         if (layout.isForwardLit()) defines.put(FORWARD_LIT_DEFINE, IDENTITY);
         for (AvelGbufferChannel channel : layout.channels().values()) {
-            AvelFragmentOutputs.Output output = outputs.outputFor(channel.colorTarget());
+            AvelFragmentOutputs.Output output = outputFor.apply(channel.colorTarget());
             if (output == null) continue;
             String source = sourceExpression(output, channel.components());
             if (source == null) {
-                stage.warn("surface " + channel.field() + " skipped: colortex" + channel.colorTarget() + " is written as " + output.type() + " " + output.name() + ", not as float components " + channel.components());
+                warn.accept("surface " + channel.field() + " skipped: colortex" + channel.colorTarget() + " is written as " + output.type() + " " + output.name() + ", not as float components " + channel.components());
                 continue;
             }
             putChannel(defines, channel, source);

@@ -10,13 +10,13 @@ import dev.elifian.avel.common.api.surface.AvelGbufferChannel;
 import dev.elifian.avel.common.api.surface.AvelGbufferLayout;
 import dev.elifian.avel.common.api.surface.AvelSurfaceEncoding;
 import dev.elifian.avel.common.api.surface.AvelSurfaceField;
+import dev.elifian.avel.common.glsl.directive.AvelProgramDirectives;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayouts;
-import dev.elifian.avel.common.pack.program.AvelDimension;
-import dev.elifian.avel.common.pack.program.AvelProgramId;
-import dev.elifian.avel.common.pack.program.AvelProgramKind;
-import dev.elifian.avel.common.pack.program.AvelProgramSource;
-import dev.elifian.avel.common.pack.program.AvelShaderStage;
-import dev.elifian.avel.common.pack.properties.directive.AvelProgramDirectives;
+import dev.elifian.avel.common.glsl.program.AvelDimension;
+import dev.elifian.avel.common.glsl.program.AvelProgramId;
+import dev.elifian.avel.common.glsl.program.AvelProgramKind;
+import dev.elifian.avel.common.glsl.program.AvelProgramSource;
+import dev.elifian.avel.common.glsl.program.AvelShaderStage;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -50,8 +50,8 @@ class AvelSurfaceDefinesTest {
                 gl_FragData[1] = vec4(0.5, 254.0 / 255.0, 1.0, 1.0);
             }
             """;
-    private static final AvelGbufferLayout FORWARD_LIT = new AvelGbufferLayout(Map.of(AvelSurfaceField.NORMAL, new AvelGbufferChannel(AvelSurfaceField.NORMAL, 4, "rgb", AvelSurfaceEncoding.RAW, false), AvelSurfaceField.SPECULAR, new AvelGbufferChannel(AvelSurfaceField.SPECULAR, 6, "r", AvelSurfaceEncoding.RAW, false), AvelSurfaceField.MATERIAL_ID, new AvelGbufferChannel(AvelSurfaceField.MATERIAL_ID, 6, "g", AvelSurfaceEncoding.UNORM8_ID, false)), true, "test");
-    private static final AvelGbufferLayout DEFERRED = new AvelGbufferLayout(Map.of(AvelSurfaceField.NORMAL, new AvelGbufferChannel(AvelSurfaceField.NORMAL, 4, "ba", AvelSurfaceEncoding.OCTAHEDRAL, true)), false, "test");
+    private static final AvelGbufferLayout FORWARD_LIT = new AvelGbufferLayout(Map.of(AvelSurfaceField.NORMAL, new AvelGbufferChannel(AvelSurfaceField.NORMAL, 4, "rgb", AvelSurfaceEncoding.RAW, false), AvelSurfaceField.SPECULAR, new AvelGbufferChannel(AvelSurfaceField.SPECULAR, 6, "r", AvelSurfaceEncoding.RAW, false), AvelSurfaceField.MATERIAL_ID, new AvelGbufferChannel(AvelSurfaceField.MATERIAL_ID, 6, "g", AvelSurfaceEncoding.UNORM8_ID, false)), true, false, "test");
+    private static final AvelGbufferLayout DEFERRED = new AvelGbufferLayout(Map.of(AvelSurfaceField.NORMAL, new AvelGbufferChannel(AvelSurfaceField.NORMAL, 4, "ba", AvelSurfaceEncoding.OCTAHEDRAL, true)), false, false, "test");
 
     @Test
     void forwardLitChannels() {
@@ -87,7 +87,7 @@ class AvelSurfaceDefinesTest {
         Map<AvelShaderStage, String> stages = new EnumMap<>(AvelShaderStage.class);
         stages.put(AvelShaderStage.VERTEX, VERTEX);
         stages.put(AvelShaderStage.FRAGMENT, fragment);
-        AvelProgramSource program = new AvelProgramSource(AvelDimension.OVERWORLD, AvelProgramId.of(AvelProgramKind.GBUFFERS_TERRAIN), "gbuffers_terrain", stages, new AvelProgramDirectives(drawBuffers, null, null, null, null, null, null));
+        AvelProgramSource program = new AvelProgramSource(AvelDimension.OVERWORLD, AvelProgramId.of(AvelProgramKind.GBUFFERS_TERRAIN), "gbuffers_terrain", stages, new AvelProgramDirectives(drawBuffers, null, null, null, null));
         AvelTransformContext context = new AvelTransformContext(AvelProgramKind.GBUFFERS_TERRAIN, AvelVertexLayouts.vanillaBlock(), drawBuffers, Map.of(), List.of(surfaceHook), null, AvelGlslTransformerTest.MODERN_GLSL, Map.of(), gbuffer, true, false, false);
         return AvelGlslTransformer.transform(program, context).stages().get(AvelShaderStage.FRAGMENT);
     }

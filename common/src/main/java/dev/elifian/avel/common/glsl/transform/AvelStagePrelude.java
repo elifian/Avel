@@ -1,8 +1,8 @@
 package dev.elifian.avel.common.glsl.transform;
 
+import dev.elifian.avel.common.AvelShaderResources;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayout;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayouts;
-import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
 import dev.elifian.avel.common.glsl.transform.rewrite.AvelFragmentOutputs;
 import dev.elifian.avel.common.glsl.transform.rewrite.AvelLegacyVaryings;
 import java.util.Set;
@@ -79,7 +79,6 @@ public final class AvelStagePrelude {
                 .append(" = ")
                 .append(this.program.isAlphaTested())
                 .append(";\n");
-        if (this.program.testsDepthEarly()) this.prelude.append("layout(early_fragment_tests) in;\n");
         if (this.program.drawsForeignSceneGeometry()) {
             declare("uniform ", "sampler2D", MAIN_DEPTH_SAMPLER);
             this.program.samplerTypes().put(MAIN_DEPTH_SAMPLER, "sampler2D");

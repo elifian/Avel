@@ -35,11 +35,14 @@ public final class AvelDirectiveScanner {
     }
 
     private static void recordVersion(AvelStageContext stage, String arguments) {
-        String[] words = arguments.split(WORD_SEPARATOR);
-        int version = leadingNumber(words[0]);
+        stage.recordPackVersion(leadingNumber(arguments.split(WORD_SEPARATOR)[0]), isCompatibilityProfile(arguments));
+    }
+
+    /** Whether a shader with these {@code #version} arguments, or none, runs in the compatibility profile, where fixed-function alpha testing exists. */
+    public static boolean isCompatibilityProfile(String versionArguments) {
+        String[] words = versionArguments.trim().split(WORD_SEPARATOR);
         String profile = words.length > 1 ? words[1] : "";
-        boolean isCompatibilityProfile = profile.equals(COMPATIBILITY_PROFILE) || !CORE_PROFILES.contains(profile) && version < FIRST_VERSION_WITH_PROFILES;
-        stage.recordPackVersion(version, isCompatibilityProfile);
+        return profile.equals(COMPATIBILITY_PROFILE) || !CORE_PROFILES.contains(profile) && leadingNumber(words[0]) < FIRST_VERSION_WITH_PROFILES;
     }
 
     private static void keepExtension(AvelStageContext stage, String arguments) {

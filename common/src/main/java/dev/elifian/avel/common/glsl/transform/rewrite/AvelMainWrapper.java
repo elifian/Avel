@@ -1,26 +1,25 @@
 package dev.elifian.avel.common.glsl.transform.rewrite;
 
+import dev.elifian.avel.common.AvelShaderResources;
 import dev.elifian.avel.common.api.shader.AvelShaderHook;
 import dev.elifian.avel.common.api.shader.AvelShaderInjection;
-import dev.elifian.avel.common.api.surface.AvelGbufferLayout;
-import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
+import dev.elifian.avel.common.glsl.directive.AvelAlphaTest;
+import dev.elifian.avel.common.glsl.layout.AvelDrawFlag;
+import dev.elifian.avel.common.glsl.layout.AvelFrameLayout;
 import dev.elifian.avel.common.glsl.transform.AvelGlslTransformer;
 import dev.elifian.avel.common.glsl.transform.AvelProgramState;
 import dev.elifian.avel.common.glsl.transform.AvelStageContext;
 import dev.elifian.avel.common.glsl.transform.AvelStagePrelude;
 import dev.elifian.avel.common.glsl.transform.AvelSurfaceDefines;
+import dev.elifian.avel.common.glsl.transform.parse.AvelGlslDeclarations;
 import dev.elifian.avel.common.glsl.transform.parse.AvelGlslDeclarations.Declarator;
 import dev.elifian.avel.common.glsl.transform.parse.AvelGlslDeclarations.ParsedStatement;
 import dev.elifian.avel.common.glsl.transform.parse.AvelGlslDeclarations.StatementKind;
-import dev.elifian.avel.common.glsl.transform.parse.AvelGlslDeclarations;
 import dev.elifian.avel.common.glsl.transform.parse.AvelGlslLexer;
 import dev.elifian.avel.common.glsl.transform.parse.AvelGlslTypes;
-import dev.elifian.avel.common.pack.properties.directive.AvelAlphaTest;
-import dev.elifian.avel.common.runtime.draw.AvelDrawFlag;
-import dev.elifian.avel.common.runtime.frame.AvelVanillaColumns;
-import dev.elifian.avel.common.runtime.uniform.AvelFrameLayout;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.TreeMap;
 
 public final class AvelMainWrapper {
     private static final int INITIAL_CAPACITY = 512;
@@ -30,7 +29,6 @@ public final class AvelMainWrapper {
     private static final String GENERATED_MAIN_START = "void main() {\n";
     private static final String GENERATED_MAIN_END = "}\n";
     private static final String UNSET_TEX_COORD = "vec4(0.0, 0.0, 0.0, 1.0)";
-    private static final String LINEAR_GCOLOR_DEFINE = "AVEL_GCOLOR_LINEAR";
     private static final String ALPHA_FUNCTION_DEFINE_PREFIX = "AVEL_ALPHA_FUNC_";
     private static final String SURFACE_VERTEX_DECLARATIONS = "surface_vertex_declarations";
     private static final String SURFACE_FRAGMENT_DECLARATIONS = "surface_fragment_declarations";
@@ -42,12 +40,17 @@ public final class AvelMainWrapper {
     private static final String DYNAMIC_LIGHT_FUNCTIONS = "light/dynamic_lights.glsl";
     private static final String LIGHTMAP_VERTEX = "light/lightmap_vertex.glsl";
     private static final float FULL_BRIGHT_LIGHTMAP = (240.0f + 8.0f) / 256.0f;
-    private static final Map<String, String> LIGHTMAP_DEFINES = Map.of("AVEL_DRAW_FLAG_UNLIT", Integer.toString(AvelDrawFlag.UNLIT.mask()), "AVEL_FULL_BRIGHT_LIGHTMAP", Float.toString(FULL_BRIGHT_LIGHTMAP));
+    /** Sorted because the iteration order of Map.of changes with every JVM start and would change the shader text that caches are keyed by. */
+    public static final Map<String, String> LIGHTMAP_DEFINES = new TreeMap<>(Map.of("AVEL_DRAW_FLAG_UNLIT", Integer.toString(AvelDrawFlag.UNLIT.mask()), "AVEL_FULL_BRIGHT_LIGHTMAP", Float.toString(FULL_BRIGHT_LIGHTMAP)));
+    public static final Map<String, String> OPAQUE_VERTEX_ALPHA_DEFINES = Map.of("AVEL_DRAW_FLAG_OPAQUE_VERTEX_ALPHA", Integer.toString(AvelDrawFlag.OPAQUE_VERTEX_ALPHA.mask()));
 
     public static final String SWAY_TIME_PRELUDE = RESOURCE_FOLDER + "sway_time" + RESOURCE_EXTENSION;
+    /** Ends the sway time prelude: the code after it reads the sway time, the text that sets it comes before. */
+    public static final String SWAY_TIME_MACRO = "#define frameTimeCounter avel_readSwayTime()\n";
     private static final String SWAY_VERTEX_DECLARATIONS = "sway_vertex_declarations";
     private static final String SWAY_FRAGMENT_DECLARATIONS = "sway_fragment_declarations";
-    private static final String SWAY_MOTION_DISTANCE = "64.0";
+    /** Clip w from which a vertex that read the sway time skips the runs at the previous frame's time and keeps its own position. */
+    public static final String SWAY_MOTION_DISTANCE = "64.0";
 
     private final AvelStageContext stage;
     private final AvelProgramState program;
@@ -67,6 +70,7 @@ public final class AvelMainWrapper {
         if (wrapper.program.writesSwayMotion()) {
             wrapper.declareSwayGlobals();
             wrapper.appendResource(stage.isVertex() ? SWAY_VERTEX_DECLARATIONS : SWAY_FRAGMENT_DECLARATIONS);
+            if (!stage.isVertex()) wrapper.appendResource("sway_fragment_output");
         }
         wrapper.footer.append(GENERATED_MAIN_START);
         if (stage.isVertex()) wrapper.appendVertexMain();
@@ -161,6 +165,9 @@ public final class AvelMainWrapper {
     private void appendVertexMain() {
         AvelLegacyVaryings legacyVaryings = this.program.legacyVaryings();
         appendResource("vertex_main_initialise");
+        if (this.program.honoursOpaqueVertexAlpha()) {
+            appendResource("vertex_main_opaque_vertex_alpha", OPAQUE_VERTEX_ALPHA_DEFINES);
+        }
         if (this.program.drawsTerrain()) appendResource("vertex_main_rotate_baked_shade");
         if (this.program.drawsForeignSceneGeometry()) appendResource("vertex_main_shade_foreign_geometry");
         if (this.program.fadesIntoForeignGeometry()) {
@@ -209,6 +216,7 @@ public final class AvelMainWrapper {
         }
         if (this.program.writesSwayMotion()) {
             appendResource(this.program.drawsVanillaEntities() ? "vertex_main_sway_entity_motion" : "vertex_main_sway_object_motion");
+            appendResource("vertex_main_sway_output");
         }
     }
 
@@ -221,7 +229,7 @@ public final class AvelMainWrapper {
             appendStatement("if (texelFetch(avel_mainDepth0, ivec2(gl_FragCoord.xy), 0).r < 1.0) discard");
         }
         if (this.program.hidesBehindVanillaColumns()) {
-            appendResource("fragment_main_hide_behind_vanilla_columns", Map.of("AVEL_VANILLA_COLUMNS_MASK", Integer.toString(AvelVanillaColumns.RING_MASK)));
+            appendResource("fragment_main_hide_behind_vanilla_columns", Map.of("AVEL_VANILLA_COLUMNS_MASK", Integer.toString(AvelFrameLayout.VANILLA_COLUMNS_RING_SIZE - 1)));
         }
         if (this.program.fadesIntoForeignGeometry()) appendResource("fragment_main_fade_into_foreign_geometry");
         if (this.program.replacesAlbedo()) appendResource("fragment_main_reset_albedo");
@@ -239,14 +247,11 @@ public final class AvelMainWrapper {
         if (gcolorOutput != null && !this.program.injections().isEmpty()) defineGcolorAlias(gcolorOutput);
         if (this.program.usesSurface()) appendSurfaceHooks();
         runHooks(AvelShaderHook.FRAGMENT_AFTER);
-        if (this.program.writesSwayMotion()) {
-            String entityCoverage = this.program.drawsVanillaEntities() ? "1.0" : "0.0";
-            appendStatement("avel_swayMotion = vec4((avel_swayCurrent.xy / avel_swayCurrent.w - avel_swayPrevious.xy / avel_swayPrevious.w) * 0.5, " + entityCoverage + ", 1.0)");
-        }
+        if (this.program.writesSwayMotion()) appendResource("fragment_main_sway_motion");
     }
 
     private void appendSurfaceHooks() {
-        appendResource(SURFACE_READ, AvelSurfaceDefines.of(this.program.gbuffer(), this.outputs, this.stage));
+        appendResource(SURFACE_READ, AvelSurfaceDefines.of(this.program.gbuffer(), this.outputs::outputFor, this.stage::warn));
         runHooks(AvelShaderHook.SURFACE);
         appendResource(SURFACE_WRITE);
     }
@@ -255,10 +260,9 @@ public final class AvelMainWrapper {
         if (!gcolorOutput.equals(AvelGlslTransformer.COLOR_ALIAS)) {
             appendDefine(AvelGlslTransformer.COLOR_ALIAS, gcolorOutput);
         }
-        if (this.program.gbuffer() == AvelGbufferLayout.avelStandard()) appendDefine(LINEAR_GCOLOR_DEFINE, "");
     }
 
-    private static Map<String, String> sunAndMoonDefines(String gcolorOutput) {
+    public static Map<String, String> sunAndMoonDefines(String gcolorOutput) {
         Map<String, String> defines = new LinkedHashMap<>();
         defines.put("AVEL_GCOLOR_OUTPUT", gcolorOutput);
         defines.put("AVEL_SKY_OBJECT_SUN", Integer.toString(AvelFrameLayout.SKY_OBJECT_SUN));

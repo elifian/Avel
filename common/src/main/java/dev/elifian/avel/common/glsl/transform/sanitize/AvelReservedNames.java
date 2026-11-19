@@ -18,15 +18,18 @@ public final class AvelReservedNames {
     private static final int NOT_A_CALL = -1;
     private static final String LEGACY_LOOKUP_PREFIX = "texture";
     private static final Map<String, Integer> KEYWORD_SINCE = keywordSince();
+    private static final Map<String, Set<String>> KEYWORD_EXTENSIONS = keywordExtensions();
     private static final Map<String, Set<Integer>> BUILTIN_ARITIES = builtinArities();
 
     private final List<Token> tokens;
     private final int packVersion;
+    private final Set<String> extensions;
     private final Map<String, Set<Integer>> shadowedBuiltins = new HashMap<>();
 
     private AvelReservedNames(List<Token> tokens) {
         this.tokens = tokens;
         this.packVersion = AvelPreprocessorLines.declaredVersion(tokens);
+        this.extensions = AvelPreprocessorLines.enabledExtensions(tokens);
     }
 
     public static void rename(List<Token> tokens) {
@@ -86,10 +89,17 @@ public final class AvelReservedNames {
         String name = source.get(index).text();
         Integer keywordSince = KEYWORD_SINCE.get(name);
         boolean isLegacyLookup = name.startsWith(LEGACY_LOOKUP_PREFIX) && isCall(source, index);
-        boolean isReservedHere = keywordSince != null && this.packVersion < keywordSince && !isLegacyLookup;
+        boolean isReservedHere = keywordSince != null && this.packVersion < keywordSince && !isLegacyLookup && !this.isKeywordByExtension(name);
         Set<Integer> shadowedArities = this.shadowedBuiltins.get(name);
         boolean isShadowedCall = shadowedArities != null && (!isCall(source, index) || shadowedArities.contains(argumentCount(source, index)));
         return isReservedHere || isShadowedCall ? AvelGlslTransformer.RENAMED_PREFIX + name : null;
+    }
+
+    private boolean isKeywordByExtension(String name) {
+        for (String extension : KEYWORD_EXTENSIONS.getOrDefault(name, Set.of())) {
+            if (this.extensions.contains(extension)) return true;
+        }
+        return false;
     }
 
     private static boolean isCall(List<Token> source, int nameIndex) {
@@ -123,6 +133,29 @@ public final class AvelReservedNames {
         putAll(since, 420, "coherent", "restrict", "readonly", "writeonly", "volatile", "atomic_uint");
         putAll(since, 430, "buffer", "shared");
         return Map.copyOf(since);
+    }
+
+    /** Extensions that make a later-version keyword a keyword in an older {@code #version}, as drivers accept them. */
+    private static Map<String, Set<String>> keywordExtensions() {
+        Map<String, Set<String>> extensions = new HashMap<>();
+        addExtensions(extensions, Set.of("GL_ARB_shader_image_load_store", "GL_EXT_shader_image_load_store", "GL_ARB_shader_storage_buffer_object"), "coherent", "restrict", "readonly", "writeonly", "volatile");
+        addExtensions(extensions, Set.of("GL_ARB_shader_storage_buffer_object"), "buffer");
+        addExtensions(extensions, Set.of("GL_ARB_compute_shader"), "shared");
+        addExtensions(extensions, Set.of("GL_ARB_shader_atomic_counters"), "atomic_uint");
+        addExtensions(extensions, Set.of("GL_ARB_gpu_shader5"), "precise", "sample");
+        addExtensions(extensions, Set.of("GL_ARB_sample_shading"), "sample");
+        addExtensions(extensions, Set.of("GL_ARB_tessellation_shader"), "patch");
+        addExtensions(extensions, Set.of("GL_ARB_shader_subroutine"), "subroutine");
+        addExtensions(extensions, Set.of("GL_ARB_gpu_shader_fp64"), "double", "dvec2", "dvec3", "dvec4", "dmat2", "dmat3", "dmat4", "dmat2x2", "dmat2x3", "dmat2x4", "dmat3x2", "dmat3x3", "dmat3x4", "dmat4x2", "dmat4x3", "dmat4x4");
+        return Map.copyOf(extensions);
+    }
+
+    private static void addExtensions(Map<String, Set<String>> extensions, Set<String> names, String... keywords) {
+        for (String keyword : keywords) extensions.merge(keyword, names, (earlier, added) -> {
+            Set<String> merged = new HashSet<>(earlier);
+            merged.addAll(added);
+            return Set.copyOf(merged);
+        });
     }
 
     private static void putAll(Map<String, Integer> since, int version, String... names) {

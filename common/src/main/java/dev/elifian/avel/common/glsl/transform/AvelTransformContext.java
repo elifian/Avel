@@ -3,7 +3,7 @@ package dev.elifian.avel.common.glsl.transform;
 import dev.elifian.avel.common.api.shader.AvelShaderInjection;
 import dev.elifian.avel.common.api.surface.AvelGbufferLayout;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayout;
-import dev.elifian.avel.common.pack.program.AvelProgramKind;
+import dev.elifian.avel.common.glsl.program.AvelProgramKind;
 import java.util.List;
 import java.util.Map;
 
