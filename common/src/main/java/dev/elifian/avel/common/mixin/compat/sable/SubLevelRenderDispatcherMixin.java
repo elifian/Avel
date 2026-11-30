@@ -4,8 +4,8 @@ package dev.elifian.avel.common.mixin.compat.sable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 //#if MC >= 1.21.1
-import dev.elifian.avel.common.compat.sable.AvelSableDispatcher;
-import dev.elifian.avel.common.compat.sable.AvelSableShadowCasters;
+import dev.elifian.avel.common.runtime.shadow.AvelSableDispatcher;
+import dev.elifian.avel.common.runtime.shadow.AvelSableShadowCasters;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
 import org.joml.Matrix4f;

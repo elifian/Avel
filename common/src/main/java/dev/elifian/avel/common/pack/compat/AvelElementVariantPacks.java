@@ -1,13 +1,13 @@
 package dev.elifian.avel.common.pack.compat;
 
+import dev.elifian.avel.common.glsl.directive.AvelProgramDirectives;
+import dev.elifian.avel.common.glsl.program.AvelDimension;
+import dev.elifian.avel.common.glsl.program.AvelProgramId;
+import dev.elifian.avel.common.glsl.program.AvelProgramSource;
 import dev.elifian.avel.common.pack.AvelPack;
 import dev.elifian.avel.common.pack.AvelPackException;
 import dev.elifian.avel.common.pack.program.AvelComputeChain;
-import dev.elifian.avel.common.pack.program.AvelDimension;
-import dev.elifian.avel.common.pack.program.AvelProgramId;
-import dev.elifian.avel.common.pack.program.AvelProgramSource;
 import dev.elifian.avel.common.pack.properties.AvelPackProperties;
-import dev.elifian.avel.common.pack.properties.directive.AvelProgramDirectives;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;

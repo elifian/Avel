@@ -1,0 +1,58 @@
+// Distant Horizons LOD vertices as vertex_init.glsl decodes them, reading the uniforms AvelDhIntegration writes.
+extern uniform vec3 avel_dhModelOffset;
+/* The block id standing in for each Distant Horizons material, the 16 of vertex_declarations.glsl. */
+extern uniform float avel_dhMaterialBlocks[16];
+
+/* Pushes faces apart by a hundredth of a block so coplanar LOD faces do not fight. */
+const float MICRO_OFFSET = 0.01;
+
+float microOffset(uint micro, uint positive, uint negative) {
+    float offset = (micro & positive) != 0u ? MICRO_OFFSET : 0.0;
+    return (micro & negative) != 0u ? -offset : offset;
+}
+
+vec4 vertexPosition(uvec4 avel_dhPosition) {
+    uint micro = (avel_dhPosition.w >> 8u) & 255u;
+    return vec4(vec3(avel_dhPosition.xyz) + vec3(microOffset(micro, 1u, 2u), 0.0, microOffset(micro, 16u, 32u)) + avel_dhModelOffset, 1.0);
+}
+
+vec4 vertexColor(vec4 avel_dhColor) {
+    return avel_dhColor;
+}
+
+vec2 vertexUv2(uvec4 avel_dhPosition) {
+    uint lights = avel_dhPosition.w & 255u;
+    return vec2((float(lights / 16u) + 0.5) / 16.0, (float(lights % 16u) + 0.5) / 16.0);
+}
+
+/* Faces in Distant Horizons order: down, up, north, south, west, east. */
+vec3 vertexNormal(uvec4 avel_dhData) {
+    uint face = min(avel_dhData.y, 5u);
+    if (face == 0u) return vec3(0.0, -1.0, 0.0);
+    if (face == 1u) return vec3(0.0, 1.0, 0.0);
+    if (face == 2u) return vec3(0.0, 0.0, -1.0);
+    if (face == 3u) return vec3(0.0, 0.0, 1.0);
+    if (face == 4u) return vec3(-1.0, 0.0, 0.0);
+    return vec3(1.0, 0.0, 0.0);
+}
+
+vec4 vertexTangent(uvec4 avel_dhData) {
+    vec3 normal = vertexNormal(avel_dhData);
+    vec3 axis = abs(normal.y) > 0.5 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+    return vec4(normalize(cross(axis, normal)), 1.0);
+}
+
+/* LODs carry no texture coordinates; packs project the block position onto the face plane, sixteen detail texels a block. */
+vec2 vertexUv0(uvec4 avel_dhPosition, uvec4 avel_dhData) {
+    vec3 normal = vertexNormal(avel_dhData);
+    vec3 detail = vec3(avel_dhPosition.xyz) / 16.0;
+    return abs(normal.y) > 0.5 ? detail.xz : abs(normal.x) > 0.5 ? detail.zy : detail.xy;
+}
+
+int vertexDhMaterial(uvec4 avel_dhData) {
+    return int(avel_dhData.x);
+}
+
+ivec2 vertexEntity(uvec4 avel_dhData) {
+    return ivec2(int(avel_dhMaterialBlocks[min(int(avel_dhData.x), 15)]), 0);
+}

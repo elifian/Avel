@@ -1,6 +1,6 @@
 package dev.elifian.avel.common.compat.indigo;
 
-import dev.elifian.avel.common.world.AvelWorld;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
 
 public final class AvelIndigoShading {
     private static final int ALPHA_SHIFT = 24;

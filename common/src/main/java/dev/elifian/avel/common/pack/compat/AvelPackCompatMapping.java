@@ -13,6 +13,7 @@ public record AvelPackCompatMapping(String origin, String packKey, List<String> 
     public record ElementMapping(AvelSkyElement element, Map<AvelElementMode, Map<String, String>> optionsByMode) {
     }
 
+    // sections are parsed per AvelCompatSection, so each key holds a value of its own T
     @SuppressWarnings("unchecked")
     public <T> T section(AvelCompatSection<T> section) {
         return (T) this.sections.get(section);

@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.pack.compat;
 
-import dev.elifian.avel.common.pack.program.AvelProgramSource;
-import dev.elifian.avel.common.pack.program.AvelShaderStage;
+import dev.elifian.avel.common.glsl.program.AvelProgramSource;
+import dev.elifian.avel.common.glsl.program.AvelShaderStage;
 import java.util.Map;
 
 final class AvelSourceComparison {

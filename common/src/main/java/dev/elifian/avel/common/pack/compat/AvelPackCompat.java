@@ -62,7 +62,9 @@ public final class AvelPackCompat {
 
     public static List<AvelSourcePatch> patches(AvelPackFile packFile, AvelPack base, List<AvelPackCompatMapping> mappingsInResourcePackOrder) {
         List<AvelSourcePatch> patches = new ArrayList<>();
-        for (AvelPackCompatMapping accepted : acceptedMappings(packFile, base, mappingsInResourcePackOrder, AvelCompatSections.PATCHES)) patches.addAll(accepted.section(AvelCompatSections.PATCHES));
+        for (AvelPackCompatMapping accepted : acceptedMappings(packFile, base, mappingsInResourcePackOrder, AvelCompatSections.PATCHES)) {
+            patches.addAll(accepted.section(AvelCompatSections.PATCHES));
+        }
         return patches;
     }
 

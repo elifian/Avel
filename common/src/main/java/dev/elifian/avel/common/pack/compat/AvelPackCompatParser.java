@@ -111,7 +111,9 @@ public final class AvelPackCompatParser {
             String path = PATCHES_KEY + "." + file.getKey();
             if (!file.getValue().isJsonArray()) throw new IllegalArgumentException(path + " must be a JSON array");
             Pattern filePattern = AvelSourcePatch.glob(file.getKey());
-            for (JsonElement patch : file.getValue().getAsJsonArray()) patches.add(patch(path, file.getKey(), filePattern, object(path, patch)));
+            for (JsonElement patch : file.getValue().getAsJsonArray()) {
+                patches.add(patch(path, file.getKey(), filePattern, object(path, patch)));
+            }
         }
         return List.copyOf(patches);
     }
@@ -120,12 +122,16 @@ public final class AvelPackCompatParser {
         String editKey = null;
         for (String key : patch.keySet()) {
             if (key.equals(FIND_KEY) || key.equals(REGEX_KEY)) continue;
-            if (!EDIT_KEYS.contains(key)) throw new IllegalArgumentException(path + " has unknown key '" + key + "', expected '" + FIND_KEY + "', '" + REGEX_KEY + "' or one of " + EDIT_KEYS);
+            if (!EDIT_KEYS.contains(key)) {
+                throw new IllegalArgumentException(path + " has unknown key '" + key + "', expected '" + FIND_KEY + "', '" + REGEX_KEY + "' or one of " + EDIT_KEYS);
+            }
             if (editKey != null) throw new IllegalArgumentException(path + " entries take only one of " + EDIT_KEYS);
             editKey = key;
         }
         JsonElement find = patch.get(FIND_KEY);
-        if (find == null || editKey == null) throw new IllegalArgumentException(path + " entries need '" + FIND_KEY + "' and one of " + EDIT_KEYS);
+        if (find == null || editKey == null) {
+            throw new IllegalArgumentException(path + " entries need '" + FIND_KEY + "' and one of " + EDIT_KEYS);
+        }
         boolean isRegex = patch.has(REGEX_KEY) && bool(path + "." + REGEX_KEY, patch.get(REGEX_KEY));
         String findText = text(path + "." + FIND_KEY, find);
         String editText = text(path + "." + editKey, patch.get(editKey));
@@ -157,7 +163,7 @@ public final class AvelPackCompatParser {
             AvelSurfaceField field = surfaceField(entry.getKey());
             channels.put(field, channel(field, GBUFFER_KEY + "." + entry.getKey(), entry.getValue()));
         }
-        return new AvelGbufferLayout(channels, isForwardLit, origin);
+        return new AvelGbufferLayout(channels, isForwardLit, false, origin);
     }
 
     private static AvelGbufferChannel channel(AvelSurfaceField field, String path, JsonElement value) {

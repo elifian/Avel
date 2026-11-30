@@ -1,8 +1,8 @@
 //#file-if MC < 26.3
 package dev.elifian.avel.common.mixin.compat.veil;
 
-import dev.elifian.avel.common.world.AvelWorld;
-import dev.elifian.avel.common.world.hook.AvelFrameHooks;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
+import dev.elifian.avel.common.runtime.host.AvelWorldFrame;
 import net.minecraft.resources.ResourceLocation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -24,6 +24,6 @@ abstract class FramebufferStackMixin {
     }
 
     private static boolean isAvelFrameActive() {
-        return AvelFrameHooks.isInFrame() && AvelWorld.isActive();
+        return AvelWorldFrame.isInFrame() && AvelWorld.isActive();
     }
 }
