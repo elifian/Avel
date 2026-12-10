@@ -3,12 +3,16 @@ package dev.elifian.avel.common.compat.flywheel;
 
 import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.api.AvelApi;
+import dev.elifian.avel.common.api.event.AvelListener;
+import dev.elifian.avel.common.api.pack.AvelPackInfo;
 import dev.elifian.avel.common.api.pass.AvelPhase;
 import dev.elifian.avel.common.api.pass.AvelPhaseRenderer;
 import dev.elifian.avel.common.api.shader.AvelProgramFamily;
 import dev.elifian.avel.common.config.AvelConfig;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
-import dev.elifian.avel.common.world.AvelWorld;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
+import dev.engine_room.flywheel.api.backend.Backend;
+import dev.engine_room.flywheel.api.backend.BackendManager;
 import dev.engine_room.flywheel.api.backend.Engine;
 import dev.engine_room.flywheel.api.material.Material;
 import dev.engine_room.flywheel.api.visualization.VisualizationManager;
@@ -22,6 +26,7 @@ import dev.engine_room.flywheel.backend.engine.indirect.IndirectCullingGroup;
 import dev.engine_room.flywheel.backend.engine.indirect.IndirectDrawManager;
 import dev.engine_room.flywheel.backend.engine.instancing.InstancedDrawManager;
 import dev.engine_room.flywheel.backend.gl.GlCompat;
+import dev.engine_room.flywheel.impl.FlwConfig;
 import dev.engine_room.flywheel.lib.backend.SimpleBackend;
 import java.util.Collections;
 import java.util.Set;
@@ -44,6 +49,7 @@ public final class AvelFlywheelBackend {
     private static final Matrix4f CULL_VIEW_PROJECTION = new Matrix4f();
 
     private static AvelPhaseRenderer.Registration shadowCasters;
+    private static boolean isReselectPending;
 
     private AvelFlywheelBackend() {
     }
@@ -54,6 +60,28 @@ public final class AvelFlywheelBackend {
                 .priority(PRIORITY)
                 .supported(AvelFlywheelBackend::isSupported)
                 .register(Avel.id(BACKEND_NAME));
+        AvelRuntimeManager.get().registerListener(new AvelListener() {
+            @Override
+            public void packLoaded(AvelPackInfo pack, boolean isReload) {
+                isReselectPending = true;
+            }
+
+            @Override
+            public void frameBegin(float partialTick) {
+                if (isReselectPending) isReselectPending = !reselectConfiguredBackend();
+            }
+        });
+    }
+
+    /** Returns false while the configured backend is not usable yet (no level, or pack programs still compiling), so the next frame retries. */
+    private static boolean reselectConfiguredBackend() {
+        if (!AvelRuntimeManager.get().setting(AvelConfig.FLYWHEEL_BACKEND_RESELECT)) return true;
+        Backend configured = FlwConfig.INSTANCE.backend();
+        if (configured == BackendManager.currentBackend()) return true;
+        if (Minecraft.getInstance().level == null || !configured.isSupported()) return false;
+        Avel.LOGGER.info("Re-selecting Flywheel backend {} now that the pack is loaded", Backend.REGISTRY.getIdOrThrow(configured));
+        Minecraft.getInstance().levelRenderer.allChanged();
+        return true;
     }
 
     public static void forgetShadowSource(AvelFlywheelShadowSource source) {
@@ -104,7 +132,9 @@ public final class AvelFlywheelBackend {
         if (!context.isShadowPass() || cullRange == 0) return;
         Matrix4f modelView = context.poseStack().last().pose();
         writeCullViewProjection(context.projection(), modelView, context.camera().getPosition());
-        for (AvelFlywheelShadowSource source : SHADOW_SOURCES) AvelFlywheelDraws.drawShadowCasters(source, modelView, CULL_VIEW_PROJECTION, cullRange);
+        for (AvelFlywheelShadowSource source : SHADOW_SOURCES) {
+            AvelFlywheelDraws.drawShadowCasters(source, modelView, CULL_VIEW_PROJECTION, cullRange);
+        }
     }
 
     private static void writeCullViewProjection(Matrix4fc projection, Matrix4f modelView, Vec3 camera) {

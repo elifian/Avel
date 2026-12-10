@@ -2,7 +2,7 @@
 package dev.elifian.avel.common.mixin.compat.flywheel;
 
 import dev.elifian.avel.common.compat.flywheel.AvelFlywheelShadowCull;
-import dev.elifian.avel.common.world.AvelWorld;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
 import dev.engine_room.flywheel.api.backend.RenderContext;
 import dev.engine_room.flywheel.backend.engine.uniform.FrameUniforms;
 import dev.engine_room.flywheel.backend.engine.uniform.UniformBuffer;

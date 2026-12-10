@@ -5,14 +5,15 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.elifian.avel.common.api.shader.AvelProgramFamily;
-import dev.elifian.avel.common.world.AvelRuntime;
-import dev.elifian.avel.common.world.AvelWorld;
+import dev.elifian.avel.common.runtime.host.AvelRuntime;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
 import dev.elifian.chaoslib.common.engine.gpu.gl.ChaosGlInterop;
 import dev.engine_room.flywheel.api.material.Material;
 import dev.engine_room.flywheel.api.material.Transparency;
+import dev.engine_room.flywheel.backend.engine.MaterialRenderState;
 import dev.engine_room.flywheel.backend.gl.Driver;
 import dev.engine_room.flywheel.backend.gl.GlCompat;
 import dev.engine_room.flywheel.lib.material.CutoutShaders;
@@ -80,9 +81,30 @@ public final class AvelFlywheelDraws {
         if (casterModelView != null) hideDraw();
     }
 
-    public static void beforeOitSetup() {
+    /**
+     * Flywheel's OIT framebuffer composites into the vanilla main target, which the pack never shows, so while a pack is installed
+     * order-independent draws run once with plain translucent blending through the pack program instead.
+     */
+    public static boolean drawsOitThroughPack() {
+        return AvelWorld.isInstalled();
+    }
+
+    /** Returns true when the draw was set up for the pack and Flywheel's OIT setup must be skipped. */
+    public static boolean beforeOitSetup(Material material) {
+        if (drawsOitThroughPack()) {
+            RenderSystem.enableBlend();
+            RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+            MaterialRenderState.setup(material);
+            return true;
+        }
         release();
         restoreHostBindings();
+        return false;
+    }
+
+    /** The next culling group binds its own storage buffers, which the bound pack draw would otherwise restore over. */
+    public static void beforeGroupDraw() {
+        release();
     }
 
     public static void beforeReset() {
@@ -123,6 +145,9 @@ public final class AvelFlywheelDraws {
     }
 
     private static boolean takeOver(Material material, int flywheelProgram) {
+        // Order-independent materials reach this only from beforeOitSetup under a pack. Other translucent materials keep
+        // Flywheel's program: treating them as ordinary BLOCK_TRANSLUCENT geometry corrupts partially transparent Create visuals.
+        if (isTranslucent(material) && material.transparency() != Transparency.ORDER_INDEPENDENT) return false;
         AvelFlywheelProgram program = program(flywheelProgram);
         ShaderInstance shader = shaderFor(material);
         if (program == null || shader == null) return false;
@@ -147,21 +172,22 @@ public final class AvelFlywheelDraws {
             return false;
         }
         boundPass = pass;
+        boundProgram = program;
         if (ChaosGlInterop.drawMode(GL11.GL_TRIANGLES) != GL11.GL_TRIANGLES) {
             release();
             return false;
         }
-        if (!isStorageIntact(program)) {
-            release();
-            restoreStorage(program);
-            return false;
-        }
         int storageBase = AvelFlywheelProgram.mirroredStorageBase();
-        for (AvelFlywheelProgram.Block block : program.storageBlocks()) bindHostStorage(storageBase + block.binding(), block.binding());
+        for (AvelFlywheelProgram.Block block : program.storageBlocks()) {
+            bindHostStorage(storageBase + block.binding(), block.binding());
+        }
+        if (!program.storageBlocks().isEmpty()) AvelFlywheelPreviousMatrices.bindIndirect(AvelFlywheelProgram.previousMatricesBinding());
+        if (!program.storageBlocks().isEmpty()) AvelFlywheelPreviousInstances.bindIndirect(AvelFlywheelProgram.previousInstancesBinding(), HOST_STORAGE_BUFFERS[AvelFlywheelPreviousInstances.INSTANCE_BINDING]);
         program.mirrorInto(pipeline, casterCullRange);
-        for (AvelFlywheelProgram.Block block : program.blocks()) bindHostBlock(AvelFlywheelProgram.MIRRORED_BLOCK_BASE + block.binding(), block.binding());
+        for (AvelFlywheelProgram.Block block : program.blocks()) {
+            bindHostBlock(AvelFlywheelProgram.MIRRORED_BLOCK_BASE + block.binding(), block.binding());
+        }
         boundPipeline = pipeline;
-        boundProgram = program;
         boundFlywheelProgram = flywheelProgram;
         boundMaterial = material;
         return true;
@@ -189,9 +215,11 @@ public final class AvelFlywheelDraws {
         return bound == next || (bound.blur() == next.blur() && bound.mipmap() == next.mipmap() && bound.backfaceCulling() == next.backfaceCulling() && bound.polygonOffset() == next.polygonOffset() && bound.depthTest() == next.depthTest() && bound.transparency() == next.transparency() && bound.writeMask() == next.writeMask() && bound.cutout() == next.cutout() && bound.texture().equals(next.texture()));
     }
 
+    /** The pack pipeline may bind its own storage buffers over Flywheel's, which later Flywheel draws and dispatches still read. */
     private static void release() {
         ChaosGpuRenderPass pass = boundPass;
         if (pass == null) return;
+        AvelFlywheelProgram program = boundProgram;
         boundPass = null;
         boundPipeline = null;
         boundProgram = null;
@@ -200,6 +228,7 @@ public final class AvelFlywheelDraws {
             pass.close();
         } finally {
             AvelWorld.runtime().releaseChaosGeometry();
+            restoreStorage(program);
         }
     }
 
@@ -242,16 +271,10 @@ public final class AvelFlywheelDraws {
         }
     }
 
-    private static boolean isStorageIntact(AvelFlywheelProgram program) {
-        for (AvelFlywheelProgram.Block block : program.storageBlocks()) {
-            int binding = block.binding();
-            if (GL30.glGetIntegeri(GL43.GL_SHADER_STORAGE_BUFFER_BINDING, binding) != HOST_STORAGE_BUFFERS[binding] || GL32.glGetInteger64i(GL43.GL_SHADER_STORAGE_BUFFER_START, binding) != HOST_STORAGE_OFFSETS[binding]) return false;
-        }
-        return true;
-    }
-
     private static void restoreStorage(AvelFlywheelProgram program) {
-        for (AvelFlywheelProgram.Block block : program.storageBlocks()) bindHostStorage(block.binding(), block.binding());
+        for (AvelFlywheelProgram.Block block : program.storageBlocks()) {
+            bindHostStorage(block.binding(), block.binding());
+        }
         ChaosGpu.executor().forgetHostBindings();
     }
 

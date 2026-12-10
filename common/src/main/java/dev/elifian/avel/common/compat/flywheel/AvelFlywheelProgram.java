@@ -1,11 +1,13 @@
 //#file-if MC >= 1.21.1 && MC < 26.3
 package dev.elifian.avel.common.compat.flywheel;
 
+import dev.elifian.avel.common.AvelShaderResources;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayout;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayouts;
-import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
+import dev.elifian.chaoslib.common.engine.ChaosEngineConfig;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
 import dev.elifian.chaoslib.common.engine.gpu.gl.ChaosGlInterop;
+import dev.engine_room.flywheel.backend.engine.embed.EnvironmentStorage;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.util.ArrayList;
@@ -51,6 +53,51 @@ final class AvelFlywheelProgram {
                 return %s;
             }
             """;
+    private static final String FRAME_TICKS_UNIFORM = "avel_flwFrameTicks";
+    // Instance shaders animate from Flywheel's render clock; reading it through variables lets flywheel_init.glsl run them once more at last frame's time.
+    private static final Pattern FRAME_CLOCK_USE = Pattern.compile("(?<!\\bfloat\\s)\\b(flw_render(?:Ticks|Seconds))\\b");
+    private static final String FRAME_CLOCK_DECLARATIONS = """
+            float avel_flw_renderTicks;
+            float avel_flw_renderSeconds;
+            uniform float avel_flwFrameTicks;
+            bool avel_flwPreviousPass;
+            """;
+    private static final String INDIRECT_PREVIOUS_MODEL = """
+            #ifdef FLW_EMBEDDED
+            layout(std430) restrict readonly buffer %s {
+                vec4 avel_flwPreviousMatrices[];
+            };
+            mat4 avel_flwPreviousModel() {
+                int index = int(_flw_drawCommands[flw_drawId + _flw_baseDraw].matrixIndex) * %d;
+                return mat4(avel_flwPreviousMatrices[index], avel_flwPreviousMatrices[index + 1], avel_flwPreviousMatrices[index + 2], avel_flwPreviousMatrices[index + 3]);
+            }
+            #endif
+            """.formatted(AvelFlywheelPreviousMatrices.STORAGE_BLOCK, EnvironmentStorage.MATRIX_SIZE_BYTES / 16);
+    private static final String INSTANCED_PREVIOUS_MODEL = """
+            #ifdef FLW_EMBEDDED
+            uniform mat4 %1$s;
+            mat4 avel_flwPreviousModel() {
+                return %1$s;
+            }
+            #endif
+            """.formatted(AvelFlywheelPreviousMatrices.MODEL_UNIFORM);
+    private static final Pattern INSTANCE_UNPACK = Pattern.compile("\\bFlwInstance\\s+_flw_unpackInstance\\s*\\(");
+    private static final Pattern INSTANCE_WORD = Pattern.compile("\\b_flw_instances\\s*\\[([^\\]]+)\\]");
+    private static final Pattern INSTANCE_TEXEL = Pattern.compile("\\btexelFetch\\s*\\(\\s*_flw_instances\\s*,");
+    private static final String PREVIOUS_INSTANCE_WORDS = """
+            layout(std430) restrict readonly buffer %s {
+                uint %s[];
+            };
+            uint avel_flwInstanceWord(uint index) {
+                return avel_flwPreviousPass ? %2$s[index] : _flw_instances[index];
+            }
+            """.formatted(AvelFlywheelPreviousInstances.STORAGE_BLOCK, AvelFlywheelPreviousInstances.STORAGE_ARRAY);
+    private static final String PREVIOUS_INSTANCE_TEXELS = """
+            uniform usamplerBuffer %1$s;
+            uvec4 avel_flwInstanceTexel(int index) {
+                return avel_flwPreviousPass ? texelFetch(%1$s, index) : texelFetch(_flw_instances, index);
+            }
+            """.formatted(AvelFlywheelPreviousInstances.SAMPLER);
     private static final String LIGHTING_SCENE_OUTPUT = "flw_vertexLightingSceneId";
     private static final String LIGHTING_SCENES_DEFINE = "#define AVEL_FLW_LIGHTING_SCENES\n";
     private static final String MAIN_ENTRY = "_flw_main(";
@@ -117,6 +164,8 @@ final class AvelFlywheelProgram {
             depth += braceBalance(line);
         }
         String vertexCode = renamed.isEmpty() ? body.toString() : renameAll(body.toString(), renamed);
+        vertexCode = FRAME_CLOCK_USE.matcher(vertexCode).replaceAll("avel_$1");
+        vertexCode = readPreviousInstances(vertexCode);
         List<String> locatedAttributes = new ArrayList<>();
         StringBuilder declarations = new StringBuilder();
         for (String[] attribute : attributes) {
@@ -129,16 +178,21 @@ final class AvelFlywheelProgram {
             while (locatedAttributes.size() <= location) locatedAttributes.add("");
             locatedAttributes.set(location, declaration);
         }
+        declarations.append(FRAME_CLOCK_DECLARATIONS);
         declarations.append(vertexCode).append('\n');
         boolean isIndirect = references(vertexCode, INDIRECT_INSTANCES);
         String instanceOrigin = instanceOrigin(vertexCode);
-        if (instanceOrigin != null) declarations.append(CULL_DECLARATIONS.formatted(isIndirect ? INDIRECT_INDEX : INSTANCED_INDEX, instanceOrigin));
+        if (instanceOrigin != null) {
+            declarations.append(CULL_DECLARATIONS.formatted(isIndirect ? INDIRECT_INDEX : INSTANCED_INDEX, instanceOrigin));
+        }
         if (references(vertexCode, LIGHTING_SCENE_OUTPUT)) declarations.append(LIGHTING_SCENES_DEFINE);
+        declarations.append(isIndirect ? INDIRECT_PREVIOUS_MODEL : INSTANCED_PREVIOUS_MODEL);
         declarations.append(AvelShaderResources.load(INIT_GLSL));
         List<CopiedUniform> uniforms = new ArrayList<>();
         List<Sampler> samplers = new ArrayList<>();
         int hostTextureUnits = 0;
         int callerTextureUnits = 0;
+        if (references(vertexCode, AvelFlywheelPreviousInstances.SAMPLER)) callerTextureUnits |= 1 << AvelFlywheelPreviousInstances.INSTANCED_UNIT;
         try (MemoryStack stack = MemoryStack.stackPush()) {
             IntBuffer size = stack.mallocInt(1);
             IntBuffer type = stack.mallocInt(1);
@@ -177,6 +231,19 @@ final class AvelFlywheelProgram {
         return new AvelFlywheelProgram(glProgram, layout, List.copyOf(uniforms), List.copyOf(samplers), List.copyOf(blocks), storageBlocks, hostTextureUnits);
     }
 
+    /** Lets the previous-frame pass of flywheel_init.glsl unpack instances from last frame's data instead of this frame's. */
+    private static String readPreviousInstances(String vertexCode) {
+        Matcher unpack = INSTANCE_UNPACK.matcher(vertexCode);
+        if (!unpack.find()) return vertexCode;
+        String declarations = vertexCode.substring(0, unpack.start());
+        String unpacking = vertexCode.substring(unpack.start());
+        Matcher words = INSTANCE_WORD.matcher(unpacking);
+        if (words.find()) return declarations + PREVIOUS_INSTANCE_WORDS + words.replaceAll("avel_flwInstanceWord($1)");
+        Matcher texels = INSTANCE_TEXEL.matcher(unpacking);
+        if (texels.find()) return declarations + PREVIOUS_INSTANCE_TEXELS + texels.replaceAll("avel_flwInstanceTexel(");
+        return vertexCode;
+    }
+
     AvelVertexLayout layout() {
         return this.layout;
     }
@@ -190,12 +257,24 @@ final class AvelFlywheelProgram {
     }
 
     static int mirroredStorageBase() {
-        if (mirroredStorageBase < 0) mirroredStorageBase = GL11.glGetInteger(GL43.GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS) - FLYWHEEL_STORAGE_BINDINGS;
+        if (mirroredStorageBase < 0) {
+            mirroredStorageBase = GL11.glGetInteger(GL43.GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS) - FLYWHEEL_STORAGE_BINDINGS;
+        }
         return mirroredStorageBase;
     }
 
     static boolean canMirrorStorage() {
-        return mirroredStorageBase() >= FLYWHEEL_STORAGE_BINDINGS;
+        return mirroredStorageBase() > FLYWHEEL_STORAGE_BINDINGS;
+    }
+
+    /** Binding of last frame's embedding matrices, just below the mirrored Flywheel storage. */
+    static int previousMatricesBinding() {
+        return mirroredStorageBase() - 1;
+    }
+
+    /** Binding of last frame's instance data, below the previous matrices. */
+    static int previousInstancesBinding() {
+        return mirroredStorageBase() - 2;
     }
 
     void setBaseDraw(ChaosGpuPipeline pipeline, int baseDraw) {
@@ -215,6 +294,13 @@ final class AvelFlywheelProgram {
             if (mirrored.uniforms()[i] >= 0) copy(this.uniforms.get(i), mirrored.uniforms()[i]);
         }
         if (mirrored.cullRange() >= 0) GL20.glUniform1f(mirrored.cullRange(), cullRange);
+        if (mirrored.frameTicks() >= 0) GL20.glUniform1f(mirrored.frameTicks(), frameTicks());
+        if (mirrored.previousModel() >= 0) AvelFlywheelPreviousMatrices.uploadInstanced(mirrored.previousModel());
+    }
+
+    /** Client ticks between the previous frame and this one: how far Flywheel's render clock moved. */
+    private static float frameTicks() {
+        return -ChaosEngineConfig.previousPartialTick(0.0f);
     }
 
     private MirroredLocations link(int target) {
@@ -224,15 +310,27 @@ final class AvelFlywheelProgram {
         }
         for (Block block : this.blocks) {
             int index = GL31.glGetUniformBlockIndex(target, block.name());
-            if (index != GL31.GL_INVALID_INDEX) GL31.glUniformBlockBinding(target, index, MIRRORED_BLOCK_BASE + block.binding());
+            if (index != GL31.GL_INVALID_INDEX) {
+                GL31.glUniformBlockBinding(target, index, MIRRORED_BLOCK_BASE + block.binding());
+            }
         }
         for (Block block : this.storageBlocks) {
             int index = GL43.glGetProgramResourceIndex(target, GL43.GL_SHADER_STORAGE_BLOCK, block.name());
-            if (index != GL31.GL_INVALID_INDEX) GL43.glShaderStorageBlockBinding(target, index, mirroredStorageBase() + block.binding());
+            if (index != GL31.GL_INVALID_INDEX) {
+                GL43.glShaderStorageBlockBinding(target, index, mirroredStorageBase() + block.binding());
+            }
         }
+        int previousMatrices = GL43.glGetProgramResourceIndex(target, GL43.GL_SHADER_STORAGE_BLOCK, AvelFlywheelPreviousMatrices.STORAGE_BLOCK);
+        if (previousMatrices != GL31.GL_INVALID_INDEX) GL43.glShaderStorageBlockBinding(target, previousMatrices, previousMatricesBinding());
+        int previousInstances = GL43.glGetProgramResourceIndex(target, GL43.GL_SHADER_STORAGE_BLOCK, AvelFlywheelPreviousInstances.STORAGE_BLOCK);
+        if (previousInstances != GL31.GL_INVALID_INDEX) GL43.glShaderStorageBlockBinding(target, previousInstances, previousInstancesBinding());
+        int previousTexels = GL20.glGetUniformLocation(target, AvelFlywheelPreviousInstances.SAMPLER);
+        if (previousTexels >= 0) GL20.glUniform1i(previousTexels, AvelFlywheelPreviousInstances.INSTANCED_UNIT);
         int[] locations = new int[this.uniforms.size()];
-        for (int i = 0; i < locations.length; i++) locations[i] = GL20.glGetUniformLocation(target, this.uniforms.get(i).name());
-        return new MirroredLocations(locations, GL20.glGetUniformLocation(target, CULL_RANGE_UNIFORM), GL20.glGetUniformLocation(target, BASE_DRAW_UNIFORM));
+        for (int i = 0; i < locations.length; i++) {
+            locations[i] = GL20.glGetUniformLocation(target, this.uniforms.get(i).name());
+        }
+        return new MirroredLocations(locations, GL20.glGetUniformLocation(target, CULL_RANGE_UNIFORM), GL20.glGetUniformLocation(target, BASE_DRAW_UNIFORM), GL20.glGetUniformLocation(target, FRAME_TICKS_UNIFORM), GL20.glGetUniformLocation(target, AvelFlywheelPreviousMatrices.MODEL_UNIFORM));
     }
 
     private void copy(CopiedUniform uniform, int target) {
@@ -329,7 +427,9 @@ final class AvelFlywheelProgram {
             GL20.glGetAttachedShaders(glProgram, null, shaders);
             for (int i = 0; i < shaders.limit(); i++) {
                 int shader = shaders.get(i);
-                if (GL20.glGetShaderi(shader, GL20.GL_SHADER_TYPE) == GL20.GL_VERTEX_SHADER) return GL20.glGetShaderSource(shader);
+                if (GL20.glGetShaderi(shader, GL20.GL_SHADER_TYPE) == GL20.GL_VERTEX_SHADER) {
+                    return GL20.glGetShaderSource(shader);
+                }
             }
         }
         return null;
@@ -340,7 +440,9 @@ final class AvelFlywheelProgram {
         if (!struct.find()) return null;
         String fields = struct.group(1);
         if (POSE_FIELD.matcher(fields).find()) return "instance.pose[3].xyz";
-        if (POSITION_FIELD.matcher(fields).find() && PIVOT_FIELD.matcher(fields).find()) return "instance.position + instance.pivot";
+        if (POSITION_FIELD.matcher(fields).find() && PIVOT_FIELD.matcher(fields).find()) {
+            return "instance.position + instance.pivot";
+        }
         return null;
     }
 
@@ -391,7 +493,7 @@ final class AvelFlywheelProgram {
     private record Sampler(String name, int unit) {
     }
 
-    private record MirroredLocations(int[] uniforms, int cullRange, int baseDraw) {
+    private record MirroredLocations(int[] uniforms, int cullRange, int baseDraw, int frameTicks, int previousModel) {
     }
 
     private record CopiedUniform(String name, int type, int location) {

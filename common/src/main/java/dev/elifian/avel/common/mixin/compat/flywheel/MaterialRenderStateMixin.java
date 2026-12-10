@@ -22,9 +22,9 @@ abstract class MaterialRenderStateMixin implements AvelFlywheelMaterialHooks {
         AvelFlywheelDraws.afterSetup(material);
     }
 
-    @Inject(method = "setupOit", at = @At("HEAD"), require = 0, remap = false)
-    private static void avel$yieldOitDraw(Material material, CallbackInfo info) {
-        AvelFlywheelDraws.beforeOitSetup();
+    @Inject(method = "setupOit", at = @At("HEAD"), cancellable = true, require = 0, remap = false)
+    private static void avel$setupOitDraw(Material material, CallbackInfo info) {
+        if (AvelFlywheelDraws.beforeOitSetup(material)) info.cancel();
     }
 
     @Inject(method = "reset", at = @At("HEAD"), require = 0, remap = false)

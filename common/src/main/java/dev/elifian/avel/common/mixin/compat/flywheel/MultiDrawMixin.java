@@ -12,6 +12,8 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class MultiDrawMixin {
     @WrapOperation(method = "submit", at = @At(value = "INVOKE", target = "Ldev/engine_room/flywheel/backend/gl/GlCompat;safeMultiDrawElementsIndirect(Ldev/engine_room/flywheel/backend/gl/shader/GlProgram;IIIIJ)V"), require = 0, remap = false)
     private void avel$drawThroughPack(GlProgram program, int mode, int type, int start, int end, long stride, Operation<Void> original) {
-        if (!AvelFlywheelDraws.drawIndirect(mode, type, start, end, stride)) original.call(program, mode, type, start, end, stride);
+        if (!AvelFlywheelDraws.drawIndirect(mode, type, start, end, stride)) {
+            original.call(program, mode, type, start, end, stride);
+        }
     }
 }
