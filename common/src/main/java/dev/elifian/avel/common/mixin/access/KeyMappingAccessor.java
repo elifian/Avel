@@ -1,5 +1,5 @@
 //#file-if MC < 26.3
-package dev.elifian.avel.common.mixin.gui.client;
+package dev.elifian.avel.common.mixin.access;
 
 import java.util.Map;
 import net.minecraft.client.KeyMapping;

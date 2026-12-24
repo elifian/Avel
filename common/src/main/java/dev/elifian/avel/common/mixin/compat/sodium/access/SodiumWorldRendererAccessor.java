@@ -1,5 +1,4 @@
-package dev.elifian.avel.common.mixin.compat.sodium.world;
-
+package dev.elifian.avel.common.mixin.compat.sodium.access;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;

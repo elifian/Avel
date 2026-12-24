@@ -1,4 +1,4 @@
-package dev.elifian.avel.common.mixin.scene.client;
+package dev.elifian.avel.common.mixin.access;
 
 import net.minecraft.world.level.biome.Biome;
 import org.spongepowered.asm.mixin.Mixin;

@@ -1,5 +1,5 @@
 //#file-if MC >= 26.3
-package dev.elifian.avel.common.mixin.entity.client;
+package dev.elifian.avel.common.mixin.access;
 
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.world.entity.Entity;

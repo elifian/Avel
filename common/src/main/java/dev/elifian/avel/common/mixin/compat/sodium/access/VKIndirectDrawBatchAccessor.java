@@ -1,5 +1,5 @@
 //#file-if MC >= 26.3
-package dev.elifian.avel.common.mixin.compat.sodium.render;
+package dev.elifian.avel.common.mixin.compat.sodium.access;
 
 import net.caffeinemc.mods.sodium.client.gpu.device.batch.VKIndirectDrawBatch;
 import org.spongepowered.asm.mixin.Mixin;

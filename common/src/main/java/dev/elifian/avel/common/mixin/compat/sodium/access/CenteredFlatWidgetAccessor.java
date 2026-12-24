@@ -1,5 +1,5 @@
 //#file-if MC >= 1.21.1
-package dev.elifian.avel.common.mixin.compat.sodium.gui;
+package dev.elifian.avel.common.mixin.compat.sodium.access;
 
 import net.caffeinemc.mods.sodium.client.gui.ButtonTheme;
 import net.caffeinemc.mods.sodium.client.gui.widgets.CenteredFlatWidget;

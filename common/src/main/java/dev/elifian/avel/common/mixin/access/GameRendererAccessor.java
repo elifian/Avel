@@ -1,4 +1,4 @@
-package dev.elifian.avel.common.mixin.render.client.pipeline;
+package dev.elifian.avel.common.mixin.access;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.GameRenderer;

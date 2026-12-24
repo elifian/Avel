@@ -1,5 +1,5 @@
 //#file-if MC >= 26.3
-package dev.elifian.avel.common.mixin.render.client.vk;
+package dev.elifian.avel.common.mixin.access;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import net.minecraft.client.renderer.GameRenderer;

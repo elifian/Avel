@@ -1,4 +1,4 @@
-package dev.elifian.avel.common.mixin.post.client;
+package dev.elifian.avel.common.mixin.access;
 
 import net.minecraft.client.renderer.GameRenderer;
 import org.spongepowered.asm.mixin.Mixin;

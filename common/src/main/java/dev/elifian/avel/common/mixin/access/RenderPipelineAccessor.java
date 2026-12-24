@@ -1,5 +1,5 @@
 //#file-if MC >= 26.3
-package dev.elifian.avel.common.mixin.render.client.terrain;
+package dev.elifian.avel.common.mixin.access;
 
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.vertex.VertexFormat;

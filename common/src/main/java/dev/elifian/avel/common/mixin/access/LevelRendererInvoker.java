@@ -1,4 +1,4 @@
-package dev.elifian.avel.common.mixin.render.client.pipeline;
+package dev.elifian.avel.common.mixin.access;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -7,9 +7,12 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 //#if MC < 26.3
 import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.Set;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.PostChain;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.gen.Invoker;
 //#endif
@@ -59,5 +62,11 @@ public interface LevelRendererInvoker {
 
     @Invoker("renderEntity")
     void avel$renderEntity(Entity entity, double camX, double camY, double camZ, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource);
+
+    @Accessor("entityEffect")
+    PostChain avel$entityEffect();
+
+    @Accessor("globalBlockEntities")
+    Set<BlockEntity> avel$globalBlockEntities();
 //#endif
 }

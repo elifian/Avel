@@ -1,5 +1,5 @@
 //#file-if MC < 26.3
-package dev.elifian.avel.common.mixin.render.client.texture;
+package dev.elifian.avel.common.mixin.access;
 
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;

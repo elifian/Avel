@@ -1,4 +1,4 @@
-package dev.elifian.avel.common.mixin.render.client.texture;
+package dev.elifian.avel.common.mixin.access;
 
 import java.util.Map;
 import net.minecraft.client.renderer.texture.TextureAtlas;
