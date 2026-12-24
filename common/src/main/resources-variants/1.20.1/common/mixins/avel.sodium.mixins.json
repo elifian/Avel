@@ -9,6 +9,7 @@
     "compat.distanthorizons.ClientApiMixin",
     "compat.distanthorizons.ClientProxyMixin",
     "compat.distanthorizons.LWJGL3ServiceMixin",
+    "compat.distanthorizons.access.LodQuadTreeAccessor",
     "compat.distanthorizons.LodRendererMixin",
     "compat.distanthorizons.LightMapWrapperMixin",
     "compat.embeddium.ShaderModBridgeMixin",
@@ -28,13 +29,13 @@
     "compat.sodium.render.RenderRegionDeviceResources05Mixin",
     "compat.sodium.render.RenderRegionMixin",
     "compat.sodium.world.RenderSectionMixin",
-    "compat.sodium.world.RenderSectionManagerAccessor",
+    "compat.sodium.access.RenderSectionManagerAccessor",
     "compat.sodium.world.RenderSectionManager05Mixin",
     "compat.sodium.render.ShaderChunkRendererMixin",
-    "compat.sodium.world.SodiumWorldRendererAccessor",
+    "compat.sodium.access.SodiumWorldRendererAccessor",
     "compat.sodium.world.SodiumWorldRendererMixin"
   ],
   "injectors": {
-    "defaultRequire": 1
+    "defaultRequire": 0
   }
 }

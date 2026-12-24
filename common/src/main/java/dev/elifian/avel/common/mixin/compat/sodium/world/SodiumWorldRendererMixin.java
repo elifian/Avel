@@ -1,6 +1,6 @@
 package dev.elifian.avel.common.mixin.compat.sodium.world;
 
-import dev.elifian.avel.common.world.AvelWorld;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;

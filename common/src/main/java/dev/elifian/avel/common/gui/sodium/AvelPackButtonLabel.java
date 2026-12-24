@@ -1,4 +1,4 @@
-package dev.elifian.avel.common.compat.sodium.config;
+package dev.elifian.avel.common.gui.sodium;
 
 import dev.elifian.avel.common.gui.screen.AvelPackScreen;
 import net.minecraft.client.gui.Font;

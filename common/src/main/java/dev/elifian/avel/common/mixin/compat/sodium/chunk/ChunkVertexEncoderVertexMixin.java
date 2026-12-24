@@ -2,7 +2,7 @@
 package dev.elifian.avel.common.mixin.compat.sodium.chunk;
 
 import dev.elifian.avel.common.compat.sodium.vertex.AvelStampedVertex;
-import dev.elifian.avel.common.world.terrain.AvelTerrainVertex;
+import dev.elifian.avel.common.runtime.draw.AvelTerrainVertex;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;

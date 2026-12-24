@@ -1,5 +1,5 @@
 //#file-if MC < 1.21.1
-//$$ package dev.elifian.avel.common.compat.sodium.config;
+//$$ package dev.elifian.avel.common.gui.sodium;
 //$$
 //$$ import dev.elifian.avel.common.gui.option.AvelVideoSettings;
 //$$ import java.util.Collection;

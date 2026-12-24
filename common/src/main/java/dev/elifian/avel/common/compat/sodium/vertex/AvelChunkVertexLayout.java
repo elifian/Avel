@@ -1,6 +1,6 @@
 package dev.elifian.avel.common.compat.sodium.vertex;
 
-import dev.elifian.avel.common.world.terrain.AvelTerrainVertex;
+import dev.elifian.avel.common.runtime.draw.AvelTerrainVertex;
 //#if MC < 26.3
 import java.util.List;
 import org.lwjgl.opengl.GL11C;

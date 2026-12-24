@@ -1,7 +1,7 @@
 //#file-if MC >= 1.21.1
 package dev.elifian.avel.common.compat.sodium.vertex;
 
-import dev.elifian.avel.common.world.terrain.AvelTerrainVertex;
+import dev.elifian.avel.common.runtime.draw.AvelTerrainVertex;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
 
 public interface AvelStampedVertex {

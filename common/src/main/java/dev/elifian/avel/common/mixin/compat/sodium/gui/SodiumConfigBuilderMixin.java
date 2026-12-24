@@ -3,7 +3,7 @@ package dev.elifian.avel.common.mixin.compat.sodium.gui;
 
 import com.llamalad7.mixinextras.sugar.Local;
 import dev.elifian.avel.common.Avel;
-import dev.elifian.avel.common.compat.sodium.config.AvelSodiumConfigEntryPoint;
+import dev.elifian.avel.common.gui.sodium.AvelSodiumConfigEntryPoint;
 import net.caffeinemc.mods.sodium.api.config.structure.ConfigBuilder;
 import net.caffeinemc.mods.sodium.api.config.structure.OptionPageBuilder;
 import net.minecraft.network.chat.Component;

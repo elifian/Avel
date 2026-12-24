@@ -4,8 +4,10 @@
 //$$
 //$$ import static dev.elifian.avel.common.compat.sodium.vertex.AvelChunkVertexLayout.CORNERS_PER_QUAD;
 //$$
-//$$ import dev.elifian.avel.common.world.AvelWorld;
-//$$ import dev.elifian.avel.common.world.terrain.AvelTerrainVertex;
+//$$ import dev.elifian.avel.common.config.AvelConfig;
+//$$ import dev.elifian.avel.common.runtime.AvelRuntimeManager;
+//$$ import dev.elifian.avel.common.runtime.draw.AvelTerrainVertex;
+//$$ import dev.elifian.avel.common.runtime.host.AvelWorld;
 //$$ import me.jellysquid.mods.sodium.client.render.chunk.terrain.material.Material;
 //$$ import me.jellysquid.mods.sodium.client.render.chunk.vertex.format.ChunkMeshFormats;
 //$$ import me.jellysquid.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
@@ -35,6 +37,7 @@
             //$$ ChunkVertexEncoder.Vertex vertex = vertices[corner];
             //$$ this.quad.setCorner(corner, vertex.x, vertex.y, vertex.z, vertex.u, vertex.v, currentBlockStamp);
         //$$ }
+        //$$ this.quad.setAxisShortcuts(AvelRuntimeManager.get().setting(AvelConfig.TERRAIN_AXIS_SHORTCUTS));
         //$$ this.writtenCornersOfPendingQuad = 0;
     //$$ }
 //$$

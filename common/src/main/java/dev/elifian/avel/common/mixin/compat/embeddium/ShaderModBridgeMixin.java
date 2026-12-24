@@ -1,7 +1,7 @@
 //#file-if MC < 1.21.1
 //$$ package dev.elifian.avel.common.mixin.compat.embeddium;
 //$$
-//$$ import dev.elifian.avel.common.world.AvelWorld;
+//$$ import dev.elifian.avel.common.runtime.host.AvelWorld;
 //$$ import org.spongepowered.asm.mixin.Mixin;
 //$$ import org.spongepowered.asm.mixin.Pseudo;
 //$$ import org.spongepowered.asm.mixin.injection.At;

@@ -6,7 +6,7 @@ package dev.elifian.avel.common.compat.sodium.vertex;
 //$$ import com.mojang.renderpearl.api.GpuFormat;
 //$$ import dev.elifian.avel.common.compat.sodium.AvelSodiumCompat;
 //$$ import dev.elifian.avel.common.glsl.layout.AvelVertexLayouts;
-//$$ import dev.elifian.avel.common.world.AvelWorld;
+//$$ import dev.elifian.avel.common.runtime.host.AvelWorld;
 //$$ import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkMeshFormats;
 //$$ import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
 //$$ import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexType;
@@ -20,7 +20,7 @@ import static dev.elifian.avel.common.compat.sodium.vertex.AvelChunkVertexLayout
 
 import dev.elifian.avel.common.compat.sodium.AvelSodiumCompat;
 import dev.elifian.avel.common.compat.sodium.vertex.AvelChunkVertexLayout.TerrainAttribute;
-import dev.elifian.avel.common.world.AvelWorld;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
 import net.caffeinemc.mods.sodium.client.gl.attribute.GlVertexAttributeFormat;
 import net.caffeinemc.mods.sodium.client.gl.attribute.GlVertexFormat;
 import net.caffeinemc.mods.sodium.client.render.chunk.shader.ChunkShaderBindingPoints;

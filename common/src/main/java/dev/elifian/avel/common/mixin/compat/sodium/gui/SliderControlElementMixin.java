@@ -6,11 +6,12 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.platform.InputConstants;
-import dev.elifian.avel.common.compat.sodium.config.AvelRowCheckbox;
-import dev.elifian.avel.common.compat.sodium.config.AvelSodiumConfigEntryPoint;
-import dev.elifian.avel.common.compat.sodium.config.AvelSodiumSliderPreview;
-import dev.elifian.avel.common.gui.AvelTextEffects;
 import dev.elifian.avel.common.gui.option.AvelVideoSettings;
+import dev.elifian.avel.common.gui.sodium.AvelRowCheckbox;
+import dev.elifian.avel.common.gui.sodium.AvelSodiumConfigEntryPoint;
+import dev.elifian.avel.common.gui.sodium.AvelSodiumSliderPreview;
+import dev.elifian.avel.common.mixin.compat.sodium.access.SodiumOptionAccessor;
+import dev.elifian.chaoslib.core.screen.ChaosTextEffects;
 import net.caffeinemc.mods.sodium.client.config.structure.IntegerOption;
 import net.caffeinemc.mods.sodium.client.gui.ColorTheme;
 import net.caffeinemc.mods.sodium.client.gui.options.control.AbstractOptionList;
@@ -144,7 +145,7 @@ abstract class SliderControlElementMixin extends ControlElement {
 
     @WrapOperation(method = "*", at = @At(value = "INVOKE", target = "Lnet/caffeinemc/mods/sodium/client/gui/options/control/SliderControl$SliderControlElement;drawString"), require = 0)
     private void avel$drawProfileValue(@Coerce AbstractWidget widget, GuiGraphics graphics, Component text, int x, int y, int color, Operation<Void> drawString) {
-        if (AvelTextEffects.isShaking(text)) AvelTextEffects.drawShaking(graphics, this.font, text, x, y, color, false);
+        if (ChaosTextEffects.isShaking(text)) ChaosTextEffects.drawShaking(graphics, this.font, text, x, y, color, false);
         else drawString.call(widget, graphics, text, x, y, color);
         if (this.avel$isProfile() && this.hovered && this.option.isEnabled()) {
             int hintX = x - avel$HINT_GAP - this.font.width(avel$PROFILE_HINT);

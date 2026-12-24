@@ -6,11 +6,14 @@
   "plugin": "dev.elifian.avel.common.mixin.compat.AvelCompatMixinPlugin",
   "client": [
     "compat.chaoslib.ChaosEngineProfileMixin",
+    "compat.distanthorizons.BlazeDhRenderApiDefinitionMixin",
+    "compat.distanthorizons.BlazeVertexBufferWrapperMixin",
     "compat.distanthorizons.ClientApiMixin",
+    "compat.distanthorizons.access.LodQuadTreeAccessor",
     "compat.distanthorizons.LodRendererMixin",
     "compat.flywheel.FlwLibLinkImplMixin",
     "compat.indigo.AbstractBlockRenderContextMixin",
-    "compat.sodium.gui.CenteredFlatWidgetAccessor",
+    "compat.sodium.access.CenteredFlatWidgetAccessor",
     "compat.sodium.gui.ConfigManagerMixin",
     "compat.sodium.gui.ControlElementMixin",
     "compat.sodium.gui.ExternalButtonControlElementMixin",
@@ -19,7 +22,7 @@
     "compat.sodium.gui.SliderControlElementMixin",
     "compat.sodium.gui.SodiumConfigBuilderMixin",
     "compat.sodium.gui.SodiumConfigMixin",
-    "compat.sodium.gui.SodiumOptionAccessor",
+    "compat.sodium.access.SodiumOptionAccessor",
     "compat.sodium.gui.VideoSettingsScreenMixin",
     "compat.sodium.chunk.ChunkBuilderMeshingTaskMixin",
     "compat.sodium.chunk.ChunkMeshFormatsMixin",
@@ -30,15 +33,15 @@
     "compat.sodium.render.DefaultChunkRenderer09Mixin",
     "compat.sodium.render.RenderRegionMixin",
     "compat.sodium.render.ShaderChunkRendererMixin",
-    "compat.sodium.render.VKIndirectDrawBatchAccessor",
-    "compat.sodium.render.VKMultiDrawBatchAccessor",
-    "compat.sodium.world.RenderSectionManagerAccessor",
+    "compat.sodium.access.VKIndirectDrawBatchAccessor",
+    "compat.sodium.access.VKMultiDrawBatchAccessor",
+    "compat.sodium.access.RenderSectionManagerAccessor",
     "compat.sodium.world.RenderSectionManagerMixin",
     "compat.sodium.world.RenderSectionMixin",
-    "compat.sodium.world.SodiumWorldRendererAccessor",
+    "compat.sodium.access.SodiumWorldRendererAccessor",
     "compat.sodium.world.SodiumWorldRendererMixin"
   ],
   "injectors": {
-    "defaultRequire": 1
+    "defaultRequire": 0
   }
 }

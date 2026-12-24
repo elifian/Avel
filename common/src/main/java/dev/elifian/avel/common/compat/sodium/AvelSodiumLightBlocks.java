@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.compat.sodium;
 
-import dev.elifian.avel.common.world.AvelWorld;
-import dev.elifian.avel.common.world.terrain.AvelTerrainVertex;
+import dev.elifian.avel.common.runtime.draw.AvelTerrainVertex;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.LightBlock;
 import net.minecraft.world.level.block.state.BlockState;

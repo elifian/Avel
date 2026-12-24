@@ -1,30 +1,29 @@
 //#file-if MC < 26.3
 package dev.elifian.avel.common.compat.sodium;
 
-import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.api.chunk.AvelChunkTransform;
+import dev.elifian.avel.common.glsl.layout.AvelDrawFlag;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayout;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayouts;
 import dev.elifian.avel.common.runtime.chunk.AvelChunkDrawTransform;
-import dev.elifian.avel.common.world.AvelRuntime;
-import dev.elifian.avel.common.world.AvelRuntime.TerrainLayer;
-import dev.elifian.avel.common.world.AvelWorld;
-import dev.elifian.avel.common.world.terrain.AvelTerrainProgram;
+import dev.elifian.avel.common.runtime.draw.AvelSceneBatch;
+import dev.elifian.avel.common.runtime.draw.AvelTerrainKeys;
+import dev.elifian.avel.common.runtime.graph.AvelSceneDraws;
+import dev.elifian.avel.common.runtime.host.AvelRuntime;
+import dev.elifian.avel.common.runtime.host.AvelRuntime.TerrainLayer;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
+import dev.elifian.avel.common.runtime.uniform.AvelBlendTracker;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
-import java.util.Collections;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderState;
 import java.util.Locale;
-import java.util.Set;
-import java.util.WeakHashMap;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import org.joml.Matrix4fc;
 //#if MC >= 1.21.1
-import net.caffeinemc.mods.sodium.client.gl.shader.GlProgram;
-import net.caffeinemc.mods.sodium.client.render.chunk.shader.ChunkShaderInterface;
 import net.caffeinemc.mods.sodium.client.render.chunk.terrain.TerrainRenderPass;
 //#else
-//$$ import me.jellysquid.mods.sodium.client.gl.shader.GlProgram;
-//$$ import me.jellysquid.mods.sodium.client.render.chunk.shader.ChunkShaderInterface;
 //$$ import me.jellysquid.mods.sodium.client.render.chunk.terrain.TerrainRenderPass;
 //#endif
 
@@ -36,14 +35,15 @@ public final class AvelSodiumProgramTakeover {
     //$$ private static final boolean IS_EMBEDDIUM = AvelSodiumCompat.isClassPresent(EMBEDDIUM_MARKER_CLASS);
     //$$ private static final AvelVertexLayout TERRAIN_VERTEX_LAYOUT = IS_EMBEDDIUM ? AvelVertexLayouts.embeddium03() : AvelVertexLayouts.sodium05();
 //#endif
-    private static final String VERTEX_LAYOUT = TERRAIN_VERTEX_LAYOUT.name();
     private static final int MISSING_UNIFORM = -1;
     private static final String[] CAMERA_PASS_LABELS = createPassLabels("avel sodium ");
     private static final String[] SHADOW_PASS_LABELS = createPassLabels("avel sodium shadow ");
-    private static final Set<AvelTerrainProgram> PROGRAMS_THAT_FAILED_TO_BIND = Collections.newSetFromMap(new WeakHashMap<>());
+    /** GL depth, cull and offset stay as Sodium set them. */
+    private static final ChaosGpuRenderState LIVE_HOST_STATE = ChaosGpuRenderState.create();
+    private static final AvelTerrainKeys KEYS = new AvelTerrainKeys(TERRAIN_VERTEX_LAYOUT);
+    private static final AvelSceneBatch BATCH = new AvelSceneBatch();
 
     private static ChaosGpuRenderPass activeRenderPass;
-    private static AvelTerrainProgram activeProgram;
     private static int regionOffsetUniform = MISSING_UNIFORM;
     private static Matrix4fc modelViewMatrix;
     private static Matrix4fc projectionMatrix;
@@ -57,30 +57,30 @@ public final class AvelSodiumProgramTakeover {
         return TERRAIN_VERTEX_LAYOUT;
     }
 
-    public static void bindPackProgram(TerrainRenderPass sodiumPass, GlProgram<ChunkShaderInterface> sodiumProgram) {
+    /** Binds the plan's terrain program over the Sodium program just bound; Sodium keeps the layer when the plan has none. */
+    public static void bindPackProgram(TerrainRenderPass sodiumPass) {
+        if (isPackProgramBound() || !AvelSodiumCompat.usesExtendedVertexFormat()) return;
         TerrainLayer layer = terrainLayerOf(sodiumPass);
         AvelRuntime runtime = AvelWorld.runtime();
-        AvelTerrainProgram program = findUsablePackProgram(runtime, layer);
-        if (program == null) return;
-        ChaosGpuRenderPass renderPass = ChaosGpu.executor().beginRenderPass(passLabel(runtime, layer));
-        if (!tryBindProgram(program, renderPass, layer)) {
-            restoreSodiumProgram(sodiumProgram);
+        AvelSceneDraws sceneDraws = runtime.terrainDraws(layer);
+        if (sceneDraws == null) return;
+        ChaosGpuExecutor executor = ChaosGpu.executor();
+        ChaosGpuRenderPass renderPass = executor.beginRenderPass(passLabel(runtime, layer));
+        ChaosGpuPipeline pipeline = BATCH.begin(sceneDraws, renderPass, KEYS.key(layer), AvelBlendTracker.current(), LIVE_HOST_STATE, executor.minecraftTexture(TextureAtlas.LOCATION_BLOCKS), AvelDrawFlag.NO_FLAGS, null);
+        if (pipeline == null) {
+            renderPass.close();
             return;
         }
+        uploadSodiumLayoutUniforms(pipeline, renderPass);
         activeRenderPass = renderPass;
-        activeProgram = program;
     }
 
     public static void unbindPackProgram() {
         ChaosGpuRenderPass renderPass = activeRenderPass;
         if (renderPass == null) return;
-        AvelTerrainProgram program = activeProgram;
         clearActiveProgramState();
-        try {
-            program.unbind();
-        } finally {
-            renderPass.close();
-        }
+        BATCH.end();
+        renderPass.close();
     }
 
     public static boolean forwardProjectionMatrix(Matrix4fc matrix) {
@@ -121,26 +121,6 @@ public final class AvelSodiumProgramTakeover {
         return activeRenderPass != null;
     }
 
-    private static AvelTerrainProgram findUsablePackProgram(AvelRuntime runtime, TerrainLayer layer) {
-        if (isPackProgramBound() || !runtime.isActive() || !AvelSodiumCompat.usesExtendedVertexFormat()) return null;
-        AvelTerrainProgram program = runtime.terrainProgram(layer);
-        if (program == null || PROGRAMS_THAT_FAILED_TO_BIND.contains(program)) return null;
-        return program;
-    }
-
-    private static boolean tryBindProgram(AvelTerrainProgram program, ChaosGpuRenderPass renderPass, TerrainLayer layer) {
-        try {
-            program.bind(renderPass, VERTEX_LAYOUT);
-            uploadSodiumLayoutUniforms(program.pipeline(VERTEX_LAYOUT), renderPass);
-            return true;
-        } catch (RuntimeException exception) {
-            renderPass.close();
-            PROGRAMS_THAT_FAILED_TO_BIND.add(program);
-            Avel.LOGGER.error("Pack terrain program for Sodium layer {} failed to bind; Sodium keeps drawing it", layer, exception);
-            return false;
-        }
-    }
-
     private static void uploadSodiumLayoutUniforms(ChaosGpuPipeline pipeline, ChaosGpuRenderPass renderPass) {
         int texCoordShrinkUniform = pipeline.uniform(AvelVertexLayouts.UNIFORM_SODIUM_TEX_COORD_SHRINK);
         if (isUniformPresent(texCoordShrinkUniform)) {
@@ -149,20 +129,14 @@ public final class AvelSodiumProgramTakeover {
         regionOffsetUniform = pipeline.uniform(AvelVertexLayouts.UNIFORM_SODIUM_REGION_OFFSET);
     }
 
-    private static void restoreSodiumProgram(GlProgram<ChunkShaderInterface> sodiumProgram) {
-        sodiumProgram.bind();
-        sodiumProgram.getInterface().setupState();
-    }
-
     private static void uploadMatricesOnceBothAreKnown() {
         if (modelViewMatrix != null && projectionMatrix != null) {
-            activeProgram.setMatrices(modelViewMatrix, projectionMatrix);
+            BATCH.setMatrices(modelViewMatrix, projectionMatrix);
         }
     }
 
     private static void clearActiveProgramState() {
         activeRenderPass = null;
-        activeProgram = null;
         modelViewMatrix = null;
         projectionMatrix = null;
         regionOffsetUniform = MISSING_UNIFORM;

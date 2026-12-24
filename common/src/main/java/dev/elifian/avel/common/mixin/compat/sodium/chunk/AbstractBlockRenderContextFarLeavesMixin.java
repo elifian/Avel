@@ -27,6 +27,8 @@ abstract class AbstractBlockRenderContextFarLeavesMixin {
 
     @Inject(method = "isFaceCulled", at = @At("HEAD"), cancellable = true, require = 0, remap = false)
     private void avel$cullInnerFarLeaves(Direction face, CallbackInfoReturnable<Boolean> cir) {
-        if (face != null && this.level != null && AvelFarLeaves.hidesFace(this.avel$section, this.state, this.level, this.pos, face)) cir.setReturnValue(true);
+        if (face != null && this.level != null && AvelFarLeaves.hidesFace(this.avel$section, this.state, this.level, this.pos, face)) {
+            cir.setReturnValue(true);
+        }
     }
 }

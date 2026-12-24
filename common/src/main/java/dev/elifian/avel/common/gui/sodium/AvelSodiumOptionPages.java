@@ -1,5 +1,5 @@
 //#file-if MC < 1.21.1
-//$$ package dev.elifian.avel.common.compat.sodium.config;
+//$$ package dev.elifian.avel.common.gui.sodium;
 //$$
 //$$ import com.google.common.collect.ImmutableList;
 //$$ import dev.elifian.avel.common.config.AvelConfig;
@@ -61,7 +61,6 @@
         //$$ OptionGroup rendering = OptionGroup.createBuilder()
                 //$$ .add(renderScaleSlider(settings))
                 //$$ .add(upscalerSharpnessSlider(settings))
-                //$$ .add(toggle("render_scale_without_shaders", AvelConfig.RENDER_SCALE_WITHOUT_SHADERS, AvelVideoSettings::applyRenderScaleWithoutShaders, AvelVideoSettings::loadRenderScaleWithoutShaders))
                 //$$ .build();
         //$$ OptionGroup shadows = OptionGroup.createBuilder()
                 //$$ .add(shadowCadenceSlider(settings))
@@ -72,6 +71,7 @@
                 //$$ .add(shadowEntityCadenceSlider(settings))
                 //$$ .build();
         //$$ OptionGroup framePacing = OptionGroup.createBuilder()
+                //$$ .add(toggle("frame_pacing_without_shaders", AvelConfig.FRAME_PACING_WITHOUT_SHADERS, AvelVideoSettings::applyFramePacingWithoutShaders, AvelVideoSettings::loadFramePacingWithoutShaders))
                 //$$ .add(framePacingTargetSlider(settings))
                 //$$ .add(menuFpsSlider(settings))
                 //$$ .add(backgroundFpsSlider(settings))
@@ -119,8 +119,6 @@
     //$$ private static Page createExperimentalPage(AvelVideoSettings settings) {
         //$$ OptionGroup experimental = OptionGroup.createBuilder()
                 //$$ .add(toggle("spread_entity_ticks", AvelConfig.SPREAD_ENTITY_TICKS, AvelVideoSettings::applySpreadEntityTicks, AvelVideoSettings::loadSpreadEntityTicks))
-                //$$ .add(toggle("text_mesh_cache", AvelConfig.TEXT_MESH_CACHE, AvelVideoSettings::applyTextMeshCache, AvelVideoSettings::loadTextMeshCache))
-                //$$ .add(farOpaqueLeavesSlider(settings))
                 //$$ .build();
         //$$ return Page.of("experimental", experimental);
     //$$ }
@@ -217,10 +215,6 @@
 //$$
     //$$ private static AvelCheckedSliderOption shadowReuseSlider(AvelVideoSettings settings) {
         //$$ return checkedSlider(integerOption("shadow_reuse", "shadow_reuse").setBinding(AvelVideoSettings::applyShadowReuseFrames, AvelVideoSettings::loadShadowReuseFrames).setImpact(OptionImpact.MEDIUM), AvelVideoSettings.MIN_SHADOW_REUSE_FRAMES, AvelVideoSettings.MAX_SHADOW_REUSE_FRAMES, 1, settings::shadowReuseFramesLabel, AvelVideoSettings::loadShadowReuse, AvelVideoSettings::applyShadowReuse);
-    //$$ }
-//$$
-    //$$ private static AvelCheckedSliderOption farOpaqueLeavesSlider(AvelVideoSettings settings) {
-        //$$ return checkedSlider(integerOption("far_opaque_leaves", "far_opaque_leaves").setBinding(AvelVideoSettings::applyFarLeavesDistance, AvelVideoSettings::loadFarLeavesDistance).setImpact(OptionImpact.MEDIUM), AvelVideoSettings.MIN_FAR_LEAVES_DISTANCE, AvelVideoSettings.MAX_FAR_LEAVES_DISTANCE, AvelVideoSettings.FAR_LEAVES_DISTANCE_STEP, settings::farLeavesDistanceLabel, AvelVideoSettings::loadFarOpaqueLeaves, AvelVideoSettings::applyFarOpaqueLeaves);
     //$$ }
 //$$
     //$$ private static OptionImpl<AvelVideoSettings, Integer> shadowDistanceSlider(AvelVideoSettings settings) {

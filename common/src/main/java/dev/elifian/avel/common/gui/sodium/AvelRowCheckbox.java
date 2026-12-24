@@ -1,10 +1,10 @@
-package dev.elifian.avel.common.compat.sodium.config;
+package dev.elifian.avel.common.gui.sodium;
 
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphics;
 //#if MC >= 1.21.1
-import dev.elifian.avel.common.mixin.compat.sodium.gui.SodiumOptionAccessor;
+import dev.elifian.avel.common.mixin.compat.sodium.access.SodiumOptionAccessor;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import net.caffeinemc.mods.sodium.client.config.structure.ExternalButtonOption;

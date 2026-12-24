@@ -3,7 +3,7 @@ package dev.elifian.avel.common.mixin.compat.sodium.gui;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import dev.elifian.avel.common.compat.sodium.config.SodiumModOrder;
+import dev.elifian.avel.common.gui.sodium.SodiumModOrder;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.Comparator;
 import net.caffeinemc.mods.sodium.client.config.ConfigManager;

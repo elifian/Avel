@@ -14,7 +14,7 @@
 //$$ import dev.elifian.avel.common.compat.sodium.vertex.AvelChunkVertexLayout.ComponentType;
 //$$ import dev.elifian.avel.common.compat.sodium.vertex.AvelChunkVertexLayout.Interpretation;
 //$$ import dev.elifian.avel.common.compat.sodium.vertex.AvelChunkVertexLayout.TerrainAttribute;
-//$$ import dev.elifian.avel.common.world.AvelWorld;
+//$$ import dev.elifian.avel.common.runtime.host.AvelWorld;
 //$$ import java.util.ArrayList;
 //$$ import java.util.List;
 //$$ import me.jellysquid.mods.sodium.client.gl.attribute.GlVertexAttribute;

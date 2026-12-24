@@ -1,10 +1,11 @@
 //#file-if MC >= 1.21.1
-package dev.elifian.avel.common.compat.sodium.config;
+package dev.elifian.avel.common.gui.sodium;
 
 import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.config.AvelConfig;
 import dev.elifian.avel.common.config.AvelSetting;
 import dev.elifian.avel.common.gui.option.AvelVideoSettings;
+import dev.elifian.avel.common.gui.screen.AvelSettingsScreen;
 import dev.elifian.chaoslib.core.sodium.ChaosSodiumDefaults;
 import dev.elifian.chaoslib.core.sodium.ChaosSodiumHighlightedRow;
 import java.util.Set;
@@ -37,7 +38,6 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
     public static final Consumer<Screen> OPEN_PACK_PICKER = parent -> AvelVideoSettings.openPackPicker(parent, AvelSodiumConfigEntryPoint::doNothingOnReturn);
     public static final Consumer<Screen> OPEN_COLOR_CALIBRATION = AvelVideoSettings::openColorCalibration;
 
-    public static final ResourceLocation ICON = Avel.id("icon/38.png");
     public static final ResourceLocation HEADER_ICON = Avel.id("icon/20.png");
     public static final ResourceLocation PROFILE_ID = Avel.id("profile");
     public static final ResourceLocation PACK_ID = Avel.id("pack");
@@ -106,7 +106,7 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
         void register() {
             ModOptionsBuilder mod = this.builder.registerOwnModOptions()
                     .setName(MOD_NAME)
-                    .setNonTintedIcon(ICON)
+                    .setNonTintedIcon(AvelSettingsScreen.MOD_ICON)
                     .setColorTheme(this.builder.createColorTheme().setBaseThemeRGB(THEME_RGB))
                     .addPage(createShadersPage())
                     .addPage(createRenderingPage())
@@ -121,15 +121,16 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
                     .addOption(packPickerButton())
                     .addOption(profileSlider())
                     .addOption(packSettingsButton());
-            OptionGroupBuilder loading = this.builder.createOptionGroup().addOption(showLoadingProgressToggle());
+            OptionGroupBuilder loading = this.builder.createOptionGroup()
+                    .addOption(showLoadingProgressToggle());
             return page("shaders", shaderPack, loading);
         }
 
         private OptionPageBuilder createRenderingPage() {
             OptionGroupBuilder rendering = this.builder.createOptionGroup()
                     .addOption(renderScaleSlider())
-                    .addOption(upscalerSharpnessSlider())
-                    .addOption(toggle("render_scale_without_shaders", AvelConfig.RENDER_SCALE_WITHOUT_SHADERS, OptionImpact.HIGH).setBinding(this.settings::applyRenderScaleWithoutShaders, this.settings::loadRenderScaleWithoutShaders));
+                    .addOption(upscalerSharpnessSlider());
+            if (AvelConfig.HAS_VANILLA_WORLD_OPTIMIZATIONS) rendering.addOption(toggle("render_scale_without_shaders", AvelConfig.RENDER_SCALE_WITHOUT_SHADERS, OptionImpact.HIGH).setBinding(this.settings::applyRenderScaleWithoutShaders, this.settings::loadRenderScaleWithoutShaders));
             OptionGroupBuilder shadows = this.builder.createOptionGroup()
                     .addOption(shadowCadenceSlider())
                     .addOption(shadowReuseSlider())
@@ -138,6 +139,7 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
                     .addOption(shadowEntityDistanceSlider())
                     .addOption(shadowEntityCadenceSlider());
             OptionGroupBuilder framePacing = this.builder.createOptionGroup()
+                    .addOption(toggle("frame_pacing_without_shaders", AvelConfig.FRAME_PACING_WITHOUT_SHADERS, OptionImpact.LOW).setBinding(this.settings::applyFramePacingWithoutShaders, this.settings::loadFramePacingWithoutShaders))
                     .addOption(framePacingTargetSlider())
                     .addOption(menuFpsSlider())
                     .addOption(backgroundFpsSlider());
@@ -179,9 +181,8 @@ public final class AvelSodiumConfigEntryPoint implements ConfigEntryPoint {
 
         private OptionPageBuilder createExperimentalPage() {
             OptionGroupBuilder experimental = this.builder.createOptionGroup()
-                    .addOption(toggle("spread_entity_ticks", AvelConfig.SPREAD_ENTITY_TICKS, OptionImpact.MEDIUM).setBinding(this.settings::applySpreadEntityTicks, this.settings::loadSpreadEntityTicks))
-                    .addOption(toggle("text_mesh_cache", AvelConfig.TEXT_MESH_CACHE, OptionImpact.LOW).setBinding(this.settings::applyTextMeshCache, this.settings::loadTextMeshCache))
-                    .addOption(farOpaqueLeavesSlider());
+                    .addOption(toggle("spread_entity_ticks", AvelConfig.SPREAD_ENTITY_TICKS, OptionImpact.MEDIUM).setBinding(this.settings::applySpreadEntityTicks, this.settings::loadSpreadEntityTicks));
+            if (AvelConfig.HAS_VANILLA_WORLD_OPTIMIZATIONS) experimental.addOption(toggle("text_mesh_cache", AvelConfig.TEXT_MESH_CACHE, OptionImpact.LOW).setBinding(this.settings::applyTextMeshCache, this.settings::loadTextMeshCache)).addOption(farOpaqueLeavesSlider());
             return page("experimental", experimental);
         }
 

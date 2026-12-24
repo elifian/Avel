@@ -1,7 +1,7 @@
 //#file-if MC < 1.21.1
 //$$ package dev.elifian.avel.fabric.mixin.compat.sodium;
 //$$
-//$$ import dev.elifian.avel.common.compat.sodium.config.AvelSodiumOptionPages;
+//$$ import dev.elifian.avel.common.gui.sodium.AvelSodiumOptionPages;
 //$$ import java.util.List;
 //$$ import me.jellysquid.mods.sodium.client.gui.SodiumOptionsGUI;
 //$$ import me.jellysquid.mods.sodium.client.gui.options.OptionPage;

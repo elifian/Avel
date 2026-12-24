@@ -3,8 +3,10 @@ package dev.elifian.avel.common.compat.sodium.vertex;
 
 import static dev.elifian.avel.common.compat.sodium.vertex.AvelChunkVertexLayout.CORNERS_PER_QUAD;
 
-import dev.elifian.avel.common.world.AvelWorld;
-import dev.elifian.avel.common.world.terrain.AvelTerrainVertex;
+import dev.elifian.avel.common.config.AvelConfig;
+import dev.elifian.avel.common.runtime.AvelRuntimeManager;
+import dev.elifian.avel.common.runtime.draw.AvelTerrainVertex;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
 import net.caffeinemc.mods.sodium.api.util.ColorABGR;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.impl.CompactChunkVertex;
@@ -36,6 +38,7 @@ final class AvelSodiumChunkVertexEncoder implements ChunkVertexEncoder {
             ChunkVertexEncoder.Vertex vertex = vertices[corner];
             this.quad.setCorner(corner, vertex.x, vertex.y, vertex.z, vertex.u, vertex.v, AvelStampedVertex.stampOf(vertex));
         }
+        this.quad.setAxisShortcuts(AvelRuntimeManager.get().setting(AvelConfig.TERRAIN_AXIS_SHORTCUTS));
         AvelChunkVertexWriter.writeTerrainAttributes(this.quad, quadAddress);
     }
 }

@@ -3,11 +3,11 @@ package dev.elifian.avel.common.mixin.compat.sodium.gui;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.mojang.blaze3d.platform.InputConstants;
-import dev.elifian.avel.common.compat.sodium.config.AvelPackButtonLabel;
-import dev.elifian.avel.common.compat.sodium.config.AvelRowCheckbox;
-import dev.elifian.avel.common.compat.sodium.config.AvelSodiumConfigEntryPoint;
 import dev.elifian.avel.common.gui.option.AvelVideoMemoryLabel;
 import dev.elifian.avel.common.gui.option.AvelVideoSettings;
+import dev.elifian.avel.common.gui.sodium.AvelPackButtonLabel;
+import dev.elifian.avel.common.gui.sodium.AvelRowCheckbox;
+import dev.elifian.avel.common.gui.sodium.AvelSodiumConfigEntryPoint;
 import net.caffeinemc.mods.sodium.client.config.structure.ExternalButtonOption;
 import net.caffeinemc.mods.sodium.client.gui.ColorTheme;
 import net.caffeinemc.mods.sodium.client.gui.options.control.AbstractOptionList;

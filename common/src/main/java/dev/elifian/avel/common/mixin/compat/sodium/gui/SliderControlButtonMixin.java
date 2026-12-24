@@ -2,7 +2,7 @@
 //$$ package dev.elifian.avel.common.mixin.compat.sodium.gui;
 //$$
 //$$ import com.mojang.blaze3d.platform.InputConstants;
-//$$ import dev.elifian.avel.common.compat.sodium.config.AvelRowCheckbox;
+//$$ import dev.elifian.avel.common.gui.sodium.AvelRowCheckbox;
 //$$ import me.jellysquid.mods.sodium.client.gui.options.Option;
 //$$ import me.jellysquid.mods.sodium.client.gui.options.control.ControlElement;
 //$$ import me.jellysquid.mods.sodium.client.gui.options.control.ControlValueFormatter;

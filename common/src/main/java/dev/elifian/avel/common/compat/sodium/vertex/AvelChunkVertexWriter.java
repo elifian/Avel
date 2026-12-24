@@ -6,7 +6,7 @@ import static dev.elifian.avel.common.compat.sodium.vertex.AvelChunkVertexLayout
 import static dev.elifian.avel.common.compat.sodium.vertex.AvelChunkVertexLayout.STRIDE;
 import static dev.elifian.avel.common.compat.sodium.vertex.AvelChunkVertexLayout.TERRAIN_ATTRIBUTES_OFFSET;
 
-import dev.elifian.avel.common.world.terrain.AvelTerrainVertex;
+import dev.elifian.avel.common.runtime.draw.AvelTerrainVertex;
 import org.lwjgl.system.MemoryUtil;
 
 public final class AvelChunkVertexWriter {

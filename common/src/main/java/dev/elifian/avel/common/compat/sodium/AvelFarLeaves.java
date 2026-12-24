@@ -59,17 +59,23 @@ public final class AvelFarLeaves {
         return level.getBlockState(section.neighbour.setWithOffset(pos, face)).getBlock() instanceof LeavesBlock;
     }
 
+    public static void forgetLevel() {
+        track(null);
+    }
+
+    private static void track(ClientLevel level) {
+        trackedLevel = level;
+        SECTIONS.clear();
+        epoch++;
+    }
+
     public static void update(Vec3 camera) {
         AvelRuntimeManager manager = AvelRuntimeManager.get();
         boolean wanted = manager.setting(AvelConfig.FAR_OPAQUE_LEAVES);
         int distance = manager.setting(AvelConfig.FAR_LEAVES_DISTANCE);
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
-        if (level != trackedLevel) {
-            trackedLevel = level;
-            SECTIONS.clear();
-            epoch++;
-        }
+        if (level != trackedLevel) track(level);
         if (level == null || (!wanted && SECTIONS.isEmpty())) {
             enabled = false;
             appliedEnabled = false;
@@ -82,7 +88,9 @@ public final class AvelFarLeaves {
         double dy = camera.y - checkedY;
         double dz = camera.z - checkedZ;
         boolean configChanged = wanted != appliedEnabled || distance != appliedLimit;
-        if (!configChanged && !hasPendingRebuilds && !(dx * dx + dy * dy + dz * dz >= RECHECK_DISTANCE * RECHECK_DISTANCE)) return;
+        if (!configChanged && !hasPendingRebuilds && !(dx * dx + dy * dy + dz * dz >= RECHECK_DISTANCE * RECHECK_DISTANCE)) {
+            return;
+        }
         checkedX = camera.x;
         checkedY = camera.y;
         checkedZ = camera.z;

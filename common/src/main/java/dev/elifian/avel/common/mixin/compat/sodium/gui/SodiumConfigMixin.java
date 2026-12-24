@@ -2,7 +2,7 @@
 package dev.elifian.avel.common.mixin.compat.sodium.gui;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import dev.elifian.avel.common.compat.sodium.config.AvelRowCheckbox;
+import dev.elifian.avel.common.gui.sodium.AvelRowCheckbox;
 import net.caffeinemc.mods.sodium.client.config.structure.Config;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;

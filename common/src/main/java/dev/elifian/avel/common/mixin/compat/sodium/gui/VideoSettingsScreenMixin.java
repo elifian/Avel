@@ -1,7 +1,7 @@
 //#file-if MC >= 1.21.1
 package dev.elifian.avel.common.mixin.compat.sodium.gui;
 
-import dev.elifian.avel.common.compat.sodium.config.AvelSodiumSliderPreview;
+import dev.elifian.avel.common.gui.sodium.AvelSodiumSliderPreview;
 import net.caffeinemc.mods.sodium.client.gui.VideoSettingsScreen;
 import net.minecraft.client.gui.GuiGraphics;
 import org.spongepowered.asm.mixin.Mixin;

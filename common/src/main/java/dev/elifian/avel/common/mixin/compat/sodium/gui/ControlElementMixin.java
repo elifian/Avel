@@ -3,7 +3,7 @@ package dev.elifian.avel.common.mixin.compat.sodium.gui;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import dev.elifian.avel.common.compat.sodium.config.AvelSodiumSliderPreview;
+import dev.elifian.avel.common.gui.sodium.AvelSodiumSliderPreview;
 import net.caffeinemc.mods.sodium.client.gui.options.control.ControlElement;
 import net.minecraft.client.gui.GuiGraphics;
 import org.spongepowered.asm.mixin.Mixin;
