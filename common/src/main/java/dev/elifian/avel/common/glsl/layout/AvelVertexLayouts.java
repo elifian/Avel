@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.glsl.layout;
 
-import dev.elifian.avel.common.compat.chaoslib.AvelChaosLib;
-import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
+import dev.elifian.avel.common.AvelChaosLib;
+import dev.elifian.avel.common.AvelShaderResources;
 import dev.elifian.chaoslib.common.ChaosLib;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuLayout;
 import java.util.ArrayList;
