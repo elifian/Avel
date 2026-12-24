@@ -1,0 +1,17 @@
+// Fragment guard of far geometry, which the host draws into a depth of its own.
+import "vanilla_fade.avsl" as fade;
+
+texture sampler2D avel_mainDepth0;
+/* One texel per chunk column in a ring around the camera, 1 where vanilla has meshed the column. */
+texture sampler2D avel_vanillaColumns;
+
+// A meshed column covers far geometry on the pixels its fade keeps, which also holds for vanilla translucents the main
+// depth may not have yet. Sodium skips a section whose nearest point is a render distance or more above or below the
+// camera, so the column covers only within that height.
+bool isFragmentHidden(vec3 cameraOffset) {
+    if (texelFetch(avel_mainDepth0, ivec2(fragment.coord.xy), 0).r < 1.0) return true;
+    float distance = length(cameraOffset.xz);
+    if (distance >= avelVanillaFadeEnd || abs(cameraOffset.y) >= avelVanillaFadeEnd) return false;
+    ivec2 column = (cameraPositionInt.xz + ivec2(floor(cameraPositionFract.xz + cameraOffset.xz))) >> 4;
+    return texelFetch(avel_vanillaColumns, column & (textureSize(avel_vanillaColumns, 0) - 1), 0).r > 0.5 && !fade.isFadedOut(distance);
+}

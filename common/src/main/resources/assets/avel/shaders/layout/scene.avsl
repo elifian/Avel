@@ -1,0 +1,17 @@
+// What a scene draw does to the decoded vertex, as the GLSL path's vertex main does around a gbuffers program. Each
+// parameter is the vertex input of its name as decoded; the host defines the externs for the view and layout drawn.
+extern vec4 avel_sceneColor(vec4 color, vec3 normal);
+extern vec2 avel_sceneUv2(vec2 uv2, vec3 position);
+extern vec4 avel_sceneEntityColor(vec2 overlay);
+
+vec4 sceneColor(vec4 color, vec3 normal) {
+    return avel_sceneColor(color, normal);
+}
+
+vec2 sceneUv2(vec2 uv2, vec4 position) {
+    return avel_sceneUv2(uv2, position.xyz);
+}
+
+vec4 sceneEntityColor(vec2 overlay) {
+    return avel_sceneEntityColor(overlay);
+}

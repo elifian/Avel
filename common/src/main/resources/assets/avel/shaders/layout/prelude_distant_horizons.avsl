@@ -1,0 +1,8 @@
+// Distant Horizons LODs decoded through their GLSL prelude: vertex_declarations.glsl keeps the material in a global.
+import "prelude.avsl" as prelude;
+
+extern int avel_vertex_dh_material();
+
+int vertexDhMaterial() {
+    return avel_vertex_dh_material();
+}

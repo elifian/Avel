@@ -1,0 +1,20 @@
+// Sodium 0.5 and Embeddium 0.3 terrain as sodium_0.5_init.glsl decodes it: positions in 1/2048 block steps from -8,
+// texture coordinates in 1/32768 steps, the draw id in bits 8 to 15 of the fourth position component.
+import "sodium_shared.avsl" as sodium;
+
+vec4 vertexPosition(uvec4 a_PosId) {
+    uint drawId = (a_PosId.w >> 8u) & 255u;
+    return vec4(vec3(a_PosId.xyz) / 2048.0 - 8.0 + sodium.avel_sodium_regionOffset + sodium.drawTranslation(drawId), 1.0);
+}
+
+vec2 vertexUv0(vec2 a_TexCoord) {
+    return a_TexCoord / 32768.0;
+}
+
+vec2 vertexUv2(ivec2 a_LightCoord) {
+    return (vec2(a_LightCoord) + 8.0) / 256.0;
+}
+
+float vertexAlbedoLodBias(uvec4 a_PosId) {
+    return sodium.albedoLodBias(a_PosId.w);
+}

@@ -1,0 +1,199 @@
+// The avel library, imported into every module as 'avel'.
+
+vec3 toLinear(vec3 color) {
+    return pow(max(color, 0.0), vec3(2.2));
+}
+
+float luminance(vec3 color) {
+    return dot(color, vec3(0.2126, 0.7152, 0.0722));
+}
+
+
+bool drawsElement(int element) {
+    return (avelPackElements & element) != 0;
+}
+
+
+vec4 encodeNormal(vec3 worldNormal) {
+    return vec4(worldNormal * 0.5 + 0.5, 1.0);
+}
+
+vec3 decodeNormal(vec4 normalData) {
+    return normalize(normalData.xyz * 2.0 - 1.0);
+}
+
+vec4 encodeSurface(vec2 lightmap, int materialId) {
+    return vec4(lightmap, float(materialId) / 255.0, 1.0);
+}
+
+vec2 decodeLightmap(vec4 surfaceData) {
+    return surfaceData.rg;
+}
+
+int decodeMaterial(vec4 surfaceData) {
+    return int(surfaceData.b * 255.0 + 0.5);
+}
+
+
+vec2 lightLevels(vec2 lightmapCoord) {
+    return clamp((lightmapCoord - 1.0 / 32.0) * 16.0 / 15.0, 0.0, 1.0);
+}
+
+float blockLightCurve(float level, bool unsmoothed, float brightness) {
+    if (unsmoothed) {
+        return pow(level, 3.0) * 10.0;
+    }
+    float steep = level * level;
+    steep *= steep;
+    return pow(steep * steep * (3.8 - 0.6 * brightness) + level * (1.8 + 0.6 * brightness), 2.25);
+}
+
+float specularHighlight(vec3 normal, vec3 viewDir, vec3 lightDir, float NdotL, float smoothness) {
+    smoothness = smoothness * 0.9 + 0.1;
+    smoothness *= 2.0 - smoothness;
+    float roughness = pow(1.35 - smoothness, 4.0);
+    vec3 halfVector = normalize(lightDir - viewDir);
+    float LdotH = clamp(dot(halfVector, lightDir), 0.0, 1.0);
+    float NdotV = dot(normal, -viewDir);
+    float NdotH = min(2.0 * NdotL * NdotV * length(halfVector) - dot(-viewDir, lightDir), 1.0);
+    NdotH *= NdotH;
+    float denom = NdotH * roughness - NdotH + 1.0;
+    float distribution = roughness / (3.1415927 * denom * denom);
+    float fresnel = exp2((-5.55473 * LdotH - 6.98316) * LdotH) * 0.95 + 0.05;
+    float falloff = 1.0 - NdotL * NdotL;
+    falloff *= falloff;
+    float specular = max((1.0 - falloff * falloff) * distribution * fresnel / (LdotH * LdotH), 0.0);
+    return specular / (0.125 * specular + 1.0);
+}
+
+
+float hash12(vec2 p) {
+    vec3 q = fract(vec3(p.xyx) * 0.1031);
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+}
+
+float valueNoise(vec2 p) {
+    vec2 cell = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash12(cell);
+    float b = hash12(cell + vec2(1.0, 0.0));
+    float c = hash12(cell + vec2(0.0, 1.0));
+    float d = hash12(cell + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+
+vec3 distortShadow(vec3 position, float distortion) {
+    float factor = length(position.xy) * distortion + (1.0 - distortion);
+    return vec3(position.xy / factor, position.z * 0.25);
+}
+
+float interleavedNoise(float noise) {
+    return fract(noise + 0.618034 * float(frameCounter % 3600));
+}
+
+float screenNoise(vec2 fragCoord) {
+    return interleavedNoise(fract(52.9829189 * fract(dot(fragCoord, vec2(0.06711056, 0.00583715)))));
+}
+
+
+float sunHeight() {
+    return dot(normalize(sunPosition), normalize(upPosition));
+}
+
+float daylight() {
+    return smoothstep(-0.1, 0.12, sunHeight());
+}
+
+float sunsetAmount() {
+    float height = sunHeight();
+    return smoothstep(-0.22, 0.0, height) * (1.0 - smoothstep(0.0, 0.35, height));
+}
+
+float moonBrightness() {
+    return 0.25 + 0.75 * abs(float(moonPhase) - 4.0) / 4.0;
+}
+
+float caveFactor() {
+    return 1.0 - clamp(float(eyeBrightnessSmooth.y) / 240.0, 0.0, 1.0);
+}
+
+
+vec3 toView(vec2 uv, float depth) {
+    vec4 view = gbufferProjectionInverse * vec4(vec3(uv, depth) * 2.0 - 1.0, 1.0);
+    return view.xyz / view.w;
+}
+
+vec3 toScreen(vec3 view) {
+    vec4 clip = gbufferProjection * vec4(view, 1.0);
+    return clip.xyz / clip.w * 0.5 + 0.5;
+}
+
+vec3 toWorld(vec3 viewPosition) {
+    return (gbufferModelViewInverse * vec4(viewPosition, 1.0)).xyz + cameraPosition;
+}
+
+vec3 pixelSnap(vec3 world, vec3 normal) {
+    return (floor((world - normal * 0.01) * 16.0) + 0.5) / 16.0;
+}
+
+
+// Schlick's approximation for an air to water interface (n = 1.333): 2% straight down, total at grazing angles.
+float waterFresnel(float facing) {
+    float grazing = 1.0 - facing;
+    float grazing2 = grazing * grazing;
+    return grazing2 * grazing2 * grazing * 0.98 + 0.02;
+}
+
+float waterHeight(vec2 position, float time) {
+    float height = sin(dot(position, vec2(0.9, 0.4)) * 1.1 + time * 1.6) * 0.5;
+    height += sin(dot(position, vec2(-0.5, 0.8)) * 1.7 + time * 2.1) * 0.3;
+    height += (valueNoise(position * 1.5 + vec2(time * 0.6, time * 0.3)) - 0.5) * 0.6;
+    height += (valueNoise(position * 3.7 - vec2(time * 0.9, -time * 0.5)) - 0.5) * 0.25;
+    return height;
+}
+
+vec3 waterNormal(vec3 world, vec3 worldNormal, float time, float strength) {
+    if (worldNormal.y < 0.5) {
+        return worldNormal;
+    }
+    const float sampleStep = 0.08;
+    float center = waterHeight(world.xz, time);
+    float dx = (waterHeight(world.xz + vec2(sampleStep, 0.0), time) - center) / sampleStep;
+    float dz = (waterHeight(world.xz + vec2(0.0, sampleStep), time) - center) / sampleStep;
+    return normalize(vec3(-dx * strength, 1.0, -dz * strength));
+}
+
+float waterOpacity(float surfaceAlpha, float thickness, float facing, float baseAlpha) {
+    float alpha = surfaceAlpha * (2.0 - surfaceAlpha) * mix(baseAlpha * 1.67, 1.0, 1.0 - exp(-max(thickness,
+            0.0) * 0.075));
+    float grazing = 1.0 - facing;
+    grazing *= grazing;
+    return mix(alpha, 1.0, grazing * grazing);
+}
+
+float sunGlint(vec3 reflected, vec3 lightDir, float pathRotationDegrees) {
+    float facing = dot(reflected, lightDir);
+    if (facing <= 0.0) {
+        return 0.0;
+    }
+    float tilt = radians(pathRotationDegrees);
+    vec3 pathAxis = vec3(0.0, sin(tilt), cos(tilt));
+    vec3 alongPath = normalize(cross(lightDir, pathAxis));
+    vec2 offset = abs(vec2(dot(reflected, alongPath), dot(reflected, pathAxis))) / facing;
+    float square = max(offset.x, offset.y);
+    return 1.0 - smoothstep(0.075, 0.09, square);
+}
+
+
+vec3 waveOffset(vec3 world, float time) {
+    float gust = 0.55 + 0.45 * sin(time * 0.4 + world.x * 0.05 + world.z * 0.04);
+    vec3 offset;
+    offset.x = sin(time * 1.9 + world.x * 0.8 + world.z * 0.35) + 0.4 * sin(time * 3.7 + world.z * 1.4);
+    offset.z = sin(time * 1.5 + world.z * 0.7 + world.x * 0.45) + 0.4 * cos(time * 3.1 + world.x * 1.2);
+    offset.y = 0.2 * sin(time * 2.3 + world.x + world.z);
+    return offset * gust;
+}
+

@@ -1,0 +1,38 @@
+// What every Sodium terrain layout shares, as sodium_shared.glsl reads it.
+extern uniform vec3 avel_sodium_regionOffset;
+
+/* Sodium draws up to 8x4x8 sections of a region in one call; the section of a vertex comes packed in its draw id. */
+vec3 drawTranslation(uint id) {
+    return vec3((uvec3(id) >> uvec3(5u, 0u, 2u)) & uvec3(7u, 3u, 7u)) * 16.0;
+}
+
+vec4 vertexColor(vec4 a_Color) {
+    return a_Color;
+}
+
+vec3 vertexNormal(vec4 avel_Normal) {
+    return normalize(avel_Normal.xyz);
+}
+
+/* Bit 0 marks a block entity; the rest is the entity id plus one, 0 meaning none. */
+ivec2 vertexEntity(uint avel_Entity) {
+    return ivec2(int(avel_Entity >> 1u) - 1, (avel_Entity & 1u) != 0u ? 1 : -1);
+}
+
+vec2 vertexMidTex(vec2 avel_MidTexCoord) {
+    return avel_MidTexCoord;
+}
+
+vec4 vertexMidBlock(vec4 avel_MidBlock) {
+    return avel_MidBlock;
+}
+
+vec4 vertexTangent(vec4 avel_Tangent) {
+    return avel_Tangent;
+}
+
+/* Bit 0 of the material marks textures with mipmaps, which follow the upscale; the rest read the base level. */
+float albedoLodBias(uint material) {
+    if ((material & 1u) == 0u) return -16.0;
+    return avelRenderScale > 0.0 ? min(log2(avelRenderScale), 0.0) : 0.0;
+}

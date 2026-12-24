@@ -1,0 +1,52 @@
+// Layouts whose decode is GLSL only, such as Flywheel instances and ChaosLib skinning: the host puts the layout's own
+// prelude in front, its avel_vertex_init fills the state of vertex_state.glsl, and these read it.
+extern vec4 avel_vertex_position();
+extern vec4 avel_vertex_color();
+extern vec2 avel_vertex_uv0();
+extern vec2 avel_vertex_uv1();
+extern vec2 avel_vertex_uv2();
+extern vec3 avel_vertex_normal();
+extern ivec2 avel_vertex_entity();
+extern vec2 avel_vertex_mid_tex();
+extern vec4 avel_vertex_mid_block();
+extern vec4 avel_vertex_tangent();
+
+vec4 vertexPosition() {
+    return avel_vertex_position();
+}
+
+vec4 vertexColor() {
+    return avel_vertex_color();
+}
+
+vec2 vertexUv0() {
+    return avel_vertex_uv0();
+}
+
+vec2 vertexUv2() {
+    return avel_vertex_uv2();
+}
+
+vec3 vertexNormal() {
+    return avel_vertex_normal();
+}
+
+ivec2 vertexEntity() {
+    return avel_vertex_entity();
+}
+
+vec2 vertexMidTex() {
+    return avel_vertex_mid_tex();
+}
+
+vec4 vertexMidBlock() {
+    return avel_vertex_mid_block();
+}
+
+vec4 vertexTangent() {
+    return avel_vertex_tangent();
+}
+
+vec2 vertexOverlay() {
+    return avel_vertex_uv1();
+}

@@ -1,0 +1,17 @@
+// Sodium 0.9 terrain: the 0.8 packing without the light bias, with each draw reading its region offset from the array
+// AvelSodiumDrawList uploads, at the draw's base instance.
+import "sodium_0.8.avsl" as packed;
+import "sodium_shared.avsl" as sodium;
+
+/* AVEL_SODIUM_REGIONS_PER_DRAW of sodium_0.9_constants.glsl. */
+extern uniform vec4 avel_sodium_regionOffsets[256];
+extern uint avel_baseInstance();
+
+vec4 vertexPosition(uvec2 a_Position, uvec4 a_LightAndData) {
+    vec3 local = vec3(packed.deinterleave(a_Position)) * (32.0 / 1048576.0) - 8.0;
+    return vec4(local + avel_sodium_regionOffsets[avel_baseInstance()].xyz + sodium.drawTranslation(a_LightAndData.w), 1.0);
+}
+
+vec2 vertexUv2(uvec4 a_LightAndData) {
+    return vec2(a_LightAndData.xy) / 256.0;
+}

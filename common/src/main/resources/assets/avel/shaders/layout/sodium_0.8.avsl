@@ -1,0 +1,29 @@
+// Sodium 0.6 to 0.8 terrain as sodium_0.8_init.glsl decodes it: 20 bit positions split into two interleaved 10 bit
+// halves, 15 bit texture coordinates whose top bit picks the side the atlas shrink pushes towards.
+import "sodium_shared.avsl" as sodium;
+
+extern uniform vec2 avel_sodium_texCoordShrink;
+
+uvec3 deinterleave(uvec2 position) {
+    uvec3 high = (uvec3(position.x) >> uvec3(0u, 10u, 20u)) & 1023u;
+    uvec3 low = (uvec3(position.y) >> uvec3(0u, 10u, 20u)) & 1023u;
+    return (high << 10u) | low;
+}
+
+vec4 vertexPosition(uvec2 a_Position, uvec4 a_LightAndData) {
+    vec3 local = vec3(deinterleave(a_Position)) * (32.0 / 1048576.0) - 8.0;
+    return vec4(local + sodium.avel_sodium_regionOffset + sodium.drawTranslation(a_LightAndData.w), 1.0);
+}
+
+vec2 vertexUv0(uvec2 a_TexCoord) {
+    vec2 bias = vec2((a_TexCoord.x >> 15u) != 0u ? 1.0 : -1.0, (a_TexCoord.y >> 15u) != 0u ? 1.0 : -1.0);
+    return bias * avel_sodium_texCoordShrink + vec2(a_TexCoord & 32767u) / 32768.0;
+}
+
+vec2 vertexUv2(uvec4 a_LightAndData) {
+    return (vec2(a_LightAndData.xy) + 8.0) / 256.0;
+}
+
+float vertexAlbedoLodBias(uvec4 a_LightAndData) {
+    return sodium.albedoLodBias(a_LightAndData.z);
+}

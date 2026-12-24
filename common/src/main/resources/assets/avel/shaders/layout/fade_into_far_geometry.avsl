@@ -1,0 +1,6 @@
+// Fragment guard of near terrain, dithered so the far geometry behind shows through.
+import "vanilla_fade.avsl" as fade;
+
+bool isFragmentHidden(vec3 cameraOffset) {
+    return fade.isFadedOut(length(cameraOffset.xz));
+}

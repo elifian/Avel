@@ -1,0 +1,19 @@
+// Vanilla layouts drawn by native passes, as vanilla_init.glsl reads them: positions are chunk relative and colors carry
+// the entity tint. The other elements read as bound.
+import "/@avel/vertex.avsl" as bound;
+
+vec4 vertexPosition(vec3 Position) {
+    return vec4(Position + chunkOffset, 1.0);
+}
+
+vec4 vertexPosition(vec3 Position, ivec3 ChunkPosition) {
+    return vec4(Position + vec3(ChunkPosition - cameraPositionInt) - cameraPositionFract, 1.0);
+}
+
+vec4 vertexColor(vec4 Color) {
+    return Color * avelColorModulator;
+}
+
+vec2 vertexOverlay(ivec2 UV1) {
+    return vec2(UV1);
+}

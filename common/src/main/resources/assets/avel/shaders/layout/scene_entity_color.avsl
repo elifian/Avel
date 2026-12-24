@@ -1,0 +1,6 @@
+// scene.avsl for draws with mod hooks, whose GLSL init already changed the colour and the lightmap before the hooks ran.
+extern vec4 avel_sceneEntityColor(vec2 overlay);
+
+vec4 sceneEntityColor(vec2 overlay) {
+    return avel_sceneEntityColor(overlay);
+}

@@ -1,0 +1,6 @@
+// Discards the sun, moon, stars, clouds or weather while the frame hides them, as
+// fragment_main_discard_hidden_sky_object.glsl does on the GLSL path.
+bool isFragmentHidden(vec3 cameraOffset) {
+    /* AvelFrameLayout.SKY_OBJECT_NONE is 0; the other sky objects are the bits of avelFlags that hide them. */
+    return avelSkyObject > 0 && (avelFlags & (1 << avelSkyObject)) != 0;
+}
