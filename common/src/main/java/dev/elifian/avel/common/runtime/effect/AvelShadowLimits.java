@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.runtime.effect;
 
 import dev.elifian.avel.common.config.AvelConfig;
-import dev.elifian.avel.common.runtime.AvelGpuTier;
+import dev.elifian.avel.common.config.AvelGpuTier;
 
 public record AvelShadowLimits(int maxMapResolution, int maxRenderDistanceChunks) {
     private static final double BLOCKS_PER_CHUNK = 16.0;

@@ -2,7 +2,7 @@ package dev.elifian.avel.common.compat.distanthorizons;
 
 import com.seibel.distanthorizons.api.interfaces.override.rendering.IDhApiShadowCullingFrustum;
 import com.seibel.distanthorizons.api.objects.math.DhApiMat4f;
-import dev.elifian.avel.common.world.terrain.AvelShadowCasterBounds;
+import dev.elifian.avel.common.runtime.shadow.AvelShadowCasterBounds;
 import net.minecraft.world.phys.Vec3;
 import org.joml.FrustumIntersection;
 import org.joml.Matrix4f;

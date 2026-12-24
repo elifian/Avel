@@ -1,12 +1,12 @@
-package dev.elifian.avel.common.world.render;
+package dev.elifian.avel.common.runtime.shadow;
 
 //#if MC >= 26.3
 //$$ import com.mojang.blaze3d.vertex.VertexConsumer;
 //$$ import dev.elifian.avel.common.api.particle.AvelParticleControl;
 //$$ import dev.elifian.avel.common.api.pass.AvelPhaseRenderer;
-//$$ import dev.elifian.avel.common.mixin.render.client.feature.ParticleEngineAccessor;
-//$$ import dev.elifian.avel.common.mixin.render.client.feature.ParticleGroupAccessor;
-//$$ import dev.elifian.avel.common.mixin.render.client.feature.SingleQuadParticleInvoker;
+//$$ import dev.elifian.avel.common.mixin.access.ParticleEngineAccessor;
+//$$ import dev.elifian.avel.common.mixin.access.ParticleGroupAccessor;
+//$$ import dev.elifian.avel.common.mixin.access.SingleQuadParticleInvoker;
 //$$ import net.minecraft.client.Camera;
 //$$ import net.minecraft.client.Minecraft;
 //$$ import net.minecraft.client.particle.Particle;

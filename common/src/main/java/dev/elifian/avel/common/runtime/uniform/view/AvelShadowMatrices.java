@@ -3,12 +3,19 @@ package dev.elifian.avel.common.runtime.uniform.view;
 import static dev.elifian.avel.common.runtime.uniform.world.AvelCelestialUniforms.DEGREES_TO_RADIANS;
 
 import dev.elifian.avel.common.pack.properties.AvelPackConstants;
+import dev.elifian.avel.common.runtime.host.AvelFrameInput;
+import dev.elifian.avel.common.runtime.host.AvelWorldFrame;
 import dev.elifian.avel.common.runtime.uniform.AvelFrameWriter;
 import dev.elifian.avel.common.runtime.uniform.world.AvelCelestialUniforms;
-import dev.elifian.avel.common.world.hook.AvelFrameHooks;
+import java.util.Arrays;
 import java.util.function.IntSupplier;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
@@ -47,8 +54,11 @@ public final class AvelShadowMatrices {
     private final Vector3f lightDirection = new Vector3f();
     private final AnchoredView cached = new AnchoredView();
     private final AnchoredView pending = new AnchoredView();
+    private final OwnCasterPose ownCasterPose = new OwnCasterPose();
     private CacheUpdate cacheUpdate = CacheUpdate.DIRECT;
     private boolean isCacheValid;
+    private boolean hasSkippedFrame;
+    private boolean redrawsOwnCasters;
     private double plannedCameraX;
     private double plannedCameraY;
     private double plannedCameraZ;
@@ -86,21 +96,42 @@ public final class AvelShadowMatrices {
         return this.cacheUpdate;
     }
 
+    /**
+     * Whether the frames until the next shadow frame redraw the own player while he or the camera moves, so this shadow
+     * frame holds the casters drawn before him. Only a cadence above 1 has such frames.
+     */
+    public boolean redrawsOwnCasters() {
+        return this.redrawsOwnCasters;
+    }
+
+    /**
+     * A camera that left the cached view (a teleport) draws the map at once: the held map covers the old place, and
+     * waiting for the cadence would show the new place unshadowed.
+     *
+     * @return whether this frame draws the shadow map: a shadow frame, a camera jump, or a {@link CacheUpdate#PLAYER}
+     *         frame between shadow frames
+     */
     public boolean write(AvelFrameWriter frame, AvelCelestialUniforms celestial, AvelViewMatrices view, Vector3dc cameraPosition, boolean isShadowFrame) {
-        boolean drawsShadowMap = isShadowFrame || !this.cached.isSet;
-        if (drawsShadowMap) {
+        boolean ownCastersMoved = this.ownCasterPose.update(cameraPosition);
+        if (isShadowFrame || !this.cached.isSet || !this.cached.isNear(cameraPosition)) {
+            this.redrawsOwnCasters = ownCastersMoved && this.hasSkippedFrame;
+            this.hasSkippedFrame = false;
             followRenderDistance();
             computeModelView(celestial, view, cameraPosition);
-            this.plannedCameraX = cameraPosition.x();
-            this.plannedCameraY = cameraPosition.y();
-            this.plannedCameraZ = cameraPosition.z();
+            planCamera(cameraPosition);
             this.cacheUpdate = planCacheUpdate(cameraPosition);
             selectMatrices(this.cacheUpdate, cameraPosition);
-        } else {
-            this.cached.anchorAt(cameraPosition, this.modelView, this.projection);
+            writeLiveMatrices(frame);
+            return true;
         }
+        this.hasSkippedFrame = true;
+        this.cached.anchorAt(cameraPosition, this.modelView, this.projection);
         writeLiveMatrices(frame);
-        return drawsShadowMap;
+        if (!ownCastersMoved || !this.isCacheValid) return false;
+        // The scene may still redraw a player frame whole (a fresh cache), which then commits this view.
+        planCamera(cameraPosition);
+        this.cacheUpdate = CacheUpdate.PLAYER;
+        return true;
     }
 
     public void writeLiveMatrices(AvelFrameWriter frame) {
@@ -143,9 +174,16 @@ public final class AvelShadowMatrices {
         this.isCacheValid = false;
     }
 
+    private void planCamera(Vector3dc cameraPosition) {
+        this.plannedCameraX = cameraPosition.x();
+        this.plannedCameraY = cameraPosition.y();
+        this.plannedCameraZ = cameraPosition.z();
+    }
+
+    /** Without reuse a moving player still needs the cache, which holds the casters his frames restore. */
     private CacheUpdate planCacheUpdate(Vector3dc cameraPosition) {
         this.reuse.plan();
-        if (!this.reuse.isEnabled()) return CacheUpdate.DIRECT;
+        if (!this.reuse.isEnabled()) return this.redrawsOwnCasters && this.reuse.isAllowed() ? CacheUpdate.FULL : CacheUpdate.DIRECT;
         if (!this.isCacheValid || !this.cached.isNear(cameraPosition)) return CacheUpdate.FULL;
         if (this.pending.isSet) return this.pending.isNear(cameraPosition) ? CacheUpdate.SECOND_HALF : CacheUpdate.FULL;
         if (this.reuse.isStale() || hasDrifted(cameraPosition)) return CacheUpdate.FIRST_HALF;
@@ -201,7 +239,7 @@ public final class AvelShadowMatrices {
     private void followRenderDistance() {
         boolean followsRenderDistance = this.orthoNearPlane == RENDER_DISTANCE_PLANE || this.orthoFarPlane == RENDER_DISTANCE_PLANE;
         int renderDistance = followsRenderDistance ? Math.max(Minecraft.getInstance().options.getEffectiveRenderDistance() * BLOCKS_PER_CHUNK, this.geometryShadowReach.getAsInt()) : 0;
-        ClientLevel level = AvelFrameHooks.frameInput().level;
+        ClientLevel level = AvelWorldFrame.frameInput().level;
         int levelHeight = this.orthoFarPlane == DEFAULT_ORTHO_FAR_PLANE && level != null ? level.getHeight() : 0;
         if (renderDistance != this.projectedRenderDistance || levelHeight != this.projectedLevelHeight) {
             this.projectedRenderDistance = renderDistance;
@@ -241,7 +279,48 @@ public final class AvelShadowMatrices {
     }
 
     public enum CacheUpdate {
-        DIRECT, FULL, FIRST_HALF, SECOND_HALF, KEEP
+        DIRECT, FULL, FIRST_HALF, SECOND_HALF, KEEP,
+        /**
+         * A frame between shadow frames: restores the casters the last shadow frame held and redraws the own player, his
+         * vehicle and its passengers over them. Changes nothing the cache or the reuse count keep.
+         */
+        PLAYER
+    }
+
+    /** Render pose of the own player and his vehicle and the camera's place and rotation; a change moves his shadow. */
+    private static final class OwnCasterPose {
+        private static final int CAMERA_VALUES = 5;
+        private static final int ENTITY_VALUES = 5;
+        private final double[] values = new double[CAMERA_VALUES + 2 * ENTITY_VALUES];
+        private final double[] previous = new double[this.values.length];
+
+        /** @return whether the pose differs from the previous frame's */
+        boolean update(Vector3dc cameraPosition) {
+            System.arraycopy(this.values, 0, this.previous, 0, this.values.length);
+            AvelFrameInput input = AvelWorldFrame.frameInput();
+            Camera camera = input.camera;
+            this.values[0] = cameraPosition.x();
+            this.values[1] = cameraPosition.y();
+            this.values[2] = cameraPosition.z();
+            this.values[3] = camera.getYRot();
+            this.values[4] = camera.getXRot();
+            Entity player = Minecraft.getInstance().player;
+            sample(player, input.partialTick, CAMERA_VALUES);
+            sample(player == null ? null : player.getVehicle(), input.partialTick, CAMERA_VALUES + ENTITY_VALUES);
+            return !Arrays.equals(this.values, this.previous);
+        }
+
+        private void sample(@Nullable Entity entity, float partialTick, int offset) {
+            if (entity == null) {
+                Arrays.fill(this.values, offset, offset + ENTITY_VALUES, 0.0);
+                return;
+            }
+            this.values[offset] = Mth.lerp(partialTick, entity.xo, entity.getX());
+            this.values[offset + 1] = Mth.lerp(partialTick, entity.yo, entity.getY());
+            this.values[offset + 2] = Mth.lerp(partialTick, entity.zo, entity.getZ());
+            this.values[offset + 3] = entity instanceof LivingEntity living ? Mth.rotLerp(partialTick, living.yBodyRotO, living.yBodyRot) : entity.getYRot();
+            this.values[offset + 4] = entity.getXRot();
+        }
     }
 
     private static final class AnchoredView {

@@ -55,7 +55,9 @@ final class AvelFlywheelShadowBounds {
     private static void collectBlockEntity(BlockEntity blockEntity, AvelPhaseRenderer.ShadowBoxes boxes, Vec3 camera, int cullRange) {
         BlockPos pos = blockEntity.getBlockPos();
         double reach = cullRange + INSTANCE_REACH;
-        if (Math.abs(pos.getX() + 0.5 - camera.x) > reach || Math.abs(pos.getY() + 0.5 - camera.y) > reach || Math.abs(pos.getZ() + 0.5 - camera.z) > reach) return;
+        if (Math.abs(pos.getX() + 0.5 - camera.x) > reach || Math.abs(pos.getY() + 0.5 - camera.y) > reach || Math.abs(pos.getZ() + 0.5 - camera.z) > reach) {
+            return;
+        }
         double margin = INSTANCE_REACH + MOTION_MARGIN;
         boxes.addBox(pos.getX() - margin, pos.getY() - margin, pos.getZ() - margin, pos.getX() + 1 + margin, pos.getY() + 1 + margin, pos.getZ() + 1 + margin);
     }

@@ -1,4 +1,4 @@
-package dev.elifian.avel.common.world.terrain;
+package dev.elifian.avel.common.runtime.shadow;
 
 import org.joml.FrustumIntersection;
 

@@ -1,8 +1,7 @@
-package dev.elifian.avel.common.world.terrain;
+package dev.elifian.avel.common.runtime.shadow;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import dev.elifian.avel.common.world.render.AvelShadowEntities;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.RenderType;
@@ -112,7 +111,9 @@ public final class AvelShadowSkirt {
     }
 
     private int surfaceTop(int x, int z) {
-        if (!this.level.hasChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z))) return this.level.getSeaLevel();
+        if (!this.level.hasChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z))) {
+            return this.level.getSeaLevel();
+        }
         return this.level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
     }
 

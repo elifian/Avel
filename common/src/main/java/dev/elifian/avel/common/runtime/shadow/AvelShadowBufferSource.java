@@ -1,5 +1,5 @@
 //#file-if MC < 26.3
-package dev.elifian.avel.common.world.render;
+package dev.elifian.avel.common.runtime.shadow;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;

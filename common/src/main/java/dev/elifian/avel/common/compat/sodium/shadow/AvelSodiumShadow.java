@@ -1,10 +1,10 @@
 package dev.elifian.avel.common.compat.sodium.shadow;
 
-import dev.elifian.avel.common.compat.sodium.AvelSodiumCompat;
-import dev.elifian.avel.common.mixin.compat.sodium.world.RenderSectionManagerAccessor;
-import dev.elifian.avel.common.mixin.compat.sodium.world.SodiumWorldRendererAccessor;
+import dev.elifian.avel.common.mixin.compat.sodium.access.RenderSectionManagerAccessor;
+import dev.elifian.avel.common.mixin.compat.sodium.access.SodiumWorldRendererAccessor;
+import dev.elifian.avel.common.runtime.host.AvelTerrainBackend;
+import dev.elifian.avel.common.runtime.shadow.AvelShadowCasterBounds;
 import dev.elifian.avel.common.runtime.uniform.view.AvelShadowReuse;
-import dev.elifian.avel.common.world.terrain.AvelShadowCasterBounds;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 //#if MC >= 26.3
@@ -76,12 +76,17 @@ public final class AvelSodiumShadow {
         return true;
     }
 
+    public static void forgetLevel() {
+        collectedSectionManager = null;
+        VISIBLE_SECTIONS.forgetCollection();
+    }
+
     public static void drawOpaqueLayers(int regionHalf) {
         drawPasses(OPAQUE_PASSES, regionHalf);
     }
 
     public static void drawTranslucentLayer() {
-        drawPasses(TRANSLUCENT_PASSES, AvelSodiumCompat.ALL_SHADOW_REGIONS);
+        drawPasses(TRANSLUCENT_PASSES, AvelTerrainBackend.ALL_SHADOW_REGIONS);
     }
 
     public static void endShadowPass() {
@@ -91,7 +96,8 @@ public final class AvelSodiumShadow {
     }
 
     public static void forgetSection(RenderSection section) {
-        if (VISIBLE_SECTIONS.isInCollectedFrustum(section)) AvelShadowReuse.onTerrainChanged();
+        if (!VISIBLE_SECTIONS.isInCollectedFrustum(section)) return;
+        AvelShadowReuse.onTerrainChanged();
         VISIBLE_SECTIONS.forgetCollection();
     }
 

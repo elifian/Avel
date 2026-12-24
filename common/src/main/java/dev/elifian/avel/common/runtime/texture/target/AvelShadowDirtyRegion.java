@@ -37,7 +37,7 @@ public final class AvelShadowDirtyRegion implements AvelPhaseRenderer.ShadowBoxe
     private int heldRight;
     private int heldTop;
 
-    AvelShadowDirtyRegion(int resolution, float distortion) {
+    public AvelShadowDirtyRegion(int resolution, float distortion) {
         this.resolution = resolution;
         this.isDistortionKnown = distortion >= 0.0f && distortion < 1.0f;
         this.distortion = distortion;

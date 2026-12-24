@@ -1,8 +1,9 @@
 package dev.elifian.avel.common.compat.sodium.shadow;
 
-
-import dev.elifian.avel.common.compat.sodium.AvelSodiumCompat;
-import dev.elifian.avel.common.world.terrain.AvelShadowCasterBounds;
+import dev.elifian.avel.common.config.AvelConfig;
+import dev.elifian.avel.common.runtime.AvelRuntimeManager;
+import dev.elifian.avel.common.runtime.host.AvelTerrainBackend;
+import dev.elifian.avel.common.runtime.shadow.AvelShadowCasterBounds;
 import java.util.ArrayList;
 import java.util.List;
 import org.joml.FrustumIntersection;
@@ -77,7 +78,9 @@ final class AvelShadowSectionCollector {
 
     void collectSectionsInShadowFrustum(Iterable<RenderRegion> regions, Matrix4fc modelView, Matrix4fc projection, double cameraX, double cameraY, double cameraZ, AvelShadowCasterBounds bounds) {
         projection.mul(modelView, this.shadowClipMatrix);
-        if (canReuseCollection(cameraX, cameraY, cameraZ, bounds)) return;
+        if (AvelRuntimeManager.get().setting(AvelConfig.SHADOW_SECTION_CACHE) && canReuseCollection(cameraX, cameraY, cameraZ, bounds)) {
+            return;
+        }
         this.shadowFrustum.set(this.shadowClipMatrix);
         rememberCollectedFrustum(cameraX, cameraY, cameraZ, bounds);
         this.visibleRenderLists.clear();
@@ -102,8 +105,8 @@ final class AvelShadowSectionCollector {
 
     ChunkRenderListIterable visibleRenderLists(int regionHalf) {
         return switch (regionHalf) {
-            case AvelSodiumCompat.FIRST_SHADOW_REGION_HALF -> this.firstHalfIterable;
-            case AvelSodiumCompat.SECOND_SHADOW_REGION_HALF -> this.secondHalfIterable;
+            case AvelTerrainBackend.FIRST_SHADOW_REGION_HALF -> this.firstHalfIterable;
+            case AvelTerrainBackend.SECOND_SHADOW_REGION_HALF -> this.secondHalfIterable;
             default -> this.visibleRenderListIterable;
         };
     }
@@ -114,8 +117,8 @@ final class AvelShadowSectionCollector {
 
     private List<ChunkRenderList> renderLists(int regionHalf) {
         return switch (regionHalf) {
-            case AvelSodiumCompat.FIRST_SHADOW_REGION_HALF -> this.firstHalfRenderLists;
-            case AvelSodiumCompat.SECOND_SHADOW_REGION_HALF -> this.secondHalfRenderLists;
+            case AvelTerrainBackend.FIRST_SHADOW_REGION_HALF -> this.firstHalfRenderLists;
+            case AvelTerrainBackend.SECOND_SHADOW_REGION_HALF -> this.secondHalfRenderLists;
             default -> this.visibleRenderLists;
         };
     }

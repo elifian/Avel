@@ -1,8 +1,7 @@
 package dev.elifian.avel.common.runtime.texture.target;
 
 import dev.elifian.avel.common.Avel;
-import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
-import dev.elifian.avel.common.runtime.pass.AvelAttachments;
+import dev.elifian.avel.common.AvelShaderResources;
 import dev.elifian.avel.common.runtime.texture.AvelGpuResources;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBindings;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBlend;
@@ -17,7 +16,12 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
 import java.util.function.Consumer;
 
-final class AvelShadowCache {
+/**
+ * Static shadow casters (terrain) drawn once into cache textures of the shadow map's size and copied back on later
+ * shadow frames, so only dynamic casters redraw. Colors are kept per slot, a slot being one shadow color target.
+ * Owned by the shadow scene; textures are created on first use and live until {@link #release}.
+ */
+public final class AvelShadowCache {
     private static final String VERTEX_SHADER = "runtime/fsr/fullscreen.vsh";
     private static final String MERGE_SHADER = "runtime/shadow_cache_merge.fsh";
     private static final String MERGE_LABEL = "avel shadow cache merge";
@@ -37,8 +41,9 @@ final class AvelShadowCache {
     private final float[][] clearColors;
     private final Consumer<String> problemReporter;
     private final ChaosGpuBindings bindings = new ChaosGpuBindings();
-    private final ChaosGpuTexture[][] mergeTargetsByCount = AvelAttachments.reusableTextureArrays();
     private final ChaosGpuRenderState mergeState;
+    private ChaosGpuTexture[] mergeTargets;
+    private int[] mergeDrawBuffers;
     private Layers front;
     private Layers back;
     private Layers drawn;
@@ -51,9 +56,13 @@ final class AvelShadowCache {
     private int[] mergeColorUniforms;
     private boolean hasFailed;
 
-    AvelShadowCache(ChaosGpuExecutor executor, AvelFramebuffers framebuffers, int resolution, ChaosGpuTextureFormat[] colorFormats, float[][] clearColors, Consumer<String> problemReporter) {
+    /**
+     * @param colorFormats format of each color slot
+     * @param clearColors RGBA each color slot clears to
+     */
+    public AvelShadowCache(ChaosGpuExecutor executor, int resolution, ChaosGpuTextureFormat[] colorFormats, float[][] clearColors, Consumer<String> problemReporter) {
         this.executor = executor;
-        this.framebuffers = framebuffers;
+        this.framebuffers = new AvelFramebuffers(executor);
         this.resolution = resolution;
         this.colorFormats = colorFormats;
         this.clearColors = clearColors;
@@ -71,7 +80,13 @@ final class AvelShadowCache {
                 .viewport(0, 0, resolution, resolution);
     }
 
-    boolean isAvailable() {
+    /** Side in texels of the shadow map the cache was made for. */
+    public int resolution() {
+        return this.resolution;
+    }
+
+    /** False once the merge failed to build; the caller then redraws every shadow frame. */
+    public boolean isAvailable() {
         return !this.hasFailed;
     }
 
@@ -79,7 +94,11 @@ final class AvelShadowCache {
         return this.drawn != null;
     }
 
-    void beginStaticCasters(boolean drawsBack, boolean clears) {
+    /**
+     * Starts drawing static casters into the back layers when drawsBack (the second half of a split update lands on top
+     * of the first), else into the front; clears clears them first. Layers drawn for the first time always clear.
+     */
+    public void beginStaticCasters(boolean drawsBack, boolean clears) {
         Layers layers = drawsBack ? this.back : this.front;
         boolean isNew = layers.opaqueDepth == null;
         if (isNew) layers.opaqueDepth = createTexture("avel shadow cache opaque depth", ChaosGpuTextureFormat.DEPTH32F);
@@ -96,7 +115,8 @@ final class AvelShadowCache {
         this.drawn = layers;
     }
 
-    void beginStaticTranslucentCasters() {
+    /** Continues with translucent static casters on a copy of the opaque cache depth. */
+    public void beginStaticTranslucentCasters() {
         Layers layers = this.drawn;
         if (layers.depth == null) {
             layers.depth = createTexture("avel shadow cache depth", ChaosGpuTextureFormat.DEPTH32F);
@@ -106,24 +126,26 @@ final class AvelShadowCache {
         this.drawsTranslucent = true;
     }
 
-    void endStaticCasters() {
+    public void endStaticCasters() {
         this.drawn = null;
         this.drawsTranslucent = false;
     }
 
-    void promoteBack() {
+    public void promoteBack() {
         Layers promoted = this.back;
         this.back = this.front;
         this.front = promoted;
     }
 
-    ChaosGpuTexture depthAttachment(ChaosGpuTexture liveDepth) {
+    /** Depth static casters draw into, or liveDepth outside a static draw. */
+    public ChaosGpuTexture depthAttachment(ChaosGpuTexture liveDepth) {
         Layers layers = this.drawn;
         if (layers == null) return liveDepth;
         return this.drawsTranslucent ? layers.depth : layers.opaqueDepth;
     }
 
-    ChaosGpuTexture colorAttachment(int index) {
+    /** Cache color of a slot static casters draw into; a translucent static draw marks the slot for the merge. */
+    public ChaosGpuTexture colorAttachment(int index) {
         Layers layers = this.drawn;
         ChaosGpuTexture texture = layers.colors[index];
         if (texture == null) {
@@ -135,43 +157,55 @@ final class AvelShadowCache {
         return texture;
     }
 
-    ChaosGpuTexture cachedColor(int index) {
-        return this.front.colors[index];
-    }
-
     boolean hasTranslucent() {
         return this.front.hasTranslucent;
     }
 
-    void restoreOpaqueDepth(ChaosGpuTexture liveDepth, AvelShadowDirtyRegion dirtyRegion, boolean mayRestoreRegion) {
+    /** Puts the cached color of a slot into the live target, or the slot's clear color when static casters left none. */
+    public void restoreColor(int index, ChaosGpuTexture liveColor) {
+        ChaosGpuTexture cached = this.front.colors[index];
+        if (cached != null) this.executor.copyTexture(cached, liveColor);
+        else this.framebuffers.clearColor(liveColor, this.clearColors[index]);
+    }
+
+    public void restoreOpaqueDepth(ChaosGpuTexture liveDepth, AvelShadowDirtyRegion dirtyRegion, boolean mayRestoreRegion) {
         dirtyRegion.restore(this.executor, this.front.opaqueDepth, liveDepth, mayRestoreRegion);
     }
 
-    void holdCasters(ChaosGpuTexture liveDepth) {
-        if (this.heldCasterDepth == null) this.heldCasterDepth = createTexture("avel shadow cache held casters", ChaosGpuTextureFormat.DEPTH32F);
+    /** Keeps the live depth with the casters drawn so far, so frames between entity updates restore it instead. */
+    public void holdCasters(ChaosGpuTexture liveDepth, AvelShadowDirtyRegion dirtyRegion) {
+        if (this.heldCasterDepth == null) {
+            this.heldCasterDepth = createTexture("avel shadow cache held casters", ChaosGpuTextureFormat.DEPTH32F);
+        }
         this.executor.copyTexture(liveDepth, this.heldCasterDepth);
+        dirtyRegion.hold();
     }
 
-    boolean holdsCasters() {
+    public boolean holdsCasters() {
         return this.heldCasterDepth != null;
     }
 
-    void restoreHeldCasters(ChaosGpuTexture liveDepth, AvelShadowDirtyRegion dirtyRegion) {
+    public void restoreHeldCasters(ChaosGpuTexture liveDepth, AvelShadowDirtyRegion dirtyRegion) {
         dirtyRegion.restore(this.executor, this.heldCasterDepth, liveDepth, true);
+        dirtyRegion.addHeld();
     }
 
-    void mergeTranslucent(ChaosGpuTexture liveDepth, ChaosGpuTexture[] liveColors) {
+    /**
+     * Draws cached translucent casters over the live targets where they lie in front of cached opaque ones and pass the
+     * live depth test; liveColors is indexed by slot.
+     */
+    public void mergeTranslucent(ChaosGpuTexture liveDepth, ChaosGpuTexture[] liveColors, AvelShadowDirtyRegion dirtyRegion) {
         Layers layers = this.front;
         if (!layers.hasTranslucent) return;
+        dirtyRegion.markUnbounded();
         ChaosGpuPipeline pipeline = mergePipeline(layers.translucentColors);
         if (pipeline == null) return;
         int colorCount = Integer.bitCount(layers.translucentColors);
-        ChaosGpuTexture[] targets = AvelAttachments.reusableTextures(this.mergeTargetsByCount, colorCount);
         this.bindings.clear().texture2D(DEPTH_UNIT, layers.depth).texture2D(OPAQUE_DEPTH_UNIT, layers.opaqueDepth);
         int attachment = 0;
         for (int index = 0; index < liveColors.length; index++) {
             if ((layers.translucentColors & 1 << index) != 0) {
-                targets[attachment] = liveColors[index];
+                this.mergeTargets[attachment] = liveColors[index];
                 this.bindings.texture2D(FIRST_COLOR_UNIT + attachment, layers.colors[index]);
                 attachment++;
             }
@@ -179,8 +213,8 @@ final class AvelShadowCache {
         ChaosGpuRenderPass pass = this.executor.beginRenderPass(MERGE_LABEL);
         try {
             pass.setPipeline(pipeline);
-            pass.setRenderTarget(this.framebuffers.framebuffer(targets, liveDepth));
-            pass.setDrawBuffers(AvelAttachments.sequential(colorCount));
+            pass.setRenderTarget(this.framebuffers.framebuffer(this.mergeTargets, liveDepth));
+            pass.setDrawBuffers(this.mergeDrawBuffers);
             pass.setRenderState(this.mergeState);
             pass.bind(this.bindings);
             pass.uniformInt(this.mergeDepthUniform, DEPTH_UNIT);
@@ -194,7 +228,8 @@ final class AvelShadowCache {
         }
     }
 
-    void release() {
+    /** Drops the cached casters; the next cached frame draws them again. */
+    public void release() {
         if (this.front.opaqueDepth == null && this.back.opaqueDepth == null) return;
         this.front.close();
         this.back.close();
@@ -202,10 +237,11 @@ final class AvelShadowCache {
         this.framebuffers.closeAll();
     }
 
-    void close() {
+    public void close() {
         this.front.close();
         this.back.close();
         releaseHeldCasters();
+        this.framebuffers.closeAll();
         AvelGpuResources.closeIfOpen(this.mergePipeline);
         this.mergePipeline = null;
     }
@@ -239,6 +275,9 @@ final class AvelShadowCache {
             return null;
         }
         this.mergePipelineColors = colors;
+        this.mergeTargets = new ChaosGpuTexture[colorCount];
+        this.mergeDrawBuffers = new int[colorCount];
+        for (int attachment = 0; attachment < colorCount; attachment++) this.mergeDrawBuffers[attachment] = attachment;
         this.mergeDepthUniform = this.mergePipeline.uniform("avel_cachedDepth");
         this.mergeOpaqueDepthUniform = this.mergePipeline.uniform("avel_cachedOpaqueDepth");
         this.mergeColorUniforms = new int[colorCount];

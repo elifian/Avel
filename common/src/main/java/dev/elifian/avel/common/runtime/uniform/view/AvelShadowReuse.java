@@ -1,14 +1,11 @@
 package dev.elifian.avel.common.runtime.uniform.view;
 
-
 import dev.elifian.avel.common.config.AvelConfig;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.runtime.chunk.AvelChunkDrawTransform;
 import dev.elifian.avel.common.runtime.control.scene.AvelShadowControlImpl;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
 import dev.elifian.chaoslib.common.api.tick.ChaosClock;
-//#if MC < 26.3
-import dev.elifian.avel.common.compat.sodium.AvelSodiumCompat;
-//#endif
 //#if MC >= 26.3
 //$$ import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 //#else
@@ -62,6 +59,11 @@ public final class AvelShadowReuse {
         this.plannedCasterLayers = casterLayers();
     }
 
+    /** Whether the pipeline can cache the shadow map at all, whatever the setting says. */
+    boolean isAllowed() {
+        return this.isAllowed;
+    }
+
     boolean isEnabled() {
         return this.isAllowed && AvelRuntimeManager.get().setting(AvelConfig.SHADOW_REUSE) && !AvelChunkDrawTransform.hasMovingGeometry();
     }
@@ -72,7 +74,7 @@ public final class AvelShadowReuse {
 
     private static boolean needsSettleRebuild() {
 //#if MC < 26.3
-        return !AvelSodiumCompat.isSodiumPresent() && areBlocksSettling();
+        return !AvelWorld.terrainBackend().isPresent() && areBlocksSettling();
 //#else
         //$$ return areBlocksSettling();
 //#endif
