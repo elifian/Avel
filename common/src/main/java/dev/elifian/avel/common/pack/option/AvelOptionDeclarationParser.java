@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.pack.option;
 
-import dev.elifian.avel.common.pack.load.preprocess.AvelTextCursor;
-import dev.elifian.avel.common.pack.load.preprocess.AvelTextLines;
+import dev.elifian.avel.common.glsl.text.AvelTextCursor;
+import dev.elifian.avel.common.glsl.text.AvelTextLines;
 import dev.elifian.avel.common.pack.option.AvelOptionSet.AvelOption;
 import dev.elifian.avel.common.pack.option.AvelOptionSet.Kind;
 import dev.elifian.avel.common.pack.properties.AvelPropertiesParser;

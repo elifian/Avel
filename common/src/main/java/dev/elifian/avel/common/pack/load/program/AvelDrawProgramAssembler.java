@@ -1,11 +1,11 @@
 package dev.elifian.avel.common.pack.load.program;
 
+import dev.elifian.avel.common.glsl.directive.AvelDirectiveParser;
+import dev.elifian.avel.common.glsl.program.AvelDimension;
+import dev.elifian.avel.common.glsl.program.AvelProgramId;
+import dev.elifian.avel.common.glsl.program.AvelProgramSource;
+import dev.elifian.avel.common.glsl.program.AvelShaderStage;
 import dev.elifian.avel.common.pack.load.include.AvelStageSourceReader;
-import dev.elifian.avel.common.pack.program.AvelDimension;
-import dev.elifian.avel.common.pack.program.AvelProgramId;
-import dev.elifian.avel.common.pack.program.AvelProgramSource;
-import dev.elifian.avel.common.pack.program.AvelShaderStage;
-import dev.elifian.avel.common.pack.properties.directive.AvelDirectiveParser;
 import java.io.IOException;
 import java.util.Collections;
 import java.util.EnumMap;

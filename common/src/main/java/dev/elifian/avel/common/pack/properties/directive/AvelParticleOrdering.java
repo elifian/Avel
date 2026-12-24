@@ -1,6 +1,6 @@
 package dev.elifian.avel.common.pack.properties.directive;
 
-import dev.elifian.avel.common.pack.properties.macro.AvelLiterals;
+import dev.elifian.avel.common.glsl.text.AvelLiterals;
 import java.util.Map;
 
 public enum AvelParticleOrdering {

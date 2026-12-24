@@ -1,6 +1,6 @@
 package dev.elifian.avel.common.pack.load.reuse;
 
-import dev.elifian.avel.common.pack.load.preprocess.AvelTextLines;
+import dev.elifian.avel.common.glsl.text.AvelTextLines;
 import dev.elifian.avel.common.pack.option.AvelOptionScanner;
 import dev.elifian.avel.common.pack.option.AvelOptionSet.AvelOption;
 import dev.elifian.avel.common.pack.source.AvelPackSource;

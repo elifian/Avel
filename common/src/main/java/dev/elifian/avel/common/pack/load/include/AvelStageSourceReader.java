@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.pack.load.include;
 
-import dev.elifian.avel.common.pack.program.AvelShaderStage;
-import dev.elifian.avel.common.pack.properties.directive.AvelDirectiveParser;
+import dev.elifian.avel.common.glsl.directive.AvelDirectiveParser;
+import dev.elifian.avel.common.glsl.program.AvelShaderStage;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

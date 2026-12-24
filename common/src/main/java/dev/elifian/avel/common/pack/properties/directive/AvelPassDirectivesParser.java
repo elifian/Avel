@@ -1,12 +1,13 @@
 package dev.elifian.avel.common.pack.properties.directive;
 
+import dev.elifian.avel.common.glsl.directive.AvelBufferNames;
+import dev.elifian.avel.common.glsl.text.AvelLiterals;
 import dev.elifian.avel.common.pack.properties.AvelPackProperties;
 import dev.elifian.avel.common.pack.properties.directive.AvelPassDirectives.Blend;
 import dev.elifian.avel.common.pack.properties.directive.AvelPassDirectives.BufferObject;
 import dev.elifian.avel.common.pack.properties.directive.AvelPassDirectives.Factor;
 import dev.elifian.avel.common.pack.properties.directive.AvelPassDirectives.IndirectDispatch;
 import dev.elifian.avel.common.pack.properties.directive.AvelPassDirectives.Scale;
-import dev.elifian.avel.common.pack.properties.macro.AvelLiterals;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;

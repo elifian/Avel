@@ -1,13 +1,13 @@
 package dev.elifian.avel.common.pack;
 
 import dev.elifian.avel.common.api.menu.AvelMenuStyle;
+import dev.elifian.avel.common.glsl.program.AvelDimension;
+import dev.elifian.avel.common.glsl.program.AvelProgramId;
+import dev.elifian.avel.common.glsl.program.AvelProgramKind;
+import dev.elifian.avel.common.glsl.program.AvelProgramSource;
 import dev.elifian.avel.common.pack.material.AvelMaterials;
 import dev.elifian.avel.common.pack.option.AvelOptionSet;
 import dev.elifian.avel.common.pack.program.AvelComputeChain;
-import dev.elifian.avel.common.pack.program.AvelDimension;
-import dev.elifian.avel.common.pack.program.AvelProgramId;
-import dev.elifian.avel.common.pack.program.AvelProgramKind;
-import dev.elifian.avel.common.pack.program.AvelProgramSource;
 import dev.elifian.avel.common.pack.properties.AvelPackConstants;
 import dev.elifian.avel.common.pack.properties.AvelPackProperties;
 import dev.elifian.avel.common.pack.properties.directive.AvelPassDirectives;
@@ -15,7 +15,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 
-public record AvelPack(String name, AvelPackProperties properties, AvelPackConstants constants, Map<AvelDimension, Map<AvelProgramId, AvelProgramSource>> programs, AvelOptionSet options, AvelMaterials materials, List<AvelDimension> dimensions, Map<AvelDimension, Map<AvelProgramId, AvelComputeChain>> computeChains, AvelPassDirectives passes, List<String> diagnostics, boolean isNative, AvelMenuStyle menu) {
+/**
+ * @param texts menu texts an AvelSL pack declares, by language ({@code en_us}) and lang key; they win over the pack's lang files
+ */
+public record AvelPack(String name, AvelPackProperties properties, AvelPackConstants constants, Map<AvelDimension, Map<AvelProgramId, AvelProgramSource>> programs, AvelOptionSet options, AvelMaterials materials, List<AvelDimension> dimensions, Map<AvelDimension, Map<AvelProgramId, AvelComputeChain>> computeChains, AvelPassDirectives passes, List<String> diagnostics, AvelPackContents contents, boolean isNative, AvelMenuStyle menu, Map<String, Map<String, String>> texts) {
 
     private static final String ANY_DIMENSION = "*";
     private static final String VANILLA_NAMESPACE = "minecraft:";
@@ -51,8 +54,12 @@ public record AvelPack(String name, AvelPackProperties properties, AvelPackConst
     }
 
     public AvelProgramSource resolve(AvelDimension dimension, AvelProgramKind kind, Predicate<AvelProgramSource> accept) {
+        return resolve(this.programs, dimension, kind, accept);
+    }
+
+    static AvelProgramSource resolve(Map<AvelDimension, Map<AvelProgramId, AvelProgramSource>> programs, AvelDimension dimension, AvelProgramKind kind, Predicate<AvelProgramSource> accept) {
         for (AvelProgramKind candidate = kind; candidate != null; candidate = candidate.fallback()) {
-            AvelProgramSource source = program(dimension, AvelProgramId.of(candidate));
+            AvelProgramSource source = findWithRootFallback(programs, dimension, AvelProgramId.of(candidate));
             if (source != null && accept.test(source)) return source;
         }
         return null;

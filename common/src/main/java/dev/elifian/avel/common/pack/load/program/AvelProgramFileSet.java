@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.pack.load.program;
 
-import dev.elifian.avel.common.pack.program.AvelProgramId;
-import dev.elifian.avel.common.pack.program.AvelShaderStage;
+import dev.elifian.avel.common.glsl.program.AvelProgramId;
+import dev.elifian.avel.common.glsl.program.AvelShaderStage;
 import java.util.Map;
 
 record AvelProgramFileSet(String stem, Map<AvelShaderStage, String> pathsByStage) {

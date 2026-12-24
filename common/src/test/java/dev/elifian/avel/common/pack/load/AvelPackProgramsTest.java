@@ -7,11 +7,11 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.elifian.avel.common.glsl.program.AvelDimension;
+import dev.elifian.avel.common.glsl.program.AvelProgramId;
+import dev.elifian.avel.common.glsl.program.AvelProgramKind;
+import dev.elifian.avel.common.glsl.program.AvelShaderStage;
 import dev.elifian.avel.common.pack.AvelPack;
-import dev.elifian.avel.common.pack.program.AvelDimension;
-import dev.elifian.avel.common.pack.program.AvelProgramId;
-import dev.elifian.avel.common.pack.program.AvelProgramKind;
-import dev.elifian.avel.common.pack.program.AvelShaderStage;
 import dev.elifian.avel.common.pack.properties.directive.AvelPassDirectives;
 import dev.elifian.avel.common.pack.source.AvelPackSource;
 import java.io.IOException;

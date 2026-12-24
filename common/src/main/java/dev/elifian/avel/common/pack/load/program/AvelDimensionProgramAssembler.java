@@ -1,9 +1,9 @@
 package dev.elifian.avel.common.pack.load.program;
 
+import dev.elifian.avel.common.glsl.program.AvelProgramId;
+import dev.elifian.avel.common.glsl.program.AvelProgramSource;
 import dev.elifian.avel.common.pack.load.include.AvelStageSourceReader;
 import dev.elifian.avel.common.pack.program.AvelComputeChain;
-import dev.elifian.avel.common.pack.program.AvelProgramId;
-import dev.elifian.avel.common.pack.program.AvelProgramSource;
 import java.io.IOException;
 import java.util.Collections;
 import java.util.Comparator;

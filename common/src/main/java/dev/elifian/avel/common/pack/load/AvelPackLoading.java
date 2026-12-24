@@ -1,6 +1,10 @@
 package dev.elifian.avel.common.pack.load;
 
+import dev.elifian.avel.common.glsl.program.AvelDimension;
+import dev.elifian.avel.common.glsl.program.AvelProgramId;
+import dev.elifian.avel.common.glsl.program.AvelProgramSource;
 import dev.elifian.avel.common.pack.AvelPack;
+import dev.elifian.avel.common.pack.AvelPackContents;
 import dev.elifian.avel.common.pack.AvelPackException;
 import dev.elifian.avel.common.pack.load.include.AvelIncludeResolver;
 import dev.elifian.avel.common.pack.load.include.AvelStageSourceReader;
@@ -15,9 +19,6 @@ import dev.elifian.avel.common.pack.material.AvelMaterials;
 import dev.elifian.avel.common.pack.material.AvelMaterialsParser;
 import dev.elifian.avel.common.pack.option.AvelOptionSet.AvelOption;
 import dev.elifian.avel.common.pack.program.AvelComputeChain;
-import dev.elifian.avel.common.pack.program.AvelDimension;
-import dev.elifian.avel.common.pack.program.AvelProgramId;
-import dev.elifian.avel.common.pack.program.AvelProgramSource;
 import dev.elifian.avel.common.pack.properties.AvelPackConstants;
 import dev.elifian.avel.common.pack.properties.AvelPackFeature;
 import dev.elifian.avel.common.pack.properties.AvelPackFeatures;
@@ -73,7 +74,9 @@ public final class AvelPackLoading {
         throwIfAnyProblem(this.source.name(), this.problems);
         Map<AvelDimension, Map<AvelProgramId, AvelComputeChain>> computeChains = computeChainsByDimension(programsByDimension);
         diagnostics.addAll(AvelPackFeatures.diagnose(properties));
-        return new AvelPack(this.source.name(), properties, mergePackConstants(programsByDimension), drawProgramsByDimension(programsByDimension), selection.toOptionSet(), materials, dimensionsOf(programsByDimension), Collections.unmodifiableMap(computeChains), passes, List.copyOf(diagnostics), false, null);
+        Map<AvelDimension, Map<AvelProgramId, AvelProgramSource>> drawPrograms = drawProgramsByDimension(programsByDimension);
+        List<AvelDimension> dimensions = dimensionsOf(programsByDimension);
+        return new AvelPack(this.source.name(), properties, mergePackConstants(programsByDimension), drawPrograms, selection.toOptionSet(), materials, dimensions, Collections.unmodifiableMap(computeChains), passes, List.copyOf(diagnostics), AvelPackContents.ofPrograms(dimensions, drawPrograms, computeChains), false, null, Map.of());
     }
 
     private void rejectIfGpuLacksRequiredFeatures(AvelPackProperties properties) throws AvelPackException {

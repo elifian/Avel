@@ -1,6 +1,6 @@
 package dev.elifian.avel.common.pack.load.program;
 
-import dev.elifian.avel.common.pack.program.AvelDimension;
+import dev.elifian.avel.common.glsl.program.AvelDimension;
 import dev.elifian.avel.common.pack.properties.AvelPackProperties;
 import java.util.Map;
 

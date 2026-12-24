@@ -1,8 +1,8 @@
 package dev.elifian.avel.common.pack.load;
 
-import dev.elifian.avel.common.pack.load.preprocess.AvelTextLines;
-import dev.elifian.avel.common.pack.option.AvelOptionSet.AvelOption;
+import dev.elifian.avel.common.glsl.text.AvelTextLines;
 import dev.elifian.avel.common.pack.option.AvelOptionSet;
+import dev.elifian.avel.common.pack.option.AvelOptionSet.AvelOption;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;

@@ -1,6 +1,7 @@
 package dev.elifian.avel.common.pack.properties.directive;
 
-import dev.elifian.avel.common.pack.program.AvelProgramKind;
+import dev.elifian.avel.common.glsl.directive.AvelBufferNames;
+import dev.elifian.avel.common.glsl.program.AvelProgramKind;
 import dev.elifian.avel.common.pack.properties.AvelPackProperties;
 import java.util.Arrays;
 import java.util.List;

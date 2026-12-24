@@ -1,6 +1,6 @@
 package dev.elifian.avel.common.pack.load.reuse;
 
-import dev.elifian.avel.common.pack.load.preprocess.AvelTextLines;
+import dev.elifian.avel.common.glsl.text.AvelTextLines;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;

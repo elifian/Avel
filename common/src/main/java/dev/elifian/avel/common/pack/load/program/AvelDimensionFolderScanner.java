@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.pack.load.program;
 
-import dev.elifian.avel.common.pack.program.AvelDimension;
-import dev.elifian.avel.common.pack.program.AvelShaderStage;
+import dev.elifian.avel.common.glsl.program.AvelDimension;
+import dev.elifian.avel.common.glsl.program.AvelShaderStage;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;

@@ -1,10 +1,10 @@
 package dev.elifian.avel.common.pack.load.preprocess;
 
 import dev.elifian.avel.common.api.control.AvelSkyElement;
+import dev.elifian.avel.common.glsl.program.AvelAddonPrograms;
 import dev.elifian.avel.common.pack.load.AvelPackLoader;
-import dev.elifian.avel.common.pack.program.AvelAddonPrograms;
-import dev.elifian.avel.common.pack.program.AvelDistantHorizonsPrograms;
 import dev.elifian.avel.common.pack.properties.AvelPackFeature;
+import dev.elifian.avel.common.shader.host.AvelRenderStages;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -17,7 +17,6 @@ public final class AvelEnvironmentMacros {
     private static final String DEFAULT_GL_VERSION = "430";
     private static final String RENDER_QUALITY = "1.0";
     private static final String SHADOW_QUALITY = "1.0";
-    private static final String HAND_DEPTH = "0.125";
     private static final String GL_VENDOR_PREFIX = "MC_GL_VENDOR_";
     private static final String GL_RENDERER_PREFIX = "MC_GL_RENDERER_";
     private static final String OTHER_GL_VENDOR = GL_VENDOR_PREFIX + "OTHER";
@@ -26,14 +25,11 @@ public final class AvelEnvironmentMacros {
     private static final String FEATURE_MACRO_PREFIX = "IRIS_FEATURE_";
     private static final String UNKNOWN_OPERATING_SYSTEM = "MC_OS_UNKNOWN";
 
-    private static final List<String> RENDER_STAGES = List.of("NONE", "SKY", "SUNSET", "CUSTOM_SKY", "SUN", "MOON", "STARS", "VOID", "TERRAIN_SOLID", "TERRAIN_CUTOUT_MIPPED", "TERRAIN_CUTOUT", "ENTITIES", "BLOCK_ENTITIES", "DESTROY", "OUTLINE", "DEBUG", "HAND_SOLID", "TERRAIN_TRANSLUCENT", "TRIPWIRE", "PARTICLES", "CLOUDS", "RAIN_SNOW", "WORLD_BORDER", "HAND_TRANSLUCENT");
-
     private static final List<NameRule> OPERATING_SYSTEM_RULES = List.of(new NameRule("MC_OS_WINDOWS", List.of("win")), new NameRule("MC_OS_MAC", List.of("mac", "darwin")), new NameRule("MC_OS_LINUX", List.of("linux")));
 
     private static final List<NameRule> GL_VENDOR_RULES = List.of(new NameRule(GL_VENDOR_PREFIX + "ATI", List.of("ati")), new NameRule(GL_VENDOR_PREFIX + "INTEL", List.of("intel")), new NameRule(GL_VENDOR_PREFIX + "NVIDIA", List.of("nvidia")), new NameRule(GL_VENDOR_PREFIX + "AMD", List.of("amd")), new NameRule(GL_VENDOR_PREFIX + "XORG", List.of("x.org")));
 
     private static final List<NameRule> GL_RENDERER_RULES = List.of(new NameRule(GL_RENDERER_PREFIX + "RADEON", List.of("amd", "ati", "radeon")), new NameRule(GL_RENDERER_PREFIX + "GALLIUM", List.of("gallium")), new NameRule(GL_RENDERER_PREFIX + "INTEL", List.of("intel")), new NameRule(GL_RENDERER_PREFIX + "GEFORCE", List.of("geforce", "nvidia")), new NameRule(GL_RENDERER_PREFIX + "QUADRO", List.of("quadro", "nvs")), new NameRule(GL_RENDERER_PREFIX + "MESA", List.of("mesa")), new NameRule(GL_RENDERER_PREFIX + "APPLE", List.of("apple")));
-    private static final Set<String> STANDARD_NAMES = Set.copyOf(standard(Set.of()).keySet());
 
     private AvelEnvironmentMacros() {
     }
@@ -49,7 +45,7 @@ public final class AvelEnvironmentMacros {
         macros.put(OTHER_GL_RENDERER, DEFINED_WITHOUT_VALUE);
         macros.put("MC_RENDER_QUALITY", RENDER_QUALITY);
         macros.put("MC_SHADOW_QUALITY", SHADOW_QUALITY);
-        macros.put("MC_HAND_DEPTH", HAND_DEPTH);
+        macros.put("MC_HAND_DEPTH", AvelRenderStages.HAND_DEPTH);
         macros.put("MC_NORMAL_MAP", DEFINED_WITHOUT_VALUE);
         macros.put("MC_SPECULAR_MAP", DEFINED_WITHOUT_VALUE);
         macros.put("MC_GL_ARB_shader_texture_lod", DEFINED_WITHOUT_VALUE);
@@ -63,10 +59,6 @@ public final class AvelEnvironmentMacros {
         }
         macros.putAll(AvelAddonPrograms.macros());
         return macros;
-    }
-
-    public static boolean isEnvironmentMacro(String name) {
-        return name.startsWith("MC_") || name.startsWith(FEATURE_MACRO_PREFIX) || STANDARD_NAMES.contains(name) || name.equals(AvelDistantHorizonsPrograms.MACRO);
     }
 
     public static Map<String, String> forDriver(String vendor, String renderer, int glVersion, int glslVersion) {
@@ -105,8 +97,8 @@ public final class AvelEnvironmentMacros {
     }
 
     private static void defineRenderStages(Map<String, String> macros) {
-        for (int stageIndex = 0; stageIndex < RENDER_STAGES.size(); stageIndex++) {
-            macros.put(RENDER_STAGE_PREFIX + RENDER_STAGES.get(stageIndex), Integer.toString(stageIndex));
+        for (int stageIndex = 0; stageIndex < AvelRenderStages.NAMES.size(); stageIndex++) {
+            macros.put(RENDER_STAGE_PREFIX + AvelRenderStages.NAMES.get(stageIndex), Integer.toString(stageIndex));
         }
     }
 

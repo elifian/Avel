@@ -17,7 +17,6 @@ public final class AvelIncludeResolver {
     private final AvelOptionAppliedFiles files;
     private final AvelPackLoadReuse reuse;
     private final AvelStageReuseCheck reuseCheck;
-    private final AvelLineFileIndex lineFileIndex = new AvelLineFileIndex();
     private final AvelMacroEvaluationCache evaluations = new AvelMacroEvaluationCache();
 
     public AvelIncludeResolver(AvelPackSource source, Map<String, AvelOption> options, Map<String, String> values, AvelPackLoadReuse reuse) {
@@ -32,7 +31,7 @@ public final class AvelIncludeResolver {
             return previous.text();
         }
         int problemCount = problems.size();
-        AvelStagePreprocessor preprocessor = new AvelStagePreprocessor(this.files, this.lineFileIndex, this.evaluations, problems);
+        AvelStagePreprocessor preprocessor = new AvelStagePreprocessor(this.files, this.evaluations, problems);
         String text = preprocessor.preprocess(stagePath, macros);
         if (this.reuse.isRecording() && problems.size() == problemCount) {
             this.reuse.record(stagePath, new AvelPackLoadReuse.Stage(macros, text, linesOf(preprocessor.includedPaths())));

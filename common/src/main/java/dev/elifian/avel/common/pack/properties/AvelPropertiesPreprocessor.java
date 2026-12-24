@@ -1,11 +1,11 @@
 package dev.elifian.avel.common.pack.properties;
 
+import dev.elifian.avel.common.glsl.text.AvelTextCursor;
+import dev.elifian.avel.common.glsl.text.AvelTextLines;
 import dev.elifian.avel.common.pack.load.preprocess.AvelConditionalBlock;
 import dev.elifian.avel.common.pack.load.preprocess.AvelConditionalStack;
-import dev.elifian.avel.common.pack.load.preprocess.AvelTextCursor;
-import dev.elifian.avel.common.pack.load.preprocess.AvelTextLines;
-import dev.elifian.avel.common.pack.properties.macro.AvelMacroTable.Token;
 import dev.elifian.avel.common.pack.properties.macro.AvelMacroTable;
+import dev.elifian.avel.common.pack.properties.macro.AvelMacroTable.Token;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

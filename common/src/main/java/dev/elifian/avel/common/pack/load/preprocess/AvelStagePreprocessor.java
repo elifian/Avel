@@ -20,7 +20,11 @@ public final class AvelStagePreprocessor {
     private static final int MAX_PROCESSED_LINES = 1_000_000;
 
     private final AvelOptionAppliedFiles files;
-    private final AvelLineFileIndex lineFileIndex;
+    /**
+     * Numbered per stage: a stage's text, and with it the program cache key, must not change when an option turns
+     * another program on or off.
+     */
+    private final AvelLineFileIndex lineFileIndex = new AvelLineFileIndex();
     private final List<String> problems;
     private final AvelMacroTable macros;
     private final AvelCodeMacroExpander expander;
@@ -30,13 +34,12 @@ public final class AvelStagePreprocessor {
     private int processedLines;
     private boolean isTruncated;
 
-    public AvelStagePreprocessor(AvelOptionAppliedFiles files, AvelLineFileIndex lineFileIndex, AvelMacroEvaluationCache evaluations, List<String> problems) {
+    public AvelStagePreprocessor(AvelOptionAppliedFiles files, AvelMacroEvaluationCache evaluations, List<String> problems) {
         this.files = files;
-        this.lineFileIndex = lineFileIndex;
         this.problems = problems;
         this.macros = new AvelMacroTable(problems, evaluations);
         this.expander = new AvelCodeMacroExpander(this.macros);
-        this.output = new AvelStageOutput(lineFileIndex);
+        this.output = new AvelStageOutput(this.lineFileIndex);
     }
 
     public String preprocess(String stagePath, Map<String, String> environmentMacros) throws IOException {

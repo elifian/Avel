@@ -1,6 +1,6 @@
 package dev.elifian.avel.common.pack.properties;
 
-import dev.elifian.avel.common.pack.load.preprocess.AvelTextCursor;
+import dev.elifian.avel.common.glsl.text.AvelTextCursor;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

@@ -1,8 +1,8 @@
 package dev.elifian.avel.common.pack.properties.macro;
 
-import dev.elifian.avel.common.pack.load.preprocess.AvelTextLines;
-import dev.elifian.avel.common.pack.properties.macro.AvelMacroTable.Token.Kind;
+import dev.elifian.avel.common.glsl.text.AvelTextLines;
 import dev.elifian.avel.common.pack.properties.macro.AvelMacroTable.Token;
+import dev.elifian.avel.common.pack.properties.macro.AvelMacroTable.Token.Kind;
 import java.util.ArrayList;
 import java.util.List;
 

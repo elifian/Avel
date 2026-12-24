@@ -1,5 +1,8 @@
 package dev.elifian.avel.common.pack.load.preprocess;
 
+import dev.elifian.avel.common.glsl.text.AvelTextCursor;
+import dev.elifian.avel.common.glsl.text.AvelTextLines;
+
 record AvelDirectiveLine(String line, String name, String arguments, boolean endsInsideBlockComment) {
     private static final char DIRECTIVE_MARKER = '#';
 
