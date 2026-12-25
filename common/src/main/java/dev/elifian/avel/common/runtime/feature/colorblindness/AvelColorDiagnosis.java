@@ -1,5 +1,6 @@
-package dev.elifian.avel.common.features.colorblindness;
+package dev.elifian.avel.common.runtime.feature.colorblindness;
 
+import dev.elifian.avel.common.config.AvelColorProfile;
 import net.minecraft.util.Mth;
 
 public record AvelColorDiagnosis(AvelColorProfile.RedGreen redGreenType, float redGreen, float blueYellow, float lSeverity, float mSeverity, float sSeverity) {

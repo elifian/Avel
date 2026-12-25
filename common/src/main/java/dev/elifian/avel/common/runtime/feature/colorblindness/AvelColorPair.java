@@ -1,4 +1,4 @@
-package dev.elifian.avel.common.features.colorblindness;
+package dev.elifian.avel.common.runtime.feature.colorblindness;
 
 import net.minecraft.world.item.DyeColor;
 
@@ -8,7 +8,9 @@ public enum AvelColorPair {
     PINK_LIGHT_GRAY(DyeColor.PINK, DyeColor.LIGHT_GRAY),
     GREEN_BROWN(DyeColor.GREEN, DyeColor.BROWN),
     LIGHT_BLUE_CYAN(DyeColor.LIGHT_BLUE, DyeColor.CYAN),
-    GREEN_GRAY(DyeColor.GREEN, DyeColor.GRAY);
+    GREEN_GRAY(DyeColor.GREEN, DyeColor.GRAY),
+    CYAN_GRAY(DyeColor.CYAN, DyeColor.GRAY),
+    BLUE_PURPLE(DyeColor.BLUE, DyeColor.PURPLE);
 
     public final DyeColor first;
     public final DyeColor second;

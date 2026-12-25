@@ -1,4 +1,4 @@
-package dev.elifian.avel.common.features.colorblindness;
+package dev.elifian.avel.common.runtime.feature.colorblindness;
 
 import java.util.ArrayList;
 import java.util.List;

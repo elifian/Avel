@@ -1,5 +1,6 @@
-package dev.elifian.avel.common.features.colorblindness;
+package dev.elifian.avel.common.runtime.feature.colorblindness;
 
+import dev.elifian.avel.common.config.AvelColorProfile;
 import net.minecraft.util.Mth;
 
 public final class AvelColorModel {
@@ -10,8 +11,15 @@ public final class AvelColorModel {
 
     private static final int SEVERITY_STEPS = 10;
     private static final int POWER_ITERATIONS = 64;
-    private static final float CARRIER_GAIN = 0.7f;
-    private static final float LIGHTNESS_GAIN = 0.8f;
+    // Lightness exponent and carrier shift per unit of lost signal, as weights of (1, L* - 0.5, seen carrier chroma); see Correction.Axis.
+    // Fitted against CIE76 distances seen by protan and deutan observers, either type corrected for the other included, on the vanilla dye, ore
+    // and flower colours, the dyes as the built-in pack shows them, 10 degree steps of the hue circle and 1500 block and item textures: as much
+    // separation of confused colours as keeps pairs the observer already tells apart above 10 and within a quarter of their distance. The fit
+    // includes the eased display top and shift onset of correction.glsl; without them the weights draw kinks across a hue bar.
+    private static final float[] RED_GREEN_LIGHTNESS = {0.40f, 0.13f, 0.70f};
+    private static final float[] RED_GREEN_SHIFT = {0.05f, -0.17f, 0.20f};
+    private static final float[] BLUE_YELLOW_LIGHTNESS = {0.14f, -0.26f, -0.46f};
+    private static final float[] BLUE_YELLOW_SHIFT = {-0.05f, 0.12f, 0.15f};
     private static final double[] LMS_OF_LINEAR_RGB = {17.8824, 43.5161, 4.11935, 3.45565, 27.1554, 3.86714, 0.0299566, 0.184309, 1.46709};
     private static final double[] LINEAR_RGB_OF_LMS = inverse(LMS_OF_LINEAR_RGB);
     private static final double[] LINEAR_RGB_OF_XYZ = {3.2404542, -1.5371385, -0.4985314, -0.9692660, 1.8760108, 0.0415560, 0.0556434, -0.2040259, 1.0572252};
@@ -26,9 +34,12 @@ public final class AvelColorModel {
     private static final float[] TRITAN_BLUE_SIDE = tritanProjection(TRITAN_BLUE_ANCHOR);
     private static final float[] TRITAN_RED_SIDE = tritanProjection(TRITAN_RED_ANCHOR);
     private static final float[] TRITAN_SPLIT = tritanSplit();
-    private static final Axes PROTAN_AXES = principalAxes(errorCovariance(PROTAN[SEVERITY_STEPS]), L_CONE, S_CONE);
-    private static final Axes DEUTAN_AXES = principalAxes(errorCovariance(DEUTAN[SEVERITY_STEPS]), L_CONE, S_CONE);
-    private static final Axes BLUE_YELLOW_AXES = principalAxes(add(errorCovariance(TRITAN_BLUE_SIDE), errorCovariance(TRITAN_RED_SIDE)), S_CONE, L_CONE);
+    private static final float[] PROTAN_LOST = lostAxis(errorCovariance(PROTAN[SEVERITY_STEPS]), L_CONE);
+    private static final float[] DEUTAN_LOST = lostAxis(errorCovariance(DEUTAN[SEVERITY_STEPS]), L_CONE);
+    private static final float[] BLUE_YELLOW_LOST = lostAxis(add(errorCovariance(TRITAN_BLUE_SIDE), errorCovariance(TRITAN_RED_SIDE)), S_CONE);
+    private static final float[] PROTAN_CARRIER = carrier(PROTAN_LOST, S_CONE);
+    private static final float[] DEUTAN_CARRIER = carrier(DEUTAN_LOST, S_CONE);
+    private static final float[] BLUE_YELLOW_CARRIER = carrier(BLUE_YELLOW_LOST, L_CONE);
 
     private AvelColorModel() {
     }
@@ -51,15 +62,12 @@ public final class AvelColorModel {
     }
 
     public static Correction correction(AvelColorProfile profile) {
-        float redGreenCapacity = 1.0f - profile.redGreen();
-        float blueYellowCapacity = 1.0f - profile.blueYellow();
-        AvelColorProfile.Method method = profile.method();
-        float carrierGain = CARRIER_GAIN * profile.strength();
-        float lightnessGain = LIGHTNESS_GAIN * profile.strength();
-        float[] carrierGains = {carrierGain * method.carrierShare(blueYellowCapacity), carrierGain * method.carrierShare(redGreenCapacity)};
-        float[] lightnessGains = {lightnessGain * method.lightnessShare(blueYellowCapacity), lightnessGain * method.lightnessShare(redGreenCapacity)};
-        Axes redGreenAxes = profile.redGreenType() == AvelColorProfile.RedGreen.PROTAN ? PROTAN_AXES : DEUTAN_AXES;
-        return new Correction(observer(profile), redGreenAxes, BLUE_YELLOW_AXES, carrierGains, lightnessGains);
+        boolean isProtan = profile.redGreenType() == AvelColorProfile.RedGreen.PROTAN;
+        float strength = profile.strength();
+        // A carrier shift only reaches the observer as far as the other axis still works.
+        Correction.Axis redGreen = new Correction.Axis(isProtan ? PROTAN_LOST : DEUTAN_LOST, isProtan ? PROTAN_CARRIER : DEUTAN_CARRIER, scale(RED_GREEN_LIGHTNESS, strength), scale(RED_GREEN_SHIFT, strength * (1.0f - profile.blueYellow())));
+        Correction.Axis blueYellow = new Correction.Axis(BLUE_YELLOW_LOST, BLUE_YELLOW_CARRIER, scale(BLUE_YELLOW_LIGHTNESS, strength), scale(BLUE_YELLOW_SHIFT, strength * (1.0f - profile.redGreen())));
+        return new Correction(observer(profile), redGreen, blueYellow);
     }
 
     public static float[] coneIsolatingDirection(int cone, float[] background) {
@@ -85,13 +93,17 @@ public final class AvelColorModel {
 
     public static float[] toLinear(float[] encoded) {
         float[] linear = new float[3];
-        for (int channel = 0; channel < 3; channel++) linear[channel] = encoded[channel] <= 0.04045f ? encoded[channel] / 12.92f : (float) Math.pow((encoded[channel] + 0.055) / 1.055, 2.4);
+        for (int channel = 0; channel < 3; channel++) {
+            linear[channel] = encoded[channel] <= 0.04045f ? encoded[channel] / 12.92f : (float) Math.pow((encoded[channel] + 0.055) / 1.055, 2.4);
+        }
         return linear;
     }
 
     public static float[] toEncoded(float[] linear) {
         float[] encoded = new float[3];
-        for (int channel = 0; channel < 3; channel++) encoded[channel] = linear[channel] <= 0.0031308f ? linear[channel] * 12.92f : (float) (1.055 * Math.pow(linear[channel], 1.0 / 2.4) - 0.055);
+        for (int channel = 0; channel < 3; channel++) {
+            encoded[channel] = linear[channel] <= 0.0031308f ? linear[channel] * 12.92f : (float) (1.055 * Math.pow(linear[channel], 1.0 / 2.4) - 0.055);
+        }
         return encoded;
     }
 
@@ -121,7 +133,9 @@ public final class AvelColorModel {
 
     private static float[] towardIdentity(float[] matrix, float severity) {
         float[] blended = new float[9];
-        for (int index = 0; index < 9; index++) blended[index] = IDENTITY[index] + (matrix[index] - IDENTITY[index]) * severity;
+        for (int index = 0; index < 9; index++) {
+            blended[index] = IDENTITY[index] + (matrix[index] - IDENTITY[index]) * severity;
+        }
         return blended;
     }
 
@@ -139,17 +153,25 @@ public final class AvelColorModel {
         return covariance;
     }
 
-    private static Axes principalAxes(double[] covariance, int lostPositive, int carrierPositive) {
+    private static float[] lostAxis(double[] covariance, int lostPositive) {
         double[] lost = {1.0, -1.0, 0.5};
         for (int iteration = 0; iteration < POWER_ITERATIONS; iteration++) {
             lost = normalized(multiply(covariance, lost));
         }
         double[] luma = normalized(new double[] {LUMA[0], LUMA[1], LUMA[2]});
         lost = normalized(subtract(lost, scale(luma, dot(lost, luma))));
-        double[] carrier = normalized(cross(luma, lost));
-        if (carrier[carrierPositive] < 0.0) carrier = scale(carrier, -1.0);
         if (lost[lostPositive] < 0.0) lost = scale(lost, -1.0);
-        return new Axes(toFloats(lost), toFloats(carrier));
+        return toFloats(lost);
+    }
+
+    private static float[] carrier(float[] lost, int carrierPositive) {
+        double[] carrier = normalized(cross(normalized(new double[] {LUMA[0], LUMA[1], LUMA[2]}), new double[] {lost[0], lost[1], lost[2]}));
+        if (carrier[carrierPositive] < 0.0) carrier = scale(carrier, -1.0);
+        return toFloats(carrier);
+    }
+
+    private static float[] scale(float[] vector, float factor) {
+        return new float[] {vector[0] * factor, vector[1] * factor, vector[2] * factor};
     }
 
     public static float[] multiply(float[] matrix, float[] vector) {
@@ -227,9 +249,6 @@ public final class AvelColorModel {
         return floats;
     }
 
-    public record Axes(float[] lost, float[] carrier) {
-    }
-
     public record Observer(float[] redGreen, float[] blueSide, float[] redSide, float[] tritanSplit, float combinedLoss) {
         public float[] simulate(float[] linearRgb) {
             float[] seen = this.blueYellow(AvelColorModel.multiply(this.redGreen, linearRgb));
@@ -244,6 +263,17 @@ public final class AvelColorModel {
         }
     }
 
-    public record Correction(Observer observer, Axes redGreen, Axes blueYellow, float[] carrierGains, float[] lightnessGains) {
+    public record Correction(Observer observer, Axis redGreen, Axis blueYellow) {
+        /**
+         * One lost axis of the observer and what the correction does with it. The lost signal is the colour's error projected on {@code lost}.
+         * Divided by the peak channel plus a dark floor and times {@code dot(lightness, terms)} it is the lightness exponent; times
+         * {@code dot(shift, terms)} it is the move along {@code carrier}. The terms are 1, L* / 100 - 0.5 and the seen chroma along
+         * {@code carrier} divided like the signal.
+         *
+         * @param lost the axis, pointing to the L-cone (red) side for red-green and the S-cone (blue) side for blue-yellow
+         * @param carrier the hue the observer keeps across it, pointing to blue for red-green and to red for blue-yellow
+         */
+        public record Axis(float[] lost, float[] carrier, float[] lightness, float[] shift) {
+        }
     }
 }

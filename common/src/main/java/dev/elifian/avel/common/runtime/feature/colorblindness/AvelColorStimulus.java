@@ -1,7 +1,8 @@
-package dev.elifian.avel.common.features.colorblindness;
+package dev.elifian.avel.common.runtime.feature.colorblindness;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import dev.elifian.avel.common.features.AvelFeaturePipelines;
+import dev.elifian.avel.common.runtime.feature.AvelFeaturePipelines;
+import dev.elifian.avel.common.runtime.program.AvelPipelineBuild;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBlend;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuCompare;
@@ -11,6 +12,7 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderState;
 import net.minecraft.client.Minecraft;
+import org.jetbrains.annotations.Nullable;
 
 public final class AvelColorStimulus {
     private static final String SHADER = "runtime/color/stimulus.fsh";
@@ -27,6 +29,7 @@ public final class AvelColorStimulus {
             .blend(ChaosGpuBlend.OFF);
     private final ChaosGpuRenderState hostViewport = ChaosGpuRenderState.create().noScissor();
     private ChaosGpuExecutor executor;
+    private @Nullable AvelPipelineBuild build;
     private ChaosGpuPipeline pipeline;
     private boolean hasFailed;
 
@@ -69,13 +72,11 @@ public final class AvelColorStimulus {
         ChaosGpuExecutor current = ChaosGpu.executor();
         if (current != this.executor) {
             this.executor = current;
+            this.build = null;
             this.pipeline = null;
             this.hasFailed = false;
         }
-        if (this.pipeline == null && !this.hasFailed) {
-            this.pipeline = AvelFeaturePipelines.compile(this.executor, LABEL, SHADER);
-            this.hasFailed = this.pipeline == null;
-        }
+        if (this.pipeline == null && !this.hasFailed) takePipeline();
         if (this.pipeline == null) return null;
         this.executor.captureHostState(this.hostState, ChaosGpuHostState.ALL);
         ChaosGpuRenderPass pass = this.executor.beginRenderPass(LABEL);
@@ -87,6 +88,15 @@ public final class AvelColorStimulus {
         pass.setRenderState(this.state.viewport(viewport.x(), viewport.y(), viewport.width(), viewport.height()).scissor(viewport.x(), viewport.y(), viewport.width(), viewport.height()));
         pass.uniformFloat4(this.pipeline.uniform("stimulusViewport"), viewport.x(), viewport.y(), viewport.width(), viewport.height());
         return pass;
+    }
+
+    private void takePipeline() {
+        if (this.build == null) this.build = new AvelPipelineBuild(this.executor, AvelFeaturePipelines.pipeline(LABEL, SHADER));
+        if (!this.build.isReady()) return;
+        ChaosGpuPipeline[] built = AvelFeaturePipelines.finish(this.build, LABEL);
+        this.build = null;
+        this.hasFailed = built == null;
+        if (built != null) this.pipeline = built[0];
     }
 
     private void end(ChaosGpuRenderPass pass) {
