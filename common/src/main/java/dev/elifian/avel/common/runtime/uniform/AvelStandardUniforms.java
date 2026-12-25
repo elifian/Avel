@@ -5,6 +5,7 @@ import dev.elifian.avel.common.pack.properties.AvelPackConstants;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.runtime.control.scene.AvelElementControlImpl;
 import dev.elifian.avel.common.runtime.control.scene.AvelSceneControlImpl;
+import dev.elifian.avel.common.runtime.host.AvelFrameInput;
 import dev.elifian.avel.common.runtime.uniform.view.AvelCameraUniforms;
 import dev.elifian.avel.common.runtime.uniform.view.AvelEyeUniforms;
 import dev.elifian.avel.common.runtime.uniform.view.AvelShadowMatrices;
@@ -19,7 +20,6 @@ import dev.elifian.avel.common.runtime.uniform.world.AvelFogUniforms;
 import dev.elifian.avel.common.runtime.uniform.world.AvelSceneUniforms;
 import dev.elifian.avel.common.runtime.uniform.world.AvelTimeUniforms;
 import dev.elifian.avel.common.runtime.uniform.world.AvelWeatherUniforms;
-import dev.elifian.avel.common.world.AvelFrameInput;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -124,7 +124,9 @@ public final class AvelStandardUniforms {
         Minecraft minecraft = Minecraft.getInstance();
         while (this.regionSlots.size() <= windowIndex) this.regionSlots.add(new RegionSlot());
         RegionSlot slot = this.regionSlots.get(windowIndex);
-        if (slot.level != region.level || slot.lastFrameCounter != frameCounter - 1 && slot.lastFrameCounter != frameCounter) slot.history.reset();
+        if (slot.level != region.level || slot.lastFrameCounter != frameCounter - 1 && slot.lastFrameCounter != frameCounter) {
+            slot.history.reset();
+        }
         slot.level = region.level;
         slot.lastFrameCounter = frameCounter;
         AvelViewMatrices mainMatrices = this.viewMatrices;
@@ -158,6 +160,11 @@ public final class AvelStandardUniforms {
 
     public Vector4fc sceneDepthPlanes() {
         return this.viewMatrices.sceneDepthPlanes();
+    }
+
+    public void leaveLevel() {
+        resetHistoryOnLevelChange(null);
+        this.regionSlots.clear();
     }
 
     private void resetHistoryOnLevelChange(ClientLevel currentLevel) {

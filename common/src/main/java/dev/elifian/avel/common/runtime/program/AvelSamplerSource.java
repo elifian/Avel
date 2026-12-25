@@ -1,11 +1,10 @@
 package dev.elifian.avel.common.runtime.program;
 
-import dev.elifian.avel.common.runtime.texture.AvelImage;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
+import dev.elifian.avel.common.runtime.texture.AvelImageDeclaration;
 
 sealed interface AvelSamplerSource {
     enum Fixed implements AvelSamplerSource {
-        BLACK, ALBEDO, LIGHTMAP, NORMALS, SPECULAR, NOISE, SKY_OVERRIDE, SCREEN, GEOMETRY_DEPTH, GEOMETRY_OPAQUE_DEPTH, VANILLA_COLUMNS, MOVED_BLOCKS
+        BLACK, ALBEDO, LIGHTMAP, NORMALS, SPECULAR, NOISE, SKY_OVERRIDE, SCREEN, GEOMETRY_DEPTH, GEOMETRY_OPAQUE_DEPTH, MAIN_DEPTH, VANILLA_COLUMNS, MOVED_BLOCKS
     }
 
     enum TextureShape {
@@ -30,6 +29,14 @@ sealed interface AvelSamplerSource {
     record ShadowColor(int index) implements AvelSamplerSource {
     }
 
+    /** A color buffer as a load and store image: Iris's {@code colorimg<index>}. */
+    record ColorImage(int index) implements AvelSamplerSource {
+    }
+
+    /** A shadow color buffer as a load and store image: Iris's {@code shadowcolorimg<index>}. */
+    record ShadowColorImage(int index) implements AvelSamplerSource {
+    }
+
     record ShaderTexture(int index) implements AvelSamplerSource {
     }
 
@@ -37,13 +44,14 @@ sealed interface AvelSamplerSource {
         CHAOSLIB
     }
 
-    record WritableImage(AvelImage image) implements AvelSamplerSource {
+    record WritableImage(AvelImageDeclaration image) implements AvelSamplerSource {
     }
 
-    record SampledImage(AvelImage image) implements AvelSamplerSource {
+    record SampledImage(AvelImageDeclaration image) implements AvelSamplerSource {
     }
 
-    record CustomTexture(ChaosGpuTexture texture, TextureShape shape) implements AvelSamplerSource {
+    /** @param key shaders.properties key of the texture, {@code AvelCustomTextureSlots} */
+    record CustomTexture(String key, TextureShape shape) implements AvelSamplerSource {
     }
 
     record ProviderTexture(String samplerName) implements AvelSamplerSource {

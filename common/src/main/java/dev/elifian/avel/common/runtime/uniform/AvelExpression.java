@@ -1,11 +1,10 @@
 package dev.elifian.avel.common.runtime.uniform;
 
+import dev.elifian.avel.common.shader.host.AvelExpressionFunction;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
@@ -16,7 +15,6 @@ import net.minecraft.util.Mth;
 public final class AvelExpression {
     private static final int MAX_VECTOR_COMPONENTS = 4;
     private static final int MATRIX_COMPONENTS = MAX_VECTOR_COMPONENTS * MAX_VECTOR_COMPONENTS;
-    private static final int UNLIMITED_ARGUMENTS = Integer.MAX_VALUE;
     private static final float TRUE = 1.0F;
     private static final float FALSE = 0.0F;
     private static final float EXACT_EQUALITY = 0.0F;
@@ -423,95 +421,11 @@ public final class AvelExpression {
         }
     }
 
-    private enum BuiltinFunction {
-        SIN("sin", 1, 1),
-        COS("cos", 1, 1),
-        ASIN("asin", 1, 1),
-        ACOS("acos", 1, 1),
-        TAN("tan", 1, 1),
-        ATAN("atan", 1, 2),
-        ATAN2("atan2", 2, 2),
-        TORAD("torad", 1, 1),
-        TODEG("todeg", 1, 1),
-        RADIANS("radians", 1, 1),
-        DEGREES("degrees", 1, 1),
-        MIN("min", 2, UNLIMITED_ARGUMENTS),
-        MAX("max", 2, UNLIMITED_ARGUMENTS),
-        CLAMP("clamp", 3, 3),
-        ABS("abs", 1, 1),
-        FLOOR("floor", 1, 1),
-        CEIL("ceil", 1, 1),
-        ROUND("round", 1, 1),
-        EXP("exp", 1, 1),
-        EXP2("exp2", 1, 1),
-        EXP10("exp10", 1, 1),
-        LOG("log", 1, 2),
-        LOG2("log2", 1, 1),
-        LOG10("log10", 1, 1),
-        SQRT("sqrt", 1, 1),
-        SIGNUM("signum", 1, 1),
-        SIGN("sign", 1, 1),
-        FRAC("frac", 1, 1),
-        FMOD("fmod", 2, 2),
-        POW("pow", 2, 2),
-        MIX("mix", 3, 3),
-        STEP("step", 2, 2),
-        EDGE("edge", 2, 2),
-        SMOOTHSTEP("smoothstep", 3, 3),
-        BETWEEN("between", 3, 3),
-        EQUALS("equals", 2, 3),
-        IN("in", 2, UNLIMITED_ARGUMENTS),
-        RANDOM("random", 0, 2),
-        RANDOM_INT("randomInt", 0, 2),
-        TO_INT("toInt", 1, 1),
-        TO_FLOAT("toFloat", 1, 1),
-        VEC2("vec2", 1, 2),
-        VEC3("vec3", 1, 3),
-        VEC4("vec4", 1, 4),
-        IVEC2("ivec2", 1, 2),
-        IVEC3("ivec3", 1, 3),
-        IVEC4("ivec4", 1, 4),
-        BVEC2("bvec2", 1, 2),
-        BVEC3("bvec3", 1, 3),
-        BVEC4("bvec4", 1, 4),
-        LENGTH("length", 1, 1),
-        DISTANCE("distance", 2, 2),
-        DOT("dot", 2, 2),
-        IF("if", 3, UNLIMITED_ARGUMENTS),
-        SMOOTH("smooth", 1, 4);
-
-        private static final Map<String, BuiltinFunction> BY_SCRIPT_NAME = new HashMap<>();
-
-        static {
-            for (BuiltinFunction function : values()) BY_SCRIPT_NAME.put(function.scriptName, function);
-        }
-
-        final String scriptName;
-        final int minimumArguments;
-        final int maximumArguments;
-
-        BuiltinFunction(String scriptName, int minimumArguments, int maximumArguments) {
-            this.scriptName = scriptName;
-            this.minimumArguments = minimumArguments;
-            this.maximumArguments = maximumArguments;
-        }
-
-        static BuiltinFunction named(String scriptName) {
-            return BY_SCRIPT_NAME.get(scriptName);
-        }
-
-        boolean acceptsArgumentCount(int count) {
-            boolean isInRange = count >= this.minimumArguments && count <= this.maximumArguments;
-            boolean needsElseBranch = this == IF && count % 2 == 0;
-            return isInRange && !needsElseBranch;
-        }
-    }
-
     private static final class CallNode extends Node {
-        final BuiltinFunction function;
+        final AvelExpressionFunction function;
         final Node[] arguments;
 
-        CallNode(BuiltinFunction function, Node[] arguments) {
+        CallNode(AvelExpressionFunction function, Node[] arguments) {
             this.function = function;
             this.arguments = arguments;
         }
@@ -656,7 +570,7 @@ public final class AvelExpression {
                 }
             }
             if (filled < size) {
-                throw new IllegalStateException(this.function.scriptName + "() needs " + size + " components, got " + filled);
+                throw new IllegalStateException(this.function.scriptName() + "() needs " + size + " components, got " + filled);
             }
         }
 
@@ -732,7 +646,7 @@ public final class AvelExpression {
             float extreme = first;
             for (int argumentIndex = 1; argumentIndex < this.arguments.length; argumentIndex++) {
                 float candidate = this.argumentComponent(argumentIndex, component);
-                extreme = this.function == BuiltinFunction.MIN ? Math.min(extreme, candidate) : Math.max(extreme, candidate);
+                extreme = this.function == AvelExpressionFunction.MIN ? Math.min(extreme, candidate) : Math.max(extreme, candidate);
             }
             return extreme;
         }
@@ -766,58 +680,7 @@ public final class AvelExpression {
         }
 
         private IllegalStateException notComponentWise() {
-            return new IllegalStateException("Not a component-wise function: " + this.function.scriptName);
-        }
-    }
-
-    private enum OperatorFunction {
-        NEGATE("negate", 1),
-        NOT("not", 1),
-        ADD("add", 2),
-        SUBTRACT("subtract", 2),
-        MULTIPLY("multiply", 2),
-        DIVIDE("divide", 2),
-        REMAINDER("remainder", 2),
-        NOT_EQUALS("notEquals", 2),
-        LESS_THAN("lessThan", 2),
-        LESS_THAN_OR_EQUALS("lessThanOrEquals", 2),
-        MORE_THAN("moreThan", 2),
-        MORE_THAN_OR_EQUALS("moreThanOrEquals", 2),
-        AND("and", 2),
-        OR("or", 2);
-
-        final String scriptName;
-        final int arity;
-
-        OperatorFunction(String scriptName, int arity) {
-            this.scriptName = scriptName;
-            this.arity = arity;
-        }
-
-        static OperatorFunction named(String scriptName) {
-            for (OperatorFunction function : values()) {
-                if (function.scriptName.equals(scriptName)) return function;
-            }
-            return null;
-        }
-
-        Node build(Node first, Node second) {
-            return switch (this) {
-                case NEGATE -> new NegateNode(first);
-                case NOT -> new NotNode(first);
-                case ADD -> new BinaryNode(Operator.ADD, first, second);
-                case SUBTRACT -> new BinaryNode(Operator.SUBTRACT, first, second);
-                case MULTIPLY -> new BinaryNode(Operator.MULTIPLY, first, second);
-                case DIVIDE -> new BinaryNode(Operator.DIVIDE, first, second);
-                case REMAINDER -> new BinaryNode(Operator.REMAINDER, first, second);
-                case NOT_EQUALS -> new EqualityNode(true, first, second);
-                case LESS_THAN -> new BinaryNode(Operator.LESS_THAN, first, second);
-                case LESS_THAN_OR_EQUALS -> new BinaryNode(Operator.LESS_OR_EQUAL, first, second);
-                case MORE_THAN -> new BinaryNode(Operator.GREATER_THAN, first, second);
-                case MORE_THAN_OR_EQUALS -> new BinaryNode(Operator.GREATER_OR_EQUAL, first, second);
-                case AND -> new LogicalNode(LogicalOperator.AND, first, second);
-                case OR -> new LogicalNode(LogicalOperator.OR, first, second);
-            };
+            return new IllegalStateException("Not a component-wise function: " + this.function.scriptName());
         }
     }
 
@@ -993,18 +856,32 @@ public final class AvelExpression {
         }
 
         private Node parseCall(String name, int nameStart) {
-            BuiltinFunction builtin = BuiltinFunction.named(name);
-            OperatorFunction operatorFunction = OperatorFunction.named(name);
-            if (builtin == null && operatorFunction == null) {
-                throw this.errorAt(nameStart, "Unknown function '" + name + "'");
-            }
+            AvelExpressionFunction function = AvelExpressionFunction.named(name);
+            if (function == null) throw this.errorAt(nameStart, "Unknown function '" + name + "'");
             List<Node> arguments = this.parseArgumentList();
-            if (builtin != null) return this.buildBuiltinCall(builtin, arguments, nameStart);
-            if (arguments.size() != operatorFunction.arity) {
-                throw this.wrongArgumentCount(arguments.size(), name, nameStart);
-            }
-            Node second = arguments.size() > 1 ? arguments.get(1) : null;
-            return operatorFunction.build(arguments.get(0), second);
+            if (!function.acceptsArgumentCount(arguments.size())) throw this.wrongArgumentCount(arguments.size(), name, nameStart);
+            if (function.isOperator()) return buildOperatorCall(function, arguments.get(0), arguments.size() > 1 ? arguments.get(1) : null);
+            return buildBuiltinCall(function, arguments);
+        }
+
+        private static Node buildOperatorCall(AvelExpressionFunction function, Node first, Node second) {
+            return switch (function) {
+                case NEGATE -> new NegateNode(first);
+                case NOT -> new NotNode(first);
+                case ADD -> new BinaryNode(Operator.ADD, first, second);
+                case SUBTRACT -> new BinaryNode(Operator.SUBTRACT, first, second);
+                case MULTIPLY -> new BinaryNode(Operator.MULTIPLY, first, second);
+                case DIVIDE -> new BinaryNode(Operator.DIVIDE, first, second);
+                case REMAINDER -> new BinaryNode(Operator.REMAINDER, first, second);
+                case NOT_EQUALS -> new EqualityNode(true, first, second);
+                case LESS_THAN -> new BinaryNode(Operator.LESS_THAN, first, second);
+                case LESS_THAN_OR_EQUALS -> new BinaryNode(Operator.LESS_OR_EQUAL, first, second);
+                case MORE_THAN -> new BinaryNode(Operator.GREATER_THAN, first, second);
+                case MORE_THAN_OR_EQUALS -> new BinaryNode(Operator.GREATER_OR_EQUAL, first, second);
+                case AND -> new LogicalNode(LogicalOperator.AND, first, second);
+                case OR -> new LogicalNode(LogicalOperator.OR, first, second);
+                default -> throw new IllegalArgumentException(function.scriptName());
+            };
         }
 
         private List<Node> parseArgumentList() {
@@ -1018,10 +895,7 @@ public final class AvelExpression {
             return arguments;
         }
 
-        private Node buildBuiltinCall(BuiltinFunction function, List<Node> arguments, int nameStart) {
-            if (!function.acceptsArgumentCount(arguments.size())) {
-                throw this.wrongArgumentCount(arguments.size(), function.scriptName, nameStart);
-            }
+        private static Node buildBuiltinCall(AvelExpressionFunction function, List<Node> arguments) {
             return switch (function) {
                 case IF -> new IfNode(arguments.toArray(new Node[0]));
                 case SMOOTH -> buildSmooth(arguments);

@@ -4,7 +4,7 @@ import dev.elifian.avel.common.api.material.AvelEmission;
 import dev.elifian.avel.common.api.particle.AvelParticleFlags;
 import dev.elifian.avel.common.api.shader.AvelProgramFamily;
 import dev.elifian.avel.common.api.shader.AvelProgramProvider;
-import dev.elifian.avel.common.world.render.AvelParticles;
+import dev.elifian.avel.common.glsl.layout.AvelDrawFlag;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,7 +19,6 @@ import net.minecraft.client.renderer.ShaderInstance;
 
 final class AvelParticleDraws {
     private static final String TEXTURE_ATTRIBUTE = "UV0";
-    private static final int NO_DRAW_FLAGS = 0;
 
     private final Supplier<List<AvelProgramProvider>> programProviders;
     private boolean hasWrittenDrawState;
@@ -28,18 +27,20 @@ final class AvelParticleDraws {
         this.programProviders = programProviders;
     }
 
+    int drawFlags() {
+        return AvelParticles.drawingFlags().isUnlit() ? AvelDrawFlag.UNLIT.mask() : AvelDrawFlag.NO_FLAGS;
+    }
+
     void writeDrawState(AvelDrawUniforms drawUniforms) {
         AvelParticleFlags flags = AvelParticles.drawingFlags();
         if (flags.isDefault()) return;
         drawUniforms.writeDrawEmission(flags.emission());
-        drawUniforms.writeDrawFlags(flags.isUnlit() ? AvelDrawFlag.UNLIT.mask() : NO_DRAW_FLAGS);
         this.hasWrittenDrawState = true;
     }
 
     void resetDrawState(AvelDrawUniforms drawUniforms) {
         if (!this.hasWrittenDrawState) return;
         drawUniforms.writeDrawEmission(AvelEmission.NONE);
-        drawUniforms.writeDrawFlags(NO_DRAW_FLAGS);
         this.hasWrittenDrawState = false;
     }
 

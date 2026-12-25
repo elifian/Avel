@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.runtime.uniform.view;
 
+import dev.elifian.avel.common.runtime.host.AvelFrameInput;
 import dev.elifian.avel.common.runtime.uniform.AvelFrameWriter;
-import dev.elifian.avel.common.world.AvelFrameInput;
 import org.joml.Matrix4d;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;

@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.runtime.uniform.view;
 
+import dev.elifian.avel.common.glsl.layout.AvelFrameLayout;
 import dev.elifian.avel.common.runtime.chunk.AvelChunkDrawTransform;
-import dev.elifian.avel.common.runtime.uniform.AvelFrameLayout;
 import dev.elifian.avel.common.runtime.uniform.AvelFrameWriter;
 import org.joml.Matrix4fc;
 

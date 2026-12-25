@@ -3,7 +3,9 @@ package dev.elifian.avel.common.runtime.draw.host;
 
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
+import dev.elifian.avel.common.AvelShaderResources;
+import dev.elifian.avel.common.runtime.program.AvelPipelineBuild;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBarrier;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBindings;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBuffer;
@@ -21,6 +23,7 @@ import java.nio.ByteBuffer;
 import java.util.List;
 import net.minecraft.client.renderer.DynamicGpuData;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.lwjgl.system.MemoryUtil;
@@ -61,6 +64,7 @@ public final class AvelTerrainOcclusion {
     private static float cameraFractionX;
     private static float cameraFractionY;
     private static float cameraFractionZ;
+    private static @Nullable AvelPipelineBuild build;
     private static ChaosGpuPipeline pipeline;
     private static ChaosGpuHiZ hiZ;
     private static ChaosGpuBuffer sectionBuffer;
@@ -112,7 +116,7 @@ public final class AvelTerrainOcclusion {
     }
 
     public static void beginOpaque() {
-        if (commandCount > 0 && sectionCount > 0) {
+        if (commandCount > 0 && sectionCount > 0 && isPipelineReady()) {
             phase = FIRST_PHASE;
             awaitsCulling = true;
             redirected = false;
@@ -203,11 +207,20 @@ public final class AvelTerrainOcclusion {
         cameraFractionZ = (float) (camera.z - cameraBlockZ);
     }
 
-    private static void ensureResources(ChaosGpuExecutor executor) {
-        if (pipeline == null) {
+    /** Starts the culling shader on first ask; terrain draws unculled until it has linked. */
+    private static boolean isPipelineReady() {
+        if (pipeline != null) return true;
+        if (build == null) {
             String source = AvelShaderResources.load(SHADER).replace(OCCLUSION_FUNCTIONS, ChaosGpuHiZ.occlusionSource());
-            pipeline = executor.createPipeline(ChaosGpuPipelineDescriptor.compute(LABEL, ChaosGpuShaderSource.raw(LABEL, source)));
+            build = new AvelPipelineBuild(ChaosGpu.executor(), ChaosGpuPipelineDescriptor.compute(LABEL, ChaosGpuShaderSource.raw(LABEL, source)));
         }
+        if (!build.isReady()) return false;
+        pipeline = build.finish()[0];
+        build = null;
+        return true;
+    }
+
+    private static void ensureResources(ChaosGpuExecutor executor) {
         sectionBuffer = ensureCapacity(executor, sectionBuffer, "avel terrain sections", (long) sectionCount * SECTION_BYTES);
         firstCommands = ensureCapacity(executor, firstCommands, "avel terrain first commands", (long) commandCount * COMMAND_BYTES);
         secondCommands = ensureCapacity(executor, secondCommands, "avel terrain second commands", (long) commandCount * COMMAND_BYTES);

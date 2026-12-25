@@ -1,14 +1,14 @@
 package dev.elifian.avel.common.runtime.draw;
 
 import dev.elifian.avel.common.api.material.AvelEmission;
-import dev.elifian.avel.common.pack.properties.directive.AvelAlphaTest;
+import dev.elifian.avel.common.glsl.directive.AvelAlphaTest;
+import dev.elifian.avel.common.glsl.layout.AvelFrameLayout;
 import dev.elifian.avel.common.runtime.chunk.AvelBufferMotion;
 import dev.elifian.avel.common.runtime.chunk.AvelChunkDrawTransform;
+import dev.elifian.avel.common.runtime.host.AvelRuntime.TerrainLayer;
 import dev.elifian.avel.common.runtime.material.AvelObjectDrawEffects;
-import dev.elifian.avel.common.runtime.pass.AvelRenderStage;
 import dev.elifian.avel.common.runtime.program.AvelUniformBlocks;
 import dev.elifian.avel.common.runtime.texture.AvelPbrTextures;
-import dev.elifian.avel.common.runtime.uniform.AvelFrameLayout;
 import dev.elifian.avel.common.runtime.uniform.AvelFrameWriter;
 import dev.elifian.avel.common.runtime.uniform.view.AvelChunkTransformUniforms;
 import net.minecraft.client.Minecraft;
@@ -61,6 +61,8 @@ public final class AvelDrawUniforms {
     private static final int DRAW_EMISSION = AvelFrameLayout.offset("avelDrawEmission");
     private static final int DRAW_FLAGS = AvelFrameLayout.offset("avelDrawFlags");
     private static final int ENTITY_MOTION = AvelFrameLayout.offset("avelEntityMotion");
+    private static final int HAND_MOTION = AvelFrameLayout.offset("avelHandMotion");
+    private static final Matrix4fc UNKNOWN_HAND_MOTION = new Matrix4f().zero();
     private static final int OBJECT_GLOW = AvelFrameLayout.offset("avelObjectGlow");
     private static final int OBJECT_OUTLINE = AvelFrameLayout.offset("avelObjectOutline");
     private static final int OBJECT_DISSOLVE = AvelFrameLayout.offset("avelObjectDissolve");
@@ -104,6 +106,7 @@ public final class AvelDrawUniforms {
         resetChunkOffset();
         resetColorModulator();
         this.frame.ivec4At(BLEND_FUNC, 0, 0, 0, 0);
+        writeHandMotion(UNKNOWN_HAND_MOTION);
         //#if MC >= 26.3
         //$$ this.blockAtlas = blockAtlas;
         //#endif
@@ -166,6 +169,11 @@ public final class AvelDrawUniforms {
         this.frame.vec3At(ENTITY_MOTION, x, y, z);
     }
 
+    /** Writes the motion of the first-person hand draws that follow; a zero matrix marks their pose as unknown. */
+    public void writeHandMotion(Matrix4fc motion) {
+        this.frame.mat4At(HAND_MOTION, motion);
+    }
+
     private void writeVec4(int offset, Vector4fc value) {
         this.frame.vec4At(offset, value.x(), value.y(), value.z(), value.w());
     }
@@ -173,6 +181,13 @@ public final class AvelDrawUniforms {
     public void resetChunkOffset() {
         this.frame.vec3At(CHUNK_OFFSET, 0.0f, 0.0f, 0.0f);
         AvelChunkDrawTransform.clearSection();
+    }
+
+    /** Writes the draw state of a terrain layer's batches: its render stage, no chunk offset and the layer's alpha test. */
+    void writeTerrainDraw(TerrainLayer layer) {
+        writeDrawRenderStage(AvelRenderStage.forTerrainLayer(layer), AvelFrameLayout.SKY_OBJECT_NONE);
+        resetChunkOffset();
+        writeAlphaTest(AvelDrawClass.terrainAlphaTest(layer));
     }
 
     public void writeAlphaTest(AvelAlphaTest test) {
@@ -188,6 +203,11 @@ public final class AvelDrawUniforms {
 
     private void writeAtlasSize(long atlasSize) {
         this.frame.ivec2At(ATLAS_SIZE, packedWidth(atlasSize), packedHeight(atlasSize));
+    }
+
+    /** Sends the values written so far to the frame block; a draw reads them only after this. */
+    void upload() {
+        this.uniformBlocks.uploadFrameChanges();
     }
 
     void writeDrawMatrices(Matrix4fc modelView, Matrix4fc projection) {

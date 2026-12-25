@@ -53,6 +53,7 @@ public record AvelPackMaterialMatchers(Map<ResourceLocation, List<BlockEntry>> b
         return UNASSIGNED;
     }
 
+    // Holder.is(TagKey) on the intrusive holder is the only tag test without a registry lookup per call
     @SuppressWarnings("deprecation")
     public int itemId(Item item) {
         Integer packId = this.items.get(BuiltInRegistries.ITEM.getKey(item));
@@ -63,6 +64,7 @@ public record AvelPackMaterialMatchers(Map<ResourceLocation, List<BlockEntry>> b
         return UNASSIGNED;
     }
 
+    // builtInRegistryHolder is deprecated on 26.3 but is the only per-type tag test
     //#if MC >= 26.3
     //$$ @SuppressWarnings("deprecation")
     //#endif

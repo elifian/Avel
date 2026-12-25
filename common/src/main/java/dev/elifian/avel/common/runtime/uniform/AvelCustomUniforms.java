@@ -2,10 +2,12 @@ package dev.elifian.avel.common.runtime.uniform;
 
 import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.api.shader.AvelUniformProvider;
+import dev.elifian.avel.common.glsl.layout.AvelFrameLayout;
 import dev.elifian.avel.common.pack.properties.AvelPackProperties;
 import dev.elifian.avel.common.pack.properties.AvelPackProperties.AvelExpressionBinding;
 import dev.elifian.avel.common.profiler.AvelProfileKind;
 import dev.elifian.avel.common.profiler.AvelProfiler;
+import dev.elifian.avel.common.shader.host.AvelHostUniform;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
@@ -61,6 +63,16 @@ public final class AvelCustomUniforms {
 
     public Map<String, String> declarations() {
         return Collections.unmodifiableMap(this.declarations);
+    }
+
+    /** Uniforms and samplers the providers declared, under their final names, for the AvelSL host prelude. */
+    public List<AvelHostUniform> providerUniforms() {
+        List<AvelHostUniform> uniforms = new ArrayList<>();
+        for (Map.Entry<String, String> declaration : this.declarations.entrySet()) {
+            if (this.providerValues.containsKey(declaration.getKey())) uniforms.add(new AvelHostUniform(declaration.getKey(), AvelHostUniform.Type.of(declaration.getValue())));
+        }
+        for (String sampler : this.samplers.keySet()) uniforms.add(new AvelHostUniform(sampler, this.bufferSamplers.contains(sampler) ? AvelHostUniform.Type.SAMPLER_BUFFER : AvelHostUniform.Type.SAMPLER_2D));
+        return uniforms;
     }
 
     public int blockSize() {

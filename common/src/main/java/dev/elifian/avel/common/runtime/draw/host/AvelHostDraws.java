@@ -5,8 +5,8 @@ import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.frontend.FrontendRenderPass;
 import com.mojang.renderpearl.frontend.FrontendRenderPipeline;
-import dev.elifian.avel.common.mixin.render.client.vk.FrontendRenderPassAccessor;
-import dev.elifian.avel.common.world.AvelWorld;
+import dev.elifian.avel.common.mixin.access.FrontendRenderPassAccessor;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
 
 public final class AvelHostDraws {
     private static final int VERTEX_SLOT = 0;

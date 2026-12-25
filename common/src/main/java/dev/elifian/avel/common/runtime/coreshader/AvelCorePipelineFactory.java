@@ -11,7 +11,7 @@ import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.UniformType;
 import com.mojang.renderpearl.api.vertex.VertexFormat;
 import dev.elifian.avel.common.api.shader.AvelCoreBlend;
-import dev.elifian.avel.common.mixin.render.client.vk.RenderTypeInvoker;
+import dev.elifian.avel.common.mixin.access.RenderTypeInvoker;
 import java.util.Locale;
 import java.util.Map;
 import net.minecraft.client.renderer.BindGroupLayouts;
@@ -40,7 +40,7 @@ public final class AvelCorePipelineFactory {
         for (int unit : textures.keySet()) bindings.withUniform("Sampler" + unit, UniformType.COMBINED_IMAGE_SAMPLER);
         bindings.withUniform("Sampler1", UniformType.COMBINED_IMAGE_SAMPLER);
         bindings.withUniform("Sampler2", UniformType.COMBINED_IMAGE_SAMPLER);
-        bindings.withUniform(AvelCoreUniformBuffers.USER_BLOCK, UniformType.UNIFORM_BUFFER);
+        bindings.withUniform(AvelCoreProgram.USER_BLOCK, UniformType.UNIFORM_BUFFER);
         RenderPipeline.Builder builder = RenderPipeline.builder()
                 .withLocation(shader.withPath("pipeline/" + name(shader, blend, cull)))
                 .withVertexShader(program)

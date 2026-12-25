@@ -1,9 +1,9 @@
 package dev.elifian.avel.common.runtime.material.id;
 
+import dev.elifian.avel.common.AvelWorldPhase;
 import dev.elifian.avel.common.api.shader.AvelProgramFamily;
-import dev.elifian.avel.common.pack.program.AvelProgramKind;
-import dev.elifian.avel.common.pack.properties.directive.AvelAlphaTest;
-import dev.elifian.avel.common.world.AvelWorldPhase;
+import dev.elifian.avel.common.glsl.directive.AvelAlphaTest;
+import dev.elifian.avel.common.glsl.program.AvelProgramKind;
 
 public final class AvelVanillaShaderMap {
     private static final AvelProgramKind KEEP_VANILLA_SHADER = null;
@@ -119,6 +119,14 @@ public final class AvelVanillaShaderMap {
             case "rendertype_entity_alpha" -> isShadowPass ? AvelAlphaTest.CUTOUT : AvelAlphaTest.VERTEX_ALPHA;
             case "rendertype_eyes" -> isShadowPass || isBlockEntities ? AvelAlphaTest.CUTOUT : AvelAlphaTest.NON_ZERO;
             default -> alphaTestByShaderPrefix(shader, phase, isShadowPass);
+        };
+    }
+
+    /** Opaque vanilla entity shaders that discard on texture alpha alone, so a vertex colour with zero alpha (an RGB item tint) still draws. */
+    public static boolean ignoresVertexAlpha(String shader) {
+        return switch (shader) {
+            case "rendertype_entity_solid", "rendertype_entity_cutout", "rendertype_entity_cutout_no_cull", "rendertype_entity_cutout_no_cull_z_offset", "rendertype_entity_smooth_cutout", "rendertype_entity_decal" -> true;
+            default -> false;
         };
     }
 

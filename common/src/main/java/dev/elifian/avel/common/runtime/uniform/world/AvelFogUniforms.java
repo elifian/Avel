@@ -2,8 +2,8 @@ package dev.elifian.avel.common.runtime.uniform.world;
 
 import dev.elifian.avel.common.api.control.AvelSceneValue;
 import dev.elifian.avel.common.runtime.control.scene.AvelSceneControlImpl;
+import dev.elifian.avel.common.runtime.host.AvelWorldFrame;
 import dev.elifian.avel.common.runtime.uniform.AvelFrameWriter;
-import dev.elifian.avel.common.world.hook.AvelFrameHooks;
 import net.minecraft.client.Minecraft;
 //#if MC >= 26.3
 //$$ import net.minecraft.client.renderer.fog.FogData;
@@ -44,7 +44,7 @@ public final class AvelFogUniforms {
     private static final float CLOSER_WATER_FOG_DENSITY_BONUS = 0.005f;
 
     private static void writeFogMode(AvelFrameWriter frame, Minecraft minecraft, float densityMultiplier) {
-        Camera camera = AvelFrameHooks.isRenderingRegion() ? AvelFrameHooks.frameInput().camera : minecraft.gameRenderer.getMainCamera();
+        Camera camera = AvelWorldFrame.isRenderingRegion() ? AvelWorldFrame.frameInput().camera : minecraft.gameRenderer.getMainCamera();
         if (camera.getFluidInCamera() != FogType.WATER) {
             frame.integer("fogMode", GL_LINEAR);
             frame.scalar("fogDensity", 0.0f);
@@ -59,8 +59,8 @@ public final class AvelFogUniforms {
         if (!(camera.getEntity() instanceof LocalPlayer player)) return density;
         float waterVision = player.getWaterVision();
         density -= waterVision * waterVision * WATER_VISION_DENSITY_REDUCTION;
-        boolean isSecondary = AvelFrameHooks.isRenderingRegion();
-        ClientLevel level = isSecondary ? AvelFrameHooks.frameInput().level : minecraft.level;
+        boolean isSecondary = AvelWorldFrame.isRenderingRegion();
+        ClientLevel level = isSecondary ? AvelWorldFrame.frameInput().level : minecraft.level;
         BlockPos position = isSecondary ? camera.getBlockPosition() : player.blockPosition();
         if (level != null && level.getBiome(position).is(BiomeTags.HAS_CLOSER_WATER_FOG)) {
             density += CLOSER_WATER_FOG_DENSITY_BONUS;

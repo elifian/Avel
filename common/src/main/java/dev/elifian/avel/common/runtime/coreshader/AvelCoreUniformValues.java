@@ -1,37 +1,27 @@
 package dev.elifian.avel.common.runtime.coreshader;
 
-import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.api.shader.AvelCoreUniform;
 import dev.elifian.avel.common.api.shader.AvelCoreUniforms;
-import dev.elifian.avel.common.avsl.compile.AvslCoreCompiler;
-import dev.elifian.avel.common.avsl.compile.AvslCoreShader;
-import java.io.BufferedReader;
-import java.io.IOException;
+import dev.elifian.avel.common.shader.type.AvelShaderType.Scalar;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import java.util.stream.Collectors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.Resource;
-import net.minecraft.server.packs.resources.ResourceManager;
 //#if MC >= 26.3
 //$$ import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 //#endif
 
 public final class AvelCoreUniformValues implements AvelCoreUniforms {
-    private static final String CORE_FOLDER = "shaders/core/";
-    private static final String AVSL_EXTENSION = ".avsl";
-    private static final AvslCoreShader.UniformBlock EMPTY_BLOCK = new AvslCoreShader.UniformBlock(List.of(), 16);
+    private static final int EMPTY_BLOCK_SIZE = 16;
 
     private final ResourceLocation shader;
     private final Map<String, float[]> floatValues = new HashMap<>();
     private final Map<String, int[]> intValues = new HashMap<>();
-    private AvslCoreShader.UniformBlock block;
+    private AvelCoreProgram program;
+    private boolean isLoaded;
     private long version;
 
     AvelCoreUniformValues(ResourceLocation shader) {
@@ -45,12 +35,15 @@ public final class AvelCoreUniformValues implements AvelCoreUniforms {
 
     @Override
     public List<AvelCoreUniform> layout() {
-        return block().members().stream().map(member -> new AvelCoreUniform(member.name(), member.type(), member.offset())).toList();
+        AvelCoreProgram current = this.program();
+        if (current == null) return List.of();
+        return current.uniforms().stream().map(uniform -> new AvelCoreUniform(uniform.name(), uniform.type().toString(), uniform.offset())).toList();
     }
 
     @Override
     public int size() {
-        return block().size();
+        AvelCoreProgram current = this.program();
+        return current == null ? EMPTY_BLOCK_SIZE : current.blockSize();
     }
 
     @Override
@@ -71,15 +64,17 @@ public final class AvelCoreUniformValues implements AvelCoreUniforms {
 
     @Override
     public void write(ByteBuffer buffer) {
+        AvelCoreProgram current = this.program();
+        if (current == null) return;
         ByteBuffer target = buffer.duplicate().order(ByteOrder.nativeOrder());
         int start = buffer.position();
-        for (AvslCoreShader.Member member : block().members()) {
-            int offset = start + member.offset();
-            float[] floats = this.floatValues.get(member.name());
-            int[] ints = this.intValues.get(member.name());
-            boolean isInteger = isInteger(member.type());
-            for (int i = 0; i < member.defaults().size(); i++) {
-                float value = floats != null ? floats[i] : ints != null ? ints[i] : member.defaults().get(i);
+        for (AvelCoreProgram.Uniform uniform : current.uniforms()) {
+            int offset = start + uniform.offset();
+            float[] floats = this.floatValues.get(uniform.name());
+            int[] ints = this.intValues.get(uniform.name());
+            boolean isInteger = isInteger(uniform);
+            for (int i = 0; i < uniform.defaults().length; i++) {
+                float value = floats != null ? floats[i] : ints != null ? ints[i] : uniform.defaults()[i];
                 if (isInteger) target.putInt(offset + i * Integer.BYTES, (int) value);
                 else target.putFloat(offset + i * Float.BYTES, value);
             }
@@ -99,53 +94,34 @@ public final class AvelCoreUniformValues implements AvelCoreUniforms {
     }
 
     void reload() {
-        this.block = null;
+        this.isLoaded = false;
         this.version++;
     }
 
     private void check(String name, int count, boolean isInteger) {
-        AvslCoreShader.UniformBlock current = block();
-        if (current == EMPTY_BLOCK) return;
-        for (AvslCoreShader.Member member : current.members()) {
-            if (!member.name().equals(name)) continue;
-            if (member.defaults().size() != count || isInteger(member.type()) != isInteger) {
-                throw new IllegalArgumentException("Core shader " + this.shader + " declares " + name + " as " + member.type() + ", got " + count + (isInteger ? " ints" : " floats"));
+        AvelCoreProgram current = this.program();
+        if (current == null) return;
+        for (AvelCoreProgram.Uniform uniform : current.uniforms()) {
+            if (!uniform.name().equals(name)) continue;
+            if (uniform.defaults().length != count || isInteger(uniform) != isInteger) {
+                throw new IllegalArgumentException("Core shader " + this.shader + " declares " + name + " as " + uniform.type() + ", got " + count + (isInteger ? " ints" : " floats"));
             }
             return;
         }
         throw new IllegalArgumentException("Core shader " + this.shader + " has no uniform " + name);
     }
 
-    private AvslCoreShader.UniformBlock block() {
-        if (this.block == null) this.block = load();
-        return this.block;
-    }
-
-    private AvslCoreShader.UniformBlock load() {
-        ResourceManager manager = Minecraft.getInstance().getResourceManager();
-        ResourceLocation file = this.shader.withPath(CORE_FOLDER + this.shader.getPath() + AVSL_EXTENSION);
-        if (manager.getResource(file).isEmpty()) return EMPTY_BLOCK;
-        List<String> problems = new ArrayList<>();
-        try {
-            AvslCoreShader.UniformBlock loaded = AvslCoreCompiler.uniformBlock(this.shader.toString(), file.getPath(), path -> read(manager, file.withPath(path)), problems);
-            if (loaded != null) return loaded;
-        } catch (IOException exception) {
-            problems.add(exception.toString());
+    /* Null when the namespace has no valid AvelSL file for the shader; values set for it are kept and have no layout. */
+    private AvelCoreProgram program() {
+        if (!this.isLoaded) {
+            this.program = AvelCorePrograms.program(this.shader.toString(), AvelCorePrograms.files(Minecraft.getInstance().getResourceManager(), this.shader));
+            this.isLoaded = true;
         }
-        Avel.LOGGER.error("Core shader {} has problems:\n{}", file, String.join("\n", problems));
-        return EMPTY_BLOCK;
+        return this.program;
     }
 
-    private static boolean isInteger(String type) {
-        return type.equals("int") || type.startsWith("ivec");
-    }
-
-    private static String read(ResourceManager manager, ResourceLocation location) throws IOException {
-        Optional<Resource> resource = manager.getResource(location);
-        if (resource.isEmpty()) return null;
-        try (BufferedReader reader = resource.get().openAsReader()) {
-            return reader.lines().collect(Collectors.joining("\n"));
-        }
+    private static boolean isInteger(AvelCoreProgram.Uniform uniform) {
+        return uniform.type().scalar() == Scalar.INT;
     }
 
     //#if MC >= 26.3

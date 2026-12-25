@@ -20,7 +20,6 @@ import net.minecraft.client.renderer.DynamicGpuDataStorageMapped;
 import net.minecraft.resources.Identifier;
 
 public final class AvelCoreUniformBuffers {
-    public static final String USER_BLOCK = "AvslUniforms";
     private static final String CORE_FOLDER = "core/";
     private static final int INITIAL_CAPACITY = 4;
     private static final Map<AvelCoreUniformValues, Storage> STORAGES = new IdentityHashMap<>();
@@ -43,7 +42,7 @@ public final class AvelCoreUniformBuffers {
 
     public static void bind(RenderPass pass, RenderPipeline pipeline) {
         AvelCoreUniformValues values = PIPELINES.computeIfAbsent(pipeline, AvelCoreUniformBuffers::pipelineUniforms).orElse(null);
-        if (values != null) pass.setUniform(USER_BLOCK, slice(values));
+        if (values != null) pass.setUniform(AvelCoreProgram.USER_BLOCK, slice(values));
     }
 
     public static void endFrame() {
@@ -55,7 +54,7 @@ public final class AvelCoreUniformBuffers {
     private static Optional<AvelCoreUniformValues> pipelineUniforms(RenderPipeline pipeline) {
         Identifier vertexShader = pipeline.getShaders().get(ShaderType.VERTEX);
         if (vertexShader == null || !vertexShader.getPath().startsWith(CORE_FOLDER)) return Optional.empty();
-        boolean declaresBlock = BindGroupLayout.flattenUniforms(pipeline.getBindGroupLayouts()).stream().anyMatch(uniform -> uniform.name().equals(USER_BLOCK));
+        boolean declaresBlock = BindGroupLayout.flattenUniforms(pipeline.getBindGroupLayouts()).stream().anyMatch(uniform -> uniform.name().equals(AvelCoreProgram.USER_BLOCK));
         if (!declaresBlock) return Optional.empty();
         Identifier shader = vertexShader.withPath(vertexShader.getPath().substring(CORE_FOLDER.length()));
         return Optional.of(AvelRuntimeManager.get().coreShaders().uniforms(shader));

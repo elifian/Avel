@@ -11,34 +11,33 @@ import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.vertex.VertexFormat;
 import com.mojang.renderpearl.frontend.FrontendRenderPipeline;
 import com.mojang.renderpearl.util.TextureViewAndSampler;
-import dev.elifian.avel.common.Avel;
-import dev.elifian.avel.common.api.shader.AvelModProgram;
+import dev.elifian.avel.common.AvelWorldPhase;
 import dev.elifian.avel.common.api.shader.AvelProgramFamily;
 import dev.elifian.avel.common.api.shader.AvelProgramProvider;
 import dev.elifian.avel.common.api.shader.AvelShaderInjection;
-import dev.elifian.avel.common.avsl.compile.AvslCoreShader;
+import dev.elifian.avel.common.glsl.directive.AvelAlphaTest;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayout;
 import dev.elifian.avel.common.glsl.layout.AvelVertexLayouts;
-import dev.elifian.avel.common.pack.program.AvelDimension;
-import dev.elifian.avel.common.pack.program.AvelProgramKind;
+import dev.elifian.avel.common.graph.AvelGraphDrawKind;
+import dev.elifian.avel.common.runtime.AvelPackAssembly;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.runtime.chunk.AvelChunkDrawTransform;
-import dev.elifian.avel.common.runtime.control.override.AvelFamilyInjections;
-import dev.elifian.avel.common.runtime.draw.AvelVanillaShader.Draw;
+import dev.elifian.avel.common.runtime.coreshader.AvelCorePipelineShaders;
+import dev.elifian.avel.common.runtime.coreshader.AvelCoreProgram;
+import dev.elifian.avel.common.runtime.draw.AvelVanillaShader.DrawPass;
 import dev.elifian.avel.common.runtime.draw.host.AvelDynamicData;
 import dev.elifian.avel.common.runtime.draw.host.AvelHostDraw;
 import dev.elifian.avel.common.runtime.draw.host.AvelHostPipelines;
 import dev.elifian.avel.common.runtime.draw.host.AvelHostVertexInputs;
 import dev.elifian.avel.common.runtime.draw.host.AvelTerrainOcclusion;
-import dev.elifian.avel.common.runtime.effect.AvelSkyOverride;
 import dev.elifian.avel.common.runtime.frame.AvelFrameState;
-import dev.elifian.avel.common.runtime.pass.AvelRenderStage;
-import dev.elifian.avel.common.runtime.program.AvelProgram;
-import dev.elifian.avel.common.runtime.program.AvelProgramLibrary;
-import dev.elifian.avel.common.world.hook.AvelCorePipelines;
+import dev.elifian.avel.common.runtime.frame.AvelGraphFrame;
+import dev.elifian.avel.common.runtime.graph.AvelDrawKey;
+import dev.elifian.avel.common.runtime.graph.AvelHostBatch;
+import dev.elifian.avel.common.runtime.graph.AvelSceneDraws;
+import dev.elifian.avel.common.runtime.host.AvelRuntime.TerrainLayer;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBuffer;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuHostState;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPrimitive;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderState;
@@ -50,20 +49,24 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
+import java.util.Set;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
+/**
+ * Draws 26.3 host draws a pack takes over with the bound plan's programs through the frame's scene draws, one draw per
+ * {@link #apply}. Render thread only.
+ */
 public final class AvelHostDrawBinding {
-    private static final int DRAW_HOST_STATE = ChaosGpuHostState.TEXTURE_UNIT;
-    private static final String UV0_ATTRIBUTE = "UV0";
-    private static final String ALBEDO_SAMPLER = "Sampler0";
+    private static final String SAMPLER_PREFIX = "Sampler";
+    private static final String ALBEDO_SAMPLER = SAMPLER_PREFIX + 0;
     private static final String DYNAMIC_TRANSFORMS = "DynamicTransforms";
     private static final String TERRAIN_UNIFORM = "TerrainUniform";
     private static final String CHUNK_SECTION = "ChunkSection";
@@ -74,128 +77,135 @@ public final class AvelHostDrawBinding {
     private static final int FIRST_CORE_BLOCK_BINDING = 2;
 
     private final ChaosGpuExecutor executor;
-    private final AvelProgramLibrary library;
     private final AvelFrameState frameState;
-    private final AvelVanillaDraws draws;
     private final AvelDrawUniforms drawUniforms;
-    private final AvelGbufferBinding gbufferBinding;
-    private final AvelSkyOverride skyOverride;
+    private final AvelGraphFrame frame;
+    private final AvelPackAssembly assembly;
     private final Supplier<List<AvelProgramProvider>> programProviders;
     private final Runnable bindMaterialIds;
-    private final Consumer<String> problemReporter;
     private final boolean doesBeaconBeamWriteDepth;
     private final AvelParticleDraws particleDraws;
-    private final ChaosGpuHostState hostStateBeforeDraw = new ChaosGpuHostState();
     private final Map<FrontendRenderPipeline, HostShader> shaders = new IdentityHashMap<>();
     private final Map<List<VertexFormat>, AvelVertexLayout> layoutsByFormats = new HashMap<>();
     private final Matrix4f modelView = new Matrix4f();
     private final Vector3f chunkOffset = new Vector3f();
-    private AvelProgramFamily forcedFamily;
-    private boolean isDrawing;
+    private final AvelSceneBatch batch = new AvelSceneBatch(new AvelHostBatch(this::shaderTexture));
+    private @Nullable ChaosGpuVertexInput input;
+    private @Nullable ChaosGpuBuffer indices;
+    private @Nullable ChaosGpuBuffer commands;
+    private long commandOffset;
+    private @Nullable AvelProgramFamily forcedFamily;
+    private @Nullable AvelHostDraw drawing;
 
-    public AvelHostDrawBinding(ChaosGpuExecutor executor, AvelProgramLibrary library, AvelFrameState frameState, AvelDrawUniforms drawUniforms, AvelGbufferBinding gbufferBinding, AvelSkyOverride skyOverride, AvelFamilyInjections familyInjections, Supplier<List<AvelProgramProvider>> programProviders, Runnable bindMaterialIds, Consumer<String> problemReporter, boolean doesBeaconBeamWriteDepth) {
+    public AvelHostDrawBinding(ChaosGpuExecutor executor, AvelFrameState frameState, AvelDrawUniforms drawUniforms, AvelGraphFrame frame, AvelPackAssembly assembly, Supplier<List<AvelProgramProvider>> programProviders, Runnable bindMaterialIds, boolean doesBeaconBeamWriteDepth) {
         this.executor = executor;
-        this.library = library;
         this.frameState = frameState;
-        this.draws = new AvelVanillaDraws(library, frameState, familyInjections);
         this.drawUniforms = drawUniforms;
-        this.gbufferBinding = gbufferBinding;
-        this.skyOverride = skyOverride;
+        this.frame = frame;
+        this.assembly = assembly;
         this.programProviders = programProviders;
         this.bindMaterialIds = bindMaterialIds;
-        this.problemReporter = problemReporter;
         this.doesBeaconBeamWriteDepth = doesBeaconBeamWriteDepth;
         this.particleDraws = new AvelParticleDraws(programProviders);
     }
 
-    public void forceFamily(AvelProgramFamily family) {
+    public void forceFamily(@Nullable AvelProgramFamily family) {
         this.forcedFamily = family;
     }
 
     public boolean canTakeOverDraws() {
-        return !this.skyOverride.isBound() && this.frameState.isFrameActive() && !this.isDrawing && this.frameState.isDrawingGeometry();
+        return !this.frame.skyOverride().isBound() && this.frameState.isFrameActive() && this.drawing == null && this.frameState.isDrawingGeometry();
     }
 
+    /** Draws the host draw with the plan's program; true also drops a shadow draw the plan does not take. */
     public boolean apply(AvelHostDraw draw) {
         return drawTakenOver(draw) || canTakeOverDraws() && this.frameState.isShadowPass();
     }
 
+    /** Writes the draw state of a terrain layer and returns the scene draws its batches begin with, or null. */
+    public @Nullable AvelSceneDraws terrainDraws(TerrainLayer layer, boolean isShadow) {
+        AvelSceneDraws sceneDraws = this.frame.sceneDraws();
+        if (sceneDraws == null || !this.frameState.isFrameActive() || !this.frameState.isDrawingGeometry() || this.frameState.isShadowPass() != isShadow) return null;
+        this.drawUniforms.writeTerrainDraw(layer);
+        return sceneDraws;
+    }
+
     private boolean drawTakenOver(AvelHostDraw draw) {
-        if (!canTakeOverDraws()) return false;
-        FrontendRenderPipeline pipeline = draw.pipeline();
-        RenderPipeline source = AvelHostPipelines.source(pipeline);
-        if (source == null) return false;
-        VertexFormat format = source.getVertexFormatBinding(0);
-        VertexFormat instanceFormat = draw.instanceBuffer() == null ? null : source.getVertexFormatBinding(1);
-        if (format == null) return false;
-        ChaosGpuRenderState hostState = AvelHostPipelines.renderState(source);
-        if (hostState == null || this.frameState.isShadowPass() && !castsShadow(source)) return false;
-        HostShader host = cachedShader(pipeline, source, format, instanceFormat);
+        AvelSceneDraws sceneDraws = this.frame.sceneDraws();
+        AvelWorldPhase phase = this.frameState.geometryPhase();
+        HostShader host = sceneDraws == null || phase == null ? null : drawableShader(draw);
+        if (host == null) return false;
         AvelVanillaShader shader = host.shaderFor(this, draw);
-        Draw choice = this.draws.drawFor(host.name, shader);
-        if (choice.keepsVanilla()) return false;
-        AvelProgram program = choice.program();
-        AvelProgram.Variant variant = program.pollDrawVariant(shader.layout(), choice.alphaTest().canDiscard());
-        if (variant == null || variant.isFailed()) return false;
-        ChaosGpuBuffer indices = draw.indexBuffer() == null ? null : this.executor.foreignBuffer(draw.indexBuffer());
-        ChaosGpuVertexInput input = vertexInput(draw, format, instanceFormat, indices);
-        if (input == null) return false;
-        this.isDrawing = true;
-        this.executor.captureHostState(this.hostStateBeforeDraw, DRAW_HOST_STATE);
-        GpuBufferSlice indirectCommands = draw.indirectCommands();
-        ChaosGpuBuffer commands = null;
-        long commandOffset = 0L;
-        if (indirectCommands != null) {
-            if (!this.frameState.isShadowPass() && AvelTerrainOcclusion.redirects(indirectCommands)) {
-                commands = culledCommands(draw);
-                commandOffset = AvelTerrainOcclusion.offset(indirectCommands);
-            } else {
-                commands = this.executor.foreignBuffer(indirectCommands.buffer());
-                commandOffset = indirectCommands.offset();
-            }
-        }
-        ChaosGpuRenderPass pass = this.executor.beginRenderPass(program.stem());
+        DrawPass drawPass = AvelVanillaShader.drawPass(this.frameState.isShadowPass(), this.frameState.haveDeferredPassesRun(), this.assembly.particleOrdering());
+        AvelDrawKey key = shader.drawKey(host.name, phase, drawPass, this.frameState.haveDeferredPassesRun());
+        if (key == null || !sceneDraws.covers(key) || !prepareGeometry(draw, host)) return false;
+        this.drawing = draw;
+        ChaosGpuRenderPass pass = this.executor.beginRenderPass(host.name);
         try {
-            pass.retainRenderTarget();
-            this.frameState.setBindingVanillaShader(true);
-            writeDrawUniforms(draw, shader, choice, hostState);
-            this.gbufferBinding.bindHostDraw(pass, program, variant, hostState.blend(), AvelHostPipelines.geometryState(source));
-            bindCoreShaderBlocks(pass, draw, host.coreShader);
-            if (shouldBeaconBeamWriteDepth(choice.kind()) || choice.writesShadowDepth()) {
-                pass.setRenderState(DEPTH_WRITE);
-            }
-            submitDraw(pass, draw, source, input, indices, commands, commandOffset);
+            ChaosGpuRenderState hostState = AvelHostPipelines.renderState(host.source);
+            ChaosGpuTexture albedo = writeDrawUniforms(draw, shader, key.alphaTest(), hostState);
+            pass.setVertexInput(this.input);
+            if (this.batch.begin(sceneDraws, pass, key, hostState.blend(), AvelHostPipelines.geometryState(host.source), albedo, AvelDrawClass.drawFlags(host.name) | this.particleDraws.drawFlags(), null) == null) return false;
+            bindCoreShaderBlocks(pass, draw, host.corePack);
+            boolean writesBeaconDepth = key.drawKind() == AvelGraphDrawKind.BEACON_BEAM && this.doesBeaconBeamWriteDepth && drawPass != DrawPass.SHADOW;
+            if (writesBeaconDepth || AvelDrawClass.writesShadowDepth(host.name, shader.providedFamily(), phase, drawPass)) pass.setRenderState(DEPTH_WRITE);
+            submitDraw(pass, draw, host.source);
             return true;
-        } catch (RuntimeException exception) {
-            Avel.LOGGER.debug("Cannot draw {}", program.stem(), exception);
-            this.problemReporter.accept("Cannot draw " + program.stem() + ": " + exception);
-            return false;
         } finally {
-            this.frameState.setBindingVanillaShader(false);
-            this.frameState.setHostAlbedo(null);
-            this.frameState.setHostDrawUniforms(Map.of());
+            this.batch.end();
             pass.close();
-            this.executor.restoreHostState(this.hostStateBeforeDraw);
-            this.isDrawing = false;
+            this.particleDraws.resetDrawState(this.drawUniforms);
+            this.drawing = null;
         }
     }
 
-    private static void submitDraw(ChaosGpuRenderPass pass, AvelHostDraw draw, RenderPipeline source, ChaosGpuVertexInput input, ChaosGpuBuffer indices, ChaosGpuBuffer commands, long commandOffset) {
-        pass.setVertexInput(input);
-        ChaosGpuPrimitive primitive = primitive(source.getPrimitiveTopology());
-        if (indices == null) {
-            pass.drawInstanced(primitive, draw.first(), draw.count(), draw.instanceCount());
-        } else if (commands != null) {
-            pass.drawIndexedIndirect(primitive, indices, draw.indexType() == IndexType.INT, commands, commandOffset, draw.count());
+    /** Returns the host shader of a draw the pack can take over in this pass, or null when the host keeps it. */
+    private @Nullable HostShader drawableShader(AvelHostDraw draw) {
+        if (!canTakeOverDraws()) return null;
+        FrontendRenderPipeline pipeline = draw.pipeline();
+        RenderPipeline source = AvelHostPipelines.source(pipeline);
+        if (source == null) return null;
+        VertexFormat format = source.getVertexFormatBinding(0);
+        VertexFormat instanceFormat = draw.instanceBuffer() == null ? null : source.getVertexFormatBinding(1);
+        if (format == null || AvelHostPipelines.renderState(source) == null || this.frameState.isShadowPass() && !castsShadow(source)) return null;
+        return cachedShader(pipeline, source, format, instanceFormat);
+    }
+
+    /** Wraps the draw's vertex, index and indirect buffers into {@link #input}, {@link #indices} and {@link #commands}. */
+    private boolean prepareGeometry(AvelHostDraw draw, HostShader host) {
+        this.indices = draw.indexBuffer() == null ? null : this.executor.foreignBuffer(draw.indexBuffer());
+        VertexFormat instanceFormat = draw.instanceBuffer() == null ? null : host.source.getVertexFormatBinding(1);
+        this.input = vertexInput(draw, host.source.getVertexFormatBinding(0), instanceFormat, this.indices);
+        if (this.input == null) return false;
+        GpuBufferSlice indirectCommands = draw.indirectCommands();
+        this.commands = null;
+        this.commandOffset = 0L;
+        if (indirectCommands == null) return true;
+        if (!this.frameState.isShadowPass() && AvelTerrainOcclusion.redirects(indirectCommands)) {
+            this.commands = culledCommands(draw);
+            this.commandOffset = AvelTerrainOcclusion.offset(indirectCommands);
         } else {
-            pass.drawIndexed(primitive, indices, draw.indexType() == IndexType.INT, draw.count(), draw.instanceCount(), draw.first(), draw.baseVertex());
+            this.commands = this.executor.foreignBuffer(indirectCommands.buffer());
+            this.commandOffset = indirectCommands.offset();
+        }
+        return true;
+    }
+
+    private void submitDraw(ChaosGpuRenderPass pass, AvelHostDraw draw, RenderPipeline source) {
+        ChaosGpuPrimitive primitive = primitive(source.getPrimitiveTopology());
+        if (this.indices == null) {
+            pass.drawInstanced(primitive, draw.first(), draw.count(), draw.instanceCount());
+        } else if (this.commands != null) {
+            pass.drawIndexedIndirect(primitive, this.indices, draw.indexType() == IndexType.INT, this.commands, this.commandOffset, draw.count());
+        } else {
+            pass.drawIndexed(primitive, this.indices, draw.indexType() == IndexType.INT, draw.count(), draw.instanceCount(), draw.first(), draw.baseVertex());
         }
     }
 
     private ChaosGpuBuffer culledCommands(AvelHostDraw draw) {
         AvelDynamicData.TerrainTransform terrain = AvelDynamicData.terrainTransform(declaredUniform(draw, TERRAIN_UNIFORM));
         Matrix4fc projection = AvelDynamicData.projection(declaredUniform(draw, PROJECTION));
-        return AvelTerrainOcclusion.commands(this.executor, this.gbufferBinding.drawDepth(), projection == null ? IDENTITY : projection, terrain == null ? IDENTITY : terrain.modelView, Minecraft.getInstance().gameRenderer.mainCamera().position());
+        return AvelTerrainOcclusion.commands(this.executor, this.frame.sceneDepth().texture(), projection == null ? IDENTITY : projection, terrain == null ? IDENTITY : terrain.modelView, Minecraft.getInstance().gameRenderer.mainCamera().position());
     }
 
     private static boolean castsShadow(RenderPipeline source) {
@@ -218,10 +228,6 @@ public final class AvelHostDrawBinding {
         };
     }
 
-    private boolean shouldBeaconBeamWriteDepth(AvelProgramKind kind) {
-        return this.doesBeaconBeamWriteDepth && kind == AvelProgramKind.GBUFFERS_BEACONBEAM && !this.frameState.isShadowPass();
-    }
-
     private ChaosGpuVertexInput vertexInput(AvelHostDraw draw, VertexFormat format, VertexFormat instanceFormat, ChaosGpuBuffer indices) {
         GpuBufferSlice slice = draw.vertexBuffer();
         ChaosGpuBuffer vertices = this.executor.foreignBuffer(slice.buffer());
@@ -231,7 +237,8 @@ public final class AvelHostDrawBinding {
         return AvelHostVertexInputs.create(this.executor, draw.pipeline().name(), format, vertices, slice.offset(), instanceFormat, instances, instanceOffset, indices);
     }
 
-    private void writeDrawUniforms(AvelHostDraw draw, AvelVanillaShader shader, Draw choice, ChaosGpuRenderState hostState) {
+    /** Writes the draw's uniforms and returns the albedo the host bound, or null for an untextured draw. */
+    private @Nullable ChaosGpuTexture writeDrawUniforms(AvelHostDraw draw, AvelVanillaShader shader, AvelAlphaTest alphaTest, ChaosGpuRenderState hostState) {
         AvelDynamicData.Transform transform = AvelDynamicData.transform(declaredUniform(draw, DYNAMIC_TRANSFORMS));
         AvelDynamicData.TerrainTransform terrain = AvelDynamicData.terrainTransform(declaredUniform(draw, TERRAIN_UNIFORM));
         AvelDynamicData.ChunkSection section = AvelDynamicData.chunkSection(declaredUniform(draw, CHUNK_SECTION));
@@ -254,25 +261,26 @@ public final class AvelHostDrawBinding {
             albedoSampler = terrain != null ? RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST, true) : albedo.sampler();
         }
         ChaosGpuTexture albedoTexture = albedo == null ? null : this.executor.foreignTexture(albedo.view(), albedoSampler);
-        boolean isTextured = shader.layout().attributes().contains(UV0_ATTRIBUTE);
-        this.frameState.setVanillaShaderTextured(isTextured);
-        this.frameState.setHostAlbedo(albedoTexture);
-        this.frameState.setHostDrawUniforms(draw.uniforms());
         this.drawUniforms.writeHostDraw(this.modelView, projection == null ? IDENTITY : projection, textureMatrix, colorModulator, this.chunkOffset, albedoTexture, hostState.blend());
         this.bindMaterialIds.run();
-        this.drawUniforms.writeAlphaTest(choice.alphaTest());
+        this.drawUniforms.writeAlphaTest(alphaTest);
         this.drawUniforms.writeVanillaDrawRenderStage(shader.renderStage(this.drawUniforms.renderStage()));
         this.particleDraws.writeDrawState(this.drawUniforms);
+        return albedoTexture;
     }
 
-    private void bindCoreShaderBlocks(ChaosGpuRenderPass pass, AvelHostDraw draw, AvslCoreShader coreShader) {
-        if (coreShader == null) return;
-        List<AvslCoreShader.DrawUniform> blocks = coreShader.drawUniforms();
+    private void bindCoreShaderBlocks(ChaosGpuRenderPass pass, AvelHostDraw draw, AvelCoreProgram.PackLink corePack) {
+        if (corePack == null) return;
+        List<AvelCoreProgram.DrawUniform> blocks = corePack.drawUniforms();
         for (int i = 0; i < blocks.size(); i++) {
-            AvslCoreShader.DrawUniform block = blocks.get(i);
+            AvelCoreProgram.DrawUniform block = blocks.get(i);
             if (!(declaredUniform(draw, block.vanillaName()) instanceof GpuBufferSlice slice)) continue;
             pass.uniformBlock(block.glslName(), FIRST_CORE_BLOCK_BINDING + i, this.executor.foreignBuffer(slice.buffer()), slice.offset(), slice.length());
         }
+    }
+
+    private @Nullable ChaosGpuTexture shaderTexture(int index) {
+        return declaredUniform(this.drawing, SAMPLER_PREFIX + index) instanceof TextureViewAndSampler sampled ? this.executor.foreignTexture(sampled.view(), sampled.sampler()) : null;
     }
 
     private static Object declaredUniform(AvelHostDraw draw, String name) {
@@ -295,7 +303,7 @@ public final class AvelHostDrawBinding {
     }
 
     private AvelProgramFamily providedFamily(RenderPipeline source) {
-        AvslCoreShader coreShader = AvelCorePipelines.shader(source);
+        AvelCoreProgram coreShader = AvelCorePipelineShaders.program(source);
         if (coreShader != null) return coreShader.family();
         for (AvelProgramProvider provider : this.programProviders.get()) {
             AvelProgramFamily family = provider.familyFor(source);
@@ -304,18 +312,10 @@ public final class AvelHostDrawBinding {
         return null;
     }
 
-    private AvelModProgram modProgram(RenderPipeline source) {
-        for (AvelProgramProvider provider : this.programProviders.get()) {
-            AvelModProgram program = provider.programFor(source);
-            if (program != null) return program;
-        }
-        return null;
-    }
-
     private List<AvelShaderInjection> shaderInjections(RenderPipeline source) {
         List<AvelShaderInjection> injections = new ArrayList<>(0);
-        AvslCoreShader coreShader = AvelCorePipelines.shader(source);
-        if (coreShader != null) injections.add(coreShader.injection());
+        AvelCoreProgram coreShader = AvelCorePipelineShaders.program(source);
+        if (coreShader != null) injections.addAll(coreShader.pack(AvelCorePipelineShaders.bindings(source)).injections());
         for (AvelProgramProvider provider : this.programProviders.get()) {
             AvelShaderInjection injection = provider.injection(source);
             if (injection != null && !injection.isEmpty()) injections.add(injection);
@@ -327,7 +327,8 @@ public final class AvelHostDrawBinding {
         private final String name;
         private final RenderPipeline source;
         private final AvelVertexLayout layout;
-        private final AvslCoreShader coreShader;
+        private final AvelCoreProgram.PackLink corePack;
+        private final boolean readsOnlyHostInputs;
         private final Map<AvelProgramFamily, AvelVanillaShader> forced = new EnumMap<>(AvelProgramFamily.class);
         private AvelVanillaShader plain;
 
@@ -335,20 +336,22 @@ public final class AvelHostDrawBinding {
             this.name = name;
             this.source = source;
             this.layout = layout;
-            this.coreShader = AvelCorePipelines.shader(source);
+            AvelCoreProgram coreShader = AvelCorePipelineShaders.program(source);
+            Set<String> bindings = AvelCorePipelineShaders.bindings(source);
+            this.corePack = coreShader == null ? null : coreShader.pack(bindings);
+            this.readsOnlyHostInputs = AvelDrawClass.readsOnlyHostInputs(AvelCoreProgram.Host.PIPELINE, bindings);
         }
 
         private AvelVanillaShader shaderFor(AvelHostDrawBinding binding, AvelHostDraw draw) {
             AvelProgramFamily family = binding.forcedFamily != null ? binding.forcedFamily : binding.particleDraws.familyFor(draw.pipeline().name());
-            AvelDimension dimension = binding.library.dimension();
             AvelVanillaShader cached = family == null ? this.plain : this.forced.get(family);
-            if (cached != null && cached.isCurrentFor(binding, dimension)) return cached;
+            if (cached != null) return cached;
             AvelRenderStage stage = AvelRenderStage.forVanillaShader(this.name, AvelVanillaShader.PHASE_RENDER_STAGE);
             if (family == null) {
-                this.plain = new AvelVanillaShader(binding, dimension, binding.providedFamily(this.source), binding.modProgram(this.source), binding.shaderInjections(this.source), stage, this.layout);
+                this.plain = new AvelVanillaShader(binding, binding.providedFamily(this.source), binding.shaderInjections(this.source), stage, this.layout, this.readsOnlyHostInputs);
                 return this.plain;
             }
-            AvelVanillaShader created = new AvelVanillaShader(binding, dimension, family, null, binding.shaderInjections(this.source), stage, this.layout);
+            AvelVanillaShader created = new AvelVanillaShader(binding, family, binding.shaderInjections(this.source), stage, this.layout, this.readsOnlyHostInputs);
             this.forced.put(family, created);
             return created;
         }

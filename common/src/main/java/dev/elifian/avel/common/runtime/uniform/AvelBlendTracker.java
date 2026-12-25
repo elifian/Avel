@@ -2,7 +2,6 @@
 package dev.elifian.avel.common.runtime.uniform;
 
 import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBlend;
 import java.util.HashMap;
 import java.util.Map;
@@ -11,7 +10,6 @@ public final class AvelBlendTracker {
     private static final int GL_ZERO = GlStateManager.SourceFactor.ZERO.value;
     private static final int GL_ONE = GlStateManager.SourceFactor.ONE.value;
     private static final Map<Integer, ChaosGpuBlend.Factor> GPU_FACTOR_BY_GL_ENUM = gpuFactorsByGlEnum();
-    private static final SavedBlend RESYNC_SCRATCH = new SavedBlend();
 
     private static boolean isEnabled;
     private static int cachedSourceRgb = GL_ONE;
@@ -23,14 +21,6 @@ public final class AvelBlendTracker {
     private static int sourceAlpha = GL_ONE;
     private static int destinationAlpha = GL_ZERO;
     private static ChaosGpuBlend currentBlend;
-
-    public static final class SavedBlend {
-        private boolean isEnabled;
-        private int sourceRgb;
-        private int destinationRgb;
-        private int sourceAlpha;
-        private int destinationAlpha;
-    }
 
     private AvelBlendTracker() {
     }
@@ -88,26 +78,6 @@ public final class AvelBlendTracker {
         return currentBlend;
     }
 
-    public static void save(SavedBlend into) {
-        into.isEnabled = isEnabled;
-        into.sourceRgb = sourceRgb;
-        into.destinationRgb = destinationRgb;
-        into.sourceAlpha = sourceAlpha;
-        into.destinationAlpha = destinationAlpha;
-    }
-
-    public static void restore(SavedBlend saved, boolean hasPerAttachmentBlending) {
-        if (hasPerAttachmentBlending) invalidateGlStateManagerCache();
-        RenderSystem.blendFuncSeparate(saved.sourceRgb, saved.destinationRgb, saved.sourceAlpha, saved.destinationAlpha);
-        if (saved.isEnabled) RenderSystem.enableBlend();
-        else RenderSystem.disableBlend();
-    }
-
-    public static void resync() {
-        save(RESYNC_SCRATCH);
-        restore(RESYNC_SCRATCH, true);
-    }
-
     private static Map<Integer, ChaosGpuBlend.Factor> gpuFactorsByGlEnum() {
         Map<Integer, ChaosGpuBlend.Factor> factors = new HashMap<>();
         for (ChaosGpuBlend.Factor factor : ChaosGpuBlend.Factor.values()) {
@@ -122,12 +92,6 @@ public final class AvelBlendTracker {
         sourceAlpha = newSourceAlpha;
         destinationAlpha = newDestinationAlpha;
         currentBlend = null;
-    }
-
-    private static void invalidateGlStateManagerCache() {
-        RenderSystem.disableBlend();
-        int factorDifferingFromCache = cachedSourceRgb == GL_ZERO ? GL_ONE : GL_ZERO;
-        RenderSystem.blendFuncSeparate(factorDifferingFromCache, factorDifferingFromCache, factorDifferingFromCache, factorDifferingFromCache);
     }
 
     private static ChaosGpuBlend.Factor gpuFactor(int glFactor) {

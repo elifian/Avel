@@ -163,6 +163,30 @@ final class AvelMaterialRegistryImplTest {
         assertEquals(-1, registry.blockId(Blocks.STONE));
     }
 
+    @Test
+    void preparedIdsFollowLaterOverrides() {
+        AvelMaterialRegistryImpl registry = registry("90 stone");
+        registry.prepare(materials("91 stone dirt")).join();
+        registry.assignBlockId(Blocks.DIRT, 5);
+
+        registry.install(materials("91 stone dirt"));
+        assertEquals(91, registry.blockId(Blocks.STONE));
+        assertEquals(5, registry.blockId(Blocks.DIRT));
+    }
+
+    @Test
+    void reinstalledMaterialsFollowOverrides() {
+        AvelMaterialRegistryImpl registry = registry("90 stone");
+        assertEquals(90, registry.blockId(Blocks.STONE));
+        registry.install(AvelMaterials.EMPTY);
+        registry.assignBlockId(Blocks.STONE, 7);
+
+        registry.install(materials("90 stone"));
+        assertEquals(7, registry.blockId(Blocks.STONE));
+        registry.forgetBlock(Blocks.STONE);
+        assertEquals(90, registry.blockId(Blocks.STONE));
+    }
+
     private static AvelMaterialRegistryImpl registry(String... lines) {
         AvelMaterialRegistryImpl registry = new AvelMaterialRegistryImpl();
         registry.install(materials(lines));

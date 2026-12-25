@@ -6,13 +6,14 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
 import dev.elifian.avel.common.runtime.material.id.AvelDrawIds;
 import dev.elifian.avel.common.runtime.material.id.AvelMaterialIds;
-import dev.elifian.avel.common.world.AvelWorld;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.resources.model.ModelBakery;
 //#if MC < 1.21.1
 //$$ import com.mojang.blaze3d.vertex.BufferBuilder;
 //$$ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -39,7 +40,8 @@ public final class AvelTranslucentEntityDraws {
 //#else
     //$$ public static boolean hold(RenderType type, BufferBuilder.RenderedBuffer mesh) {
 //#endif
-        if (!isCapturing || AvelWorld.runtime().isRenderingShadow()) return false;
+        // Crack layers sort on upload too, yet they multiply the opaque block under them in the destroy overlay phase.
+        if (!isCapturing || AvelWorld.runtime().isRenderingShadow() || ModelBakery.DESTROY_TYPES.contains(type)) return false;
         if (heldCount == HELD_DRAWS.size()) HELD_DRAWS.add(new HeldDraw());
         HeldDraw held = HELD_DRAWS.get(heldCount++);
         held.type = type;

@@ -4,16 +4,17 @@ import static dev.elifian.avel.common.runtime.material.id.AvelDrawIds.NO_ID;
 import static dev.elifian.avel.common.runtime.material.id.AvelPackOnlyMaterialIds.isAssigned;
 
 import dev.elifian.avel.common.api.material.AvelEmission;
+import dev.elifian.avel.common.runtime.AvelGraphRuntime;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.runtime.control.scene.AvelObjectEffectsImpl;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
 import dev.elifian.avel.common.runtime.material.AvelEntityMotion;
 import dev.elifian.avel.common.runtime.material.AvelFrameMaterialUniforms;
 import dev.elifian.avel.common.runtime.material.AvelMaterialRegistryImpl;
 import dev.elifian.avel.common.runtime.material.AvelObjectDrawEffects;
-import dev.elifian.avel.common.runtime.pass.AvelPipelineRuntime;
 import dev.elifian.avel.common.runtime.uniform.AvelFrameWriter;
-import dev.elifian.avel.common.world.AvelWorld;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
+import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
@@ -24,7 +25,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SolidBucketItem;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import org.jetbrains.annotations.Nullable;
 //#if MC < 26.3
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.elifian.avel.common.runtime.material.AvelTranslucentEntityDraws;
@@ -59,6 +62,7 @@ public final class AvelMaterialIds {
     private static final AvelDrawIds UPLOADED_IDS = new AvelDrawIds();
     private static final AvelDrawIds BOUND_IDS = new AvelDrawIds();
     private static final AvelDrawIds IDS_BEFORE_REPLAY = new AvelDrawIds();
+    private static final AvelDrawIds RETAINED_IDS = new AvelDrawIds();
     private static final AvelItemIdStack SAVED_ITEM_IDS = new AvelItemIdStack();
     private static final AvelEntityMotion ENTITY_MOTION = new AvelEntityMotion();
     private static final Reference2IntOpenHashMap<TrimMaterial> TRIM_ITEM_IDS = new Reference2IntOpenHashMap<>();
@@ -103,18 +107,43 @@ public final class AvelMaterialIds {
     }
 
     public static void drawUnder(AvelDrawIds ids, Runnable draw) {
-        IDS_BEFORE_REPLAY.copyFrom(QUEUED_IDS);
-        QUEUED_IDS.copyFrom(ids);
-        queuedDrawDepth++;
+        enterIds(ids);
         try {
             draw.run();
         } finally {
-            queuedDrawDepth--;
-            QUEUED_IDS.copyFrom(IDS_BEFORE_REPLAY);
+            exitIds();
         }
     }
 
-    public static void bind(AvelPipelineRuntime pipeline) {
+    /**
+     * Binds ChaosLib retained geometry showing block entities of the block under the ids the block's vanilla block entity
+     * renderer draws with. One bind covers every instance, so the default state stands for all of them.
+     */
+    public static <T> T bindRetained(@Nullable Block blockEntityBlock, Supplier<T> bind) {
+        if (blockEntityBlock == null) return bind.get();
+        RETAINED_IDS.clear();
+        RETAINED_IDS.blockEntityId = materials().blockStateId(blockEntityBlock.defaultBlockState());
+        RETAINED_IDS.emission = materials().emission(blockEntityBlock);
+        enterIds(RETAINED_IDS);
+        try {
+            return bind.get();
+        } finally {
+            exitIds();
+        }
+    }
+
+    private static void enterIds(AvelDrawIds ids) {
+        IDS_BEFORE_REPLAY.copyFrom(QUEUED_IDS);
+        QUEUED_IDS.copyFrom(ids);
+        queuedDrawDepth++;
+    }
+
+    private static void exitIds() {
+        queuedDrawDepth--;
+        QUEUED_IDS.copyFrom(IDS_BEFORE_REPLAY);
+    }
+
+    public static void bind(AvelGraphRuntime pipeline) {
         boolean isDrawingQueuedGeometry = queuedDrawDepth > 0;
         BOUND_IDS.copyFrom(isDrawingQueuedGeometry ? QUEUED_IDS : NO_DRAW_IDS);
         if (renderTypeEmission.isEmissive()) BOUND_IDS.emission = renderTypeEmission;
@@ -138,13 +167,13 @@ public final class AvelMaterialIds {
         entityIdBeforeSpecialPart = NO_ID;
         queuedDrawDepth = 0;
         blockEntityDraw = BlockEntityDraw.NONE;
-        AvelPipelineRuntime pipeline = activePipeline();
+        AvelGraphRuntime pipeline = activePipeline();
         if (pipeline != null) uploadIfChanged(pipeline, NO_DRAW_IDS);
     }
 
     private static void writeEntity(Entity rendered, float partialTick, AvelDrawIds ids) {
         if (AvelWorld.isActive()) {
-            AvelPipelineRuntime pipeline = activePipeline();
+            AvelGraphRuntime pipeline = activePipeline();
             if (pipeline != null && pipeline.isRenderingShadow()) ids.clearMotion();
             else ENTITY_MOTION.writeMotion(rendered, partialTick, ids);
             ids.entityId = entityId(rendered);
@@ -262,12 +291,12 @@ public final class AvelMaterialIds {
         blockEntityDraw = BlockEntityDraw.NONE;
     }
 
-    private static AvelPipelineRuntime activePipeline() {
-        if (AvelWorld.runtime() instanceof AvelPipelineRuntime pipeline && pipeline.isActive()) return pipeline;
+    private static AvelGraphRuntime activePipeline() {
+        if (AvelWorld.runtime() instanceof AvelGraphRuntime pipeline && pipeline.isActive()) return pipeline;
         return null;
     }
 
-    private static void uploadIfChanged(AvelPipelineRuntime pipeline, AvelDrawIds ids) {
+    private static void uploadIfChanged(AvelGraphRuntime pipeline, AvelDrawIds ids) {
         if (UPLOADED_IDS.matches(ids)) return;
         UPLOADED_IDS.copyFrom(ids);
         pipeline.writeMaterialIds(ids.entityId, ids.blockEntityId, ids.itemId);
@@ -417,14 +446,16 @@ public final class AvelMaterialIds {
 
     //#if MC < 26.3
     public static void emit(MultiBufferSource.BufferSource source) {
-        if (isFlushingQueuedGeometry || source == Minecraft.getInstance().renderBuffers().crumblingBufferSource()) return;
+        if (isFlushingQueuedGeometry || source == Minecraft.getInstance().renderBuffers().crumblingBufferSource()) {
+            return;
+        }
         if (blockEntityDraw == BlockEntityDraw.QUEUED && source == queuedSource) return;
         if (EMITTING_IDS.matches(QUEUED_IDS)) {
             queueUnder(source);
             return;
         }
         if (!RenderSystem.isOnRenderThread()) return;
-        AvelPipelineRuntime pipeline = activePipeline();
+        AvelGraphRuntime pipeline = activePipeline();
         if (pipeline != null) drawGeometryQueuedUnderPreviousIds(source);
         QUEUED_IDS.copyFrom(EMITTING_IDS);
         queueUnder(source);

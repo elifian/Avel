@@ -1,11 +1,11 @@
 package dev.elifian.avel.common.runtime.material;
 
 import dev.elifian.avel.common.api.material.AvelEmission;
-import dev.elifian.avel.common.mixin.render.client.pipeline.GameRendererAccessor;
-import dev.elifian.avel.common.world.hook.AvelFrameHooks;
+import dev.elifian.avel.common.glsl.layout.AvelFrameLayout;
+import dev.elifian.avel.common.mixin.access.GameRendererAccessor;
+import dev.elifian.avel.common.runtime.host.AvelWorldFrame;
 import dev.elifian.avel.common.runtime.material.id.AvelDrawIds;
 import dev.elifian.avel.common.runtime.material.id.AvelHeldBlocks;
-import dev.elifian.avel.common.runtime.uniform.AvelFrameLayout;
 import dev.elifian.avel.common.runtime.uniform.AvelFrameWriter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -73,7 +73,7 @@ public final class AvelFrameMaterialUniforms {
     }
 
     private static BlockPos outlinedBlockPosition(Minecraft minecraft) {
-        if (minecraft.level == null || AvelFrameHooks.isRenderingRegion()) return null;
+        if (minecraft.level == null || AvelWorldFrame.isRenderingRegion()) return null;
         if (!(minecraft.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return null;
         boolean isOutlineShown = ((GameRendererAccessor) minecraft.gameRenderer).avel$shouldRenderBlockOutline();
         return isOutlineShown ? hit.getBlockPos() : null;

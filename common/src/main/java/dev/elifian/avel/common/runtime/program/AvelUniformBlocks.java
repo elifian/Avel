@@ -1,16 +1,15 @@
 package dev.elifian.avel.common.runtime.program;
 
-import dev.elifian.avel.common.glsl.transform.AvelGlslTransformer;
+import dev.elifian.avel.common.glsl.layout.AvelFrameLayout;
 import dev.elifian.avel.common.profiler.AvelProfiler;
+import dev.elifian.avel.common.runtime.graph.AvelFrameResources;
 import dev.elifian.avel.common.runtime.uniform.AvelCustomUniforms;
 import dev.elifian.avel.common.runtime.uniform.AvelExpression;
-import dev.elifian.avel.common.runtime.uniform.AvelFrameLayout;
 import dev.elifian.avel.common.runtime.uniform.AvelFrameWriter;
 import dev.elifian.avel.common.runtime.uniform.world.AvelBiomeScope;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBuffer;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBufferUsage;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
-import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPass;
 import java.nio.ByteBuffer;
 import java.util.HashMap;
 import java.util.Map;
@@ -101,12 +100,10 @@ public final class AvelUniformBlocks {
         this.frame.markUploaded();
     }
 
-    void bindTo(ChaosGpuPass pass, boolean usesCustomBlock) {
-        uploadFrameChanges();
-        pass.uniformBlock(AvelFrameLayout.BLOCK_NAME, AvelFrameLayout.BINDING, this.frameBuffer);
-        if (usesCustomBlock && this.customBuffer != null) {
-            pass.uniformBlock(AvelGlslTransformer.CUSTOM_BLOCK_NAME, AvelGlslTransformer.CUSTOM_BLOCK_BINDING, this.customBuffer);
-        }
+    /** Registers the blocks under the names transformed programs declare their slots by. */
+    public void addTo(AvelFrameResources resources) {
+        resources.addFixed(AvelFrameLayout.BLOCK_NAME, this.frameBuffer);
+        if (this.customBuffer != null) resources.addFixed(AvelFrameLayout.CUSTOM_BLOCK_NAME, this.customBuffer);
     }
 
     public void close() {

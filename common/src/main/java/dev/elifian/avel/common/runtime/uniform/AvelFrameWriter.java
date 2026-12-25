@@ -1,5 +1,6 @@
 package dev.elifian.avel.common.runtime.uniform;
 
+import dev.elifian.avel.common.glsl.layout.AvelFrameLayout;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import org.joml.Matrix4fc;

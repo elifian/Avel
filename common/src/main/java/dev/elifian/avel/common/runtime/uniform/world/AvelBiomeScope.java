@@ -1,7 +1,8 @@
 package dev.elifian.avel.common.runtime.uniform.world;
 
-import dev.elifian.avel.common.mixin.scene.client.BiomeAccessor;
+import dev.elifian.avel.common.mixin.access.BiomeAccessor;
 import dev.elifian.avel.common.runtime.uniform.AvelFrameWriter;
+import dev.elifian.avel.common.shader.host.AvelBiomeCategory;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -26,7 +27,7 @@ public final class AvelBiomeScope {
     private static final float[] PRECIPITATION_SNOW = {2.0f};
     private static final float[] UNKNOWN_CONSTANT = {-1.0f};
     private static final float UNKNOWN_BIOME_ID = -1.0f;
-    private static final BiomeCategory UNTAGGED_CATEGORY = BiomeCategory.PLAINS;
+    private static final AvelBiomeCategory UNTAGGED_CATEGORY = AvelBiomeCategory.PLAINS;
     private static final Map<String, float[]> CATEGORY_CONSTANTS = categoryConstants();
     private static final Map<ResourceKey<Biome>, Integer> VANILLA_IDS = new HashMap<>();
 
@@ -86,14 +87,33 @@ public final class AvelBiomeScope {
         VANILLA_IDS.putIfAbsent(key, VANILLA_IDS.size());
     }
 
+    /** The {@code BIOME_*} constants of registry by name, with the ids {@link #update} reports. */
+    public static Map<String, Integer> biomeConstants(Registry<Biome> registry) {
+        Map<ResourceKey<Biome>, Integer> ids = biomeIds(registry);
+        Map<String, Integer> constants = new HashMap<>();
+        for (ResourceKey<Biome> key : registry.registryKeySet()) constants.put(biomeConstantName(key.location()), ids.get(key));
+        return constants;
+    }
+
+    /** The {@code BIOME_*} constants of the vanilla biomes, for a pack loaded before any level gives a registry. */
+    public static Map<String, Integer> vanillaBiomeConstants() {
+        Map<String, Integer> constants = new HashMap<>();
+        for (ResourceKey<Biome> key : VANILLA_IDS.keySet()) constants.put(biomeConstantName(key.location()), VANILLA_IDS.get(key));
+        return constants;
+    }
+
+    /** Vanilla biomes keep their ids; the others follow in registry order. */
+    private static Map<ResourceKey<Biome>, Integer> biomeIds(Registry<Biome> registry) {
+        Map<ResourceKey<Biome>, Integer> ids = new HashMap<>(VANILLA_IDS);
+        for (ResourceKey<Biome> key : registry.registryKeySet()) ids.computeIfAbsent(key, ignored -> ids.size());
+        return ids;
+    }
+
     private void rebuildBiomeConstants(Registry<Biome> registry) {
         this.biomeIds.clear();
-        this.biomeIds.putAll(VANILLA_IDS);
+        this.biomeIds.putAll(biomeIds(registry));
         this.biomeConstants.clear();
-        for (ResourceKey<Biome> key : registry.registryKeySet()) {
-            int id = this.biomeIds.computeIfAbsent(key, ignored -> this.biomeIds.size());
-            this.biomeConstants.put(biomeConstantName(key.location()), new float[] {id});
-        }
+        for (ResourceKey<Biome> key : registry.registryKeySet()) this.biomeConstants.put(biomeConstantName(key.location()), new float[] {this.biomeIds.get(key)});
     }
 
     private static String biomeConstantName(ResourceLocation key) {
@@ -102,7 +122,7 @@ public final class AvelBiomeScope {
         return BIOME_CONSTANT_PREFIX + name.toUpperCase(Locale.ROOT).replace('/', '_');
     }
 
-    private static BiomeCategory category(Holder<Biome> biome) {
+    private static AvelBiomeCategory category(Holder<Biome> biome) {
         for (CategoryTag categoryTag : CATEGORY_TAGS_BY_PRIORITY) {
             if (biome.is(categoryTag.tag())) return categoryTag.category();
         }
@@ -125,22 +145,18 @@ public final class AvelBiomeScope {
 
     private static Map<String, float[]> categoryConstants() {
         Map<String, float[]> constants = new HashMap<>();
-        for (BiomeCategory category : BiomeCategory.values()) {
+        for (AvelBiomeCategory category : AvelBiomeCategory.values()) {
             constants.put(CATEGORY_CONSTANT_PREFIX + category.name(), new float[] {category.ordinal()});
         }
         return constants;
     }
 
-    private enum BiomeCategory {
-        NONE, TAIGA, EXTREME_HILLS, JUNGLE, MESA, PLAINS, SAVANNA, ICY, THE_END, BEACH, FOREST, OCEAN, DESERT, RIVER, SWAMP, MUSHROOM, NETHER, MOUNTAIN, UNDERGROUND
-    }
-
-    private record CategoryTag(TagKey<Biome> tag, BiomeCategory category) {
+    private record CategoryTag(TagKey<Biome> tag, AvelBiomeCategory category) {
     }
 
 //#if MC >= 26.3
-    //$$ private static final List<CategoryTag> CATEGORY_TAGS_BY_PRIORITY = List.of(new CategoryTag(BiomeTags.WITHOUT_WANDERING_TRADER_SPAWNS, BiomeCategory.NONE), new CategoryTag(BiomeTags.HAS_VILLAGE_SNOWY, BiomeCategory.ICY), new CategoryTag(BiomeTags.IS_HILL, BiomeCategory.EXTREME_HILLS), new CategoryTag(BiomeTags.IS_TAIGA, BiomeCategory.TAIGA), new CategoryTag(BiomeTags.IS_OCEAN, BiomeCategory.OCEAN), new CategoryTag(BiomeTags.IS_JUNGLE, BiomeCategory.JUNGLE), new CategoryTag(BiomeTags.IS_FOREST, BiomeCategory.FOREST), new CategoryTag(BiomeTags.IS_BADLANDS, BiomeCategory.MESA), new CategoryTag(BiomeTags.IS_NETHER, BiomeCategory.NETHER), new CategoryTag(BiomeTags.IS_END, BiomeCategory.THE_END), new CategoryTag(BiomeTags.IS_BEACH, BiomeCategory.BEACH), new CategoryTag(BiomeTags.HAS_DESERT_PYRAMID, BiomeCategory.DESERT), new CategoryTag(BiomeTags.IS_RIVER, BiomeCategory.RIVER), new CategoryTag(BiomeTags.HAS_RUINED_PORTAL_SWAMP, BiomeCategory.SWAMP), new CategoryTag(BiomeTags.WITHOUT_ZOMBIE_SIEGES, BiomeCategory.MUSHROOM), new CategoryTag(BiomeTags.IS_MOUNTAIN, BiomeCategory.MOUNTAIN));
+    //$$ private static final List<CategoryTag> CATEGORY_TAGS_BY_PRIORITY = List.of(new CategoryTag(BiomeTags.WITHOUT_WANDERING_TRADER_SPAWNS, AvelBiomeCategory.NONE), new CategoryTag(BiomeTags.HAS_VILLAGE_SNOWY, AvelBiomeCategory.ICY), new CategoryTag(BiomeTags.IS_HILL, AvelBiomeCategory.EXTREME_HILLS), new CategoryTag(BiomeTags.IS_TAIGA, AvelBiomeCategory.TAIGA), new CategoryTag(BiomeTags.IS_OCEAN, AvelBiomeCategory.OCEAN), new CategoryTag(BiomeTags.IS_JUNGLE, AvelBiomeCategory.JUNGLE), new CategoryTag(BiomeTags.IS_FOREST, AvelBiomeCategory.FOREST), new CategoryTag(BiomeTags.IS_BADLANDS, AvelBiomeCategory.MESA), new CategoryTag(BiomeTags.IS_NETHER, AvelBiomeCategory.NETHER), new CategoryTag(BiomeTags.IS_END, AvelBiomeCategory.THE_END), new CategoryTag(BiomeTags.IS_BEACH, AvelBiomeCategory.BEACH), new CategoryTag(BiomeTags.HAS_DESERT_PYRAMID, AvelBiomeCategory.DESERT), new CategoryTag(BiomeTags.IS_RIVER, AvelBiomeCategory.RIVER), new CategoryTag(BiomeTags.HAS_RUINED_PORTAL_SWAMP, AvelBiomeCategory.SWAMP), new CategoryTag(BiomeTags.WITHOUT_ZOMBIE_SIEGES, AvelBiomeCategory.MUSHROOM), new CategoryTag(BiomeTags.IS_MOUNTAIN, AvelBiomeCategory.MOUNTAIN));
 //#else
-    private static final List<CategoryTag> CATEGORY_TAGS_BY_PRIORITY = List.of(new CategoryTag(BiomeTags.WITHOUT_WANDERING_TRADER_SPAWNS, BiomeCategory.NONE), new CategoryTag(BiomeTags.HAS_VILLAGE_SNOWY, BiomeCategory.ICY), new CategoryTag(BiomeTags.IS_HILL, BiomeCategory.EXTREME_HILLS), new CategoryTag(BiomeTags.IS_TAIGA, BiomeCategory.TAIGA), new CategoryTag(BiomeTags.IS_OCEAN, BiomeCategory.OCEAN), new CategoryTag(BiomeTags.IS_JUNGLE, BiomeCategory.JUNGLE), new CategoryTag(BiomeTags.IS_FOREST, BiomeCategory.FOREST), new CategoryTag(BiomeTags.IS_BADLANDS, BiomeCategory.MESA), new CategoryTag(BiomeTags.IS_NETHER, BiomeCategory.NETHER), new CategoryTag(BiomeTags.IS_END, BiomeCategory.THE_END), new CategoryTag(BiomeTags.IS_BEACH, BiomeCategory.BEACH), new CategoryTag(BiomeTags.HAS_DESERT_PYRAMID, BiomeCategory.DESERT), new CategoryTag(BiomeTags.IS_RIVER, BiomeCategory.RIVER), new CategoryTag(BiomeTags.HAS_CLOSER_WATER_FOG, BiomeCategory.SWAMP), new CategoryTag(BiomeTags.PLAYS_UNDERWATER_MUSIC, BiomeCategory.UNDERGROUND), new CategoryTag(BiomeTags.WITHOUT_ZOMBIE_SIEGES, BiomeCategory.MUSHROOM), new CategoryTag(BiomeTags.IS_MOUNTAIN, BiomeCategory.MOUNTAIN));
+    private static final List<CategoryTag> CATEGORY_TAGS_BY_PRIORITY = List.of(new CategoryTag(BiomeTags.WITHOUT_WANDERING_TRADER_SPAWNS, AvelBiomeCategory.NONE), new CategoryTag(BiomeTags.HAS_VILLAGE_SNOWY, AvelBiomeCategory.ICY), new CategoryTag(BiomeTags.IS_HILL, AvelBiomeCategory.EXTREME_HILLS), new CategoryTag(BiomeTags.IS_TAIGA, AvelBiomeCategory.TAIGA), new CategoryTag(BiomeTags.IS_OCEAN, AvelBiomeCategory.OCEAN), new CategoryTag(BiomeTags.IS_JUNGLE, AvelBiomeCategory.JUNGLE), new CategoryTag(BiomeTags.IS_FOREST, AvelBiomeCategory.FOREST), new CategoryTag(BiomeTags.IS_BADLANDS, AvelBiomeCategory.MESA), new CategoryTag(BiomeTags.IS_NETHER, AvelBiomeCategory.NETHER), new CategoryTag(BiomeTags.IS_END, AvelBiomeCategory.THE_END), new CategoryTag(BiomeTags.IS_BEACH, AvelBiomeCategory.BEACH), new CategoryTag(BiomeTags.HAS_DESERT_PYRAMID, AvelBiomeCategory.DESERT), new CategoryTag(BiomeTags.IS_RIVER, AvelBiomeCategory.RIVER), new CategoryTag(BiomeTags.HAS_CLOSER_WATER_FOG, AvelBiomeCategory.SWAMP), new CategoryTag(BiomeTags.PLAYS_UNDERWATER_MUSIC, AvelBiomeCategory.UNDERGROUND), new CategoryTag(BiomeTags.WITHOUT_ZOMBIE_SIEGES, AvelBiomeCategory.MUSHROOM), new CategoryTag(BiomeTags.IS_MOUNTAIN, AvelBiomeCategory.MOUNTAIN));
 //#endif
 }

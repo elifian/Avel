@@ -2,8 +2,8 @@ package dev.elifian.avel.common.runtime.uniform.world;
 
 import dev.elifian.avel.common.api.control.AvelSceneValue;
 import dev.elifian.avel.common.runtime.control.scene.AvelSceneControlImpl;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
 import dev.elifian.avel.common.runtime.uniform.AvelFrameWriter;
-import dev.elifian.avel.common.world.AvelWorld;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.DimensionType;

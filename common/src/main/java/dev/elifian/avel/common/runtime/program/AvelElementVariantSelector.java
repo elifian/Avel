@@ -2,9 +2,10 @@ package dev.elifian.avel.common.runtime.program;
 
 import dev.elifian.avel.common.api.control.AvelElementMode;
 import dev.elifian.avel.common.api.control.AvelSkyElement;
+import dev.elifian.avel.common.glsl.program.AvelProgramSource;
 import dev.elifian.avel.common.pack.compat.AvelElementVariantPacks;
 import dev.elifian.avel.common.pack.compat.AvelElementVariantPlan;
-import dev.elifian.avel.common.pack.program.AvelProgramSource;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
@@ -23,14 +24,19 @@ public final class AvelElementVariantSelector {
         return sourcesBySet != null ? sourcesBySet : new AvelProgramSource[] {baseSource};
     }
 
-    boolean selectForFrame() {
+    public boolean selectForFrame() {
         if (this.variants == null) return false;
         int previousSet = this.currentSet;
         this.currentSet = this.variants.plan().variantSet(this.currentMode);
         return this.currentSet != previousSet;
     }
 
-    Map<String, String> optionsOf(int set) {
+    /** Option values each set replaces, by set index; one empty map when the pack declares no element variants. */
+    public List<Map<String, String>> overridesBySet() {
+        return this.variants == null ? List.of(Map.of()) : this.variants.plan().overridesBySet();
+    }
+
+    public Map<String, String> optionsOf(int set) {
         return this.variants == null ? Map.of() : this.variants.plan().overridesBySet().get(set);
     }
 
@@ -39,7 +45,7 @@ public final class AvelElementVariantSelector {
         return flags.get(key);
     }
 
-    int currentSet() {
+    public int currentSet() {
         return this.currentSet;
     }
 }

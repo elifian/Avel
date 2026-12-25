@@ -10,6 +10,8 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.Util;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -21,6 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
+import org.jetbrains.annotations.Nullable;
 
 public final class AvelMaterialRegistryImpl implements AvelMaterialRegistry {
     public static final int UNASSIGNED = -1;
@@ -42,15 +45,59 @@ public final class AvelMaterialRegistryImpl implements AvelMaterialRegistry {
     private volatile AvelMaterialDefaults defaults = AvelMaterialDefaults.EMPTY;
     private volatile ResolvedIds resolvedIds;
     private volatile int changeCount;
+    /** Counts every change but installs; a table resolved in the background holds only for the version it read. */
+    private int overridesVersion;
+    private @Nullable Resolved prepared;
+    private @Nullable Resolved uninstalled;
 
     private record ResolvedIds(Reference2IntOpenHashMap<BlockState> blockStates, Reference2IntOpenHashMap<Item> items, Reference2IntOpenHashMap<EntityType<?>> entities) {
     }
 
+    /** The ids of one pack's materials, resolved against overrides of one version. */
+    private record Resolved(AvelMaterials materials, int overridesVersion, AvelPackMaterialMatchers matchers, ResolvedIds ids) {
+    }
+
+    /**
+     * Takes materials for every later lookup. A table {@link #prepare} resolved for them, or the one of the materials
+     * installed before, is taken as is; otherwise the first lookup resolves every registered block state, item and entity.
+     */
     public synchronized void install(AvelMaterials materials) {
         if (materials.equals(this.installedMaterials)) return;
+        ResolvedIds current = this.resolvedIds;
+        Resolved previous = current == null ? null : new Resolved(this.installedMaterials, this.overridesVersion, this.packMatchers, current);
+        Resolved ready = this.isCurrent(this.prepared, materials) ? this.prepared : this.isCurrent(this.uninstalled, materials) ? this.uninstalled : null;
         this.installedMaterials = materials;
-        this.packMatchers = AvelPackMaterialMatchers.parse(materials);
-        markChanged();
+        this.packMatchers = ready != null ? ready.matchers() : AvelPackMaterialMatchers.parse(materials);
+        this.resolvedIds = ready != null ? ready.ids() : null;
+        this.changeCount++;
+        if (previous != null) this.uninstalled = previous;
+    }
+
+    /**
+     * Resolves the ids of materials on a background thread, so {@link #install} of the same materials does not resolve
+     * them on the thread of the first lookup.
+     */
+    public CompletableFuture<Void> prepare(AvelMaterials materials) {
+        Sources sources;
+        int version;
+        synchronized (this) {
+            boolean isInstalled = materials.equals(this.installedMaterials) && this.resolvedIds != null;
+            if (isInstalled || this.isCurrent(this.prepared, materials) || this.isCurrent(this.uninstalled, materials)) return CompletableFuture.completedFuture(null);
+            version = this.overridesVersion;
+            sources = new Sources(new IdentityHashMap<>(this.stateIdOverrides), new IdentityHashMap<>(this.blockIdOverrides), new IdentityHashMap<>(this.blockLikeReferences), new IdentityHashMap<>(this.itemIdOverrides), new IdentityHashMap<>(this.itemLikeReferences), new IdentityHashMap<>(this.entityIdOverrides), new IdentityHashMap<>(this.entityLikeReferences), this.defaults, AvelPackMaterialMatchers.EMPTY);
+        }
+        return CompletableFuture.runAsync(() -> this.storePrepared(materials, version, sources.withMatchers(AvelPackMaterialMatchers.parse(materials))), Util.backgroundExecutor());
+    }
+
+    private void storePrepared(AvelMaterials materials, int version, Sources sources) {
+        ResolvedIds ids = sources.resolveAll();
+        synchronized (this) {
+            if (version == this.overridesVersion) this.prepared = new Resolved(materials, version, sources.matchers(), ids);
+        }
+    }
+
+    private boolean isCurrent(@Nullable Resolved resolved, AvelMaterials materials) {
+        return resolved != null && resolved.overridesVersion() == this.overridesVersion && resolved.materials().equals(materials);
     }
 
     public void loadDefaults(ResourceManager resources) {
@@ -293,91 +340,98 @@ public final class AvelMaterialRegistryImpl implements AvelMaterialRegistry {
     private void markChanged() {
         this.resolvedIds = null;
         this.changeCount++;
+        this.overridesVersion++;
     }
 
     private ResolvedIds resolvedIds() {
         ResolvedIds current = this.resolvedIds;
         if (current != null) return current;
         synchronized (this) {
-            if (this.resolvedIds == null) this.resolvedIds = resolveAllRegisteredIds();
+            if (this.resolvedIds == null) this.resolvedIds = this.liveSources().resolveAll();
             return this.resolvedIds;
         }
     }
 
-    private ResolvedIds resolveAllRegisteredIds() {
-        Reference2IntOpenHashMap<BlockState> blockStates = createIdMap();
-        for (BlockState state : Block.BLOCK_STATE_REGISTRY) {
-            blockStates.put(state, resolveState(state, LIKE_CHAIN_START));
+    /** Reads the fields themselves, so only while holding this registry's lock. */
+    private Sources liveSources() {
+        return new Sources(this.stateIdOverrides, this.blockIdOverrides, this.blockLikeReferences, this.itemIdOverrides, this.itemLikeReferences, this.entityIdOverrides, this.entityLikeReferences, this.defaults, this.packMatchers);
+    }
+
+    private synchronized int resolveStateOutsideRegistry(BlockState state) {
+        return this.liveSources().state(state, LIKE_CHAIN_START);
+    }
+
+    private synchronized int resolveUncachedItem(Item item) {
+        return this.liveSources().item(item, LIKE_CHAIN_START);
+    }
+
+    private synchronized int resolveUncachedEntity(EntityType<?> type) {
+        return this.liveSources().entity(type, LIKE_CHAIN_START);
+    }
+
+    /** What the id of a block state, item or entity follows from: overrides, like references, defaults, then the pack. */
+    private record Sources(Map<BlockState, Integer> stateIds, Map<Block, Integer> blockIds, Map<Block, Block> blockLike, Map<Item, Integer> itemIds, Map<Item, Item> itemLike, Map<EntityType<?>, Integer> entityIds, Map<EntityType<?>, EntityType<?>> entityLike, AvelMaterialDefaults defaults, AvelPackMaterialMatchers matchers) {
+        Sources withMatchers(AvelPackMaterialMatchers parsed) {
+            return new Sources(this.stateIds, this.blockIds, this.blockLike, this.itemIds, this.itemLike, this.entityIds, this.entityLike, this.defaults, parsed);
         }
-        Reference2IntOpenHashMap<Item> items = createIdMap();
-        for (Item item : BuiltInRegistries.ITEM) items.put(item, resolveItem(item, LIKE_CHAIN_START));
-        Reference2IntOpenHashMap<EntityType<?>> entities = createIdMap();
-        for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) {
-            entities.put(type, resolveEntity(type, LIKE_CHAIN_START));
+
+        ResolvedIds resolveAll() {
+            Reference2IntOpenHashMap<BlockState> blockStates = createIdMap();
+            for (BlockState state : Block.BLOCK_STATE_REGISTRY) blockStates.put(state, this.state(state, LIKE_CHAIN_START));
+            Reference2IntOpenHashMap<Item> items = createIdMap();
+            for (Item item : BuiltInRegistries.ITEM) items.put(item, this.item(item, LIKE_CHAIN_START));
+            Reference2IntOpenHashMap<EntityType<?>> entities = createIdMap();
+            for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) entities.put(type, this.entity(type, LIKE_CHAIN_START));
+            return new ResolvedIds(blockStates, items, entities);
         }
-        return new ResolvedIds(blockStates, items, entities);
+
+        int state(BlockState state, int likeChainLength) {
+            Integer overrideId = this.stateIds.get(state);
+            if (overrideId != null) return overrideId;
+            Block block = state.getBlock();
+            overrideId = this.blockIds.get(block);
+            if (overrideId != null) return overrideId;
+            Block reference = this.blockLike.get(block);
+            if (reference == null) {
+                overrideId = this.defaults.blockIds().get(block);
+                if (overrideId != null) return overrideId;
+                reference = this.defaults.blockLike().get(block);
+            }
+            if (shouldFollowLike(block, reference, likeChainLength)) return this.state(AvelBlockStates.copyMatchingProperties(state, reference), likeChainLength + 1);
+            return this.matchers.blockStateId(state);
+        }
+
+        int item(Item item, int likeChainLength) {
+            Integer overrideId = this.itemIds.get(item);
+            if (overrideId != null) return overrideId;
+            Item reference = this.itemLike.get(item);
+            if (reference == null) {
+                overrideId = this.defaults.itemIds().get(item);
+                if (overrideId != null) return overrideId;
+                reference = this.defaults.itemLike().get(item);
+            }
+            if (shouldFollowLike(item, reference, likeChainLength)) return this.item(reference, likeChainLength + 1);
+            return this.matchers.itemId(item);
+        }
+
+        int entity(EntityType<?> type, int likeChainLength) {
+            Integer overrideId = this.entityIds.get(type);
+            if (overrideId != null) return overrideId;
+            EntityType<?> reference = this.entityLike.get(type);
+            if (reference == null) {
+                overrideId = this.defaults.entityIds().get(type);
+                if (overrideId != null) return overrideId;
+                reference = this.defaults.entityLike().get(type);
+            }
+            if (shouldFollowLike(type, reference, likeChainLength)) return this.entity(reference, likeChainLength + 1);
+            return this.matchers.entityId(type);
+        }
     }
 
     private static <T> Reference2IntOpenHashMap<T> createIdMap() {
         Reference2IntOpenHashMap<T> ids = new Reference2IntOpenHashMap<>();
         ids.defaultReturnValue(UNASSIGNED);
         return ids;
-    }
-
-    private synchronized int resolveStateOutsideRegistry(BlockState state) {
-        return resolveState(state, LIKE_CHAIN_START);
-    }
-
-    private synchronized int resolveUncachedItem(Item item) {
-        return resolveItem(item, LIKE_CHAIN_START);
-    }
-
-    private synchronized int resolveUncachedEntity(EntityType<?> type) {
-        return resolveEntity(type, LIKE_CHAIN_START);
-    }
-
-    private int resolveState(BlockState state, int likeChainLength) {
-        Integer overrideId = this.stateIdOverrides.get(state);
-        if (overrideId != null) return overrideId;
-        Block block = state.getBlock();
-        overrideId = this.blockIdOverrides.get(block);
-        if (overrideId != null) return overrideId;
-        Block reference = this.blockLikeReferences.get(block);
-        if (reference == null) {
-            overrideId = this.defaults.blockIds().get(block);
-            if (overrideId != null) return overrideId;
-            reference = this.defaults.blockLike().get(block);
-        }
-        if (shouldFollowLike(block, reference, likeChainLength)) {
-            return resolveState(AvelBlockStates.copyMatchingProperties(state, reference), likeChainLength + 1);
-        }
-        return this.packMatchers.blockStateId(state);
-    }
-
-    private int resolveItem(Item item, int likeChainLength) {
-        Integer overrideId = this.itemIdOverrides.get(item);
-        if (overrideId != null) return overrideId;
-        Item reference = this.itemLikeReferences.get(item);
-        if (reference == null) {
-            overrideId = this.defaults.itemIds().get(item);
-            if (overrideId != null) return overrideId;
-            reference = this.defaults.itemLike().get(item);
-        }
-        if (shouldFollowLike(item, reference, likeChainLength)) return resolveItem(reference, likeChainLength + 1);
-        return this.packMatchers.itemId(item);
-    }
-
-    private int resolveEntity(EntityType<?> type, int likeChainLength) {
-        Integer overrideId = this.entityIdOverrides.get(type);
-        if (overrideId != null) return overrideId;
-        EntityType<?> reference = this.entityLikeReferences.get(type);
-        if (reference == null) {
-            overrideId = this.defaults.entityIds().get(type);
-            if (overrideId != null) return overrideId;
-            reference = this.defaults.entityLike().get(type);
-        }
-        if (shouldFollowLike(type, reference, likeChainLength)) return resolveEntity(reference, likeChainLength + 1);
-        return this.packMatchers.entityId(type);
     }
 
     private static <T> boolean shouldFollowLike(T subject, T reference, int likeChainLength) {

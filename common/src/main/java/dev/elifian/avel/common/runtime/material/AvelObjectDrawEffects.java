@@ -5,7 +5,9 @@ import org.joml.Vector4f;
 import org.joml.Vector4fc;
 
 public record AvelObjectDrawEffects(Vector4fc glow, Vector4fc outline, Vector4fc dissolve, Vector4fc dissolveEdge) {
-    public static final AvelObjectDrawEffects NONE = new AvelObjectDrawEffects(new Vector4f(), new Vector4f(), new Vector4f(), new Vector4f());
+    // JOML's no-argument Vector4f has w = 1, which shaders read as a full glow, outline and edge.
+    private static final Vector4fc OFF = new Vector4f(0.0f);
+    public static final AvelObjectDrawEffects NONE = new AvelObjectDrawEffects(OFF, OFF, OFF, OFF);
 
     private static final float FULL_EDGE_GLOW = 1.0f;
     private static final float UNUSED = 0.0f;

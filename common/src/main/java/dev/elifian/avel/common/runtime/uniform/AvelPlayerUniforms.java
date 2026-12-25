@@ -1,11 +1,11 @@
 package dev.elifian.avel.common.runtime.uniform;
 
+import dev.elifian.avel.common.config.AvelColorProfile;
 import dev.elifian.avel.common.config.AvelConfig;
-import dev.elifian.avel.common.features.colorblindness.AvelColorCorrection;
-import dev.elifian.avel.common.features.colorblindness.AvelColorProfile;
-import dev.elifian.avel.common.features.comfort.AvelComfortFilter;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.runtime.control.override.AvelScopeCamera;
+import dev.elifian.avel.common.runtime.feature.colorblindness.AvelColorCorrection;
+import dev.elifian.avel.common.runtime.feature.comfort.AvelComfortFilter;
 import dev.elifian.avel.common.runtime.material.AvelMaterialRegistryImpl;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -147,6 +147,7 @@ final class AvelPlayerUniforms {
         frame.flag("is_hurt", isHurt);
         frame.flag("is_on_ground", isOnGround);
         frame.flag("is_sneaking", player != null && player.isCrouching());
+        frame.flag("is_alive", player != null && player.isAlive());
         frame.flag("is_sprinting", player != null && player.isSprinting());
     }
 }
