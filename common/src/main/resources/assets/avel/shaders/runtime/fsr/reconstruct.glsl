@@ -16,35 +16,23 @@ uniform mat4 avel_distantInverseProjection;
 uniform vec2 avel_inputSize;
 uniform vec2 avel_jitter;
 
-#ifdef AVEL_COMPUTE
-layout(local_size_x = 8, local_size_y = 8) in;
-layout(rgba16f, binding = 0) writeonly uniform image2D avel_motionImage;
-layout(rgba8, binding = 1) writeonly uniform image2D avel_reactiveImage;
-layout(rgba8, binding = 3) writeonly uniform image2D avel_lumaHistoryImage;
-#ifdef AVEL_SCATTERED_DEPTH
-layout(r32ui, binding = 2) writeonly uniform uimage2D avel_previousDepthImage;
-#endif
-#else
 out vec4 avel_motion;
+// Reactive mask, luma instability, thin feature confidence, disocclusion.
 out vec4 avel_reactive;
 out vec4 avel_lumaHistory;
-#ifdef AVEL_SCATTERED_DEPTH
-out uint avel_previousDepthClear;
-#endif
-#endif
-#ifdef AVEL_SCATTERED_DEPTH
-const uint FAR_DISTANCE_BITS = 0x7F7FFFFFu;
-#endif
 
 const float HAND_DEPTH = 0.56;
 const float SKY_DEPTH = 1.0;
 const float SKY_DISTANCE = 6.0e4;
 const float DEPTH_EPSILON = 1.0e-5;
+const float SWAY_DISTANCE_TOLERANCE = 0.01;
 const float HAND_REACTIVE = 0.8;
 const float ENTITY_REACTIVE = 0.6;
 const float TRANSLUCENT_REACTIVE = 0.4;
 const vec3 LUMA_WEIGHTS = vec3(0.25, 0.5, 0.25);
 const float LUMA_DISOCCLUSION = 0.06;
+const float DEPTH_CLIP_START = 0.02;
+const float DEPTH_CLIP_END = 0.06;
 const vec2 VELOCITY_SCALE = vec2(3840.0, 2160.0);
 const float STABLE_VELOCITY = 20.0;
 const float THIN_FEATURE_SIMILARITY = 0.9;
@@ -59,13 +47,27 @@ float minOverMax(float first, float second, float bothZero) {
     return largest > 0.0 ? min(first, second) / largest : bothZero;
 }
 
-vec4 previousLumas(ivec2 texel, vec4 motion, float reactive) {
-    vec2 previousUv = (vec2(texel) + 0.5) / avel_inputSize + motion.xy;
-    bool isInside = all(greaterThanEqual(previousUv, vec2(0.0))) && all(lessThanEqual(previousUv, vec2(1.0)));
-    if (avel_hasHistory < 0.5 || !isInside || reactive > 0.0) return vec4(0.0);
-    float previousDistance = texelFetch(avel_previousMotion, ivec2(previousUv * avel_inputSize), 0).z;
-    if (abs(motion.w - previousDistance) > LUMA_DISOCCLUSION * motion.w) return vec4(0.0);
-    return texture(avel_previousLumas, previousUv);
+// Terrain depth is copied before entities, Flywheel and mod geometry draw; their sway proves it belongs to the visible
+// surface by its distance tag (fragment_main_sway_motion.glsl).
+bool ownsSway(vec4 sway, float distance) {
+    return sway.z > 0.0 && abs(sway.z - distance) <= distance * SWAY_DISTANCE_TOLERANCE;
+}
+
+bool isInsideScreen(vec2 uv) {
+    return all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)));
+}
+
+// 1 where the surface lies behind everything the previous frame saw around its previous position. Compares with each
+// texel's own distance, not the dilated one, so a sub-pixel feature the jitter misses does not count as an occluder.
+float disocclusion(ivec2 previousTexel, float expectedPrevious) {
+    ivec2 maxTexel = ivec2(avel_inputSize) - 1;
+    float farthest = 0.0;
+    for (int y = -1; y <= 1; y++) {
+        for (int x = -1; x <= 1; x++) {
+            farthest = max(farthest, texelFetch(avel_previousMotion, clamp(previousTexel + ivec2(x, y), ivec2(0), maxTexel), 0).w);
+        }
+    }
+    return smoothstep(DEPTH_CLIP_START, DEPTH_CLIP_END, (expectedPrevious - farthest) / expectedPrevious);
 }
 
 float lumaInstability(float luma, vec4 history, vec2 motion) {
@@ -108,7 +110,8 @@ float thinFeatureConfidence(float lumas[9]) {
     return 1.0 - lumaMin / max(lumaMax, 1.0e-5);
 }
 
-void store(ivec2 texel, vec4 motion, float reactive) {
+// motion: uv motion, distance of the nearest surface around, distance of the texel's own surface.
+void store(ivec2 texel, vec4 motion, float expectedPrevious, float reactive) {
     ivec2 maxTexel = ivec2(avel_inputSize) - 1;
     float lumas[9];
     for (int y = -1; y <= 1; y++) {
@@ -117,44 +120,43 @@ void store(ivec2 texel, vec4 motion, float reactive) {
         }
     }
     float luma = lumas[NUCLEUS];
-    vec4 history = previousLumas(texel, motion, reactive);
+    vec2 previousUv = (vec2(texel) + 0.5) / avel_inputSize + motion.xy;
+    vec4 history = vec4(0.0);
+    float hidden = 0.0;
+    if (avel_hasHistory > 0.5 && isInsideScreen(previousUv) && expectedPrevious > 0.0) {
+        ivec2 previousTexel = ivec2(previousUv * avel_inputSize);
+        hidden = disocclusion(previousTexel, expectedPrevious);
+        float previousDistance = texelFetch(avel_previousMotion, previousTexel, 0).z;
+        if (reactive <= 0.0 && abs(expectedPrevious - previousDistance) <= LUMA_DISOCCLUSION * expectedPrevious) history = texture(avel_previousLumas, previousUv);
+    }
     vec4 lumaHistory = vec4(luma, history.xyz);
-    vec4 reactiveMasks = vec4(reactive, lumaInstability(luma, history, motion.xy), thinFeatureConfidence(lumas) * (1.0 - reactive), 0.0);
-#ifdef AVEL_COMPUTE
-    imageStore(avel_motionImage, texel, motion);
-    imageStore(avel_reactiveImage, texel, reactiveMasks);
-    imageStore(avel_lumaHistoryImage, texel, lumaHistory);
-#ifdef AVEL_SCATTERED_DEPTH
-    imageStore(avel_previousDepthImage, texel, uvec4(FAR_DISTANCE_BITS));
-#endif
-#else
+    vec4 reactiveMasks = vec4(reactive, lumaInstability(luma, history, motion.xy), thinFeatureConfidence(lumas) * (1.0 - reactive), hidden);
     avel_motion = motion;
     avel_reactive = reactiveMasks;
     avel_lumaHistory = lumaHistory;
-#ifdef AVEL_SCATTERED_DEPTH
-    avel_previousDepthClear = FAR_DISTANCE_BITS;
-#endif
-#endif
 }
 
 void main() {
-#ifdef AVEL_COMPUTE
-    ivec2 texel = ivec2(gl_GlobalInvocationID.xy);
-    if (any(greaterThanEqual(texel, ivec2(avel_inputSize)))) {
+    ivec2 texel = ivec2(gl_FragCoord.xy);
+    ivec2 maxTexel = ivec2(avel_inputSize) - 1;
+    float depth = texelFetch(avel_depth, texel, 0).r;
+    // The hand ignores the camera: its texels move only by the hand's own pose motion (vertex_main_sway_entity_motion.glsl),
+    // and the world around it keeps the world's motion instead of the hand's. A hand drawn without a known pose (a mod's
+    // own first-person renderer, an item swap) takes the hand's mark instead.
+    if (depth < HAND_DEPTH) {
+        vec4 sway = texelFetch(avel_sway, texel, 0);
+        if (sway.z > 0.0) store(texel, vec4(-sway.xy, sway.z, sway.z), sway.z, 0.0);
+        else store(texel, vec4(0.0), 0.0, HAND_REACTIVE);
         return;
     }
-#else
-    ivec2 texel = ivec2(gl_FragCoord.xy);
-#endif
-    ivec2 maxTexel = ivec2(avel_inputSize) - 1;
     float nearestDepth = SKY_DEPTH;
     ivec2 nearest = texel;
     for (int y = -1; y <= 1; y++) {
         for (int x = -1; x <= 1; x++) {
             ivec2 sampleTexel = clamp(texel + ivec2(x, y), ivec2(0), maxTexel);
-            float depth = texelFetch(avel_depth, sampleTexel, 0).r;
-            if (depth < nearestDepth) {
-                nearestDepth = depth;
+            float sampleDepth = texelFetch(avel_depth, sampleTexel, 0).r;
+            if (sampleDepth < nearestDepth && sampleDepth >= HAND_DEPTH) {
+                nearestDepth = sampleDepth;
                 nearest = sampleTexel;
             }
         }
@@ -164,9 +166,9 @@ void main() {
         for (int y = -1; y <= 1; y++) {
             for (int x = -1; x <= 1; x++) {
                 ivec2 sampleTexel = clamp(texel + ivec2(x, y), ivec2(0), maxTexel);
-                float depth = texelFetch(avel_distantDepth, sampleTexel, 0).r;
-                if (depth < nearestDepth) {
-                    nearestDepth = depth;
+                float sampleDepth = texelFetch(avel_distantDepth, sampleTexel, 0).r;
+                if (sampleDepth < nearestDepth) {
+                    nearestDepth = sampleDepth;
                     nearest = sampleTexel;
                     isDistant = true;
                 }
@@ -174,32 +176,35 @@ void main() {
         }
     }
 
-    float depth = texelFetch(avel_depth, texel, 0).r;
     float solidDepth = texelFetch(avel_depthSolid, texel, 0).r;
     float terrainDepth = texelFetch(avel_depthTerrain, texel, 0).r;
     float reactive = 0.0;
     if (depth < solidDepth - DEPTH_EPSILON) {
         reactive = TRANSLUCENT_REACTIVE;
     }
-    if (solidDepth < terrainDepth - DEPTH_EPSILON || texelFetch(avel_sway, texel, 0).z > 0.5) {
+    if (solidDepth < terrainDepth - DEPTH_EPSILON || texelFetch(avel_sway, texel, 0).z < 0.0) {
         reactive = max(reactive, ENTITY_REACTIVE);
     }
 
-    if (nearestDepth < HAND_DEPTH) {
-        store(texel, vec4(0.0), HAND_REACTIVE);
-        return;
-    }
     vec2 uv = (vec2(nearest) + 0.5 - avel_jitter) / avel_inputSize;
     vec4 ndc = vec4(uv * 2.0 - 1.0, nearestDepth * 2.0 - 1.0, 1.0);
     vec4 view = (isDistant ? avel_distantInverseProjection : avel_inverseProjection) * ndc;
     view /= view.w;
     vec4 previous = avel_viewReprojection * view;
     vec2 motion = previous.xy / previous.w * 0.5 + 0.5 - uv;
-    if (!isDistant && nearestDepth <= texelFetch(avel_depthTerrain, nearest, 0).r + DEPTH_EPSILON) {
-        motion -= texelFetch(avel_sway, nearest, 0).xy;
+    vec4 sway = texelFetch(avel_sway, nearest, 0);
+    if (!isDistant && (nearestDepth <= texelFetch(avel_depthTerrain, nearest, 0).r + DEPTH_EPSILON || ownsSway(sway, -view.z))) {
+        motion -= sway.xy;
     }
     bool isSky = nearestDepth >= SKY_DEPTH;
     float distance = isSky ? SKY_DISTANCE : -view.z;
     float expectedPrevious = isSky ? SKY_DISTANCE : previous.w;
-    store(texel, vec4(motion, distance, expectedPrevious), reactive);
+    float ownDistance = distance;
+    if (texel != nearest) {
+        bool isOwnDistant = depth >= SKY_DEPTH && avel_hasDistantDepth;
+        float ownDepth = isOwnDistant ? texelFetch(avel_distantDepth, texel, 0).r : depth;
+        vec4 ownView = (isOwnDistant ? avel_distantInverseProjection : avel_inverseProjection) * vec4(((vec2(texel) + 0.5 - avel_jitter) / avel_inputSize) * 2.0 - 1.0, ownDepth * 2.0 - 1.0, 1.0);
+        ownDistance = ownDepth >= SKY_DEPTH ? SKY_DISTANCE : -ownView.z / ownView.w;
+    }
+    store(texel, vec4(motion, distance, ownDistance), expectedPrevious, reactive);
 }

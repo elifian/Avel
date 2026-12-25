@@ -6,19 +6,21 @@ uniform vec2 avel_outputSize;
 
 out vec4 avel_fragColor;
 
-ivec2 maxTexel;
+// Clamped source columns and rows of the 4x4 footprint, from one left and up of the cell to two right and down.
+ivec4 columns;
+ivec4 rows;
 
-vec3 fetch(ivec2 texel) {
-    return texelFetch(avel_source, clamp(texel, ivec2(0), maxTexel), 0).rgb;
+vec3 fetch(int column, int row) {
+    return texelFetch(avel_source, ivec2(columns[column], rows[row]), 0).rgb;
 }
 
 float luma(vec3 color) {
     return color.b * 0.5 + (color.r * 0.5 + color.g);
 }
 
-void addTap(inout vec3 sum, inout float weightSum, vec2 offset, vec2 dir, vec2 len, float lobe, float clip,
-        vec3 color) {
-    vec2 v = vec2(dot(offset, dir), dot(offset, vec2(-dir.y, dir.x))) * len;
+// tap is the texel's offset from the cell, centre the sample position pp rotated into the edge direction.
+void addTap(inout vec3 sum, inout float weightSum, vec2 tap, vec2 centre, vec2 dir, vec2 len, float lobe, float clip, vec3 color) {
+    vec2 v = (vec2(dot(tap, dir), dot(tap, vec2(-dir.y, dir.x))) - centre) * len;
     float distance2 = min(dot(v, v), clip);
     float base = 0.4 * distance2 - 1.0;
     float window = lobe * distance2 - 1.0;
@@ -42,24 +44,26 @@ void addDirection(inout vec2 dir, inout float len, float weight, float lA, float
 }
 
 void main() {
-    maxTexel = ivec2(avel_sourceSize) - 1;
+    ivec2 maxTexel = ivec2(avel_sourceSize) - 1;
     vec2 position = gl_FragCoord.xy * (avel_sourceSize / avel_outputSize) - 0.5;
     vec2 cell = floor(position);
     vec2 pp = position - cell;
     ivec2 p = ivec2(cell);
+    columns = clamp(p.x + ivec4(-1, 0, 1, 2), 0, maxTexel.x);
+    rows = clamp(p.y + ivec4(-1, 0, 1, 2), 0, maxTexel.y);
 
-    vec3 b = fetch(p + ivec2(0, -1));
-    vec3 c = fetch(p + ivec2(1, -1));
-    vec3 e = fetch(p + ivec2(-1, 0));
-    vec3 f = fetch(p);
-    vec3 g = fetch(p + ivec2(1, 0));
-    vec3 h = fetch(p + ivec2(2, 0));
-    vec3 i = fetch(p + ivec2(-1, 1));
-    vec3 j = fetch(p + ivec2(0, 1));
-    vec3 k = fetch(p + ivec2(1, 1));
-    vec3 l = fetch(p + ivec2(2, 1));
-    vec3 n = fetch(p + ivec2(0, 2));
-    vec3 o = fetch(p + ivec2(1, 2));
+    vec3 b = fetch(1, 0);
+    vec3 c = fetch(2, 0);
+    vec3 e = fetch(0, 1);
+    vec3 f = fetch(1, 1);
+    vec3 g = fetch(2, 1);
+    vec3 h = fetch(3, 1);
+    vec3 i = fetch(0, 2);
+    vec3 j = fetch(1, 2);
+    vec3 k = fetch(2, 2);
+    vec3 l = fetch(3, 2);
+    vec3 n = fetch(1, 3);
+    vec3 o = fetch(2, 3);
 
     float bL = luma(b), cL = luma(c), eL = luma(e), fL = luma(f), gL = luma(g), hL = luma(h);
     float iL = luma(i), jL = luma(j), kL = luma(k), lL = luma(l), nL = luma(n), oL = luma(o);
@@ -84,20 +88,21 @@ void main() {
     vec3 minColor = min(min(f, g), min(j, k));
     vec3 maxColor = max(max(f, g), max(j, k));
 
+    vec2 centre = vec2(dot(pp, dir), dot(pp, vec2(-dir.y, dir.x)));
     vec3 sum = vec3(0.0);
     float weightSum = 0.0;
-    addTap(sum, weightSum, vec2(0.0, -1.0) - pp, dir, len2, lobe, clip, b);
-    addTap(sum, weightSum, vec2(1.0, -1.0) - pp, dir, len2, lobe, clip, c);
-    addTap(sum, weightSum, vec2(-1.0, 1.0) - pp, dir, len2, lobe, clip, i);
-    addTap(sum, weightSum, vec2(0.0, 1.0) - pp, dir, len2, lobe, clip, j);
-    addTap(sum, weightSum, vec2(0.0, 0.0) - pp, dir, len2, lobe, clip, f);
-    addTap(sum, weightSum, vec2(-1.0, 0.0) - pp, dir, len2, lobe, clip, e);
-    addTap(sum, weightSum, vec2(1.0, 1.0) - pp, dir, len2, lobe, clip, k);
-    addTap(sum, weightSum, vec2(2.0, 1.0) - pp, dir, len2, lobe, clip, l);
-    addTap(sum, weightSum, vec2(2.0, 0.0) - pp, dir, len2, lobe, clip, h);
-    addTap(sum, weightSum, vec2(1.0, 0.0) - pp, dir, len2, lobe, clip, g);
-    addTap(sum, weightSum, vec2(1.0, 2.0) - pp, dir, len2, lobe, clip, o);
-    addTap(sum, weightSum, vec2(0.0, 2.0) - pp, dir, len2, lobe, clip, n);
+    addTap(sum, weightSum, vec2(0.0, -1.0), centre, dir, len2, lobe, clip, b);
+    addTap(sum, weightSum, vec2(1.0, -1.0), centre, dir, len2, lobe, clip, c);
+    addTap(sum, weightSum, vec2(-1.0, 1.0), centre, dir, len2, lobe, clip, i);
+    addTap(sum, weightSum, vec2(0.0, 1.0), centre, dir, len2, lobe, clip, j);
+    addTap(sum, weightSum, vec2(0.0, 0.0), centre, dir, len2, lobe, clip, f);
+    addTap(sum, weightSum, vec2(-1.0, 0.0), centre, dir, len2, lobe, clip, e);
+    addTap(sum, weightSum, vec2(1.0, 1.0), centre, dir, len2, lobe, clip, k);
+    addTap(sum, weightSum, vec2(2.0, 1.0), centre, dir, len2, lobe, clip, l);
+    addTap(sum, weightSum, vec2(2.0, 0.0), centre, dir, len2, lobe, clip, h);
+    addTap(sum, weightSum, vec2(1.0, 0.0), centre, dir, len2, lobe, clip, g);
+    addTap(sum, weightSum, vec2(1.0, 2.0), centre, dir, len2, lobe, clip, o);
+    addTap(sum, weightSum, vec2(0.0, 2.0), centre, dir, len2, lobe, clip, n);
 
     avel_fragColor = vec4(clamp(sum / weightSum, minColor, maxColor), 1.0);
 }
