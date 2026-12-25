@@ -3,7 +3,7 @@ package dev.elifian.avel.common.mixin.compat.distanthorizons;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import dev.elifian.avel.common.world.AvelWorld;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;

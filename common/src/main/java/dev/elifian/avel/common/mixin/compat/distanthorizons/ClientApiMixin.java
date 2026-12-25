@@ -5,7 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.seibel.distanthorizons.api.interfaces.render.IDhApiRenderProxy;
 import com.seibel.distanthorizons.api.objects.DhApiResult;
 import com.seibel.distanthorizons.core.render.RenderThreadTaskHandler;
-import dev.elifian.avel.common.profiler.AvelForeignRenderScopes;
+import dev.elifian.avel.common.runtime.AvelForeignRenderScopes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 //#if MC >= 26.3

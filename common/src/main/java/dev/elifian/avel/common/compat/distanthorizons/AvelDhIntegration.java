@@ -19,9 +19,12 @@ import com.seibel.distanthorizons.api.objects.math.DhApiMat4f;
 import com.seibel.distanthorizons.core.api.internal.ClientApi;
 import com.seibel.distanthorizons.core.api.internal.rendering.DhRenderState;
 import com.seibel.distanthorizons.core.dependencyInjection.ModAccessorInjector;
-import com.seibel.distanthorizons.core.render.RenderParams;
+import com.seibel.distanthorizons.core.pos.DhSectionPos;
+import com.seibel.distanthorizons.core.render.QuadTree.LodQuadTree;
+import com.seibel.distanthorizons.core.render.RenderParam;
 import com.seibel.distanthorizons.core.util.math.DhMat4f;
 import com.seibel.distanthorizons.core.wrapperInterfaces.modAccessor.IIrisAccessor;
+import dev.elifian.avel.common.AvelShaderResources;
 import dev.elifian.avel.common.api.AvelApi;
 import dev.elifian.avel.common.api.event.AvelListener;
 import dev.elifian.avel.common.api.geometry.AvelGeometry;
@@ -34,31 +37,36 @@ import dev.elifian.avel.common.api.pack.AvelPackInfo;
 import dev.elifian.avel.common.api.shader.AvelUniformProvider;
 import dev.elifian.avel.common.config.AvelConfig;
 import dev.elifian.avel.common.config.AvelSetting;
-import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
+import dev.elifian.avel.common.mixin.compat.distanthorizons.access.LodQuadTreeAccessor;
 import dev.elifian.avel.common.pack.program.AvelDistantHorizonsPrograms;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.runtime.frame.AvelVanillaFade;
-import dev.elifian.avel.common.runtime.pass.AvelPipelineRuntime;
-import dev.elifian.avel.common.world.AvelWorld;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
+import dev.elifian.avel.common.runtime.uniform.AvelUniformTables;
+import dev.elifian.avel.common.shader.host.AvelIntegrationUniforms;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.IntStream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.border.WorldBorder;
 import org.joml.Matrix4f;
 //#if MC >= 26.3
 //$$ import com.mojang.renderpearl.api.buffers.GpuBuffer;
+//$$ import com.seibel.distanthorizons.api.enums.rendering.EDhApiTerrainRenderPass;
+//$$ import com.seibel.distanthorizons.api.interfaces.render.renderDef.objects.IDhApiVertexBufferWrapper;
+//$$ import com.seibel.distanthorizons.api.objects.math.DhApiVec3i;
 //$$ import com.seibel.distanthorizons.common.render.blaze.wrappers.buffer.BlazeVertexBufferWrapper;
 //$$ import com.seibel.distanthorizons.common.render.blaze.wrappers.texture.BlazeBlockTextureAtlas;
 //$$ import com.seibel.distanthorizons.common.render.blaze.wrappers.texture.BlazeTextureWrapper;
 //$$ import com.seibel.distanthorizons.core.dataObjects.render.bufferBuilding.LodBufferContainer;
-//$$ import com.seibel.distanthorizons.core.pos.blockPos.DhBlockPos;
 //$$ import com.seibel.distanthorizons.core.util.math.DhVec3d;
 //$$ import com.seibel.distanthorizons.core.util.objects.SortedArraySet;
-//$$ import com.seibel.distanthorizons.core.wrapperInterfaces.render.objects.IVertexBufferWrapper;
-//$$ import dev.elifian.avel.common.world.AvelWorldPhase;
-//$$ import dev.elifian.avel.common.world.hook.AvelPhaseHooks;
+//$$ import dev.elifian.avel.common.AvelWorldPhase;
+//$$ import dev.elifian.avel.common.runtime.host.AvelWorldFrame;
 //$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
 //$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuAttributeType;
 //$$ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBuffer;
@@ -75,11 +83,11 @@ import com.seibel.distanthorizons.common.render.openGl.terrain.GlBlockTextureAtl
 //#endif
 //#if MC < 26.3
 import com.seibel.distanthorizons.api.interfaces.override.rendering.IDhApiShaderProgram;
+import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL43;
-import org.lwjgl.opengl.GL;
 //#endif
 
 public final class AvelDhIntegration {
@@ -92,7 +100,6 @@ public final class AvelDhIntegration {
     private static final List<Block> MATERIAL_BLOCKS = List.of(Blocks.STONE, Blocks.OAK_LEAVES, Blocks.STONE, Blocks.OAK_LOG, Blocks.IRON_BLOCK, Blocks.DIRT, Blocks.LAVA, Blocks.DEEPSLATE, Blocks.SNOW_BLOCK, Blocks.SAND, Blocks.TERRACOTTA, Blocks.NETHERRACK, Blocks.WATER, Blocks.GRASS_BLOCK, Blocks.AIR, Blocks.GLOWSTONE);
     private static final String[] MATERIAL_BLOCK_UNIFORMS = IntStream.range(0, MATERIAL_BLOCKS.size()).mapToObj("avel_dhMaterialBlocks[%d]"::formatted).toArray(String[]::new);
     private static final float AUTO_OVERDRAW_PREVENTION = -1.0f;
-    private static final int VERTEX_STRIDE = 16;
     private static final float NEAR_PLANE_RATIO = 0.2f;
     private static final float MIN_NEAR_PLANE = 0.05f;
     private static final int POSITION_ATTRIBUTE = 0;
@@ -101,6 +108,9 @@ public final class AvelDhIntegration {
     private static final int ATTRIBUTE_COMPONENTS = 4;
     private static final int COLOR_OFFSET = 8;
     private static final int DATA_OFFSET = 12;
+    private static final int GAP_BUCKET_BLOCKS = 16;
+    /** Radians of the view around the camera missing LOD sections must cover before they bound the drawn reach; lone holes, such as a section that failed to generate, stay open instead of pulling the fog in. */
+    private static final double GAP_ANGLE = Math.PI / 4.0;
 
     private final AvelApi api;
     private final AvelGeometry geometry;
@@ -122,9 +132,19 @@ public final class AvelDhIntegration {
     private boolean isDrawingShadow;
     private AvelGeometryDraw draw;
     private int modelOffset = -1;
+    /** Whether the last camera or shadow pass found no pack program; a deferred program misses for a few frames after a plan swaps in, so every pass asks again. */
     private boolean isDrawUnavailable;
+    private boolean isShadowDrawUnavailable;
     private boolean isVertexArrayBound;
     private boolean isRenderListFromShadow;
+    /** Horizontal block distance from the camera at which LOD sections not generated yet start to cover GAP_ANGLE, as of the last camera pass. */
+    private int generatedReach = Integer.MAX_VALUE;
+    /** Summed angular width of missing sections per GAP_BUCKET_BLOCKS of distance; reused across frames. */
+    private float[] gapAngles = new float[0];
+    //#if MC < 26.3
+    private final TerrainProgram terrainProgram = new TerrainProgram();
+    private boolean isTerrainProgramBound;
+    //#endif
     private static AvelDhIntegration instance;
 
     private AvelDhIntegration(AvelApi api) {
@@ -135,7 +155,7 @@ public final class AvelDhIntegration {
     public static void register(AvelApi api) {
         AvelDhIntegration integration = new AvelDhIntegration(api);
         instance = integration;
-        api.geometry().register(new AvelGeometrySource(SOURCE_ID, FORMAT, AvelDistantHorizonsPrograms.TERRAIN, AvelDistantHorizonsPrograms.WATER, "dhProjection", AvelDhIntegration::renderDistance, new AvelGeometryShadow(AvelDistantHorizonsPrograms.SHADOW, AvelDistantHorizonsPrograms.SHADOW_FLAG, integration::drawShadow, AvelDhIntegration::shadowRenderDistance), AvelDistantHorizonsPrograms.MACROS));
+        api.geometry().register(new AvelGeometrySource(SOURCE_ID, FORMAT, AvelDistantHorizonsPrograms.TERRAIN, AvelDistantHorizonsPrograms.WATER, "dhProjection", AvelDhIntegration::renderDistance, integration::drawnReach, new AvelGeometryShadow(AvelDistantHorizonsPrograms.SHADOW, AvelDistantHorizonsPrograms.SHADOW_FLAG, integration::drawShadow, AvelDhIntegration::shadowRenderDistance), AvelDistantHorizonsPrograms.MACROS));
         api.registerUniformProvider(integration.new Uniforms());
         //#if MC < 26.3
         ModAccessorInjector.INSTANCE.bind(IIrisAccessor.class, integration.new ShaderPackAccessor());
@@ -159,7 +179,6 @@ public final class AvelDhIntegration {
                     @Override
                     public void packLoaded(AvelPackInfo pack, boolean isReload) {
                         integration.isNativePack = pack.isNative();
-                        integration.isDrawUnavailable = false;
                     }
 
                     @Override
@@ -171,15 +190,56 @@ public final class AvelDhIntegration {
         });
     }
 
-    public static void renderListBuilt() {
-        if (instance != null) instance.isRenderListFromShadow = instance.isDrawingShadow;
+    public static void renderListBuilt(LodQuadTree tree, double cameraX, double cameraZ) {
+        if (instance == null) return;
+        instance.isRenderListFromShadow = instance.isDrawingShadow;
+        if (!instance.isDrawingShadow) instance.measureGeneratedReach((LodQuadTreeAccessor) tree, cameraX, cameraZ);
+    }
+
+    private void measureGeneratedReach(LodQuadTreeAccessor tree, double cameraX, double cameraZ) {
+        int reach = renderDistance();
+        int buckets = reach / GAP_BUCKET_BLOCKS + 1;
+        if (this.gapAngles.length < buckets) this.gapAngles = new float[buckets];
+        else Arrays.fill(this.gapAngles, 0, buckets, 0.0f);
+        WorldBorder border = Minecraft.getInstance().level.getWorldBorder();
+        this.addGaps(tree.avel$missingGenerationPositions(), border, cameraX, cameraZ, buckets);
+        this.addGaps(tree.avel$queuedGenerationPositions(), border, cameraX, cameraZ, buckets);
+        this.generatedReach = reach;
+        float covered = 0.0f;
+        for (int i = 0; i < buckets; i++) {
+            covered += this.gapAngles[i];
+            if (covered >= GAP_ANGLE) {
+                this.generatedReach = i * GAP_BUCKET_BLOCKS;
+                return;
+            }
+        }
+    }
+
+    /** Sections past the world border never generate, so they are skipped. */
+    private void addGaps(Set<Long> sections, WorldBorder border, double cameraX, double cameraZ, int buckets) {
+        for (long section : sections) {
+            int minX = DhSectionPos.getMinCornerBlockX(section);
+            int minZ = DhSectionPos.getMinCornerBlockZ(section);
+            int width = DhSectionPos.getBlockWidth(section);
+            if (minX + width <= border.getMinX() || minX >= border.getMaxX() || minZ + width <= border.getMinZ() || minZ >= border.getMaxZ()) continue;
+            double dx = Math.max(Math.max(minX - cameraX, cameraX - (minX + width)), 0.0);
+            double dz = Math.max(Math.max(minZ - cameraZ, cameraZ - (minZ + width)), 0.0);
+            double distance = Math.sqrt(dx * dx + dz * dz);
+            int bucket = (int) (distance / GAP_BUCKET_BLOCKS);
+            if (bucket < buckets) this.gapAngles[bucket] += (float) Math.min(width / Math.max(distance, 1.0), 2.0 * Math.PI);
+        }
+    }
+
+    /** LODs end at the configured distance or, while Distant Horizons still generates, where the sections it lacks close in. */
+    private int drawnReach() {
+        return Math.min(renderDistance(), this.generatedReach);
     }
 
     public static boolean isPackRendering() {
         return instance != null && instance.isPackActive;
     }
 
-    public static void beforeDeferredPass(RenderParams params) {
+    public static void beforeDeferredPass(RenderParam params) {
         if (instance != null && instance.isRenderListFromShadow) {
             params.renderBufferHandler.buildRenderList(params);
             instance.isRenderListFromShadow = false;
@@ -214,9 +274,6 @@ public final class AvelDhIntegration {
                 beginPass(event.value.renderPass);
             }
         });
-        //#if MC < 26.3
-        DhApi.overrides.bind(IDhApiShaderProgram.class, new TerrainProgram());
-        //#endif
         DhApi.events.bind(DhApiBeforeRenderCleanupEvent.class, new DhApiBeforeRenderCleanupEvent() {
             @Override
             public void beforeCleanup(DhApiEventParam<DhApiRenderParam> event) {
@@ -258,13 +315,16 @@ public final class AvelDhIntegration {
     }
 
     private static float nearestUnmeshedColumn() {
-        return AvelWorld.runtime() instanceof AvelPipelineRuntime runtime ? runtime.nearestUnmeshedColumn() : Float.POSITIVE_INFINITY;
+        return AvelWorld.runtime().nearestUnmeshedColumn();
     }
 
     private void syncPackState() {
         boolean isActive = this.api.isActive();
         syncOverdrawPrevention(isActive && this.isNativePack);
         syncTransparency(isActive && !setting(AvelConfig.DISTANT_HORIZONS_TRANSLUCENT));
+        //#if MC < 26.3
+        syncTerrainProgram(isActive && !(this.isDrawingShadow ? this.isShadowDrawUnavailable : this.isDrawUnavailable));
+        //#endif
         if (isActive == this.isPackActive) return;
         this.isPackActive = isActive;
         DhApi.Delayed.renderProxy.setDeferTransparentRendering(isActive);
@@ -319,10 +379,9 @@ public final class AvelDhIntegration {
     private void open(AvelGeometryLayer layer, Matrix4f modelView, Matrix4f projection) {
         this.draw = this.geometry.begin(SOURCE_ID, layer);
         this.isVertexArrayBound = false;
-        if (this.draw == null) {
-            this.isDrawUnavailable = true;
-            return;
-        }
+        if (layer == AvelGeometryLayer.SHADOW) this.isShadowDrawUnavailable = this.draw == null;
+        else this.isDrawUnavailable = this.draw == null;
+        if (this.draw == null) return;
         this.draw.setMatrices(modelView, projection);
         this.modelOffset = this.draw.uniform(MODEL_OFFSET);
         for (int material = 0; material < MATERIAL_BLOCKS.size(); material++) {
@@ -388,6 +447,16 @@ public final class AvelDhIntegration {
             return false;
         }
 
+        // Distant Horizons refuses its Blaze3D engine under an accessor without it; Avel draws Blaze buffers only on 26.3.
+        @Override
+        public boolean supportsMultiBackend() {
+            //#if MC >= 26.3
+            //$$ return true;
+            //#else
+            return false;
+            //#endif
+        }
+
         @Override
         public int getFramebufferDepthTextureId(Object framebuffer) {
             return -1;
@@ -407,20 +476,20 @@ public final class AvelDhIntegration {
 
         @Override
         public void declare(Declarations declarations) {
-            declarations.mat4("dhProjection");
-            declarations.mat4("dhProjectionInverse");
-            declarations.mat4("dhPreviousProjection");
-            declarations.floatValue("dhNearPlane");
-            declarations.floatValue("dhFarPlane");
-            declarations.intValue("dhRenderDistance");
-            declarations.sampler2D("dhDepthTex");
-            declarations.sampler2D("dhDepthTex0");
-            declarations.sampler2D("dhDepthTex1");
-            declarations.sampler2D("avel_dhBlockAtlas");
+            AvelUniformTables.declare(declarations, AvelIntegrationUniforms.DISTANT_HORIZONS);
         }
 
         @Override
         public void update(Writer writer, float partialTick) {
+            // Bound before Distant Horizons is ready, so packs read cleared far depth rather than an unbound texture next to a zero projection.
+            //#if MC >= 26.3
+            //$$ ChaosGpuTexture depth = geometry.depthTexture(SOURCE_ID, false);
+            //#else
+            int depth = geometry.depthTexture(SOURCE_ID, false);
+            //#endif
+            writer.sampler("dhDepthTex", depth);
+            writer.sampler("dhDepthTex0", depth);
+            writer.sampler("dhDepthTex1", geometry.depthTexture(SOURCE_ID, true));
             Matrix4f current = AvelDhIntegration.this.projection;
             AvelDhIntegration.this.previousProjection.set(current);
             if (DhApi.Delayed.configs == null || !geometry.projection(nearPlane, farPlane, current)) return;
@@ -430,10 +499,6 @@ public final class AvelDhIntegration {
             writer.floatValue("dhNearPlane", nearPlane);
             writer.floatValue("dhFarPlane", farPlane);
             writer.intValue("dhRenderDistance", DhApi.Delayed.configs.graphics().chunkRenderDistance().getValue() * BLOCKS_PER_CHUNK);
-            var depth = geometry.depthTexture(SOURCE_ID, false);
-            writer.sampler("dhDepthTex", depth);
-            writer.sampler("dhDepthTex0", depth);
-            writer.sampler("dhDepthTex1", geometry.depthTexture(SOURCE_ID, true));
             //#if MC >= 26.3
             //$$ writer.sampler("avel_dhBlockAtlas", blockAtlas());
             //#else
@@ -454,26 +519,28 @@ public final class AvelDhIntegration {
         //$$ if (instance == null || !instance.isPackActive || instance.isDrawingShadow) return true;
         //$$ if (isDeferred) return instance.claimLayer(DEFERRED_LAYER, AvelWorldPhase.TERRAIN_TRANSLUCENT);
         //$$ if (!instance.claimLayer(OPAQUE_LAYER, AvelWorldPhase.SKY)) return false;
-        //$$ AvelPhaseHooks.enterPhase(AvelWorldPhase.TERRAIN_OPAQUE);
+        //$$ AvelWorldFrame.enterPhase(AvelWorldPhase.TERRAIN_OPAQUE);
         //$$ return true;
     //$$ }
 //$$
     //$$ /** Draws the LOD buffers with the pack program in place of DH's own terrain renderer; false leaves the pass to DH. */
-    //$$ public static boolean drawTerrain(RenderParams params, boolean isOpaquePass, SortedArraySet<LodBufferContainer> containers) {
+    //$$ public static boolean drawTerrain(RenderParam params, EDhApiTerrainRenderPass pass) {
         //$$ if (instance == null || !instance.isPackActive) return false;
-        //$$ instance.drawContainers(params.exactCameraPosition, isOpaquePass, containers);
+        //$$ SortedArraySet<LodBufferContainer> containers = params.renderBufferHandler.getColumnRenderBuffers(params);
+        //$$ if (containers == null) return false;
+        //$$ instance.drawContainers(params.exactCameraPosition, pass, params.renderDefinition.getTerrainVertexFormat().bytesPerVertex, containers);
         //$$ return true;
     //$$ }
 //$$
     //$$ private boolean claimLayer(int layer, AvelWorldPhase phase) {
         //$$ if ((this.claimedLayers & layer) != 0 || (layer == DEFERRED_LAYER && (this.claimedLayers & OPAQUE_LAYER) == 0)) return false;
-        //$$ if (!(AvelWorld.runtime() instanceof AvelPipelineRuntime runtime) || !runtime.isDrawingGbuffers(phase)) return false;
+        //$$ if (!AvelWorld.runtime().isDrawingGbuffers(phase)) return false;
         //$$ this.claimedLayers |= layer;
         //$$ return true;
     //$$ }
 //$$
-    //$$ private void drawContainers(DhVec3d camera, boolean isOpaquePass, SortedArraySet<LodBufferContainer> containers) {
-        //$$ beginPass(isOpaquePass ? EDhApiRenderPass.OPAQUE : EDhApiRenderPass.TRANSPARENT);
+    //$$ private void drawContainers(DhVec3d camera, EDhApiTerrainRenderPass pass, int vertexStride, SortedArraySet<LodBufferContainer> containers) {
+        //$$ beginPass(pass == EDhApiTerrainRenderPass.TRANSPARENT ? EDhApiRenderPass.TRANSPARENT : EDhApiRenderPass.OPAQUE);
         //$$ if (this.draw == null) return;
         //$$ try {
             //$$ ChaosGpuExecutor executor = ChaosGpu.executor();
@@ -481,16 +548,18 @@ public final class AvelDhIntegration {
             //$$ ChaosGpuBuffer indices = null;
             //$$ for (int index = 0; index < containers.size(); index++) {
                 //$$ LodBufferContainer container = containers.get(index);
-                //$$ DhBlockPos corner = container.minCornerBlockPos;
-                //$$ this.draw.uniform3f(this.modelOffset, (float) (corner.getX() - camera.x), (float) (corner.getY() - camera.y), (float) (corner.getZ() - camera.z));
-                //$$ for (IVertexBufferWrapper wrapper : isOpaquePass ? container.vboOpaqueWrappers : container.vboTransparentWrappers) {
-                    //$$ if (!(wrapper instanceof BlazeVertexBufferWrapper buffer) || !buffer.uploaded || buffer.vertexCount == 0 || buffer.vertexGpuBuffer.isClosed()) continue;
+                //$$ DhApiVec3i corner = container.minCornerBlockPos;
+                //$$ this.draw.uniform3f(this.modelOffset, (float) (corner.x - camera.x), (float) (corner.y - camera.y), (float) (corner.z - camera.z));
+                //$$ for (IDhApiVertexBufferWrapper wrapper : passBuffers(container, pass)) {
+                    //$$ if (!(wrapper instanceof BlazeVertexBufferWrapper buffer) || !buffer.uploaded || buffer.vertexCount == 0) continue;
+                    //$$ GpuBuffer vertices = ((AvelDhVertexBuffer) (Object) buffer).avel$vertices();
+                    //$$ if (vertices == null || vertices.isClosed()) continue;
                     //$$ GpuBuffer indexBuffer = buffer.getIndexGpuBuffer();
                     //$$ if (indexBuffer != indexSource) {
                         //$$ indexSource = indexBuffer;
                         //$$ indices = executor.foreignBuffer(indexBuffer);
                     //$$ }
-                    //$$ this.draw.drawIndexed(vertexInput(executor, buffer), indices, true, buffer.indexCount);
+                    //$$ this.draw.drawIndexed(vertexInput(executor, buffer, vertices, vertexStride), indices, true, buffer.indexCount);
                 //$$ }
             //$$ }
         //$$ } finally {
@@ -498,17 +567,26 @@ public final class AvelDhIntegration {
         //$$ }
     //$$ }
 //$$
-    //$$ private ChaosGpuVertexInput vertexInput(ChaosGpuExecutor executor, BlazeVertexBufferWrapper buffer) {
+    //$$ private static IDhApiVertexBufferWrapper[] passBuffers(LodBufferContainer container, EDhApiTerrainRenderPass pass) {
+        //$$ return switch (pass) {
+            //$$ case OPAQUE -> container.getVboOpaqueWrappers();
+            //$$ case OPAQUE_WITHOUT_SSAO -> container.getVboWithoutSsaoWrappers();
+            //$$ case TRANSPARENT -> container.getVboTransparentWrappers();
+        //$$ };
+    //$$ }
+//$$
+    //$$ /** The pack shader reads only the leading position, color and data attributes; {@code vertexStride} skips the rest of DH's vertex. */
+    //$$ private ChaosGpuVertexInput vertexInput(ChaosGpuExecutor executor, BlazeVertexBufferWrapper buffer, GpuBuffer source, int vertexStride) {
         //$$ LodVertexInput cached = this.vertexInputs.get(buffer);
-        //$$ if (cached != null && cached.source() == buffer.vertexGpuBuffer) return cached.input();
-        //$$ ChaosGpuBuffer vertices = executor.foreignBuffer(buffer.vertexGpuBuffer);
+        //$$ if (cached != null && cached.source() == source) return cached.input();
+        //$$ ChaosGpuBuffer vertices = executor.foreignBuffer(source);
         //$$ ChaosGpuVertexInputDescriptor descriptor = ChaosGpuVertexInputDescriptor.create("distant horizons lod")
-                //$$ .integers(POSITION_ATTRIBUTE, vertices, ATTRIBUTE_COMPONENTS, ChaosGpuAttributeType.UNSIGNED_SHORT, VERTEX_STRIDE, 0)
-                //$$ .normalized(COLOR_ATTRIBUTE, vertices, ATTRIBUTE_COMPONENTS, ChaosGpuAttributeType.UNSIGNED_BYTE, VERTEX_STRIDE, COLOR_OFFSET)
-                //$$ .integers(DATA_ATTRIBUTE, vertices, ATTRIBUTE_COMPONENTS, ChaosGpuAttributeType.UNSIGNED_BYTE, VERTEX_STRIDE, DATA_OFFSET);
+                //$$ .integers(POSITION_ATTRIBUTE, vertices, ATTRIBUTE_COMPONENTS, ChaosGpuAttributeType.UNSIGNED_SHORT, vertexStride, 0)
+                //$$ .normalized(COLOR_ATTRIBUTE, vertices, ATTRIBUTE_COMPONENTS, ChaosGpuAttributeType.UNSIGNED_BYTE, vertexStride, COLOR_OFFSET)
+                //$$ .integers(DATA_ATTRIBUTE, vertices, ATTRIBUTE_COMPONENTS, ChaosGpuAttributeType.UNSIGNED_BYTE, vertexStride, DATA_OFFSET);
         //$$ ChaosGpuVertexInput input = executor.createVertexInput(descriptor);
         //$$ if (cached != null) cached.input().close();
-        //$$ this.vertexInputs.put(buffer, new LodVertexInput(buffer.vertexGpuBuffer, input));
+        //$$ this.vertexInputs.put(buffer, new LodVertexInput(source, input));
         //$$ return input;
     //$$ }
 //$$
@@ -522,20 +600,29 @@ public final class AvelDhIntegration {
 //$$
     //$$ private void resetFrameUploads() {
         //$$ this.claimedLayers = 0;
-        //$$ BlazeBlockTextureAtlas.INSTANCE.uploadPendingTiles();
     //$$ }
     //#else
     private static final int VERTEX_BINDING = 0;
+    /** Distant Horizons packs LODs without the offset attributes while {@link ShaderPackAccessor} reports a pack. */
+    private static final int VERTEX_STRIDE = 16;
     //#endif
 
     //#if MC < 26.3
+    /** Distant Horizons draws with any bound program without asking its {@code overrideThisFrame}, so the program stays bound only while a pack draws the LODs. */
+    private void syncTerrainProgram(boolean isBound) {
+        if (isBound == this.isTerrainProgramBound) return;
+        this.isTerrainProgramBound = isBound;
+        if (isBound) DhApi.overrides.bind(IDhApiShaderProgram.class, this.terrainProgram);
+        else DhApi.overrides.unbind(IDhApiShaderProgram.class, this.terrainProgram);
+    }
+
     private final class TerrainProgram implements IDhApiShaderProgram {
         private int vertexArray;
         private boolean hasVertexBinding;
 
         @Override
         public boolean overrideThisFrame() {
-            return isPackActive && !isDrawUnavailable;
+            return isTerrainProgramBound;
         }
 
         @Override
