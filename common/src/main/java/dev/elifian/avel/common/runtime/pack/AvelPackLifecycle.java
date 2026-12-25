@@ -4,23 +4,25 @@ import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.api.pack.AvelPackInfo;
 import dev.elifian.avel.common.api.surface.AvelGbufferLayout;
 import dev.elifian.avel.common.config.AvelConfig;
+import dev.elifian.avel.common.config.AvelGpuTier;
 import dev.elifian.avel.common.pack.AvelPack;
 import dev.elifian.avel.common.pack.compat.AvelPackCompat;
 import dev.elifian.avel.common.pack.compat.AvelPackCompatMapping;
 import dev.elifian.avel.common.pack.load.AvelPackLoader;
 import dev.elifian.avel.common.pack.material.AvelMaterials;
+import dev.elifian.avel.common.pack.option.AvelOptionSet;
 import dev.elifian.avel.common.pack.properties.AvelPackFeature;
 import dev.elifian.avel.common.runtime.AvelGpuCapabilities;
-import dev.elifian.avel.common.runtime.AvelGpuTier;
+import dev.elifian.avel.common.runtime.AvelGraphRuntime;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.runtime.effect.AvelShadowLimits;
-import dev.elifian.avel.common.runtime.pass.AvelPipelineRuntime;
-import dev.elifian.avel.common.world.AvelWorld;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -34,6 +36,8 @@ public final class AvelPackLifecycle {
     private final AvelLoadedPackCache loadedPacks = new AvelLoadedPackCache();
     private volatile boolean isReloadRequested;
     private volatile boolean isRebuildRequested;
+    /** The requested load follows an option change only, so the running runtime stays when the pack can take it live. */
+    private volatile boolean keepsRuntime;
     private CompletableFuture<AvelLoadedPack> pending;
     private AvelLoadedPack loadedAwaitingRuntime;
     private Preparation preparation;
@@ -41,13 +45,13 @@ public final class AvelPackLifecycle {
     private Parked parked;
     private List<AvelPackCompatMapping> compatMappings = List.of();
     private volatile AvelPack pack;
-    private AvelPipelineRuntime runtime;
+    private AvelGraphRuntime runtime;
     private volatile AvelGbufferLayout gbufferLayout = AvelGbufferLayout.defaults();
     private Map<String, String> forcedOptions;
     private Map<String, String> forcedOriginals = Map.of();
     private boolean isTemporalUpscaleDisabled;
 
-    private record Preparation(AvelLoadedPack loaded, AvelPipelineRuntime runtime) {
+    private record Preparation(AvelLoadedPack loaded, AvelGraphRuntime runtime) {
     }
 
     private record Parked(Preparation preparation, List<String> problems, List<AvelPackCompatMapping> compatMappings) {
@@ -61,7 +65,7 @@ public final class AvelPackLifecycle {
         return this.pack;
     }
 
-    public AvelPipelineRuntime runtime() {
+    public AvelGraphRuntime runtime() {
         return this.runtime;
     }
 
@@ -113,10 +117,23 @@ public final class AvelPackLifecycle {
     private void prepareLoadedRuntime() {
         AvelLoadedPack loaded = this.loadedAwaitingRuntime;
         this.loadedAwaitingRuntime = null;
+        boolean isOptionChange = this.keepsRuntime;
+        this.keepsRuntime = false;
+        if (isOptionChange && adoptOptions(loaded)) return;
         prepareRuntime(loaded);
     }
 
-    private static void prepareProgramsForLevelBeingLoaded(AvelPipelineRuntime current) {
+    /** Hands the option values of a pack loaded again to the running runtime; false when they need a new one. */
+    private boolean adoptOptions(AvelLoadedPack loaded) {
+        if (loaded.pack() == null || loaded.nativeSources() == null || !loaded.nativeSources().equals(this.activeLoaded.nativeSources())) return false;
+        AvelOptionSet options = loaded.pack().options();
+        if (!Objects.equals(options.profile(), this.pack.options().profile()) || !this.runtime.adoptOptions(options)) return false;
+        this.pack = loaded.pack();
+        this.activeLoaded = loaded;
+        return true;
+    }
+
+    private static void prepareProgramsForLevelBeingLoaded(AvelGraphRuntime current) {
         try {
             current.prepareProgramsForLevelBeingLoaded();
         } catch (RuntimeException exception) {
@@ -147,7 +164,7 @@ public final class AvelPackLifecycle {
         }
     }
 
-    public void runtimeProblem(AvelPipelineRuntime reporter, String message) {
+    public void runtimeProblem(AvelGraphRuntime reporter, String message) {
         if (isBeingReplaced(reporter)) {
             Avel.LOGGER.debug("[{}] {} (pipeline is being replaced)", this.manager.selectedPackName(), message);
             return;
@@ -155,24 +172,32 @@ public final class AvelPackLifecycle {
         problem(message);
     }
 
-    private boolean isBeingReplaced(AvelPipelineRuntime pipeline) {
+    private boolean isBeingReplaced(AvelGraphRuntime pipeline) {
         boolean isNewerLoadComing = this.isReloadRequested || this.pending != null || this.loadedAwaitingRuntime != null;
         boolean isActiveWhileSuccessorPrepares = pipeline == this.runtime && this.preparation != null;
         return isNewerLoadComing || isActiveWhileSuccessorPrepares;
     }
 
     public void reload() {
-        this.loadedPacks.clear();
         requestReload();
+    }
+
+    /** Loads the pack with newly stored option values, keeping the running programs when only live options changed. */
+    public void reloadOptions() {
+        boolean canKeepRuntime = this.runtime != null && !this.isRebuildRequested && (this.keepsRuntime || isIdle());
+        reload();
+        this.keepsRuntime = canKeepRuntime;
     }
 
     private void requestReload() {
         discardParked();
+        this.keepsRuntime = false;
         this.isReloadRequested = true;
     }
 
     public void rebuild() {
         discardParked();
+        this.keepsRuntime = false;
         this.isRebuildRequested = true;
     }
 
@@ -198,7 +223,7 @@ public final class AvelPackLifecycle {
     }
 
     public void packSelected(String name) {
-        boolean isIdle = !this.isReloadRequested && this.pending == null && this.loadedAwaitingRuntime == null && this.preparation == null;
+        boolean isIdle = isIdle();
         if (isIdle && name == null && this.runtime != null) {
             park();
         } else if (isIdle && name != null && this.runtime == null && this.parked != null && this.parked.preparation().loaded().name().equals(name)) {
@@ -206,6 +231,10 @@ public final class AvelPackLifecycle {
         } else {
             requestReload();
         }
+    }
+
+    private boolean isIdle() {
+        return !this.isReloadRequested && this.pending == null && this.loadedAwaitingRuntime == null && this.preparation == null;
     }
 
     public void clientResourcesReloaded() {
@@ -252,6 +281,7 @@ public final class AvelPackLifecycle {
         Path settingsFile = name == null ? null : this.manager.packSettingsFile(name);
         this.manager.packWatcher().watch(packPath, settingsFile);
         if (name == null) {
+            if (this.manager.setting(AvelConfig.SHADERS_ENABLED) && !this.manager.canRunPacks()) this.manager.showUnsupportedBackend();
             this.compatMappings = List.of();
             prepareRuntime(AvelLoadedPack.none());
             return;
@@ -286,16 +316,16 @@ public final class AvelPackLifecycle {
         }
     }
 
-    private AvelPipelineRuntime createRuntime(AvelLoadedPack loaded) {
+    private AvelGraphRuntime createRuntime(AvelLoadedPack loaded) {
         AvelConfig current = this.manager.config();
         AvelGpuTier tier = this.manager.gpuTier();
-        return new AvelPipelineRuntime(this.manager, loaded.pack(), loaded.elementVariants(), loaded.gbuffer(), loaded.appliesSkyColor(), loaded.textures(), current.effectiveRenderScale(tier), current.effectiveShadowCadence(tier), AvelShadowLimits.of(tier, current), loaded.temporalUpscale());
+        return new AvelGraphRuntime(this.manager, loaded.name(), loaded.pack(), loaded.elementVariants(), loaded.gbuffer(), loaded.appliesSkyColor(), loaded.textures(), loaded.nativeSources(), current.effectiveRenderScale(tier), current.effectiveShadowCadence(tier), AvelShadowLimits.of(tier, current), loaded.temporalUpscale());
     }
 
     private void advancePreparation() {
         Preparation prepared = this.preparation;
         try {
-            if (!prepared.runtime().prepareProgramsForCurrentLevel()) return;
+            if (!prepared.runtime().prepareProgramsForCurrentLevel() || !prepared.runtime().areMaterialsResolved()) return;
         } catch (RuntimeException exception) {
             this.preparation = null;
             prepared.runtime().close();
@@ -313,7 +343,7 @@ public final class AvelPackLifecycle {
         this.forcedOriginals = prepared.loaded().forcedOriginals();
         this.runtime = prepared.runtime();
         this.activeLoaded = prepared.loaded();
-        this.manager.materials().install(this.pack.materials());
+        this.manager.materials().install(this.runtime.materials());
         AvelWorld.install(this.runtime);
         Avel.LOGGER.info("Loaded shader pack {} ({} GPU tier)", prepared.loaded().name(), this.manager.gpuTier());
         this.manager.events().packLoaded(this.manager.currentPack(), previous != null && previous.name().equals(this.pack.name()));
@@ -333,7 +363,7 @@ public final class AvelPackLifecycle {
     }
 
     private AvelPackInfo unloadRuntime() {
-        AvelPipelineRuntime unloaded = this.runtime;
+        AvelGraphRuntime unloaded = this.runtime;
         AvelPackInfo previous = detachRuntime();
         if (unloaded != null) unloaded.close();
         return previous;
@@ -346,7 +376,6 @@ public final class AvelPackLifecycle {
         AvelWorld.install(null);
         this.runtime = null;
         this.activeLoaded = null;
-        this.manager.profiler().restart();
         return previous;
     }
 

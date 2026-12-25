@@ -34,9 +34,7 @@ public final class AvelWorldLoading {
     public static JoiningDimension singleplayerJoiningDimension() {
         Minecraft minecraft = Minecraft.getInstance();
         IntegratedServer server = minecraft.getSingleplayerServer();
-        if (minecraft.level != null || server == null || !(minecraft.screen instanceof LevelLoadingScreen)) {
-            return null;
-        }
+        if (minecraft.level != null || server == null || !(minecraft.screen instanceof LevelLoadingScreen)) return null;
         //#if MC >= 26.3
         //$$ if (server.getPlayerList() == null) return null;
         //#endif

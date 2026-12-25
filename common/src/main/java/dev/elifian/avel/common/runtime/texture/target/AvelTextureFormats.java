@@ -38,16 +38,4 @@ public final class AvelTextureFormats {
         if (name.endsWith(UNSIGNED_INTEGER_SUFFIX)) return "u";
         return name.endsWith(SIGNED_INTEGER_SUFFIX) ? "i" : "";
     }
-
-    static ChaosGpuSampler clampedSampler(ChaosGpuTextureFormat format) {
-        return isInteger(format) ? ChaosGpuSampler.NEAREST_CLAMP : ChaosGpuSampler.LINEAR_CLAMP;
-    }
-
-    static ChaosGpuSampler.Filter filterFor(boolean isNearest) {
-        return isNearest ? ChaosGpuSampler.Filter.NEAREST : ChaosGpuSampler.Filter.LINEAR;
-    }
-
-    static int fullMipChainLength(int largestDimension) {
-        return BITS_PER_INT - Integer.numberOfLeadingZeros(Math.max(1, largestDimension));
-    }
 }

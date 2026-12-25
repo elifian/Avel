@@ -45,6 +45,11 @@ public final class AvelExampleSwitch {
     public void setPackActive(boolean isPackActive) {
         if (this.isPackActive == isPackActive) return;
         this.isPackActive = isPackActive;
+        applySettings();
+    }
+
+    /** Starts and stops examples to match the enabled list, after the list was edited outside this switch. */
+    public void applySettings() {
         for (AvelExample example : this.examples) applyGate(example);
     }
 

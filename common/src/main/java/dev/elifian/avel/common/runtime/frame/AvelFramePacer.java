@@ -40,14 +40,20 @@ public final class AvelFramePacer {
     public int limitFramerate(Minecraft minecraft, int vanillaLimit) {
         AvelConfig settings = this.config.get();
         this.capFramerate = vanillaLimit;
-        if (!this.isPackActive.getAsBoolean()) return this.capFramerate;
+        if (!limitsActive()) return this.capFramerate;
         if (minecraft.getOverlay() == null) throttleWhenIdle(minecraft, settings);
-        if (settings.get(AvelConfig.ADAPTIVE_FRAME_PACING)) paceToTarget(minecraft.getWindow(), settings.get(AvelConfig.FRAME_PACING_TARGET_FPS));
+        if (settings.get(AvelConfig.ADAPTIVE_FRAME_PACING)) {
+            paceToTarget(minecraft.getWindow(), settings.get(AvelConfig.FRAME_PACING_TARGET_FPS));
+        }
         return this.capFramerate;
     }
 
     public boolean shouldRenderWorld(Minecraft minecraft) {
-        return !this.isPackActive.getAsBoolean() || !this.config.get().get(AvelConfig.BACKGROUND_THROTTLING) || !isMinimized(minecraft.getWindow());
+        return !limitsActive() || !this.config.get().get(AvelConfig.BACKGROUND_THROTTLING) || !isMinimized(minecraft.getWindow());
+    }
+
+    private boolean limitsActive() {
+        return this.isPackActive.getAsBoolean() || this.config.get().get(AvelConfig.FRAME_PACING_WITHOUT_SHADERS);
     }
 
     public long pacedFrameNanos() {

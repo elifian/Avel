@@ -15,6 +15,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
 
+/**
+ * Loaded packs keyed by every input of a load, so a reload with nothing changed skips the loader: an edited pack file
+ * changes the fingerprint, a stored option the settings. Compat data from resources is the one input outside the key;
+ * the lifecycle clears the cache when resources reload.
+ */
 final class AvelLoadedPackCache {
     private static final int CAPACITY = 3;
 

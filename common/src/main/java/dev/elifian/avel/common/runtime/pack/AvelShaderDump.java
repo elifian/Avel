@@ -1,14 +1,12 @@
 package dev.elifian.avel.common.runtime.pack;
 
 import dev.elifian.avel.common.Avel;
-import dev.elifian.avel.common.pack.program.AvelShaderStage;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.Locale;
-import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -34,15 +32,13 @@ public final class AvelShaderDump {
         return new AvelShaderDump(directory);
     }
 
-    public void write(String label, Map<AvelShaderStage, String> stages) {
-        String baseName = fileName(label);
-        for (Map.Entry<AvelShaderStage, String> stage : stages.entrySet()) {
-            Path file = this.directory.resolve(baseName + "." + stage.getKey().extension());
-            try {
-                Files.writeString(file, stage.getValue(), StandardCharsets.UTF_8);
-            } catch (IOException exception) {
-                Avel.LOGGER.error("Cannot dump shader {}", file, exception);
-            }
+    /** Any thread; labels of variants written at the same time differ. */
+    public void write(String label, String stageExtension, String text) {
+        Path file = this.directory.resolve(fileName(label) + "." + stageExtension);
+        try {
+            Files.writeString(file, text, StandardCharsets.UTF_8);
+        } catch (IOException exception) {
+            Avel.LOGGER.error("Cannot dump shader {}", file, exception);
         }
     }
 

@@ -21,13 +21,13 @@ import dev.elifian.avel.common.api.shader.AvelUniformProvider;
 import dev.elifian.avel.common.api.shadow.AvelShadowControl;
 import dev.elifian.avel.common.api.surface.AvelGbuffer;
 import dev.elifian.avel.common.config.AvelConfig;
+import dev.elifian.avel.common.config.AvelGpuTier;
 import dev.elifian.avel.common.config.AvelSetting;
+import dev.elifian.avel.common.glsl.program.AvelAddonPrograms;
 import dev.elifian.avel.common.pack.AvelPack;
+import dev.elifian.avel.common.pack.AvelPackContents;
 import dev.elifian.avel.common.pack.load.AvelPackLoader;
 import dev.elifian.avel.common.pack.option.AvelOptionStore;
-import dev.elifian.avel.common.pack.program.AvelAddonPrograms;
-import dev.elifian.avel.common.pack.program.AvelDimension;
-import dev.elifian.avel.common.pack.program.AvelProgramKind;
 import dev.elifian.avel.common.pack.source.AvelPackSource;
 import dev.elifian.avel.common.profiler.AvelProfiler;
 import dev.elifian.avel.common.runtime.chunk.AvelChunkTransformRegistry;
@@ -49,9 +49,12 @@ import dev.elifian.avel.common.runtime.control.scene.AvelSceneControlImpl;
 import dev.elifian.avel.common.runtime.control.scene.AvelShadowControlImpl;
 import dev.elifian.avel.common.runtime.coreshader.AvelCoreShaderRegistry;
 import dev.elifian.avel.common.runtime.decal.AvelDecalRegistry;
+import dev.elifian.avel.common.runtime.draw.AvelPhaseRenderers;
 import dev.elifian.avel.common.runtime.effect.AvelTemporalImpl;
+import dev.elifian.avel.common.runtime.feature.colorblindness.AvelColorCorrection;
 import dev.elifian.avel.common.runtime.frame.AvelFrameControl;
 import dev.elifian.avel.common.runtime.frame.AvelFramePacer;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
 import dev.elifian.avel.common.runtime.light.AvelLightRegistry;
 import dev.elifian.avel.common.runtime.material.AvelMaterialRegistryImpl;
 import dev.elifian.avel.common.runtime.material.id.AvelVanillaShaderMap;
@@ -61,19 +64,19 @@ import dev.elifian.avel.common.runtime.pack.AvelLoadingStatus;
 import dev.elifian.avel.common.runtime.pack.AvelPackLifecycle;
 import dev.elifian.avel.common.runtime.pack.AvelPackWatcher;
 import dev.elifian.avel.common.runtime.pack.AvelSettingsPreview;
-import dev.elifian.avel.common.runtime.pass.AvelPhaseRenderers;
-import dev.elifian.avel.common.runtime.pass.AvelPipelineRuntime;
 import dev.elifian.avel.common.runtime.region.AvelRegionsImpl;
+import dev.elifian.avel.common.runtime.shadow.AvelParticleShadowCasters;
 import dev.elifian.avel.common.runtime.view.AvelViewsImpl;
-import dev.elifian.avel.common.world.AvelWorld;
-import dev.elifian.avel.common.world.render.AvelParticleShadowCasters;
 import dev.elifian.chaoslib.common.api.tick.ChaosClock;
 import dev.elifian.chaoslib.common.api.tick.ChaosTickSpreading;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -82,13 +85,21 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.ToIntFunction;
+import java.util.stream.Stream;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
+//#if MC >= 26.3
+//$$ import net.minecraft.client.gui.components.toasts.SystemToast;
+//$$ import net.minecraft.network.chat.Component;
+//#endif
 
 public final class AvelRuntimeManager implements AvelApi {
     private static final AvelRuntimeManager INSTANCE = new AvelRuntimeManager();
+    private static final Set<AvelSetting<?>> RELOADING_SETTINGS = Set.of(AvelConfig.SHADERS_ENABLED, AvelConfig.PACK_NAME, AvelConfig.RENDER_SCALE, AvelConfig.ADAPTIVE_RENDER_SCALE, AvelConfig.SHADOW_CADENCE, AvelConfig.SHADOW_DISTANCE);
 
     private final AvelOverrideClock clock = new AvelOverrideClock(ChaosClock::millis);
     private final AvelSceneControlImpl scene = new AvelSceneControlImpl(this.clock);
@@ -105,7 +116,7 @@ public final class AvelRuntimeManager implements AvelApi {
     private final List<AvelInjectionProvider> injectionProviders = new CopyOnWriteArrayList<>();
     private final List<AvelUniformProvider> uniformProviders = new CopyOnWriteArrayList<>();
     private final AvelFramePacer framePacer = new AvelFramePacer(this::config, this::isActive);
-    private final AvelProfiler profiler = new AvelProfiler(() -> isActive() && setting(AvelConfig.PROFILER_OVERLAY) && setting(AvelConfig.PROFILER_OVERLAY_MODE) == AvelConfig.DETAILED_PROFILER_OVERLAY, this.framePacer::pacedFrameNanos, this::selectedPackName, () -> configDirectory().resolve("profiles"));
+    private final AvelProfiler profiler = new AvelProfiler(() -> setting(AvelConfig.PROFILER_OVERLAY) && setting(AvelConfig.PROFILER_OVERLAY_MODE) == AvelConfig.DETAILED_PROFILER_OVERLAY, this.framePacer::pacedFrameNanos, this::loadedPackName, () -> configDirectory().resolve("profiles"));
     private final AvelExampleSwitch examples = new AvelExampleSwitch(this);
     private final AvelShadowControlImpl shadows = new AvelShadowControlImpl();
     private final AvelPhaseRenderers phaseRenderers = new AvelPhaseRenderers(this::problem);
@@ -113,7 +124,7 @@ public final class AvelRuntimeManager implements AvelApi {
     private final AvelParticleControlImpl particles = new AvelParticleControlImpl(this::registerParticleShadowCasters);
     private final AvelHandControlImpl hands = new AvelHandControlImpl(this.clock);
     private final AvelLightmapImpl lightmap = new AvelLightmapImpl(this.clock);
-    private final AvelDecalRegistry decals = new AvelDecalRegistry(this::registerInjectionProvider, this.clock::liveMillis);
+    private final AvelDecalRegistry decals = new AvelDecalRegistry(this::registerInjectionProvider, this::registerUniformProvider, this.clock::liveMillis);
     private final AvelObjectEffectsImpl objects = new AvelObjectEffectsImpl(this.clock);
     private final AvelViewsImpl views = new AvelViewsImpl();
     private final AvelRegionsImpl regions = new AvelRegionsImpl();
@@ -123,7 +134,7 @@ public final class AvelRuntimeManager implements AvelApi {
     private final AvelSettingsPreview settingsPreview = new AvelSettingsPreview();
     private final AvelPackLifecycle lifecycle = new AvelPackLifecycle(this);
     private final AvelPackWatcher packWatcher = new AvelPackWatcher();
-    private final List<AvelBuiltinPack> builtinPacks = AvelBuiltinPack.bundled();
+    private final AvelBuiltinPack builtinPack = new AvelBuiltinPack();
     private final Map<ResourceLocation, ResourceLocation> packDimensionsByLevelDimension = new HashMap<>();
     private final AvelGbuffer gbuffer = () -> this.lifecycle.gbufferLayout();
     private AvelConfig config;
@@ -138,7 +149,19 @@ public final class AvelRuntimeManager implements AvelApi {
     }
 
     public void initialise() {
+        Path retiredProgramCache = Minecraft.getInstance().gameDirectory.toPath().resolve("cache").resolve("avel");
+        Util.ioPool().execute(() -> deleteRetiredProgramCache(retiredProgramCache));
         this.lifecycle.reload();
+    }
+
+    /** Earlier builds kept transformed pack shaders in cache/avel; nothing reads it now. Drop once no install predates its removal. */
+    private static void deleteRetiredProgramCache(Path directory) {
+        if (!Files.isDirectory(directory)) return;
+        try (Stream<Path> files = Files.walk(directory)) {
+            for (Path file : files.sorted(Comparator.reverseOrder()).toList()) Files.delete(file);
+        } catch (IOException exception) {
+            Avel.LOGGER.warn("Cannot delete the retired shader cache {}: {}", directory, exception.getMessage());
+        }
     }
 
     public void renderTick() {
@@ -164,25 +187,16 @@ public final class AvelRuntimeManager implements AvelApi {
     }
 
     public AvelPackSource openPack(String name) throws IOException {
-        AvelBuiltinPack builtin = builtinPack(name);
-        return builtin != null ? builtin.open() : AvelPackLoader.open(shaderpacksDirectory().resolve(name));
+        return this.builtinPack.isBuiltin(name) ? this.builtinPack.open() : AvelPackLoader.open(shaderpacksDirectory().resolve(name));
     }
 
     public Path packPath(String name) {
-        return builtinPack(name) != null ? null : shaderpacksDirectory().resolve(name);
+        return this.builtinPack.isBuiltin(name) ? null : shaderpacksDirectory().resolve(name);
     }
 
     public Path packSettingsFile(String name) {
-        AvelBuiltinPack builtin = builtinPack(name);
-        if (builtin != null) return builtin.settingsFile(shaderpacksDirectory());
+        if (this.builtinPack.isBuiltin(name)) return this.builtinPack.settingsFile(shaderpacksDirectory());
         return AvelOptionStore.settingsFile(shaderpacksDirectory(), name);
-    }
-
-    private AvelBuiltinPack builtinPack(String name) {
-        for (AvelBuiltinPack pack : this.builtinPacks) {
-            if (pack.isBuiltin(name)) return pack;
-        }
-        return null;
     }
 
     public String selectedPackName() {
@@ -193,10 +207,15 @@ public final class AvelRuntimeManager implements AvelApi {
         return ChaosGpu.executor().isAvailable();
     }
 
+    /** Tells the player that the renderer the game runs on cannot run shader packs (OpenGL on 26.3). */
+    public void showUnsupportedBackend() {
+        //#if MC >= 26.3
+        //$$ SystemToast.addOrUpdate(Minecraft.getInstance().gui.toastManager(), SystemToast.SystemToastId.PACK_LOAD_FAILURE, Component.translatable("avel.packs.unsupported_backend.title"), Component.translatable("avel.packs.unsupported_backend.short"));
+        //#endif
+    }
+
     public String configuredPackName() {
-        String name = setting(AvelConfig.PACK_NAME);
-        for (AvelBuiltinPack pack : this.builtinPacks) name = pack.upgrade(name, shaderpacksDirectory());
-        return name;
+        return this.builtinPack.upgrade(setting(AvelConfig.PACK_NAME), shaderpacksDirectory());
     }
 
     public <T> T setting(AvelSetting<T> setting) {
@@ -230,20 +249,25 @@ public final class AvelRuntimeManager implements AvelApi {
         hasChanged |= current.set(AvelConfig.SHADOW_CADENCE, shadowCadence);
         hasChanged |= current.set(AvelConfig.SHADOW_DISTANCE, shadowDistance);
         if (!hasChanged) return;
-        current.save(configDirectory());
+        current.save();
         reload();
     }
 
     public void applyShadersEnabled(boolean enabled) {
         AvelConfig current = config();
         if (setShadersEnabled(current, enabled)) {
-            current.save(configDirectory());
+            current.save();
             reload();
         }
     }
 
     public AvelPack loadedPack() {
         return this.lifecycle.pack();
+    }
+
+    private String loadedPackName() {
+        AvelPack loaded = this.lifecycle.pack();
+        return loaded == null ? null : loaded.name();
     }
 
     public Map<String, String> withoutForcedOptions(Map<String, String> values) {
@@ -288,7 +312,7 @@ public final class AvelRuntimeManager implements AvelApi {
         this.lifecycle.problem(message);
     }
 
-    public void runtimeProblem(AvelPipelineRuntime reporter, String message) {
+    public void runtimeProblem(AvelGraphRuntime reporter, String message) {
         this.lifecycle.runtimeProblem(reporter, message);
     }
 
@@ -296,6 +320,7 @@ public final class AvelRuntimeManager implements AvelApi {
         if (this.config == null) {
             this.config = AvelConfig.load(configDirectory());
             applyConfig(this.config);
+            this.config.watch(Minecraft.getInstance(), this::configEdited);
         }
         return this.config;
     }
@@ -303,10 +328,17 @@ public final class AvelRuntimeManager implements AvelApi {
     private void applyConfig(AvelConfig current) {
         this.clock.setOverrideFilter(AvelOverridePolicy.readFrom(current).toFilter());
         ChaosTickSpreading.setSpreadsAllEntities(current.get(AvelConfig.SPREAD_ENTITY_TICKS));
+        AvelColorCorrection.get().settingsChanged();
+    }
+
+    private void configEdited(Set<AvelSetting<?>> changed) {
+        applyConfig(this.config);
+        this.examples.applySettings();
+        if (!Collections.disjoint(changed, RELOADING_SETTINGS)) reload();
     }
 
     void saveConfig() {
-        config().save(configDirectory());
+        config().save();
     }
 
     public AvelExampleSwitch examples() {
@@ -333,7 +365,7 @@ public final class AvelRuntimeManager implements AvelApi {
     public void applyOverridePolicy(AvelOverridePolicy policy) {
         AvelConfig current = config();
         policy.writeTo(current);
-        current.save(configDirectory());
+        current.save();
         this.clock.setOverrideFilter(policy.toFilter());
     }
 
@@ -388,25 +420,15 @@ public final class AvelRuntimeManager implements AvelApi {
     public AvelPackInfo currentPack() {
         AvelPack current = this.lifecycle.pack();
         if (current == null) return null;
-        boolean sky = false;
-        boolean shadows = false;
-        for (AvelDimension dimension : current.dimensions()) {
-            sky |= current.resolve(dimension, AvelProgramKind.GBUFFERS_SKYBASIC) != null || current.resolve(dimension, AvelProgramKind.GBUFFERS_SKYTEXTURED) != null;
-            shadows |= current.resolve(dimension, AvelProgramKind.SHADOW) != null;
-        }
-        boolean compute = false;
-        for (Map<?, ?> chains : current.computeChains().values()) compute |= !chains.isEmpty();
-        return new AvelPackInfo(current.name(), current.options().profile(), sky, shadows, compute, lastProblems(), current.isNative());
+        AvelPackContents contents = current.contents();
+        return new AvelPackInfo(current.name(), current.options().profile(), contents.hasSky(), contents.hasShadows(), contents.hasCompute(), lastProblems(), current.isNative());
     }
 
     @Override
     public List<String> availablePacks() {
         List<String> packs = AvelPackLoader.discover(shaderpacksDirectory());
-        for (int i = 0; i < this.builtinPacks.size(); i++) {
-            String builtin = this.builtinPacks.get(i).name();
-            packs.remove(builtin);
-            packs.add(i, builtin);
-        }
+        packs.remove(this.builtinPack.name());
+        packs.add(0, this.builtinPack.name());
         return packs;
     }
 
@@ -419,7 +441,7 @@ public final class AvelRuntimeManager implements AvelApi {
             current.set(AvelConfig.PACK_NAME, name);
             setShadersEnabled(current, true);
         }
-        current.save(configDirectory());
+        current.save();
         this.lifecycle.packSelected(name);
     }
 
@@ -430,6 +452,11 @@ public final class AvelRuntimeManager implements AvelApi {
     @Override
     public void reload() {
         this.lifecycle.reload();
+    }
+
+    /** Takes stored option values into the running pack, with a full reload only when a changed option needs one. */
+    public void reloadOptions() {
+        this.lifecycle.reloadOptions();
     }
 
     @Override
@@ -533,24 +560,24 @@ public final class AvelRuntimeManager implements AvelApi {
 
     @Override
     public Map<String, AvelStage> passes() {
-        AvelPipelineRuntime current = this.lifecycle.runtime();
+        AvelGraphRuntime current = this.lifecycle.runtime();
         return current == null ? Map.of() : current.passes();
     }
 
     @Override
     public List<AvelTargetInfo> targets() {
-        AvelPipelineRuntime current = this.lifecycle.runtime();
+        AvelGraphRuntime current = this.lifecycle.runtime();
         return current == null ? List.of() : current.targetInfo();
     }
 
     public ChaosGpuTexture targetTexture(String name) {
-        AvelPipelineRuntime current = this.lifecycle.runtime();
+        AvelGraphRuntime current = this.lifecycle.runtime();
         return current == null ? null : current.targetTexture(name);
     }
 
     @Override
     public String activeProgram(AvelProgramFamily family) {
-        AvelPipelineRuntime current = this.lifecycle.runtime();
+        AvelGraphRuntime current = this.lifecycle.runtime();
         return current == null ? null : current.activeProgram(family);
     }
 

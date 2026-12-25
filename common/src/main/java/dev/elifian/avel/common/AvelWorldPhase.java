@@ -1,0 +1,23 @@
+package dev.elifian.avel.common;
+
+public enum AvelWorldPhase {
+    FRAME_BEGIN,
+    SKY,
+    TERRAIN_OPAQUE,
+    ENTITIES,
+    BLOCK_ENTITIES,
+    DESTROY_OVERLAY,
+    HAND,
+    DEFERRED,
+    ENTITIES_TRANSLUCENT,
+    TERRAIN_TRANSLUCENT,
+    TRIPWIRE,
+    PARTICLES,
+    CLOUDS,
+    WEATHER,
+    WORLD_BORDER,
+    HAND_TRANSLUCENT,
+    COMPOSITE,
+    FINAL,
+    FRAME_END
+}

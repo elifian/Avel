@@ -1,16 +1,12 @@
 package dev.elifian.avel.common.runtime.pack;
 
 import dev.elifian.avel.common.Avel;
-import dev.elifian.avel.common.glsl.layout.AvelVertexLayout;
-import dev.elifian.avel.common.pack.program.AvelProgramKind;
+import dev.elifian.avel.common.glsl.program.AvelProgramKind;
 import dev.elifian.avel.common.runtime.pack.AvelLoadingStatus.Stage;
-import dev.elifian.avel.common.runtime.program.AvelProgram;
 import dev.elifian.chaoslib.common.api.tick.ChaosClock;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Set;
 import java.util.function.Supplier;
 
 public final class AvelShaderWarmup {
@@ -18,11 +14,16 @@ public final class AvelShaderWarmup {
     private static final long FRAME_BUDGET_NANOS = 8_000_000L;
     private static final long LOADING_SCREEN_BUDGET_NANOS = 40_000_000L;
 
-    private static final int MAX_IN_FLIGHT = Math.max(1, Runtime.getRuntime().availableProcessors() / 2);
+    /**
+     * Two programs per core: each compiles as a vertex and a fragment job, so the driver's compiler threads (one per core
+     * but one) or ChaosLib's compile helpers always have queued work. Pipelines link at the rate this window allows
+     * divided by one program's compile time, so a narrower window leaves the compilers idle while the warmup waits.
+     */
+    private static final int MAX_IN_FLIGHT = 2 * Runtime.getRuntime().availableProcessors();
 
     private final List<Compilation> compilations;
     private final int requiredCompilations;
-    private final List<AvelProgram.PendingVariant> inFlight = new ArrayList<>();
+    private final List<Pending> inFlight = new ArrayList<>();
     private int startedCompilations;
     private int completedCompilations;
     private long firstStartNanos;
@@ -38,6 +39,11 @@ public final class AvelShaderWarmup {
         return this.completedCompilations >= this.requiredCompilations;
     }
 
+    /** True once the deferred compiles finished too. */
+    public boolean isComplete() {
+        return this.completedCompilations >= this.compilations.size();
+    }
+
     public void compileWithinFrameBudget() {
         compileWithin(FRAME_BUDGET_NANOS);
     }
@@ -46,11 +52,15 @@ public final class AvelShaderWarmup {
         compileWithin(LOADING_SCREEN_BUDGET_NANOS);
     }
 
+    /**
+     * Starts compilations up to the window, then links and finishes ready ones until the budget is spent: on a busy driver
+     * every link start and finish can block for milliseconds, while starting a compilation only queues its text.
+     */
     private void compileWithin(long budgetNanos) {
         long start = ChaosClock.nanos();
-        long deadline = start + budgetNanos;
-        finishReady();
-        while (this.inFlight.size() < MAX_IN_FLIGHT && startNext() && ChaosClock.nanos() < deadline) finishReady();
+        boolean hasNext = true;
+        while (hasNext && this.inFlight.size() < MAX_IN_FLIGHT) hasNext = startNext();
+        finishReady(start + budgetNanos);
         recordWork(start);
     }
 
@@ -66,7 +76,7 @@ public final class AvelShaderWarmup {
     }
 
     public void finishStarted() {
-        for (AvelProgram.PendingVariant pending : this.inFlight) {
+        for (Pending pending : this.inFlight) {
             pending.finish();
             this.completedCompilations++;
         }
@@ -82,7 +92,7 @@ public final class AvelShaderWarmup {
     }
 
     public void cancelStarted() {
-        for (AvelProgram.PendingVariant pending : this.inFlight) pending.cancel();
+        for (Pending pending : this.inFlight) pending.cancel();
         this.inFlight.clear();
     }
 
@@ -90,17 +100,17 @@ public final class AvelShaderWarmup {
         if (this.startedCompilations >= this.compilations.size()) return false;
         if (this.startedCompilations >= this.requiredCompilations && !isDone()) return false;
         if (this.startedCompilations == 0) this.firstStartNanos = ChaosClock.nanos();
-        AvelProgram.PendingVariant pending = this.compilations.get(this.startedCompilations).start().get();
+        Pending pending = this.compilations.get(this.startedCompilations).start().get();
         this.startedCompilations++;
         if (pending == null) this.completedCompilations++;
         else this.inFlight.add(pending);
         return true;
     }
 
-    private void finishReady() {
-        Iterator<AvelProgram.PendingVariant> pending = this.inFlight.iterator();
-        while (pending.hasNext()) {
-            AvelProgram.PendingVariant next = pending.next();
+    private void finishReady(long deadlineNanos) {
+        Iterator<Pending> pending = this.inFlight.iterator();
+        while (pending.hasNext() && ChaosClock.nanos() < deadlineNanos) {
+            Pending next = pending.next();
             if (next.isReady()) {
                 pending.remove();
                 next.finish();
@@ -109,12 +119,15 @@ public final class AvelShaderWarmup {
         }
     }
 
+    /** Counts the required compiles only: deferred ones may finish while the plan still waits for its first frame. */
     public AvelLoadingStatus status() {
-        int nextCompilation = Math.min(this.completedCompilations, this.requiredCompilations - 1);
-        return new AvelLoadingStatus(this.compilations.get(nextCompilation).stage(), this.completedCompilations, this.requiredCompilations);
+        if (this.requiredCompilations == 0) return AvelLoadingStatus.COMPILING_SHADERS;
+        int completed = Math.min(this.completedCompilations, this.requiredCompilations);
+        int nextCompilation = Math.min(completed, this.requiredCompilations - 1);
+        return new AvelLoadingStatus(this.compilations.get(nextCompilation).stage(), completed, this.requiredCompilations);
     }
 
-    private static Stage stageOf(AvelProgramKind kind) {
+    public static Stage stageOf(AvelProgramKind kind) {
         return switch (kind.group()) {
             case SETUP, BEGIN -> Stage.COMPUTE;
             case SHADOW, SHADOWCOMP -> Stage.SHADOWS;
@@ -139,33 +152,17 @@ public final class AvelShaderWarmup {
     }
 
     public static final class Builder {
-        private final Set<ProgramVariant> collectedVariants = new HashSet<>();
-        private final Set<ProgramVariant> collectedDeferredVariants = new HashSet<>();
         private final List<Compilation> compilations = new ArrayList<>();
         private final List<Compilation> deferredCompilations = new ArrayList<>();
 
-        public void addDraw(AvelProgram program, AvelVertexLayout layout) {
-            addDraw(program, layout, true);
+        /** Adds a compile the warmup waits for; {@code start} returns null when the variant is already built. */
+        public void add(Stage stage, Supplier<? extends Pending> start) {
+            this.compilations.add(new Compilation(stage, start));
         }
 
-        public void addDraw(AvelProgram program, AvelVertexLayout layout, boolean isAlphaTested) {
-            if (program != null && this.collectedVariants.add(new ProgramVariant(program, layout.name(), isAlphaTested))) {
-                addAll(stageOf(program.kind()), drawCompilations(program, layout, isAlphaTested), this.compilations);
-            }
-        }
-
-        public void addDeferredDraw(AvelProgram program, AvelVertexLayout layout, boolean isAlphaTested) {
-            if (program != null && this.collectedDeferredVariants.add(new ProgramVariant(program, layout.name(), isAlphaTested))) {
-                addAll(stageOf(program.kind()), drawCompilations(program, layout, isAlphaTested), this.deferredCompilations);
-            }
-        }
-
-        public void addCompute(AvelProgram program) {
-            if (this.collectedVariants.add(new ProgramVariant(program, AvelProgram.COMPUTE_LAYOUT_NAME, true))) {
-                List<Supplier<AvelProgram.PendingVariant>> programCompilations = new ArrayList<>();
-                program.collectComputeCompilations(programCompilations);
-                addAll(Stage.COMPUTE, programCompilations, this.compilations);
-            }
+        /** Adds a compile that runs after the required ones, without holding the warmup back. */
+        public void addDeferred(Stage stage, Supplier<? extends Pending> start) {
+            this.deferredCompilations.add(new Compilation(stage, start));
         }
 
         public AvelShaderWarmup build() {
@@ -174,23 +171,18 @@ public final class AvelShaderWarmup {
             ordered.addAll(this.deferredCompilations);
             return new AvelShaderWarmup(List.copyOf(ordered), this.compilations.size());
         }
-
-        private static List<Supplier<AvelProgram.PendingVariant>> drawCompilations(AvelProgram program, AvelVertexLayout layout, boolean isAlphaTested) {
-            List<Supplier<AvelProgram.PendingVariant>> programCompilations = new ArrayList<>();
-            program.collectDrawCompilations(layout, isAlphaTested, programCompilations);
-            return programCompilations;
-        }
-
-        private static void addAll(Stage stage, List<Supplier<AvelProgram.PendingVariant>> programCompilations, List<Compilation> target) {
-            for (Supplier<AvelProgram.PendingVariant> start : programCompilations) {
-                target.add(new Compilation(stage, start));
-            }
-        }
     }
 
-    private record Compilation(Stage stage, Supplier<AvelProgram.PendingVariant> start) {
+    /** A variant being built; render thread only. */
+    public interface Pending {
+        boolean isReady();
+
+        /** Blocks until the variant is built and stores it with its program. */
+        void finish();
+
+        void cancel();
     }
 
-    private record ProgramVariant(AvelProgram program, String layoutName, boolean isAlphaTested) {
+    private record Compilation(Stage stage, Supplier<? extends Pending> start) {
     }
 }

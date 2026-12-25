@@ -32,9 +32,7 @@ public final class AvelAdaptiveResolution {
     private float scaleBeforeDrop = UNSET;
     private long frameNanosBeforeDrop;
 
-    /**
-     * @param targetFrameNanos the frame time to hold, 0 when unknown
-     */
+    /** {@code targetFrameNanos} is the frame time to hold, 0 when unknown. */
     public float update(float maxScale, long targetFrameNanos, long nowNanos) {
         long frameNanos = nowNanos - this.lastFrameNanos;
         this.lastFrameNanos = nowNanos;
@@ -49,7 +47,9 @@ public final class AvelAdaptiveResolution {
             this.windowFrames++;
         }
         if (nowNanos - this.windowStartNanos >= WINDOW_NANOS) {
-            if (this.windowFrames > 0) evaluate(this.windowSumNanos / this.windowFrames, targetFrameNanos, maxScale, nowNanos);
+            if (this.windowFrames > 0) {
+                evaluate(this.windowSumNanos / this.windowFrames, targetFrameNanos, maxScale, nowNanos);
+            }
             this.windowStartNanos = nowNanos;
             this.windowSumNanos = 0;
             this.windowFrames = 0;

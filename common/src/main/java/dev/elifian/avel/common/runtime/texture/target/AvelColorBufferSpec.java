@@ -12,7 +12,7 @@ record AvelColorBufferSpec(int index, ChaosGpuTextureFormat format, boolean shou
         String prefix = "colortex" + index;
         String formatSetting = prefix + "Format";
         String formatName = constants.raw(formatSetting);
-        String legacyName = AvelTargets.legacyColorBufferName(index);
+        String legacyName = AvelTargetSettings.legacyColorBufferName(index);
         if (formatName == null && legacyName != null && constants.raw(legacyName + "Format") != null) {
             formatSetting = legacyName + "Format";
             formatName = constants.raw(formatSetting);
@@ -39,11 +39,6 @@ record AvelColorBufferSpec(int index, ChaosGpuTextureFormat format, boolean shou
             return null;
         }
         return values;
-    }
-
-    float[] frameClearColor(float[] fogColor) {
-        boolean clearsToFog = this.index == SCENE_COLOR_INDEX && !this.hasExplicitClearColor && fogColor != null;
-        return clearsToFog ? fogColor : this.clearColor;
     }
 
     private static float[] defaultClearColor(int index) {

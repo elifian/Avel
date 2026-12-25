@@ -12,6 +12,7 @@ import dev.elifian.avel.common.pack.compat.AvelPackCompatMapping;
 import dev.elifian.avel.common.pack.compat.AvelPackFile;
 import dev.elifian.avel.common.pack.compat.AvelPatchedPackSource;
 import dev.elifian.avel.common.pack.compat.AvelSourcePatch;
+import dev.elifian.avel.common.pack.convert.AvelPackConverter;
 import dev.elifian.avel.common.pack.load.AvelPackLoader;
 import dev.elifian.avel.common.pack.load.reuse.AvelPackLoadReuse;
 import dev.elifian.avel.common.pack.option.AvelOptionStore;
@@ -26,17 +27,29 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import net.minecraft.Util;
+import net.minecraft.network.chat.Component;
+import org.jetbrains.annotations.Nullable;
 
-record AvelLoadedPack(String name, AvelPack pack, AvelElementVariantPacks elementVariants, AvelGbufferLayout gbuffer, boolean appliesSkyColor, AvelPackTextures textures, List<String> problems, Map<String, String> forcedOptions, Map<String, String> forcedOriginals) {
+record AvelLoadedPack(String name, AvelPack pack, AvelElementVariantPacks elementVariants, AvelGbufferLayout gbuffer, boolean appliesSkyColor, AvelPackTextures textures, List<String> problems, Map<String, String> forcedOptions, Map<String, String> forcedOriginals, @Nullable AvelNativeSources nativeSources) {
 
     static AvelLoadedPack none() {
-        return new AvelLoadedPack(null, null, null, AvelGbufferLayout.defaults(), false, AvelPackTextures.NONE, List.of(), null, Map.of());
+        return new AvelLoadedPack(null, null, null, AvelGbufferLayout.defaults(), false, AvelPackTextures.NONE, List.of(), null, Map.of(), null);
     }
 
     static AvelLoadedPack failed(String name, Exception exception) {
         Avel.LOGGER.error("Cannot load shader pack {}", name, exception);
-        String message = exception.getMessage() == null ? exception.toString() : exception.getMessage();
-        return new AvelLoadedPack(name, null, null, AvelGbufferLayout.defaults(), false, AvelPackTextures.NONE, List.of(message.split("\n")), null, Map.of());
+        String message = exception.getMessage() == null ? Component.translatable("avel.packs.load_crashed").getString() : exception.getMessage();
+        return failed(name, message);
+    }
+
+    /** A conversion an older Avel made fails on this one's checks; the player needs the way out, not the check that failed. */
+    private static AvelLoadedPack outdated(String name, Exception exception) {
+        Avel.LOGGER.error("Cannot load shader pack {}, converted by an older Avel", name, exception);
+        return failed(name, Component.translatable("avel.packs.outdated_conversion").getString());
+    }
+
+    private static AvelLoadedPack failed(String name, String message) {
+        return new AvelLoadedPack(name, null, null, AvelGbufferLayout.defaults(), false, AvelPackTextures.NONE, List.of(message.split("\n")), null, Map.of(), null);
     }
 
     static AvelLoadedPack load(AvelOptionStore.SavedSettings stored, Callable<AvelPackSource> openPack, Path packPath, String name, Map<String, String> macros, Set<AvelPackFeature> supportedFeatures, List<AvelPackCompatMapping> explicitMappings, boolean isUpscaling) {
@@ -53,7 +66,8 @@ record AvelLoadedPack(String name, AvelPack pack, AvelElementVariantPacks elemen
                 loaded = AvelPackLoader.load(source, Map.of(), stored.values(), stored.profile(), macros, supportedFeatures, reuse);
             }
             if (loaded.isNative()) {
-                return new AvelLoadedPack(name, loaded, null, AvelGbufferLayout.avelStandard(), false, AvelPackTextures.read(loaded, source), List.of(), null, Map.of());
+                List<String> notices = packPath != null && AvelPackConverter.isOutdated(packPath) ? List.of(Component.translatable("avel.packs.outdated_conversion.loaded").getString()) : List.of();
+                return new AvelLoadedPack(name, loaded, null, loaded.contents().gbuffer(), false, AvelPackTextures.read(loaded, source), notices, null, Map.of(), AvelNativeSources.read(source));
             }
             List<AvelPackCompatMapping> mappings = new ArrayList<>();
             mappings.add(AvelInferredCompat.mapping(AvelPackKey.of(name), loaded, source));
@@ -80,9 +94,9 @@ record AvelLoadedPack(String name, AvelPack pack, AvelElementVariantPacks elemen
                     if (original != null) originals.put(option, original);
                 }
             }
-            return new AvelLoadedPack(name, loaded, elementVariants, gbuffer, appliesSkyColor, AvelPackTextures.read(loaded, source), List.of(), temporalOptions, originals);
+            return new AvelLoadedPack(name, loaded, elementVariants, gbuffer, appliesSkyColor, AvelPackTextures.read(loaded, source), List.of(), temporalOptions, originals, null);
         } catch (Exception exception) {
-            return failed(name, exception);
+            return packPath != null && AvelPackConverter.isOutdated(packPath) ? outdated(name, exception) : failed(name, exception);
         } finally {
             if (source != null) source.close();
         }

@@ -19,9 +19,9 @@ import com.mojang.math.Axis;
 //#endif
 //#if MC >= 26.3
 //$$ import com.mojang.renderpearl.api.GpuFormat;
-//$$ import dev.elifian.avel.common.mixin.render.client.vk.GameRendererTargetAccessor;
+//$$ import dev.elifian.avel.common.mixin.access.GameRendererTargetAccessor;
 //#else
-import dev.elifian.avel.common.mixin.render.client.gl.MinecraftMainTargetAccessor;
+import dev.elifian.avel.common.mixin.access.MinecraftMainTargetAccessor;
 //#endif
 
 public final class AvelViewsImpl implements AvelViews {

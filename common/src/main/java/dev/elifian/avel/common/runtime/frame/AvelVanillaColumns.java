@@ -1,6 +1,8 @@
 package dev.elifian.avel.common.runtime.frame;
 
-import dev.elifian.avel.common.compat.sodium.AvelSodiumCompat;
+import dev.elifian.avel.common.glsl.layout.AvelFrameLayout;
+import dev.elifian.avel.common.runtime.host.AvelTerrainBackend;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuSampler;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
@@ -19,8 +21,8 @@ import org.lwjgl.system.MemoryUtil;
  * Foreign scene geometry hides only behind these columns, so unloaded, unlit or culled chunks inside the render distance show it instead of a hole.
  */
 public final class AvelVanillaColumns implements AutoCloseable {
-    private static final int RING_SIZE = 128;
-    public static final int RING_MASK = RING_SIZE - 1;
+    private static final int RING_SIZE = AvelFrameLayout.VANILLA_COLUMNS_RING_SIZE;
+    private static final int RING_MASK = RING_SIZE - 1;
     private static final int MAX_RADIUS = RING_SIZE / 2 - 1;
     private static final int RECHECK_PERIOD = 8;
     private static final byte MESHED = (byte) 0xFF;
@@ -72,7 +74,7 @@ public final class AvelVanillaColumns implements AutoCloseable {
                 boolean isKnownBuilt = this.columns[index] == column && this.built[index];
                 if (!isKnownBuilt || index % RECHECK_PERIOD == phase) {
                     this.columns[index] = column;
-                    this.built[index] = isMeshed(x, z, minSection, sectionCount);
+                    this.built[index] = isMeshed(level, x, z, minSection, sectionCount);
                 }
                 if (!this.built[index]) nearestMissing = Math.min(nearestMissing, distance(camera, x, z));
                 byte state = this.built[index] && isDrawn(level, x, z) ? MESHED : MISSING;
@@ -90,9 +92,19 @@ public final class AvelVanillaColumns implements AutoCloseable {
         return (float) Math.sqrt(dx * dx + dz * dz);
     }
 
-    private static boolean isMeshed(int x, int z, int minSection, int sectionCount) {
+    /**
+     * Whether the surface section at the column center and every section the visibility search reached are meshed. Sections it never
+     * reached, such as closed caves, stay unmeshed for good and leave no hole; only a shadow pass has the backend mesh them.
+     */
+    private static boolean isMeshed(ClientLevel level, int x, int z, int minSection, int sectionCount) {
+        AvelTerrainBackend backend = AvelWorld.terrainBackend();
+        int minX = SectionPos.sectionToBlockCoord(x);
+        int minZ = SectionPos.sectionToBlockCoord(z);
+        int surface = SectionPos.blockToSectionCoord(surfaceHeight(level, minX, minZ) - 1);
+        if (!backend.isSectionMeshed(x, Math.max(surface, minSection), z)) return false;
         for (int y = minSection; y < minSection + sectionCount; y++) {
-            if (!AvelSodiumCompat.isSectionMeshed(x, y, z)) return false;
+            int minY = SectionPos.sectionToBlockCoord(y);
+            if (!backend.isSectionMeshed(x, y, z) && backend.isColumnDrawn(minX, minZ, minY + 1, minY + SectionPos.SECTION_SIZE - 1)) return false;
         }
         return true;
     }
@@ -101,8 +113,12 @@ public final class AvelVanillaColumns implements AutoCloseable {
     private static boolean isDrawn(ClientLevel level, int x, int z) {
         int minX = SectionPos.sectionToBlockCoord(x);
         int minZ = SectionPos.sectionToBlockCoord(z);
-        int surface = level.getHeight(Heightmap.Types.WORLD_SURFACE, minX + 8, minZ + 8);
-        return AvelSodiumCompat.isColumnDrawn(minX, minZ, surface - SectionPos.SECTION_SIZE, surface);
+        int surface = surfaceHeight(level, minX, minZ);
+        return AvelWorld.terrainBackend().isColumnDrawn(minX, minZ, surface - SectionPos.SECTION_SIZE, surface);
+    }
+
+    private static int surfaceHeight(ClientLevel level, int minX, int minZ) {
+        return level.getHeight(Heightmap.Types.WORLD_SURFACE, minX + 8, minZ + 8);
     }
 
     private void upload() {

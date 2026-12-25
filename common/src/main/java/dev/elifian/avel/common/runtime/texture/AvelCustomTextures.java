@@ -1,19 +1,18 @@
 package dev.elifian.avel.common.runtime.texture;
 
 import dev.elifian.avel.common.pack.AvelPack;
-import dev.elifian.avel.common.runtime.texture.target.AvelTargets;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuSampler;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTextureFormat;
 import java.nio.ByteBuffer;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import net.minecraft.resources.ResourceLocation;
 import org.lwjgl.system.MemoryUtil;
 
+/** GPU textures of the {@link AvelCustomTextureSlots} entries, by their shaders.properties key. */
 public final class AvelCustomTextures {
     private static final String PACK_NOISE_KEY = "texture.noise";
     private static final String GENERATED_NOISE_KEY = "avel:noise";
@@ -22,35 +21,19 @@ public final class AvelCustomTextures {
     private static final int BYTE_VALUES = 256;
     private static final byte OPAQUE_ALPHA = (byte) 255;
     private static final int BYTES_PER_RGBA_PIXEL = 4;
-    private static final int DEFAULT_DIMENSIONS = 2;
-    private static final int UNTYPED = 0;
-    private static final String TEXTURE_KEY_PREFIX = "texture.";
-    private static final String CUSTOM_TEXTURE_KEY_PREFIX = "customTexture.";
-    private static final String EVERY_STAGE = "";
-    private static final String DYNAMIC_TEXTURE_PREFIX = "dynamic/";
 
     private final ChaosGpuExecutor executor;
     private final AvelPack pack;
-    private final List<String> problems;
     private final Map<String, ChaosGpuTexture> texturesByKey = new HashMap<>();
-    private final Map<SamplerSlot, ChaosGpuTexture> texturesBySlot = new HashMap<>();
     private final Map<ChaosGpuTexture, ResourceLocation> minecraftTextures = new HashMap<>();
     private ChaosGpuTexture noise;
 
-    public AvelCustomTextures(ChaosGpuExecutor executor, AvelPack pack, AvelPackTextures files, List<String> problems) {
+    public AvelCustomTextures(ChaosGpuExecutor executor, AvelPack pack, AvelCustomTextureSlots slots) {
         this.executor = executor;
         this.pack = pack;
-        this.problems = problems;
-        problems.addAll(files.problems());
-        for (Map.Entry<String, String> entry : pack.properties().textures().entrySet()) {
-            String key = entry.getKey();
-            String path = entry.getValue().trim().split("\\s+")[0];
-            if (path.contains(":")) {
-                loadMinecraftTexture(key, path);
-            } else {
-                AvelPackTextures.Decoded decoded = files.texture(key);
-                if (decoded != null) upload(key, decoded);
-            }
+        for (AvelCustomTextureSlots.Entry entry : slots.entries()) {
+            if (entry instanceof AvelCustomTextureSlots.GameTexture game) this.loadMinecraftTexture(game);
+            else this.upload((AvelCustomTextureSlots.FileTexture) entry);
         }
     }
 
@@ -66,24 +49,9 @@ public final class AvelCustomTextures {
         return this.noise;
     }
 
-    public ChaosGpuTexture textureFor(String stage, String sampler) {
-        ChaosGpuTexture texture = untypedTexture(stage, sampler);
-        return texture != null ? texture : untypedTexture(EVERY_STAGE, sampler);
-    }
-
-    public ChaosGpuTexture typedTextureFor(String stage, String sampler, int dimensions) {
-        ChaosGpuTexture texture = this.texturesBySlot.get(new SamplerSlot(stage, sampler, dimensions));
-        return texture != null ? texture : this.texturesBySlot.get(new SamplerSlot(EVERY_STAGE, sampler, dimensions));
-    }
-
-    private ChaosGpuTexture untypedTexture(String stage, String sampler) {
-        ChaosGpuTexture texture = this.texturesBySlot.get(new SamplerSlot(stage, sampler, UNTYPED));
-        if (texture != null) return texture;
-        String alias = colorBufferAlias(sampler);
-        return alias == null ? null : this.texturesBySlot.get(new SamplerSlot(stage, alias, UNTYPED));
-    }
-
-    public ChaosGpuTexture current(ChaosGpuTexture texture) {
+    /** Texture of a key {@link AvelCustomTextureSlots} answered; a game texture as the resource manager holds it now. */
+    public ChaosGpuTexture texture(String key) {
+        ChaosGpuTexture texture = this.texturesByKey.get(key);
         ResourceLocation location = this.minecraftTextures.get(texture);
         return location == null ? texture : this.executor.minecraftTexture(location);
     }
@@ -92,27 +60,6 @@ public final class AvelCustomTextures {
         for (ChaosGpuTexture texture : this.texturesByKey.values()) {
             if (!this.minecraftTextures.containsKey(texture)) AvelGpuResources.closeIfOpen(texture);
         }
-    }
-
-    private void register(String key, ChaosGpuTexture texture, int dimensions) {
-        this.texturesByKey.put(key, texture);
-        if (key.startsWith(CUSTOM_TEXTURE_KEY_PREFIX)) {
-            String sampler = key.substring(CUSTOM_TEXTURE_KEY_PREFIX.length());
-            this.texturesBySlot.put(new SamplerSlot(EVERY_STAGE, sampler, dimensions), texture);
-            return;
-        }
-        String[] stageAndSampler = key.substring(TEXTURE_KEY_PREFIX.length()).split("\\.");
-        if (stageAndSampler.length > 1) {
-            this.texturesBySlot.put(new SamplerSlot(stageAndSampler[0], stageAndSampler[1], dimensions), texture);
-        }
-    }
-
-    private static String colorBufferAlias(String sampler) {
-        int legacyIndex = AvelTargets.legacyColorBufferIndex(sampler);
-        if (legacyIndex >= 0) return "colortex" + legacyIndex;
-        if (!sampler.startsWith("colortex")) return null;
-        int index = AvelTargets.parseBufferIndex(sampler.substring("colortex".length()));
-        return index >= 0 ? AvelTargets.legacyColorBufferName(index) : null;
     }
 
     private ChaosGpuTexture generateNoiseTexture() {
@@ -136,22 +83,18 @@ public final class AvelCustomTextures {
         }
     }
 
-    private void loadMinecraftTexture(String key, String path) {
-        ResourceLocation location = ResourceLocation.tryParse(path);
-        if (location == null || location.getPath().startsWith(DYNAMIC_TEXTURE_PREFIX)) {
-            this.problems.add(key + ": unsupported resource texture " + path);
-            return;
-        }
-        ChaosGpuTexture texture = this.executor.minecraftTexture(location);
-        this.minecraftTextures.put(texture, location);
-        register(key, texture, UNTYPED);
+    private void loadMinecraftTexture(AvelCustomTextureSlots.GameTexture game) {
+        ChaosGpuTexture texture = this.executor.minecraftTexture(game.location());
+        this.minecraftTextures.put(texture, game.location());
+        this.texturesByKey.put(game.key(), texture);
     }
 
-    private void upload(String key, AvelPackTextures.Decoded decoded) {
+    private void upload(AvelCustomTextureSlots.FileTexture file) {
+        AvelPackTextures.Decoded decoded = file.decoded();
         AvelRawTexture raw = decoded.raw();
-        int dimensions = raw == null ? DEFAULT_DIMENSIONS : raw.dimensions();
+        int dimensions = file.dimensions();
         ChaosGpuTextureFormat format = raw == null ? ChaosGpuTextureFormat.RGBA8 : raw.format();
-        String label = "avel " + key;
+        String label = "avel " + file.key();
         ByteBuffer pixels = decoded.pixels();
         ChaosGpuTexture texture = switch (dimensions) {
             case 1 -> {
@@ -171,9 +114,6 @@ public final class AvelCustomTextures {
             }
         };
         this.executor.setSampler(texture, decoded.sampler());
-        register(key, texture, raw == null ? UNTYPED : dimensions);
-    }
-
-    private record SamplerSlot(String stage, String sampler, int dimensions) {
+        this.texturesByKey.put(file.key(), texture);
     }
 }

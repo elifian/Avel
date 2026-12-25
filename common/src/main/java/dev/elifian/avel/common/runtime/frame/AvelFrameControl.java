@@ -1,6 +1,6 @@
 package dev.elifian.avel.common.runtime.frame;
 
-
+import dev.elifian.avel.common.AvelWorldPhase;
 import dev.elifian.avel.common.api.control.AvelElementMode;
 import dev.elifian.avel.common.api.control.AvelSceneValue;
 import dev.elifian.avel.common.api.control.AvelSkyElement;
@@ -9,10 +9,9 @@ import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.runtime.control.AvelEvents;
 import dev.elifian.avel.common.runtime.control.AvelWorldStateEvents;
 import dev.elifian.avel.common.runtime.control.override.AvelScopeCamera;
+import dev.elifian.avel.common.runtime.host.AvelFrameInput;
+import dev.elifian.avel.common.runtime.host.AvelWorldControl;
 import dev.elifian.avel.common.runtime.material.AvelSurfaceEffects;
-import dev.elifian.avel.common.world.AvelFrameInput;
-import dev.elifian.avel.common.world.AvelWorldControl;
-import dev.elifian.avel.common.world.AvelWorldPhase;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 //#if MC >= 26.3
@@ -47,6 +46,12 @@ public final class AvelFrameControl implements AvelWorldControl {
         if (needsSurfaceEffects && this.surfaceEffects.activate()) {
             this.manager.registerInjectionProvider(this.surfaceEffects);
         }
+    }
+
+    @Override
+    public void leaveLevel() {
+        this.worldStateEvents.forgetLevel();
+        this.scopeCamera = null;
     }
 
     @Override

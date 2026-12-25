@@ -1,7 +1,6 @@
 package dev.elifian.avel.common.runtime.frame;
 
-import dev.elifian.avel.common.compat.chaoslib.AvelChaosLib;
-import dev.elifian.avel.common.compat.chaoslib.AvelChaosMovedBlocks;
+import dev.elifian.avel.common.AvelChaosLib;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuSampler;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;

@@ -1,6 +1,7 @@
 package dev.elifian.avel.common.runtime;
 
 import dev.elifian.avel.common.pack.properties.AvelPackFeature;
+import dev.elifian.avel.common.shader.reflect.AvelShaderFeature;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuFeature;
 import java.util.EnumSet;
@@ -45,7 +46,7 @@ public final class AvelGpuCapabilities {
         return isVulkan(executor);
     }
 
-    private static boolean isVulkan(ChaosGpuExecutor executor) {
+    public static boolean isVulkan(ChaosGpuExecutor executor) {
         return executor.name().equals(VULKAN_EXECUTOR);
     }
 
@@ -55,6 +56,15 @@ public final class AvelGpuCapabilities {
 
     public static boolean hasCustomImages(ChaosGpuExecutor executor) {
         return executor.supports(ChaosGpuFeature.SHADER_IMAGE) && hasComputeShaders(executor);
+    }
+
+    /**
+     * Stores outside compute stages a device lacks: Vulkan makes them optional, and ChaosLib reports both store features
+     * and unformatted image access as one, while GL 4.3 has them in core.
+     */
+    public static Set<AvelShaderFeature> lackingStores(ChaosGpuExecutor executor) {
+        if (!isVulkan(executor) || executor.supports(ChaosGpuFeature.SHADER_IMAGE)) return Set.of();
+        return EnumSet.of(AvelShaderFeature.VERTEX_STORES, AvelShaderFeature.FRAGMENT_STORES);
     }
 
     public static boolean hasStorageBuffers(ChaosGpuExecutor executor) {
