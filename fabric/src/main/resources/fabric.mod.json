@@ -20,7 +20,7 @@
       "dev.elifian.avel.fabric.AvelFabricClient"
     ],
     "sodium:config_api_user": [
-      "dev.elifian.avel.common.compat.sodium.config.AvelSodiumConfigEntryPoint"
+      "dev.elifian.avel.common.gui.sodium.AvelSodiumConfigEntryPoint"
     ]
   },
   "accessWidener": "avel.accesswidener",
@@ -34,10 +34,11 @@
     "minecraft": "~1.21.1",
     "java": ">=21",
     "fabric-api": "*",
-    "chaoslib_core": ">=2.2.0"
+    "chaoslib_core": ">=${chaoslib_version}"
   },
   "breaks": {
     "iris": "*",
-    "chaoslib": "<2.2.0"
+    "chaoslib": "<${chaoslib_version}",
+    "distanthorizons": "<3.4"
   }
 }

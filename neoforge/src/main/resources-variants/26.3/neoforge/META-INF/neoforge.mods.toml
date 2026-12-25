@@ -37,13 +37,28 @@ side = "CLIENT"
 [[dependencies.avel]]
 modId = "chaoslib_core"
 type = "required"
-versionRange = "[2.2.0,)"
+versionRange = "[${chaoslib_version},)"
 ordering = "AFTER"
 side = "CLIENT"
 
 [[dependencies.avel]]
 modId = "chaoslib"
 type = "optional"
-versionRange = "[2.2.0,)"
+versionRange = "[${chaoslib_version},)"
 ordering = "AFTER"
+side = "CLIENT"
+
+[[dependencies.avel]]
+modId = "distanthorizons"
+type = "optional"
+versionRange = "[3.5,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.avel]]
+modId = "iris"
+type = "incompatible"
+reason = "Both mods take over world rendering; keep only one of them."
+versionRange = "[0,)"
+ordering = "NONE"
 side = "CLIENT"

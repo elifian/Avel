@@ -100,9 +100,9 @@ tasks.named('reobfJar') {
 }
 
 processResources {
-    inputs.property 'version', project.version
+    inputs.properties(version: project.version, chaoslib_version: project.chaoslib_version)
     filesMatching('META-INF/mods.toml') {
-        expand version: inputs.properties.version
+        expand version: inputs.properties.version, chaoslib_version: inputs.properties.chaoslib_version
     }
     // Every Forge mixin config resolves its injection targets through the SRG refmap.
     filesMatching(mixinConfigs) {

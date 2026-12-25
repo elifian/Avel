@@ -135,7 +135,7 @@ if (hasIris) {
     tasks.register('syncIrisInstance') {
         dependsOn 'installIrisInstance'
         doLast {
-            def avelConfig = new File(avelRun, 'config/avel/avel-client.json5')
+            def avelConfig = new File(avelRun, 'config/avel/client.json5')
             def packMatch = avelConfig.exists() ? avelConfig.text =~ /(?m)^\s*pack: "([^"]*)"/ : null
             def pack = packMatch?.find() ? packMatch.group(1) : null
             irisRun.mkdirs()
@@ -185,8 +185,8 @@ tasks.named('jar', Jar) {
 }
 
 processResources {
-    inputs.property 'version', project.version
+    inputs.properties(version: project.version, chaoslib_version: project.chaoslib_version)
     filesMatching('META-INF/neoforge.mods.toml') {
-        expand version: inputs.properties.version
+        expand version: inputs.properties.version, chaoslib_version: inputs.properties.chaoslib_version
     }
 }

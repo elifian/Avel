@@ -86,8 +86,8 @@ tasks.matching { it.name == 'runClient' }.configureEach {
 }
 
 processResources {
-    inputs.property 'version', project.version
+    inputs.properties(version: project.version, chaoslib_version: project.chaoslib_version)
     filesMatching('fabric.mod.json') {
-        expand version: inputs.properties.version
+        expand version: inputs.properties.version, chaoslib_version: inputs.properties.chaoslib_version
     }
 }

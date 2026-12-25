@@ -28,13 +28,29 @@ side = "CLIENT"
 [[dependencies.avel]]
 modId = "chaoslib_core"
 mandatory = true
-versionRange = "[2.2.0,)"
+versionRange = "[${chaoslib_version},)"
 ordering = "AFTER"
 side = "CLIENT"
 
 [[dependencies.avel]]
 modId = "chaoslib"
 mandatory = false
-versionRange = "[2.2.0,)"
+versionRange = "[${chaoslib_version},)"
 ordering = "AFTER"
+side = "CLIENT"
+
+[[dependencies.avel]]
+modId = "distanthorizons"
+mandatory = false
+versionRange = "[3.4,)"
+ordering = "NONE"
+side = "CLIENT"
+
+# Oculus is Iris for Forge and takes over world rendering too. Forge has no incompatible dependency type, so an optional
+# dependency on a version that does not exist stops the game from loading with both.
+[[dependencies.avel]]
+modId = "oculus"
+mandatory = false
+versionRange = "[0]"
+ordering = "NONE"
 side = "CLIENT"
