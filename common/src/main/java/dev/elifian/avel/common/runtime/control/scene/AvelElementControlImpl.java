@@ -1,6 +1,5 @@
 package dev.elifian.avel.common.runtime.control.scene;
 
-
 import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.api.control.AvelElementControl;
 import dev.elifian.avel.common.api.control.AvelElementMode;
@@ -16,8 +15,8 @@ import dev.elifian.avel.common.runtime.control.AvelEvents;
 import dev.elifian.avel.common.runtime.control.override.AvelOverrideClock;
 import dev.elifian.avel.common.runtime.control.override.AvelOverrideStack;
 import dev.elifian.avel.common.runtime.control.override.AvelOverrideTarget;
-import dev.elifian.avel.common.world.AvelFrameInput;
-import dev.elifian.avel.common.world.AvelWorld;
+import dev.elifian.avel.common.runtime.host.AvelFrameInput;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -312,6 +311,16 @@ public final class AvelElementControlImpl implements AvelElementControl {
         @Override
         public float sunPathRotation() {
             return AvelWorld.runtime().sunPathRotation();
+        }
+
+        @Override
+        public int width() {
+            return this.input.width;
+        }
+
+        @Override
+        public int height() {
+            return this.input.height;
         }
 
         @Override

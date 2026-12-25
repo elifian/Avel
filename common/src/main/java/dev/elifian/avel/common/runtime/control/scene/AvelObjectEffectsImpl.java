@@ -37,9 +37,7 @@ public final class AvelObjectEffectsImpl implements AvelObjectEffects {
 
     @Override
     public void apply(AvelOverride override, AvelObjectTarget target, AvelObjectEffect effect) {
-        Objects.requireNonNull(override, "override");
         Objects.requireNonNull(target, "target");
-        Objects.requireNonNull(effect, "effect");
         AvelOverrideStack<AvelObjectEffect> stack = this.stacks.computeIfAbsent(target, ignored -> new EnumMap<>(AvelObjectEffect.Kind.class)).computeIfAbsent(effect.kind(), kind -> new AvelOverrideStack<>(TARGETS_BY_KIND.get(kind)));
         stack.put(override, effect, this.clock.liveMillis(), this.clock.nextSequenceForNewOverride(override.owner(), stack.target()));
         this.hasEverApplied = true;

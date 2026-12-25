@@ -1,6 +1,6 @@
 package dev.elifian.avel.common.runtime.region;
 
-import dev.elifian.avel.common.runtime.uniform.AvelFrameLayout;
+import dev.elifian.avel.common.glsl.layout.AvelFrameLayout;
 import dev.elifian.avel.common.runtime.uniform.AvelFrameWriter;
 import java.nio.ByteBuffer;
 

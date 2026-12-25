@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.api.shader;
 
+import dev.elifian.avel.common.AvelShaderResources;
 import dev.elifian.chaoslib.common.api.ChaosApi;
-import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;

@@ -31,7 +31,7 @@ public final class AvelParticleControlImpl implements AvelParticleControl {
     public void setFlags(ParticleRenderType renderType, AvelParticleFlags flags) {
     //#endif
         Objects.requireNonNull(renderType, "renderType");
-        if (Objects.requireNonNull(flags, "flags").isDefault()) {
+        if (flags.isDefault()) {
             this.flagsByRenderType.remove(renderType);
             return;
         }

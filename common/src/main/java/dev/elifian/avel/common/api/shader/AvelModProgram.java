@@ -7,7 +7,7 @@ import java.util.regex.Pattern;
 
 /**
  * A pack program named after a mod's own geometry, e.g. gbuffers_mymod_hologram. A pack that ships
- * <stem>.vsh/.fsh (or lists it in avel.json5 passes) draws that geometry with it; every other pack draws it with
+ * <stem>.vsh/.fsh draws that geometry with it; every other pack draws it with
  * family's program, so the mod works everywhere and packs can opt in to special treatment. Outside the shadow pass
  * only; shadows always use the family's shadow program.
  *

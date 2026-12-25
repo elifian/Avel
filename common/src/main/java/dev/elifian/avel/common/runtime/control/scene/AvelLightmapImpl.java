@@ -27,7 +27,6 @@ public final class AvelLightmapImpl implements AvelLightmap {
 
     @Override
     public void set(AvelOverride override, AvelLightmapGenerator generator) {
-        Objects.requireNonNull(override, "override");
         Objects.requireNonNull(generator, "generator");
         this.stack.put(override, generator, this.clock.liveMillis(), this.clock.nextSequenceForNewOverride(override.owner(), this.stack.target()));
     }

@@ -6,7 +6,7 @@ import java.util.Locale;
 
 /**
  * Common settings a mod can find in any pack without knowing its option names. A native pack names its options in
- * the roles section of avel.json5; other packs are matched by the OptiFine standard names where one exists
+ * role(...) on an AvelSL option; other packs are matched by the OptiFine standard names where one exists
  * (shadowMapResolution, shadowDistance, sunPathRotation, ambientOcclusionLevel) or by a role.<key> entry in
  * shaders.properties.
  */
@@ -36,7 +36,7 @@ public enum AvelOptionRole {
         this.standardOption = standardOption;
     }
 
-    /** Name used in avel.json5 roles and role.<key> properties, e.g. shadow_resolution. */
+    /** Name used in AvelSL role(...) and role.<key> properties, e.g. shadow_resolution. */
     public String key() {
         return name().toLowerCase(Locale.ROOT);
     }

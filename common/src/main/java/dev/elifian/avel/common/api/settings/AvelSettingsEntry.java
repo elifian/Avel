@@ -52,6 +52,22 @@ public sealed interface AvelSettingsEntry {
         }
     }
 
+    /** Integer slider with an enable checkbox in the same row. */
+    record CheckedSlider(Component name, Component tooltip, int min, int max, int step, IntSupplier load, IntConsumer apply,
+                         IntFunction<Component> label, BooleanSupplier loadEnabled, Consumer<Boolean> applyEnabled) implements AvelSettingsEntry {
+        public CheckedSlider {
+            requireNamed(name, tooltip);
+            if (step < 1 || max <= min || (max - min) % step != 0) {
+                throw new IllegalArgumentException("Slider range " + min + ".." + max + " does not split into steps of " + step);
+            }
+            Objects.requireNonNull(load, "load");
+            Objects.requireNonNull(apply, "apply");
+            Objects.requireNonNull(label, "label");
+            Objects.requireNonNull(loadEnabled, "loadEnabled");
+            Objects.requireNonNull(applyEnabled, "applyEnabled");
+        }
+    }
+
     /** Button labelled button that opens a screen at once; open gets the settings screen to return to. */
     record Action(Component name, Component tooltip, Component button, Consumer<Screen> open) implements AvelSettingsEntry {
         public Action {

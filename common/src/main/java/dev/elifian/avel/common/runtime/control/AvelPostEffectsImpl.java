@@ -16,7 +16,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import net.minecraft.network.chat.Component;
 
 public final class AvelPostEffectsImpl implements AvelPostEffects {
@@ -34,8 +33,6 @@ public final class AvelPostEffectsImpl implements AvelPostEffects {
 
     @Override
     public void add(AvelOverride override, AvelPostEffect effect) {
-        Objects.requireNonNull(override, "override");
-        Objects.requireNonNull(effect, "effect");
         effect.passesBefore().forEach(AvelModTargets::declare);
         AvelOverrideTarget target = new AvelOverrideTarget(AvelOverrideInfo.Kind.POST, effect.id());
         AvelOverrideStack<AvelPostEffect> stack = new AvelOverrideStack<>(target);

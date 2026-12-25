@@ -29,6 +29,8 @@ public record AvelRegionView(ClientLevel level, Camera camera, Matrix4fc modelVi
         Objects.requireNonNull(camera, "camera");
         Objects.requireNonNull(modelView, "modelView");
         Objects.requireNonNull(projection, "projection");
-        if (width <= 0 || height <= 0) throw new IllegalArgumentException("Region size must be positive: " + width + "x" + height);
+        if (width <= 0 || height <= 0) {
+            throw new IllegalArgumentException("Region size must be positive: " + width + "x" + height);
+        }
     }
 }

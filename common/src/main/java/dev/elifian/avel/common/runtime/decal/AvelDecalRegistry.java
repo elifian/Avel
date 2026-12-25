@@ -5,6 +5,7 @@ import dev.elifian.avel.common.api.decal.AvelDecalHandle;
 import dev.elifian.avel.common.api.decal.AvelDecalTexture;
 import dev.elifian.avel.common.api.decal.AvelDecals;
 import dev.elifian.avel.common.api.shader.AvelInjectionProvider;
+import dev.elifian.avel.common.api.shader.AvelUniformProvider;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -36,6 +37,7 @@ public final class AvelDecalRegistry implements AvelDecals {
     private static final float MISSING_SOURCE = 2.0f;
 
     private final Consumer<AvelInjectionProvider> injectionRegistrar;
+    private final Consumer<AvelUniformProvider> uniformRegistrar;
     private final LongSupplier clockMillis;
     private final ArrayDeque<LiveDecal> decals = new ArrayDeque<>();
     private final AvelDecalGrid grid = new AvelDecalGrid();
@@ -49,8 +51,9 @@ public final class AvelDecalRegistry implements AvelDecals {
     private int gridOriginCellZ;
     private TextureAtlasSprite builtWithMissingSprite;
 
-    public AvelDecalRegistry(Consumer<AvelInjectionProvider> injectionRegistrar, LongSupplier clockMillis) {
+    public AvelDecalRegistry(Consumer<AvelInjectionProvider> injectionRegistrar, Consumer<AvelUniformProvider> uniformRegistrar, LongSupplier clockMillis) {
         this.injectionRegistrar = injectionRegistrar;
+        this.uniformRegistrar = uniformRegistrar;
         this.clockMillis = clockMillis;
     }
 
@@ -110,6 +113,7 @@ public final class AvelDecalRegistry implements AvelDecals {
     private void registerInjectionOnFirstUse() {
         if (this.injection == null) {
             this.injection = new AvelDecalInjection(this);
+            this.uniformRegistrar.accept(this.injection.uniformProvider());
             this.injectionRegistrar.accept(this.injection);
         }
     }

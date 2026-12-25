@@ -1,6 +1,5 @@
 package dev.elifian.avel.common.api.control;
 
-
 import dev.elifian.chaoslib.common.api.ChaosApi;
 import net.minecraft.client.Camera;
 import org.joml.Matrix4fc;
@@ -42,6 +41,12 @@ public interface AvelElementRenderer {
 
         /** Tilt of the sun and moon path around the Z axis in degrees, applied after the celestial yaw. */
         float sunPathRotation();
+
+        /** Width in pixels of the frame the element is drawn into. */
+        int width();
+
+        /** Height in pixels of the frame the element is drawn into. */
+        int height();
 
         /** True when draws use the pack program; false when they keep vanilla shading. */
         boolean isPackShaded();

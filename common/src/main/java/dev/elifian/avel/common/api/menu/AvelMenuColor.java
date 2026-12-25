@@ -2,7 +2,7 @@ package dev.elifian.avel.common.api.menu;
 
 import dev.elifian.chaoslib.common.api.ChaosApi;
 
-/** Theme colours of the Avel menus, as ARGB. key() is the name in the menu section of avel.json5. */
+/** Theme colours of the Avel menus, as ARGB. key() is the name in the menu block of an AvelSL pack. */
 @ChaosApi.Since("0.1.0")
 public enum AvelMenuColor {
     /** Selection markers, checked boxes, section titles, slider fill. */

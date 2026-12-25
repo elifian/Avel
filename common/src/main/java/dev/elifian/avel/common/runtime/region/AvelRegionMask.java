@@ -1,11 +1,9 @@
 //#file-if MC < 26.3
 package dev.elifian.avel.common.runtime.region;
 
+import dev.elifian.avel.common.AvelShaderResources;
 import dev.elifian.avel.common.api.region.AvelRegionShape;
-import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
-import dev.elifian.avel.common.runtime.pass.AvelAttachments;
-import dev.elifian.avel.common.runtime.pass.AvelPassStates;
-import dev.elifian.avel.common.runtime.texture.target.AvelTargets;
+import dev.elifian.avel.common.runtime.program.AvelPipelineBuild;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBindings;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBlend;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuCompare;
@@ -25,9 +23,24 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3fc;
 
+/**
+ * Cuts a shaped region window out of its rectangle: saves the rectangle of the region-cleared color targets and the scene
+ * depth before the region view draws, writes the mask depth (near inside the shape, far around it) and afterwards puts
+ * the saved pixels back around the shape. Render thread only.
+ */
 public final class AvelRegionMask {
+    /** The textures a shaped window is cut from. */
+    public interface Targets {
+        /** Hands every render-sized color texture a region window clears to collector, with its format. */
+        void forEachRegionColor(BiConsumer<ChaosGpuTexture, ChaosGpuTextureFormat> collector);
+
+        /** The render-sized scene depth the view draws with. */
+        ChaosGpuTexture sceneDepth();
+    }
+
     private static final String VERTEX_SHADER = "runtime/fsr/fullscreen.vsh";
     private static final String MASK_SHADER = "runtime/region/mask.fsh";
     private static final String RESTORE_COLOR_SHADER = "runtime/region/restore_color.fsh";
@@ -38,49 +51,77 @@ public final class AvelRegionMask {
     private static final int FIRST_UNIT = 0;
     private static final int SECOND_UNIT = 1;
     private static final ChaosGpuTexture[] NO_COLORS = new ChaosGpuTexture[0];
+    private static final int[] FIRST_DRAW_BUFFER = {0};
 
     private final ChaosGpuExecutor executor;
-    private final AvelTargets targets;
     private final ChaosGpuBindings bindings = new ChaosGpuBindings();
     private final ChaosGpuHostState hostState = new ChaosGpuHostState();
     private final ChaosGpuRenderState depthState = ChaosGpuRenderState.create().depthWrite(true).depthTest(ChaosGpuCompare.ALWAYS).cullMode(ChaosGpuRenderState.CullMode.NONE).blend(ChaosGpuBlend.OFF);
-    private final ChaosGpuRenderState colorState = AvelPassStates.overlayState(ChaosGpuBlend.OFF);
+    private final ChaosGpuRenderState colorState = ChaosGpuRenderState.create().depthWrite(false).colorWrite(true).depthTest(ChaosGpuCompare.ALWAYS).cullMode(ChaosGpuRenderState.CullMode.NONE).noScissor().blend(ChaosGpuBlend.OFF);
     private final Map<ChaosGpuTexture, ChaosGpuTexture> copies = new IdentityHashMap<>();
+    private final Map<ChaosGpuTexture, ChaosGpuRenderTarget> restoreTargets = new IdentityHashMap<>();
     private final List<ChaosGpuTexture> sources = new ArrayList<>();
     private final BiConsumer<ChaosGpuTexture, ChaosGpuTextureFormat> sourceCollector = this::collectSource;
     private ChaosGpuTexture maskDepth;
+    private ChaosGpuRenderTarget maskTarget;
     private ChaosGpuTexture depthCopy;
+    private ChaosGpuTexture sceneDepth;
+    private ChaosGpuRenderTarget sceneDepthTarget;
+    private @Nullable AvelPipelineBuild build;
     private ChaosGpuPipeline maskPipeline;
     private ChaosGpuPipeline restoreColorPipeline;
     private ChaosGpuPipeline restoreDepthPipeline;
     private int width;
     private int height;
 
-    public AvelRegionMask(ChaosGpuExecutor executor, AvelTargets targets) {
+    public AvelRegionMask(ChaosGpuExecutor executor) {
         this.executor = executor;
-        this.targets = targets;
     }
 
     public ChaosGpuTexture depth() {
         return this.maskDepth;
     }
 
-    public void capture(int[] rect, AvelRegionShape shape) {
-        this.width = this.targets.width();
-        this.height = this.targets.height();
-        ensurePipelines();
+    /** Starts building the mask shaders on first ask; true once they have linked. */
+    public boolean isReady() {
+        if (this.maskPipeline != null) return true;
+        if (this.build == null) {
+            String vertex = AvelShaderResources.load(VERTEX_SHADER);
+            this.build = new AvelPipelineBuild(this.executor, pipeline("avel region mask", vertex, MASK_SHADER, false), pipeline("avel region restore", vertex, RESTORE_COLOR_SHADER, true), pipeline("avel region restore depth", vertex, RESTORE_DEPTH_SHADER, false));
+        }
+        if (!this.build.isReady()) return false;
+        ChaosGpuPipeline[] pipelines = this.build.finish();
+        this.build = null;
+        this.maskPipeline = pipelines[0];
+        this.restoreColorPipeline = pipelines[1];
+        this.restoreDepthPipeline = pipelines[2];
+        return true;
+    }
+
+    /**
+     * Saves the window rectangle of targets and writes the mask depth of shape there; rect is x, y, width and height.
+     * Call once {@link #isReady()}.
+     */
+    public void capture(int[] rect, AvelRegionShape shape, Targets targets) {
+        ChaosGpuTexture sceneDepth = targets.sceneDepth();
+        this.width = sceneDepth.width();
+        this.height = sceneDepth.height();
         ensureDepthTextures();
-        collectSources();
+        ensureSceneDepthTarget(sceneDepth);
+        collectSources(targets);
         this.executor.captureHostState(this.hostState, HOST_STATE);
         try {
-            for (ChaosGpuTexture source : this.sources) this.executor.copyTexture(source, this.copies.get(source), rect[0], rect[1], rect[2], rect[3]);
-            this.executor.copyTexture(this.targets.depthTexture(AvelTargets.MAIN_DEPTH), this.depthCopy, rect[0], rect[1], rect[2], rect[3]);
+            for (ChaosGpuTexture source : this.sources) {
+                this.executor.copyTexture(source, this.copies.get(source), rect[0], rect[1], rect[2], rect[3]);
+            }
+            this.executor.copyTexture(sceneDepth, this.depthCopy, rect[0], rect[1], rect[2], rect[3]);
             buildMask(rect, shape);
         } finally {
             this.executor.restoreHostState(this.hostState);
         }
     }
 
+    /** Puts the pixels saved by the last {@link #capture} back around its shape, inside rect. */
     public void restoreOutside(int[] rect) {
         this.executor.captureHostState(this.hostState, HOST_STATE);
         try {
@@ -93,18 +134,22 @@ public final class AvelRegionMask {
 
     public void close() {
         for (ChaosGpuTexture copy : this.copies.values()) copy.close();
+        for (ChaosGpuRenderTarget target : this.restoreTargets.values()) target.close();
         this.copies.clear();
+        this.restoreTargets.clear();
         this.sources.clear();
-        closeTexture(this.maskDepth);
-        closeTexture(this.depthCopy);
-        this.maskDepth = null;
-        this.depthCopy = null;
+        closeDepthTextures();
+        closeTarget(this.sceneDepthTarget);
+        this.sceneDepthTarget = null;
+        this.sceneDepth = null;
         closePipeline(this.maskPipeline);
         closePipeline(this.restoreColorPipeline);
         closePipeline(this.restoreDepthPipeline);
         this.maskPipeline = null;
         this.restoreColorPipeline = null;
         this.restoreDepthPipeline = null;
+        if (this.build != null) this.build.cancel();
+        this.build = null;
     }
 
     private void buildMask(int[] rect, AvelRegionShape shape) {
@@ -114,9 +159,10 @@ public final class AvelRegionMask {
         pass.retainRenderTarget();
         try {
             pass.setPipeline(pipeline);
-            pass.setRenderTarget(this.targets.framebuffer(NO_COLORS, this.maskDepth));
+            pass.setRenderTarget(this.maskTarget);
             pass.setRenderState(this.depthState.viewport(rect[0], rect[1], rect[2], rect[3]));
-            ChaosGpuTexture mask = shape.mask() == null ? this.targets.blackTexture() : this.executor.minecraftTexture(shape.mask());
+            // The shader samples the mask only with avel_hasMask; any texture not attached here fills the unit otherwise.
+            ChaosGpuTexture mask = shape.mask() == null ? this.depthCopy : this.executor.minecraftTexture(shape.mask());
             pass.bind(this.bindings.clear().texture2D(FIRST_UNIT, mask));
             pass.uniformInt(pipeline.uniform("avel_mask"), FIRST_UNIT);
             pass.uniformFloat3(pipeline.uniform("avel_row0"), matrix.m00(), matrix.m10(), matrix.m20());
@@ -138,8 +184,8 @@ public final class AvelRegionMask {
         pass.retainRenderTarget();
         try {
             pass.setPipeline(pipeline);
-            pass.setRenderTarget(this.targets.framebuffer(source, null));
-            pass.setDrawBuffers(AvelAttachments.sequential(1));
+            pass.setRenderTarget(this.restoreTargets.get(source));
+            pass.setDrawBuffers(FIRST_DRAW_BUFFER);
             pass.setRenderState(this.colorState.viewport(rect[0], rect[1], rect[2], rect[3]));
             pass.bind(this.bindings.clear().texture2D(FIRST_UNIT, this.copies.get(source)).texture2D(SECOND_UNIT, this.maskDepth));
             pass.uniformInt(pipeline.uniform("avel_saved"), FIRST_UNIT);
@@ -156,8 +202,7 @@ public final class AvelRegionMask {
         pass.retainRenderTarget();
         try {
             pass.setPipeline(pipeline);
-            ChaosGpuRenderTarget target = this.targets.framebuffer(NO_COLORS, this.targets.depthTexture(AvelTargets.MAIN_DEPTH));
-            pass.setRenderTarget(target);
+            pass.setRenderTarget(this.sceneDepthTarget);
             pass.setRenderState(this.depthState.viewport(rect[0], rect[1], rect[2], rect[3]));
             pass.bind(this.bindings.clear().texture2D(FIRST_UNIT, this.depthCopy).texture2D(SECOND_UNIT, this.maskDepth));
             pass.uniformInt(pipeline.uniform("avel_saved"), FIRST_UNIT);
@@ -168,12 +213,13 @@ public final class AvelRegionMask {
         }
     }
 
-    private void collectSources() {
+    private void collectSources(Targets targets) {
         this.sources.clear();
-        this.targets.forEachRegionColor(this.sourceCollector);
+        targets.forEachRegionColor(this.sourceCollector);
         this.copies.entrySet().removeIf(entry -> {
             if (this.sources.contains(entry.getKey())) return false;
             entry.getValue().close();
+            this.restoreTargets.remove(entry.getKey()).close();
             return true;
         });
     }
@@ -183,14 +229,31 @@ public final class AvelRegionMask {
         this.sources.add(source);
         if (this.copies.containsKey(source)) return;
         this.copies.put(source, createTexture("avel region copy", format));
+        this.restoreTargets.put(source, this.executor.createRenderTarget("avel region restore", new ChaosGpuTexture[] {source}, null));
     }
 
     private void ensureDepthTextures() {
         if (this.maskDepth != null && this.maskDepth.width() == this.width && this.maskDepth.height() == this.height) return;
+        closeDepthTextures();
+        this.maskDepth = createTexture("avel region mask", ChaosGpuTextureFormat.DEPTH32F);
+        this.maskTarget = this.executor.createRenderTarget("avel region mask", NO_COLORS, this.maskDepth);
+        this.depthCopy = createTexture("avel region depth copy", ChaosGpuTextureFormat.DEPTH32F);
+    }
+
+    private void ensureSceneDepthTarget(ChaosGpuTexture sceneDepth) {
+        if (this.sceneDepth == sceneDepth) return;
+        closeTarget(this.sceneDepthTarget);
+        this.sceneDepth = sceneDepth;
+        this.sceneDepthTarget = this.executor.createRenderTarget("avel region restore depth", NO_COLORS, sceneDepth);
+    }
+
+    private void closeDepthTextures() {
+        closeTarget(this.maskTarget);
         closeTexture(this.maskDepth);
         closeTexture(this.depthCopy);
-        this.maskDepth = createTexture("avel region mask", ChaosGpuTextureFormat.DEPTH32F);
-        this.depthCopy = createTexture("avel region depth copy", ChaosGpuTextureFormat.DEPTH32F);
+        this.maskTarget = null;
+        this.maskDepth = null;
+        this.depthCopy = null;
     }
 
     private ChaosGpuTexture createTexture(String label, ChaosGpuTextureFormat format) {
@@ -199,21 +262,17 @@ public final class AvelRegionMask {
         return texture;
     }
 
-    private void ensurePipelines() {
-        if (this.maskPipeline != null) return;
-        String vertex = AvelShaderResources.load(VERTEX_SHADER);
-        this.maskPipeline = createPipeline("avel region mask", vertex, MASK_SHADER, false);
-        this.restoreColorPipeline = createPipeline("avel region restore", vertex, RESTORE_COLOR_SHADER, true);
-        this.restoreDepthPipeline = createPipeline("avel region restore depth", vertex, RESTORE_DEPTH_SHADER, false);
-    }
-
-    private ChaosGpuPipeline createPipeline(String label, String vertex, String fragmentResource, boolean writesColor) {
+    private static ChaosGpuPipelineDescriptor pipeline(String label, String vertex, String fragmentResource, boolean writesColor) {
         ChaosGpuPipelineDescriptor descriptor = ChaosGpuPipelineDescriptor.draw(label, ChaosGpuShaderSource.raw(label + " vertex", vertex), ChaosGpuShaderSource.raw(label + " fragment", AvelShaderResources.load(fragmentResource)));
-        return this.executor.createPipeline(writesColor ? descriptor.fragmentOutput(OUTPUT_NAME, OUTPUT_LOCATION) : descriptor);
+        return writesColor ? descriptor.fragmentOutput(OUTPUT_NAME, OUTPUT_LOCATION) : descriptor;
     }
 
     private static void closeTexture(ChaosGpuTexture texture) {
         if (texture != null) texture.close();
+    }
+
+    private static void closeTarget(ChaosGpuRenderTarget target) {
+        if (target != null) target.close();
     }
 
     private static void closePipeline(ChaosGpuPipeline pipeline) {

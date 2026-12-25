@@ -1,6 +1,7 @@
 package dev.elifian.avel.common.api.example.sky;
 
 import dev.elifian.avel.common.Avel;
+import dev.elifian.avel.common.AvelShaderResources;
 import dev.elifian.avel.common.api.AvelApi;
 import dev.elifian.avel.common.api.control.AvelElementRenderer;
 import dev.elifian.avel.common.api.control.AvelOverride;
@@ -9,7 +10,6 @@ import dev.elifian.avel.common.api.control.AvelSkyElement;
 import dev.elifian.avel.common.api.event.AvelDayPhase;
 import dev.elifian.avel.common.api.event.AvelListener;
 import dev.elifian.avel.common.api.example.AvelExample;
-import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
 import dev.elifian.chaoslib.common.api.tick.ChaosClock;
 import dev.elifian.chaoslib.common.api.tick.ChaosTicks;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
@@ -18,6 +18,7 @@ import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuBlend;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuCompare;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuHostState;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPendingPipeline;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipeline;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuPipelineDescriptor;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuRenderPass;
@@ -34,6 +35,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4d;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
@@ -50,8 +52,6 @@ import org.lwjgl.system.MemoryUtil;
 //$$ import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 //$$ import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 //$$ import com.mojang.renderpearl.api.textures.FilterMode;
-//$$ import dev.elifian.avel.common.world.AvelFrameInput;
-//$$ import dev.elifian.avel.common.world.hook.AvelFrameHooks;
 //$$ import java.util.Optional;
 //$$ import net.minecraft.client.renderer.BindGroupLayouts;
 //$$ import net.minecraft.world.attribute.EnvironmentAttributes;
@@ -74,6 +74,9 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
     private final Vector3d eyeFromCamera = new Vector3d();
     private AvelApi api;
     private AuroraRenderer renderer;
+    private @Nullable ChaosGpuPendingPipeline marchBuild;
+    private @Nullable ChaosGpuPendingPipeline upsampleBuild;
+    private ChaosGpuExecutor buildExecutor;
     private boolean isRunning;
     private boolean hasProgramFailed;
     private long releaseProgramAtNanos;
@@ -114,6 +117,12 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
         if (this.renderer != null) {
             this.renderer.delete();
             this.renderer = null;
+        }
+        if (this.marchBuild != null) {
+            this.marchBuild.cancel();
+            this.upsampleBuild.cancel();
+            this.marchBuild = null;
+            this.upsampleBuild = null;
         }
         this.api.unregisterListener(this);
     }
@@ -166,15 +175,25 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
         return (float) (worldCoordinate - Math.floor(worldCoordinate / tile) * tile);
     }
 
-    private AuroraRenderer compiledRenderer() {
+    /** The renderer once its shaders have linked; null while they build, and the sky goes without aurora. */
+    private @Nullable AuroraRenderer compiledRenderer() {
         if (this.renderer != null && this.renderer.executor != ChaosGpu.executor()) this.renderer = null;
-        if (this.renderer == null) {
-            try {
-                this.renderer = AuroraRenderer.create();
-            } catch (RuntimeException exception) {
-                this.hasProgramFailed = true;
-                throw exception;
-            }
+        if (this.renderer != null) return this.renderer;
+        if (this.marchBuild == null) {
+            this.buildExecutor = ChaosGpu.executor();
+            this.marchBuild = this.buildExecutor.beginPipeline(AuroraRenderer.pipeline(AuroraRenderer.MARCH_LABEL, AuroraRenderer.MARCH_VERTEX_SHADER, AuroraRenderer.MARCH_FRAGMENT_SHADER));
+            this.upsampleBuild = this.buildExecutor.beginPipeline(AuroraRenderer.pipeline(AuroraRenderer.UPSAMPLE_LABEL, AuroraRenderer.UPSAMPLE_VERTEX_SHADER, AuroraRenderer.UPSAMPLE_FRAGMENT_SHADER));
+        }
+        if (!this.marchBuild.isReady() || !this.upsampleBuild.isReady()) return null;
+        ChaosGpuPendingPipeline march = this.marchBuild;
+        ChaosGpuPendingPipeline upsample = this.upsampleBuild;
+        this.marchBuild = null;
+        this.upsampleBuild = null;
+        try {
+            this.renderer = AuroraRenderer.create(this.buildExecutor, march, upsample);
+        } catch (RuntimeException exception) {
+            this.hasProgramFailed = true;
+            throw exception;
         }
         return this.renderer;
     }
@@ -228,19 +247,28 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
             this.noiseTexture = AuroraNoiseTexture.create(executor);
         }
 
-        static AuroraRenderer create() {
-            ChaosGpuExecutor executor = ChaosGpu.executor();
-            ChaosGpuPipeline marchPipeline = compile(executor, MARCH_LABEL, MARCH_VERTEX_SHADER, MARCH_FRAGMENT_SHADER);
+        /** Takes both linked builds; whatever was taken is closed when the renderer can't be made. */
+        static AuroraRenderer create(ChaosGpuExecutor executor, ChaosGpuPendingPipeline march, ChaosGpuPendingPipeline upsample) {
+            ChaosGpuPipeline marchPipeline;
             try {
-                return new AuroraRenderer(executor, marchPipeline, compile(executor, UPSAMPLE_LABEL, UPSAMPLE_VERTEX_SHADER, UPSAMPLE_FRAGMENT_SHADER));
+                marchPipeline = march.finish();
+            } catch (RuntimeException exception) {
+                upsample.cancel();
+                throw exception;
+            }
+            ChaosGpuPipeline upsamplePipeline = null;
+            try {
+                upsamplePipeline = upsample.finish();
+                return new AuroraRenderer(executor, marchPipeline, upsamplePipeline);
             } catch (RuntimeException exception) {
                 marchPipeline.close();
+                if (upsamplePipeline != null) upsamplePipeline.close();
                 throw exception;
             }
         }
 
-        private static ChaosGpuPipeline compile(ChaosGpuExecutor executor, String label, ResourceLocation vertexShader, ResourceLocation fragmentShader) {
-            return executor.createPipeline(ChaosGpuPipelineDescriptor.draw(label, ChaosGpuShaderSource.raw(label + " vertex", AvelShaderResources.load(vertexShader)), ChaosGpuShaderSource.raw(label, AvelShaderResources.load(fragmentShader))));
+        static ChaosGpuPipelineDescriptor pipeline(String label, ResourceLocation vertexShader, ResourceLocation fragmentShader) {
+            return ChaosGpuPipelineDescriptor.draw(label, ChaosGpuShaderSource.raw(label + " vertex", AvelShaderResources.load(vertexShader)), ChaosGpuShaderSource.raw(label, AvelShaderResources.load(fragmentShader)));
         }
 
         private void marchHalfResolution(Matrix4fc projection, Matrix4fc modelView, Vector3fc cameraInNoiseTile, float animationSeconds, float visibility, int width, int height) {
@@ -516,10 +544,10 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
     //$$ public void prepare(AvelElementRenderer.Context context) {
         //$$ this.hasLightThisFrame = false;
         //$$ float visibility = visibility(context);
-        //$$ if (visibility > 0.0f) {
+        //$$ AuroraRenderer compiled = visibility > 0.0f ? compiledRenderer() : null;
+        //$$ if (compiled != null) {
             //$$ placeCameraInNoiseTile(context.camera().getPosition(), context.modelView());
-            //$$ AvelFrameInput frame = AvelFrameHooks.frameInput();
-            //$$ compiledRenderer().marchLight(context.projection(), context.modelView(), this.cameraInNoiseTile, animationSeconds(context), visibility, frame.width, frame.height);
+            //$$ compiled.marchLight(context.projection(), context.modelView(), this.cameraInNoiseTile, animationSeconds(context), visibility, context.width(), context.height());
             //$$ this.hasLightThisFrame = true;
         //$$ }
     //$$ }
@@ -534,9 +562,10 @@ public final class AvelExampleAurora implements AvelExample, AvelListener, AvelE
     @Override
     public void render(AvelElementRenderer.Context context) {
         float visibility = visibility(context);
-        if (visibility > 0.0f) {
+        AuroraRenderer compiled = visibility > 0.0f ? compiledRenderer() : null;
+        if (compiled != null) {
             placeCameraInNoiseTile(context.camera().getPosition(), context.modelView());
-            compiledRenderer().draw(context.projection(), context.modelView(), this.cameraInNoiseTile, animationSeconds(context), visibility);
+            compiled.draw(context.projection(), context.modelView(), this.cameraInNoiseTile, animationSeconds(context), visibility);
         }
     }
 //#endif

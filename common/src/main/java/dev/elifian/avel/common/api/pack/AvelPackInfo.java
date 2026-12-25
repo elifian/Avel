@@ -9,9 +9,9 @@ import java.util.List;
  *
  * @param name         pack file or folder name
  * @param profile      active profile or null
- * @param replacesSky  whether the pack provides gbuffers_skybasic/gbuffers_skytextured
- * @param hasShadows   whether the pack renders a shadow pass
- * @param hasCompute   whether the pack uses compute passes
+ * @param replacesSky  whether the pack draws the sky, sun or moon with its own programs
+ * @param hasShadows   whether the pack renders a shadow pass under its current options
+ * @param hasCompute   whether the pack uses compute passes under its current options
  * @param warnings     non-fatal load diagnostics
  * @param isNative     whether the pack uses the native Avel layout rather than the shaders.properties one
  */

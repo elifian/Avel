@@ -1,6 +1,6 @@
 package dev.elifian.avel.common.api.menu;
 
-import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
+import dev.elifian.avel.common.AvelShaderResources;
 import dev.elifian.chaoslib.common.api.ChaosApi;
 import java.util.List;
 import java.util.Objects;

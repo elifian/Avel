@@ -1,13 +1,13 @@
 package dev.elifian.avel.common.api.example.screen;
 
 import dev.elifian.avel.common.Avel;
+import dev.elifian.avel.common.AvelShaderResources;
 import dev.elifian.avel.common.api.AvelApi;
 import dev.elifian.avel.common.api.control.AvelOverride;
 import dev.elifian.avel.common.api.example.AvelExample;
 import dev.elifian.avel.common.api.pass.AvelModPass;
 import dev.elifian.avel.common.api.pass.AvelModTarget;
 import dev.elifian.avel.common.api.post.AvelPostEffect;
-import dev.elifian.avel.common.glsl.resource.AvelShaderResources;
 import java.time.Duration;
 
 /**

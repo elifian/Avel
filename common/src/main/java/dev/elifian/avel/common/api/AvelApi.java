@@ -53,7 +53,7 @@ public interface AvelApi {
 
     /**
      * API version of the installed Avel, one higher for every release that adds methods or types. Skip features
-     * the installed version predates instead of failing with NoSuchMethodError; docs/api/README.md lists them.
+     * the installed version predates instead of failing with NoSuchMethodError; docs/wiki/en/API.md lists them.
      */
     static int apiVersion() {
         return 1;

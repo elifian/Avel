@@ -108,8 +108,16 @@ public final class AvelProgramControlImpl implements AvelProgramControl {
         return this.activeInsertionsByPoint.getOrDefault(point, List.of());
     }
 
-    public boolean hasInsertedPasses() {
-        return !this.activeInsertionsByPoint.isEmpty();
+    public Set<String> disabledPrograms() {
+        return this.disabledPrograms;
+    }
+
+    public Map<String, ActiveModPass> replacements() {
+        return this.activeReplacements;
+    }
+
+    public Map<AvelPassPoint, List<ActiveModPass>> insertions() {
+        return this.activeInsertionsByPoint;
     }
 
     public long generation() {

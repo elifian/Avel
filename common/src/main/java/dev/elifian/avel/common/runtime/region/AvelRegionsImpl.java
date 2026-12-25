@@ -7,7 +7,7 @@ import dev.elifian.avel.common.api.region.AvelRegionPassPolicy;
 import dev.elifian.avel.common.api.region.AvelRegionRenderer;
 import dev.elifian.avel.common.api.region.AvelRegionView;
 import dev.elifian.avel.common.api.region.AvelRegions;
-import dev.elifian.avel.common.world.hook.AvelFrameHooks;
+import dev.elifian.avel.common.runtime.host.AvelWorldFrame;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -46,7 +46,9 @@ public final class AvelRegionsImpl implements AvelRegions {
         if (this.host == null || this.overlays.isEmpty()) return;
         this.drawingOverlays = true;
         try {
-            for (Map.Entry<String, AvelRegionOverlay> entry : new ArrayList<>(this.overlays.entrySet())) drawOverlay(entry.getKey(), entry.getValue());
+            for (Map.Entry<String, AvelRegionOverlay> entry : new ArrayList<>(this.overlays.entrySet())) {
+                drawOverlay(entry.getKey(), entry.getValue());
+            }
         } finally {
             this.drawingOverlays = false;
         }
@@ -94,7 +96,9 @@ public final class AvelRegionsImpl implements AvelRegions {
 
     @Override
     public boolean beginRegion(AvelRegionView view) {
-        if (this.host == null || this.callbackOwner == null) throw new IllegalStateException("beginRegion is only valid inside an AvelRegionRenderer call");
+        if (this.host == null || this.callbackOwner == null) {
+            throw new IllegalStateException("beginRegion is only valid inside an AvelRegionRenderer call");
+        }
         if (this.host.isOpen()) throw new IllegalStateException("Regions cannot be nested");
         return this.host.begin(this.callbackOwner, view);
     }
@@ -106,7 +110,7 @@ public final class AvelRegionsImpl implements AvelRegions {
 
     @Override
     public boolean isRenderingRegion() {
-        return AvelFrameHooks.isRenderingRegion();
+        return AvelWorldFrame.isRenderingRegion();
     }
 
     private void renderOwner(String owner, float partialTick) {

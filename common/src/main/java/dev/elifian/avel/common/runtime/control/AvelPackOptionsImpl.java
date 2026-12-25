@@ -149,7 +149,7 @@ public final class AvelPackOptionsImpl implements AvelPackOptions {
             Avel.LOGGER.error("Cannot store options of {}", name, exception);
         }
         if (!changed.isEmpty()) this.manager.events().optionsChanged(Map.copyOf(changed));
-        this.manager.reload();
+        this.manager.reloadOptions();
     }
 
     public void reset() {

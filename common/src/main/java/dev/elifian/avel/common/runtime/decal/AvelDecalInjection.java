@@ -5,6 +5,7 @@ import dev.elifian.avel.common.api.shader.AvelInjectionProvider;
 import dev.elifian.avel.common.api.shader.AvelProgramFamily;
 import dev.elifian.avel.common.api.shader.AvelShaderHook;
 import dev.elifian.avel.common.api.shader.AvelShaderInjection;
+import dev.elifian.avel.common.api.shader.AvelUniformProvider;
 import java.util.EnumSet;
 import java.util.Set;
 
@@ -13,10 +14,15 @@ final class AvelDecalInjection implements AvelInjectionProvider {
     private static final int MAX_DECALS_PER_CELL = 64;
 
     private final AvelDecalRegistry registry;
-    private AvelShaderInjection injection;
+    private final AvelShaderInjection injection;
 
     AvelDecalInjection(AvelDecalRegistry registry) {
         this.registry = registry;
+        this.injection = createInjection();
+    }
+
+    AvelUniformProvider uniformProvider() {
+        return this.injection.uniformProvider();
     }
 
     @Override
@@ -32,7 +38,6 @@ final class AvelDecalInjection implements AvelInjectionProvider {
     @Override
     public AvelShaderInjection injection(AvelProgramFamily family, boolean isShadowPass) {
         if (isShadowPass) return AvelShaderInjection.none();
-        if (this.injection == null) this.injection = createInjection();
         return this.injection;
     }
 

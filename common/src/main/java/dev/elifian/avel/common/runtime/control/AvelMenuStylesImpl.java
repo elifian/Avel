@@ -14,7 +14,6 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import net.minecraft.network.chat.Component;
 
 public final class AvelMenuStylesImpl implements AvelMenuStyles {
@@ -30,8 +29,6 @@ public final class AvelMenuStylesImpl implements AvelMenuStyles {
 
     @Override
     public void add(AvelOverride override, AvelMenuStyle style) {
-        Objects.requireNonNull(override, "override");
-        Objects.requireNonNull(style, "style");
         AvelOverrideTarget target = new AvelOverrideTarget(AvelOverrideInfo.Kind.MENU, style.id());
         AvelOverrideStack<AvelMenuStyle> stack = new AvelOverrideStack<>(target);
         stack.put(override, style, this.clock.liveMillis(), this.clock.nextSequenceForNewOverride(override.owner(), target));

@@ -36,8 +36,7 @@ public final class AvelHandControlImpl implements AvelHandControl {
 
     @Override
     public void set(AvelOverride override, AvelHandValue value, float amount) {
-        Objects.requireNonNull(override, "override");
-        AvelOverrideStack<Float> stack = this.stacks.get(Objects.requireNonNull(value, "value"));
+        AvelOverrideStack<Float> stack = this.stacks.get(value);
         stack.put(override, amount, this.clock.liveMillis(), this.clock.nextSequenceForNewOverride(override.owner(), stack.target()));
     }
 
@@ -48,7 +47,7 @@ public final class AvelHandControlImpl implements AvelHandControl {
 
     @Override
     public void setHidden(String owner, InteractionHand hand, boolean isHidden) {
-        Set<String> hidingOwners = this.hidingOwnersByHand.get(Objects.requireNonNull(hand, "hand"));
+        Set<String> hidingOwners = this.hidingOwnersByHand.get(hand);
         if (isHidden) hidingOwners.add(Objects.requireNonNull(owner, "owner"));
         else hidingOwners.remove(owner);
     }
