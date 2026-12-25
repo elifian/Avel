@@ -46,6 +46,7 @@ public final class AvelTraceExport {
     private long[] openStarts = new long[0];
     private int openDepth;
     private long lastSampleNanos = Long.MIN_VALUE;
+    private long lastFrameEndNanos;
     private boolean isFirstEvent = true;
 
     private AvelTraceExport(Writer out) {
@@ -108,10 +109,20 @@ public final class AvelTraceExport {
     private void readMeta(DataInputStream in) throws IOException {
         String key = in.readUTF();
         String value = in.readUTF();
-        this.metadata.put(key, value);
-        if (key.equals("pack")) {
-            event("{\"name\":\"process_name\",\"ph\":\"M\",\"pid\":%d,\"args\":{\"name\":%s}}", PROCESS, quote("Avel (" + value + ")"));
+        if (key.equals(AvelProfileFormat.PACK_KEY)) readPack(value);
+        else this.metadata.put(key, value);
+    }
+
+    /** The first pack names the process; a later one marks the switch on the frames track after the frames before it. */
+    private void readPack(String pack) throws IOException {
+        String previous = this.metadata.get(AvelProfileFormat.PACK_KEY);
+        if (previous == null) {
+            this.metadata.put(AvelProfileFormat.PACK_KEY, pack);
+            event("{\"name\":\"process_name\",\"ph\":\"M\",\"pid\":%d,\"args\":{\"name\":%s}}", PROCESS, quote("Avel (" + pack + ")"));
+            return;
         }
+        this.metadata.put(AvelProfileFormat.PACK_KEY, previous + ", then " + pack);
+        event("{\"name\":%s,\"ph\":\"i\",\"s\":\"g\",\"pid\":%d,\"tid\":%d,\"ts\":%s}", quote("pack: " + pack), PROCESS, FRAMES_THREAD, micros(this.lastFrameEndNanos));
     }
 
     private void readScope(DataInputStream in) throws IOException {
@@ -140,6 +151,7 @@ public final class AvelTraceExport {
             long gc = in.readLong();
             boolean isLag = in.readBoolean();
             long end = start + duration;
+            this.lastFrameEndNanos = Math.max(this.lastFrameEndNanos, end);
             event("{\"name\":\"frame time\",\"ph\":\"C\",\"pid\":%d,\"ts\":%s,\"args\":{\"ms\":%s}}", PROCESS, micros(end), millis(duration));
             if (gc > 0) {
                 event("{\"name\":\"GC pause\",\"ph\":\"C\",\"pid\":%d,\"ts\":%s,\"args\":{\"ms\":%s}}", PROCESS, micros(end), millis(gc));
@@ -175,6 +187,7 @@ public final class AvelTraceExport {
             draws[i] = in.readInt();
             states[i] = in.readInt();
         }
+        this.lastFrameEndNanos = Math.max(this.lastFrameEndNanos, end);
         event("{\"name\":%s,\"ph\":\"X\",\"pid\":%d,\"tid\":%d,\"ts\":%s,\"dur\":%s,\"args\":{\"frame\":%d,\"frame ms\":%s,\"typical ms\":%s,\"lag threshold ms\":%s,\"GC ms\":%s,\"paced ms\":%s}}", quote(isLag ? "LAG frame" : "frame"), PROCESS, FRAMES_THREAD, micros(start), micros(end - start), index, millis(end - start), millis(baseline), millis(threshold), millis(gc), millis(paced));
         FrameScopes frame = new FrameScopes(scopes, runs, draws, states);
         writeScopeTree(frame, cpu, CPU_THREAD, start);

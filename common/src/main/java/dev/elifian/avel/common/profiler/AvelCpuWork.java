@@ -9,7 +9,6 @@ public enum AvelCpuWork {
     UNIFORM_PROVIDERS,
     UNIFORM_UPLOAD,
     VANILLA_SHADER_BINDING,
-    TERRAIN_PROGRAM_BINDING,
     TERRAIN_SETUP;
 
     String scopeName() {

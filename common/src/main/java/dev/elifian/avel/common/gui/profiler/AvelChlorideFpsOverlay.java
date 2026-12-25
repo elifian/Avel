@@ -1,5 +1,4 @@
-package dev.elifian.avel.common.profiler.overlay;
-
+package dev.elifian.avel.common.gui.profiler;
 
 import net.minecraft.client.Minecraft;
 //#if MC >= 1.21.1

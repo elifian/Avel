@@ -1,4 +1,4 @@
-package dev.elifian.avel.common.profiler.overlay;
+package dev.elifian.avel.common.gui.profiler;
 
 import static dev.elifian.avel.common.api.menu.AvelMenuColor.SCROLL_THUMB;
 import static dev.elifian.avel.common.api.menu.AvelMenuColor.SCROLL_TRACK;
@@ -9,6 +9,7 @@ import dev.elifian.avel.common.gui.screen.AvelStyledScreen;
 import dev.elifian.avel.common.profiler.record.AvelProfileReport;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.chaoslib.common.api.tick.ChaosClock;
+import dev.elifian.chaoslib.core.screen.ChaosTooltips;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
@@ -38,7 +39,6 @@ public final class AvelProfilerOverlay {
     private static final int LEFT_BUTTON = InputConstants.MOUSE_BUTTON_LEFT;
     private static final int TOOLTIP_GAP = 2;
     private static final int TOOLTIP_Z = 3400;
-    private static final int TOOLTIP_TEXT_COLOR = 0xFFFFFFFF;
     private static final int BACKGROUND_COLOR = 0xA0000000;
     private static final int HOVER_COLOR = 0x40FFFFFF;
     private static final int FRAME_RATE_COLOR = 0xFFFFE080;
@@ -208,19 +208,7 @@ public final class AvelProfilerOverlay {
     }
 
     private static void drawTooltip(GuiGraphics graphics, Font font, List<FormattedCharSequence> lines, int x, int y) {
-        int width = 0;
-        for (FormattedCharSequence line : lines) width = Math.max(width, font.width(line));
-        int panelWidth = width + 2 * PADDING;
-        int panelHeight = lines.size() * LINE_HEIGHT + 2 * PADDING;
-        int left = Math.max(0, Math.min(x, graphics.guiWidth() - panelWidth));
-        int top = Math.max(0, Math.min(y, graphics.guiHeight() - panelHeight));
-        beginLayer(graphics);
-        fill(graphics, left, top, left + panelWidth, top + panelHeight, TOOLTIP_Z, BACKGROUND_COLOR);
-        int lineTop = top + PADDING;
-        for (FormattedCharSequence line : lines) {
-            drawLine(graphics, font, line, left + PADDING, lineTop, TOOLTIP_TEXT_COLOR, TOOLTIP_Z);
-            lineTop += LINE_HEIGHT;
-        }
+        ChaosTooltips.draw(graphics, font, AvelStyledScreen.PALETTE, lines, x, y, TOOLTIP_Z);
         endLayer(graphics);
     }
 

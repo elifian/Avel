@@ -1,4 +1,4 @@
-package dev.elifian.avel.common.profiler.overlay;
+package dev.elifian.avel.common.gui.profiler;
 
 import dev.elifian.chaoslib.common.api.tick.ChaosClock;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosFrameTimer;
@@ -70,7 +70,9 @@ final class AvelFrameRateMeter {
     private void publish() {
         this.framesPerSecond = this.windowFrames * NANOS_PER_SECOND / this.windowNanos;
         this.cpuMillis = this.windowCpuNanos / NANOS_PER_MILLI / this.windowFrames;
-        if (this.windowGpuFrames > 0) this.gpuMillis = this.gpuNanos[FRAME_SCOPE] / NANOS_PER_MILLI / this.windowGpuFrames;
+        if (this.windowGpuFrames > 0) {
+            this.gpuMillis = this.gpuNanos[FRAME_SCOPE] / NANOS_PER_MILLI / this.windowGpuFrames;
+        }
         this.samples++;
         resetWindow();
     }

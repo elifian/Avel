@@ -1,11 +1,11 @@
 package dev.elifian.avel.common.profiler;
 
 import dev.elifian.avel.common.Avel;
+import dev.elifian.avel.common.AvelWorldPhase;
 import dev.elifian.avel.common.profiler.record.AvelProfileFormat;
 import dev.elifian.avel.common.profiler.record.AvelProfileReport;
 import dev.elifian.avel.common.profiler.record.AvelRecording;
 import dev.elifian.avel.common.profiler.record.AvelTraceExport;
-import dev.elifian.avel.common.world.AvelWorldPhase;
 import dev.elifian.chaoslib.common.api.tick.ChaosClock;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
 import java.io.IOException;
@@ -24,12 +24,14 @@ public final class AvelProfiler {
     public static final int NO_SCOPE = -1;
     private static final long STALE_REPORT_NANOS = 2_000_000_000L;
     private static final DateTimeFormatter FILE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH.mm.ss", Locale.ROOT);
+    private static final String NO_PACK = "none";
 
     private final BooleanSupplier isOverlayEnabled;
     private final LongSupplier pacedFrameNanos;
     private final Supplier<String> packName;
     private final Supplier<Path> profilesDirectory;
     private AvelProfileSession session;
+    private String sessionPack;
     private AvelRecording recording;
     private AvelProfileReport overlayReport;
     private long lastFrameEndNanos;
@@ -88,20 +90,54 @@ public final class AvelProfiler {
         if (current != null) current.countDraw();
     }
 
-    public void beforeWorldPhase(AvelWorldPhase phase) {
-        if (phase == AvelWorldPhase.FRAME_BEGIN) startFrame();
-        AvelProfileSession current = this.session;
-        if (current == null) return;
-        current.endPhaseSpan();
-        current.begin(current.cpuWorkScope(AvelCpuWork.FRAME_SCHEDULER));
+    /**
+     * Opens a client frame at the start of {@code Minecraft.runTick}. The session starts, stops and restarts only here,
+     * between frames: a pack switch restarts it, since scope names are the running pack's passes.
+     */
+    public void beginClientFrame() {
+        if (this.session != null && this.session.isFrameOpen()) finishFrame(this.session);
+        boolean shouldProfile = this.recording != null || this.isOverlayEnabled.getAsBoolean();
+        String pack = shouldProfile ? packLabel() : null;
+        if (this.session != null && !this.sessionPack.equals(pack)) stopSession();
+        if (!shouldProfile) return;
+        if (this.session == null) startSession(pack);
+        this.session.beginFrame();
     }
 
-    public void afterWorldPhase(AvelWorldPhase phase, boolean isGbuffersPhase) {
+    /** 26.3 also renders frames outside {@code runTick} while it waits for the integrated server; they open here. */
+    public void beginRender() {
         AvelProfileSession current = this.session;
         if (current == null) return;
-        current.end(current.cpuWorkScope(AvelCpuWork.FRAME_SCHEDULER));
-        if (phase == AvelWorldPhase.FRAME_END) finishFrame(current);
-        else if (isGbuffersPhase) current.beginPhaseSpan(phase);
+        if (!current.isFrameOpen()) current.beginFrame();
+        current.beginStage(AvelFrameStage.RENDER);
+    }
+
+    public void endRender() {
+        AvelProfileSession current = this.session;
+        if (current != null) current.beginStage(AvelFrameStage.PRESENT);
+    }
+
+    /** Closes the client frame after the buffer swap, so the frame limiter's wait falls between frames. */
+    public void endClientFrame() {
+        AvelProfileSession current = this.session;
+        if (current != null && current.isFrameOpen()) finishFrame(current);
+    }
+
+    public void beforeWorldPhase(AvelWorldPhase phase) {
+        AvelProfileSession current = this.session;
+        if (current == null) return;
+        if (phase == AvelWorldPhase.FRAME_BEGIN) current.beginStage(AvelFrameStage.WORLD);
+        else current.endPhaseSpan();
+        current.beginScheduler();
+    }
+
+    public void afterWorldPhase(AvelWorldPhase phase, boolean isPackFrame) {
+        AvelProfileSession current = this.session;
+        if (current == null) return;
+        current.endScheduler();
+        AvelWorldPhase drawn = drawnPhase(phase, isPackFrame);
+        if (phase == AvelWorldPhase.FRAME_END) current.beginStage(AvelFrameStage.RENDER);
+        else if (drawn != null) current.beginPhaseSpan(drawn);
     }
 
     public void continuePhaseAs(AvelCpuWork work) {
@@ -114,15 +150,6 @@ public final class AvelProfiler {
     public AvelProfileReport overlayReport() {
         boolean isReportStale = ChaosClock.nanos() - this.lastFrameEndNanos > STALE_REPORT_NANOS;
         return this.session == null || isReportStale ? null : this.overlayReport;
-    }
-
-    public void restart() {
-        if (this.session != null) {
-            if (this.recording != null) this.recording.discontinue(this.session.scopes());
-            this.session.close();
-            this.session = null;
-        }
-        this.overlayReport = null;
     }
 
     private void stopRecordingToFile() {
@@ -141,17 +168,38 @@ public final class AvelProfiler {
         }
     }
 
-    private void startFrame() {
-        if (this.session != null && this.session.isFrameOpen()) finishFrame(this.session);
-        boolean shouldProfile = this.recording != null || this.isOverlayEnabled.getAsBoolean();
-        if (shouldProfile && this.session == null) {
-            this.session = new AvelProfileSession(ChaosGpu.executor(), ChaosClock.nanos());
-            this.session.setRecording(this.recording);
-            Avel.LOGGER.info("Avel profiler started ({})", this.session.hasGpuTimer() ? "GPU timer on" : "GPU timer unsupported, CPU only");
-        } else if (!shouldProfile && this.session != null) {
-            restart();
-        }
-        if (this.session != null) this.session.beginFrame();
+    /** A session started for another pack marks it in the running recording, so later frames name it. */
+    private void startSession(String pack) {
+        this.session = new AvelProfileSession(ChaosGpu.executor(), ChaosClock.nanos());
+        this.sessionPack = pack;
+        this.session.setRecording(this.recording);
+        if (this.recording != null) this.recording.markPack(pack);
+        Avel.LOGGER.info("Avel profiler started for pack {} ({})", pack, this.session.hasGpuTimer() ? "GPU timer on" : "GPU timer unsupported, CPU only");
+    }
+
+    private void stopSession() {
+        if (this.recording != null) this.recording.discontinue(this.session.scopes());
+        this.session.close();
+        this.session = null;
+        this.overlayReport = null;
+    }
+
+    /**
+     * The phase whose geometry draws from the entry of {@code entered} until the next phase starts, or null where only
+     * Avel's own work or nothing runs. Without a pack frame vanilla draws both hand layers in one go after the world.
+     */
+    private static AvelWorldPhase drawnPhase(AvelWorldPhase entered, boolean isPackFrame) {
+        return switch (entered) {
+            case FRAME_BEGIN, DEFERRED, FRAME_END -> null;
+            case COMPOSITE, FINAL -> !isPackFrame && entered == VANILLA_HAND_ENTRY ? AvelWorldPhase.HAND : null;
+            case HAND, HAND_TRANSLUCENT -> isPackFrame ? entered : null;
+            default -> entered;
+        };
+    }
+
+    private String packLabel() {
+        String pack = this.packName.get();
+        return pack == null ? NO_PACK : pack;
     }
 
     private void finishFrame(AvelProfileSession current) {
@@ -165,8 +213,7 @@ public final class AvelProfiler {
     private Map<String, String> metadata() {
         Map<String, String> metadata = new LinkedHashMap<>();
         metadata.put("minecraft", SharedConstants.getCurrentVersion().getName());
-        String pack = this.packName.get();
-        metadata.put("pack", pack == null ? "none" : pack);
+        metadata.put(AvelProfileFormat.PACK_KEY, packLabel());
         metadata.put("gpu", ChaosGpu.executor().renderer());
         metadata.put("driver", ChaosGpu.executor().version());
         metadata.put("java", System.getProperty("java.vm.name") + " " + System.getProperty("java.version"));
@@ -176,4 +223,11 @@ public final class AvelProfiler {
         metadata.put("started", LocalDateTime.now().toString());
         return metadata;
     }
+
+    /** The phase whose entry is followed by vanilla's hand rendering: GameRenderer draws hands after the world on 1.20.1 and 1.21.1, after the outline pass on 26.3. */
+//#if MC >= 26.3
+    //$$ private static final AvelWorldPhase VANILLA_HAND_ENTRY = AvelWorldPhase.FINAL;
+//#else
+    private static final AvelWorldPhase VANILLA_HAND_ENTRY = AvelWorldPhase.COMPOSITE;
+//#endif
 }

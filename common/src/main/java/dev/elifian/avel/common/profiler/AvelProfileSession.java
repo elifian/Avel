@@ -1,9 +1,8 @@
 package dev.elifian.avel.common.profiler;
 
-import dev.elifian.avel.common.profiler.overlay.AvelProfileWindow;
+import dev.elifian.avel.common.AvelWorldPhase;
 import dev.elifian.avel.common.profiler.record.AvelProfileReport;
 import dev.elifian.avel.common.profiler.record.AvelRecording;
-import dev.elifian.avel.common.world.AvelWorldPhase;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosFrameTimer;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuCommandCounter;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
@@ -17,7 +16,7 @@ final class AvelProfileSession {
     private static final long OVERLAY_WINDOW_NANOS = 1_000_000_000L;
     private static final int OVERLAY_GPU_SAMPLE_INTERVAL = 7;
     private static final String TIMER_LABEL = "avel profiler";
-    private static final String FRAME_SCOPE = "world frame";
+    private static final String FRAME_SCOPE = "frame";
     private static final long NOT_RECORDED = -1L;
 
     private final ChaosGpuExecutor executor;
@@ -29,13 +28,16 @@ final class AvelProfileSession {
     private final AvelProfileWindow overlayWindow;
     private final LongArrayFIFOQueue gpuTimedFrames = new LongArrayFIFOQueue();
     private final int frameScope;
+    private final int[] stageScopes = new int[AvelFrameStage.values().length];
     private final int[] cpuWorkScopes = new int[AvelCpuWork.values().length];
     private final int[] phaseScopes = new int[AvelWorldPhase.values().length];
     private final int[] openScopes = new int[SCOPE_CAPACITY];
     private final int schedulerScope;
     private int openScopeCount;
+    private int schedulerDepth;
     private boolean isFrameOpen;
     private boolean isSchedulerOpen;
+    private int openStageScope = AvelProfiler.NO_SCOPE;
     private int openSpanScope = AvelProfiler.NO_SCOPE;
     private AvelRecording recording;
 
@@ -44,6 +46,9 @@ final class AvelProfileSession {
         this.timer = new ChaosFrameTimer(executor, TIMER_LABEL, SCOPE_CAPACITY, GPU_MARKERS_PER_FRAME);
         this.overlayWindow = new AvelProfileWindow(OVERLAY_WINDOW_NANOS, SCOPE_CAPACITY, nowNanos);
         this.frameScope = this.scopes.id(AvelProfileKind.FRAME, FRAME_SCOPE);
+        for (AvelFrameStage stage : AvelFrameStage.values()) {
+            this.stageScopes[stage.ordinal()] = this.scopes.id(AvelProfileKind.STAGE, stage.scopeName());
+        }
         for (AvelCpuWork work : AvelCpuWork.values()) {
             this.cpuWorkScopes[work.ordinal()] = this.scopes.id(AvelProfileKind.CPU, work.scopeName());
         }
@@ -72,29 +77,33 @@ final class AvelProfileSession {
 
     void begin(int scope) {
         if (scope == AvelProfiler.NO_SCOPE) return;
-        if (scope == this.schedulerScope) this.isSchedulerOpen = true;
         this.frame.begin(scope);
         this.timer.begin(scope, this.scopes.isGpuTimed(scope));
-        if (isGroupingScope(scope)) {
-            int parent = this.openScopeCount == 0 ? AvelProfiler.NO_SCOPE : this.openScopes[this.openScopeCount - 1];
-            this.scopes.observeParent(scope, parent);
-            if (this.openScopeCount < this.openScopes.length) this.openScopes[this.openScopeCount++] = scope;
+        if (scope == this.frameScope) return;
+        int parent = this.openScopeCount == 0 ? AvelProfiler.NO_SCOPE : this.openScopes[this.openScopeCount - 1];
+        this.scopes.observeParent(scope, parent);
+        if (scope == this.schedulerScope) {
+            this.isSchedulerOpen = true;
+            this.schedulerDepth = this.openScopeCount;
+        } else if (this.openScopeCount < this.openScopes.length) {
+            this.openScopes[this.openScopeCount++] = scope;
         }
     }
 
+    /**
+     * The scheduler is not a parent of the scopes it runs: they get the scheduler's parent instead, and their time,
+     * draws and state changes are taken out of the scheduler's own.
+     */
     void end(int scope) {
         if (scope == AvelProfiler.NO_SCOPE) return;
         this.frame.end(scope, this.timer.end(scope, this.scopes.isGpuTimed(scope)));
+        if (scope == this.frameScope) return;
         if (scope == this.schedulerScope) {
             this.isSchedulerOpen = false;
-        } else if (isGroupingScope(scope)) {
-            closeOpenScope(scope);
-            if (this.isSchedulerOpen && this.openScopeCount == 0) this.frame.excludeLastEnded(this.schedulerScope);
+            return;
         }
-    }
-
-    private boolean isGroupingScope(int scope) {
-        return scope != this.frameScope && scope != this.schedulerScope;
+        closeOpenScope(scope);
+        if (this.isSchedulerOpen && this.openScopeCount == this.schedulerDepth) this.frame.excludeLastEnded(this.schedulerScope);
     }
 
     private void closeOpenScope(int scope) {
@@ -124,6 +133,21 @@ final class AvelProfileSession {
         this.timer.beginFrame();
         this.isFrameOpen = true;
         begin(this.frameScope);
+        beginStage(AvelFrameStage.TICK);
+    }
+
+    void beginStage(AvelFrameStage stage) {
+        endStage();
+        this.openStageScope = this.stageScopes[stage.ordinal()];
+        begin(this.openStageScope);
+    }
+
+    void beginScheduler() {
+        begin(this.schedulerScope);
+    }
+
+    void endScheduler() {
+        end(this.schedulerScope);
     }
 
     void beginPhaseSpan(AvelWorldPhase phase) {
@@ -140,7 +164,7 @@ final class AvelProfileSession {
     }
 
     void endFrame(long frameEndNanos, long pacedFrameNanos) {
-        endPhaseSpan();
+        endStage();
         end(this.frameScope);
         boolean wasTimingGpu = this.timer.endFrame();
         this.isFrameOpen = false;
@@ -160,6 +184,12 @@ final class AvelProfileSession {
     void close() {
         this.executor.countCommands(null);
         this.timer.close();
+    }
+
+    private void endStage() {
+        endPhaseSpan();
+        end(this.openStageScope);
+        this.openStageScope = AvelProfiler.NO_SCOPE;
     }
 
     private void beginSpan(int scope) {

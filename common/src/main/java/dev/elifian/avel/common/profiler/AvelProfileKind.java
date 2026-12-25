@@ -1,5 +1,6 @@
 package dev.elifian.avel.common.profiler;
 
+/** Ordinals are stored in recordings: append new kinds at the end. */
 public enum AvelProfileKind {
     FRAME(true),
     SHADOW(true),
@@ -9,7 +10,8 @@ public enum AvelProfileKind {
     COMPUTE(true),
     EXTERNAL(true),
     UNIFORM_PROVIDER(false),
-    CPU(false);
+    CPU(false),
+    STAGE(true);
 
     private final boolean isGpuTimed;
 

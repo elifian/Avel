@@ -1,9 +1,5 @@
-package dev.elifian.avel.common.profiler.overlay;
+package dev.elifian.avel.common.profiler;
 
-import dev.elifian.avel.common.profiler.AvelProfileFrame;
-import dev.elifian.avel.common.profiler.AvelProfileKind;
-import dev.elifian.avel.common.profiler.AvelProfileScopes;
-import dev.elifian.avel.common.profiler.AvelProfiler;
 import dev.elifian.avel.common.profiler.record.AvelProfileReport;
 import dev.elifian.avel.common.profiler.record.AvelProfileReport.Row;
 import java.util.ArrayList;

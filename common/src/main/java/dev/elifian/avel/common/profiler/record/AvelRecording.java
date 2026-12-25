@@ -41,6 +41,7 @@ public final class AvelRecording {
     private int writtenStackFrames;
     private int writtenStacks;
     private int lagCount;
+    private String pack;
 
     public AvelRecording(Path file, Map<String, String> metadata) {
         this.file = file;
@@ -52,11 +53,8 @@ public final class AvelRecording {
         this.writer = new AvelProfileWriter(file);
         this.chunk.write(AvelProfileFormat.MAGIC);
         this.chunk.writeInt(AvelProfileFormat.VERSION);
-        for (Map.Entry<String, String> entry : metadata.entrySet()) {
-            this.chunk.writeByte(AvelProfileFormat.META);
-            this.chunk.writeUTF(entry.getKey());
-            this.chunk.writeUTF(entry.getValue());
-        }
+        for (Map.Entry<String, String> entry : metadata.entrySet()) writeMeta(entry.getKey(), entry.getValue());
+        this.pack = metadata.get(AvelProfileFormat.PACK_KEY);
         submitChunk();
     }
 
@@ -101,6 +99,14 @@ public final class AvelRecording {
         if (frameIndex == NONE || frameIndex < this.nextFrameIndex - RING_FRAMES) return;
         AvelRecordedFrame recorded = this.ring[slot(frameIndex)];
         if (recorded.index == frameIndex) recorded.attachGpu(gpuFrameNanos);
+    }
+
+    /** Records a pack change after the frames written so far; call after {@link #discontinue}, which flushes them. */
+    public void markPack(String newPack) {
+        if (newPack.equals(this.pack)) return;
+        this.pack = newPack;
+        writeMeta(AvelProfileFormat.PACK_KEY, newPack);
+        submitChunk();
     }
 
     public void discontinue(AvelProfileScopes scopes) {
@@ -155,6 +161,12 @@ public final class AvelRecording {
         }
         this.timelineFlushedIndex = this.nextFrameIndex;
         this.lastFlushNanos = ChaosClock.nanos();
+    }
+
+    private void writeMeta(String key, String value) {
+        this.chunk.writeByte(AvelProfileFormat.META);
+        this.chunk.writeUTF(key);
+        this.chunk.writeUTF(value);
     }
 
     private void writeScopes(AvelProfileScopes scopes) {

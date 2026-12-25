@@ -1,4 +1,4 @@
-package dev.elifian.avel.common.profiler.overlay;
+package dev.elifian.avel.common.gui.profiler;
 
 import dev.elifian.avel.common.profiler.AvelProfileLabel;
 import dev.elifian.avel.common.profiler.record.AvelProfileReport;
