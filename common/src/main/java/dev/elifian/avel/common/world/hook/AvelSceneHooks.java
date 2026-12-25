@@ -1,9 +1,8 @@
 package dev.elifian.avel.common.world.hook;
 
-
 import dev.elifian.avel.common.api.control.AvelSceneValue;
-import dev.elifian.avel.common.world.AvelWorld;
-import dev.elifian.avel.common.world.AvelWorldControl;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
+import dev.elifian.avel.common.runtime.host.AvelWorldControl;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 //#if MC < 26.3
@@ -82,6 +81,7 @@ public final class AvelSceneHooks {
     //$$ private static final double QUARTER_TURN = 0.25;
     //$$ private static final float NO_FOG = Float.MAX_VALUE;
 //$$
+    //$$ // each attribute constant fixes V, so the casts match the caller's type
     //$$ @SuppressWarnings("unchecked")
     //$$ public static <V> V attribute(EnvironmentAttribute<V> attribute, V value) {
         //$$ if (attribute == EnvironmentAttributes.SUN_ANGLE || attribute == EnvironmentAttributes.STAR_ANGLE) {

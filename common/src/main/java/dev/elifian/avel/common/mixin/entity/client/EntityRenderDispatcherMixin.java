@@ -1,8 +1,8 @@
 package dev.elifian.avel.common.mixin.entity.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
 import dev.elifian.avel.common.runtime.material.id.AvelMaterialIds;
-import dev.elifian.avel.common.world.AvelWorld;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.world.entity.Entity;

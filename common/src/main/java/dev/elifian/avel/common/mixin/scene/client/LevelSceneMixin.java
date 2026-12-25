@@ -1,22 +1,21 @@
 package dev.elifian.avel.common.mixin.scene.client;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import dev.elifian.avel.common.world.hook.AvelSceneHooks;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Level.class)
 public abstract class LevelSceneMixin {
-    @Inject(method = "getRainLevel", at = @At("RETURN"), cancellable = true)
-    private void avel$overrideClientRainStrength(float partialTick, CallbackInfoReturnable<Float> cir) {
-        if (this.avel$isClientLevel()) cir.setReturnValue(AvelSceneHooks.rainStrength(cir.getReturnValueF()));
+    @ModifyReturnValue(method = "getRainLevel", at = @At("RETURN"))
+    private float avel$overrideClientRainStrength(float strength) {
+        return this.avel$isClientLevel() ? AvelSceneHooks.rainStrength(strength) : strength;
     }
 
-    @Inject(method = "getThunderLevel", at = @At("RETURN"), cancellable = true)
-    private void avel$overrideClientThunderStrength(float partialTick, CallbackInfoReturnable<Float> cir) {
-        if (this.avel$isClientLevel()) cir.setReturnValue(AvelSceneHooks.thunderStrength(cir.getReturnValueF()));
+    @ModifyReturnValue(method = "getThunderLevel", at = @At("RETURN"))
+    private float avel$overrideClientThunderStrength(float strength) {
+        return this.avel$isClientLevel() ? AvelSceneHooks.thunderStrength(strength) : strength;
     }
 
     private boolean avel$isClientLevel() {

@@ -3,7 +3,7 @@
 //$$
 //$$ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 //$$ import com.mojang.blaze3d.vertex.VertexFormat;
-//$$ import dev.elifian.avel.common.world.terrain.AvelVanillaBlockVertex;
+//$$ import dev.elifian.avel.common.runtime.draw.AvelVanillaBlockVertex;
 //$$ import net.minecraft.client.renderer.chunk.ChunkRenderDispatcher;
 //$$ import org.spongepowered.asm.mixin.Mixin;
 //$$ import org.spongepowered.asm.mixin.injection.At;

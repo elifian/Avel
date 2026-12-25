@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.world.hook;
 
-import dev.elifian.avel.common.world.AvelRuntime.Overlay;
-import dev.elifian.avel.common.world.AvelWorld;
+import dev.elifian.avel.common.runtime.host.AvelRuntime.Overlay;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
 
 public final class AvelOverlayHooks {
     private AvelOverlayHooks() {

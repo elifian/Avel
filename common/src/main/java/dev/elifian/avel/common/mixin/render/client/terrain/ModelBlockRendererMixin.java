@@ -2,8 +2,8 @@
 package dev.elifian.avel.common.mixin.render.client.terrain;
 
 import com.mojang.blaze3d.vertex.QuadInstance;
-import dev.elifian.avel.common.world.AvelWorld;
-import dev.elifian.avel.common.world.terrain.AvelVanillaBlockVertex;
+import dev.elifian.avel.common.runtime.draw.AvelVanillaBlockVertex;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.BlockQuadOutput;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;

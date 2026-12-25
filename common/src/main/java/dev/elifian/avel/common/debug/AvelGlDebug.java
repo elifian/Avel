@@ -3,9 +3,7 @@ package dev.elifian.avel.common.debug;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.elifian.avel.common.Avel;
-import dev.elifian.avel.common.world.AvelWorldPhase;
-import dev.elifian.avel.common.world.hook.AvelFrameHooks;
-import dev.elifian.avel.common.world.hook.AvelShaderHooks;
+import dev.elifian.avel.common.AvelWorldPhase;
 import dev.elifian.chaoslib.common.api.tick.ChaosClock;
 import java.util.HashMap;
 import java.util.Map;
@@ -17,12 +15,17 @@ public final class AvelGlDebug {
     private static final int MAX_TRACKED_MESSAGES = 256;
     private static final Map<String, Repeat> REPEATS = new HashMap<>();
     private static volatile AvelWorldPhase phase;
+    private static volatile ShaderInstance replacedShader;
 
     private AvelGlDebug() {
     }
 
     public static void enterPhase(AvelWorldPhase current) {
         phase = current;
+    }
+
+    public static void setReplacedShader(ShaderInstance shader) {
+        replacedShader = shader;
     }
 
     public static boolean shouldLog(Object entry) {
@@ -79,10 +82,11 @@ public final class AvelGlDebug {
 
     private static String context() {
         StringBuilder builder = new StringBuilder();
-        if (AvelFrameHooks.isInFrame()) builder.append("world frame, phase=").append(phase);
+        AvelWorldPhase current = phase;
+        if (current != null && current != AvelWorldPhase.FRAME_END) builder.append("world frame, phase=").append(current);
         else builder.append("outside world frame");
-        String shader = AvelShaderHooks.replacedShaderName();
-        if (shader != null) builder.append(", vanilla shader replaced by pack program: ").append(shader);
+        ShaderInstance replaced = replacedShader;
+        if (replaced != null) builder.append(", vanilla shader replaced by pack program: ").append(replaced.getName());
         ShaderInstance active = RenderSystem.isOnRenderThread() ? RenderSystem.getShader() : null;
         if (active != null) builder.append(", RenderSystem shader=").append(active.getName());
         builder.append(", thread=").append(Thread.currentThread().getName());

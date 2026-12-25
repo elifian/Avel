@@ -6,7 +6,7 @@ import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import dev.elifian.avel.common.runtime.draw.host.AvelTerrainOcclusion;
-import dev.elifian.avel.common.world.terrain.AvelVanillaTerrain;
+import dev.elifian.avel.common.runtime.shadow.AvelVanillaTerrain;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;

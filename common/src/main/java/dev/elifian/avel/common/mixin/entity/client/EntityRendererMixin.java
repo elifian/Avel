@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.mixin.entity.client;
 
+import dev.elifian.avel.common.runtime.host.AvelWorld;
 import dev.elifian.avel.common.runtime.material.id.AvelMaterialIds;
-import dev.elifian.avel.common.world.AvelWorld;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

@@ -5,7 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import dev.elifian.avel.common.runtime.draw.host.AvelHostPipelines;
-import dev.elifian.avel.common.world.AvelWorld;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
 import dev.elifian.avel.common.world.hook.AvelSkyHooks;
 import dev.elifian.avel.common.world.render.AvelWeatherColumns;
 import net.minecraft.client.multiplayer.ClientLevel;

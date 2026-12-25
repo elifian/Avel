@@ -12,6 +12,8 @@ uniform sampler2D avel_geometryOpaqueDepth;
 uniform vec4 avel_sceneDepthPlanes;
 uniform ivec2 avel_size;
 uniform int avel_writesWithoutHand;
+// 0 on frames no geometry source drew: the copies then hold the scene depths unchanged.
+uniform int avel_hasGeometry;
 
 float linearDepth(float depth, float near, float far) {
     float ndc = depth * 2.0 - 1.0;
@@ -37,6 +39,14 @@ float sceneDepth(float main, float geometry) {
 void main() {
     ivec2 texel = ivec2(gl_GlobalInvocationID.xy);
     if (any(greaterThanEqual(texel, avel_size))) {
+        return;
+    }
+    if (avel_hasGeometry == 0) {
+        imageStore(avel_sceneDepth0, texel, vec4(texelFetch(avel_mainDepth0, texel, 0).r));
+        imageStore(avel_sceneDepth1, texel, vec4(texelFetch(avel_mainDepth1, texel, 0).r));
+        if (avel_writesWithoutHand != 0) {
+            imageStore(avel_sceneDepth2, texel, vec4(texelFetch(avel_mainDepth2, texel, 0).r));
+        }
         return;
     }
     float geometry = texelFetch(avel_geometryDepth, texel, 0).r;

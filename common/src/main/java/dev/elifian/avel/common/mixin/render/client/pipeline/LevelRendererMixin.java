@@ -6,23 +6,24 @@ import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
-import dev.elifian.avel.common.profiler.AvelForeignRenderScopes;
+import dev.elifian.avel.common.AvelWorldPhase;
+import dev.elifian.avel.common.runtime.AvelForeignRenderScopes;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
+import dev.elifian.avel.common.runtime.host.AvelWorldFrame;
 import dev.elifian.avel.common.world.AvelFrustumCulling;
-import dev.elifian.avel.common.world.AvelWorld;
-import dev.elifian.avel.common.world.AvelWorldPhase;
 import dev.elifian.avel.common.world.hook.AvelFrameHooks;
 import dev.elifian.avel.common.world.hook.AvelPhaseHooks;
 import dev.elifian.avel.common.world.hook.AvelSkyHooks;
 import dev.elifian.avel.common.world.render.AvelEntityBatching;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.world.entity.Entity;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -55,7 +56,7 @@ public abstract class LevelRendererMixin {
 
     @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = PROFILER_POP_PUSH, args = "ldc=terrain"))
     private void avel$enterOpaqueTerrainPhase(CallbackInfo ci) {
-        AvelPhaseHooks.enterPhase(AvelWorldPhase.TERRAIN_OPAQUE);
+        AvelWorldFrame.enterPhase(AvelWorldPhase.TERRAIN_OPAQUE);
     }
 
     @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = PROFILER_POP_PUSH, args = "ldc=entities"))
@@ -66,13 +67,13 @@ public abstract class LevelRendererMixin {
     @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = PROFILER_POP_PUSH, args = "ldc=blockentities"))
     private void avel$enterBlockEntitiesPhase(CallbackInfo ci) {
         AvelEntityBatching.flush();
-        AvelPhaseHooks.enterPhase(AvelWorldPhase.BLOCK_ENTITIES);
+        AvelWorldFrame.enterPhase(AvelWorldPhase.BLOCK_ENTITIES);
     }
 
     @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = PROFILER_POP_PUSH, args = "ldc=destroyProgress"))
     private void avel$enterDestroyOverlayPhase(CallbackInfo ci) {
         AvelEntityBatching.end();
-        AvelPhaseHooks.enterPhase(AvelWorldPhase.DESTROY_OVERLAY);
+        AvelWorldFrame.enterPhase(AvelWorldPhase.DESTROY_OVERLAY);
     }
 
     @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = PROFILER_POP_PUSH, args = "ldc=solid_particles"), require = 0)
@@ -82,7 +83,7 @@ public abstract class LevelRendererMixin {
 
     @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = PROFILER_POP_PUSH, args = "ldc=string"))
     private void avel$enterTripwirePhase(CallbackInfo ci) {
-        AvelPhaseHooks.enterPhase(AvelWorldPhase.TRIPWIRE);
+        AvelWorldFrame.enterPhase(AvelWorldPhase.TRIPWIRE);
     }
 
     @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = PROFILER_POP_PUSH, args = "ldc=particles"))
@@ -92,17 +93,17 @@ public abstract class LevelRendererMixin {
 
     @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = PROFILER_POP_PUSH, args = "ldc=clouds"))
     private void avel$enterCloudsPhase(CallbackInfo ci) {
-        AvelPhaseHooks.enterPhase(AvelWorldPhase.CLOUDS);
+        AvelWorldFrame.enterPhase(AvelWorldPhase.CLOUDS);
     }
 
     @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = PROFILER_POP_PUSH, args = "ldc=weather"))
     private void avel$enterWeatherPhase(CallbackInfo ci) {
-        AvelPhaseHooks.enterPhase(AvelWorldPhase.WEATHER);
+        AvelWorldFrame.enterPhase(AvelWorldPhase.WEATHER);
     }
 
     @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;renderWorldBorder(Lnet/minecraft/client/Camera;)V"))
     private void avel$enterWorldBorderPhase(CallbackInfo ci) {
-        AvelPhaseHooks.enterPhase(AvelWorldPhase.WORLD_BORDER);
+        AvelWorldFrame.enterPhase(AvelWorldPhase.WORLD_BORDER);
     }
 
     @Inject(method = "renderLevel", at = @At("RETURN"))
@@ -136,7 +137,9 @@ public abstract class LevelRendererMixin {
 
     @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;endBatch(Lnet/minecraft/client/renderer/RenderType;)V"))
     private void avel$profileBatchFlush(MultiBufferSource.BufferSource source, RenderType type, Operation<Void> original) {
-        AvelForeignRenderScopes.flush(() -> original.call(source, type));
+        int scope = AvelForeignRenderScopes.beginFlush();
+        original.call(source, type);
+        AvelForeignRenderScopes.end(scope);
     }
 
 //#if MC >= 1.21.1

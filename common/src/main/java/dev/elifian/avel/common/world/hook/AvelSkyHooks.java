@@ -3,15 +3,14 @@ package dev.elifian.avel.common.world.hook;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import dev.elifian.avel.common.AvelWorldPhase;
 import dev.elifian.avel.common.api.control.AvelSkyElement;
-import dev.elifian.avel.common.world.AvelFrameInput;
-import dev.elifian.avel.common.world.AvelRuntime;
-import dev.elifian.avel.common.world.AvelRuntime.SkyObject;
-import dev.elifian.avel.common.world.AvelWorld;
-import dev.elifian.avel.common.world.AvelWorldPhase;
+import dev.elifian.avel.common.runtime.host.AvelFrameInput;
+import dev.elifian.avel.common.runtime.host.AvelRuntime;
+import dev.elifian.avel.common.runtime.host.AvelRuntime.SkyObject;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
+import dev.elifian.avel.common.runtime.host.AvelWorldFrame;
 import dev.elifian.avel.common.world.sky.AvelSkyHorizon;
-import java.util.EnumSet;
-import java.util.Set;
 //#if MC >= 26.3
 //$$ import com.mojang.blaze3d.pipeline.RenderTarget;
 //$$ import com.mojang.renderpearl.api.commands.RenderPass;
@@ -28,26 +27,23 @@ public final class AvelSkyHooks {
     private static final int RED = 0;
     private static final int GREEN = 1;
     private static final int BLUE = 2;
-    private static final Set<AvelSkyElement> MOD_RENDERED_THIS_FRAME = EnumSet.noneOf(AvelSkyElement.class);
-    private static final Set<AvelSkyElement> MAIN_CLAIMS = EnumSet.noneOf(AvelSkyElement.class);
 
     private AvelSkyHooks() {
     }
 
     static void beginFrame() {
-        MOD_RENDERED_THIS_FRAME.clear();
         //#if MC >= 26.3
         //$$ hasEnteredSky = false;
         //#endif
     }
 
     public static void onSkySection() {
-        if (!AvelFrameHooks.isInFrame()) return;
+        if (!AvelWorldFrame.isInFrame()) return;
         //#if MC >= 26.3
         //$$ hasEnteredSky = true;
         //#endif
-        AvelPhaseHooks.enterPhase(AvelWorldPhase.SKY);
-        AvelFrameInput frameInput = AvelFrameHooks.frameInput();
+        AvelWorldFrame.enterPhase(AvelWorldPhase.SKY);
+        AvelFrameInput frameInput = AvelWorldFrame.frameInput();
         switch (AvelWorld.control().mode(AvelSkyElement.SKY)) {
             case PACK -> AvelSkyHorizon.render(frameInput.modelView, frameInput.projection);
             case MOD -> renderModSkyDisc();
@@ -135,9 +131,9 @@ public final class AvelSkyHooks {
     private static void renderModElementOnce(AvelSkyElement element) {
         if (claimModRenderThisFrame(element)) {
             //#if MC >= 26.3
-            //$$ AvelWorld.control().renderModElement(element, AvelFrameHooks.frameInput(), elementPass);
+            //$$ AvelWorld.control().renderModElement(element, AvelWorldFrame.frameInput(), elementPass);
             //#else
-            AvelWorld.control().renderModElement(element, AvelFrameHooks.frameInput());
+            AvelWorld.control().renderModElement(element, AvelWorldFrame.frameInput());
             //#endif
         }
     }
@@ -148,9 +144,9 @@ public final class AvelSkyHooks {
         runtime.setCurrentSkyObject(object);
         try {
             //#if MC >= 26.3
-            //$$ AvelWorld.control().renderModElement(element, AvelFrameHooks.frameInput(), elementPass);
+            //$$ AvelWorld.control().renderModElement(element, AvelWorldFrame.frameInput(), elementPass);
             //#else
-            AvelWorld.control().renderModElement(element, AvelFrameHooks.frameInput());
+            AvelWorld.control().renderModElement(element, AvelWorldFrame.frameInput());
             //#endif
         } finally {
             runtime.setCurrentSkyObject(null);
@@ -161,20 +157,7 @@ public final class AvelSkyHooks {
         //#if MC >= 26.3
         //$$ if (elementPass == null) return false;
         //#endif
-        if (!AvelFrameHooks.isInFrame() || MOD_RENDERED_THIS_FRAME.contains(element)) return false;
-        MOD_RENDERED_THIS_FRAME.add(element);
-        return true;
-    }
-
-    public static void enterRegion() {
-        MAIN_CLAIMS.clear();
-        MAIN_CLAIMS.addAll(MOD_RENDERED_THIS_FRAME);
-        MOD_RENDERED_THIS_FRAME.clear();
-    }
-
-    public static void exitRegion() {
-        MOD_RENDERED_THIS_FRAME.clear();
-        MOD_RENDERED_THIS_FRAME.addAll(MAIN_CLAIMS);
+        return AvelWorldFrame.claimSkyElement(element);
     }
 
     //#if MC < 26.3
@@ -182,7 +165,7 @@ public final class AvelSkyHooks {
     private static final float[] SAVED_SHADER_COLOR = new float[4];
 
     public static boolean beginWeatherMaskOverSkyOverride() {
-        return AvelFrameHooks.isInFrame() && AvelWorld.runtime().beginWeatherMaskOverSkyOverride();
+        return AvelWorldFrame.isInFrame() && AvelWorld.runtime().beginWeatherMaskOverSkyOverride();
     }
 
     public static void endWeatherMaskOverSkyOverride() {
@@ -200,7 +183,7 @@ public final class AvelSkyHooks {
     //$$ public static void ensureSkySection() {
         //$$ if (hasEnteredSky) return;
         //$$ onSkySection();
-        //$$ if (AvelFrameHooks.isInFrame() && AvelWorld.control().mode(AvelSkyElement.SKY) == AvelElementMode.MOD) {
+        //$$ if (AvelWorldFrame.isInFrame() && AvelWorld.control().mode(AvelSkyElement.SKY) == AvelElementMode.MOD) {
             //$$ drawModSkyPass();
         //$$ }
     //$$ }
@@ -220,7 +203,7 @@ public final class AvelSkyHooks {
     //$$ }
 //$$
     //$$ public static GpuTextureView routeSkyPass(GpuTextureView mainColor) {
-        //$$ return AvelFrameHooks.isInFrame() ? AvelWorld.runtime().routeVanillaSkyPass(mainColor.getWidth(0), mainColor.getHeight(0)) : null;
+        //$$ return AvelWorldFrame.isInFrame() ? AvelWorld.runtime().routeVanillaSkyPass(mainColor.getWidth(0), mainColor.getHeight(0)) : null;
     //$$ }
 //$$
     //$$ public static RenderPass beginSkyPass(RenderPass renderPass) {
@@ -238,7 +221,7 @@ public final class AvelSkyHooks {
 //$$
     //$$ public static void endSkyPass() {
         //$$ elementPass = null;
-        //$$ if (AvelFrameHooks.isInFrame()) AvelWorld.runtime().endVanillaSkyPass();
+        //$$ if (AvelWorldFrame.isInFrame()) AvelWorld.runtime().endVanillaSkyPass();
     //$$ }
 //$$
     //$$ public static boolean shouldDrawClouds(RenderPass renderPass) {
@@ -260,7 +243,7 @@ public final class AvelSkyHooks {
     //$$ }
 //$$
     //$$ public static boolean masksSkyAlpha() {
-        //$$ return AvelFrameHooks.isInFrame() && AvelWorld.runtime().masksSkyAlpha();
+        //$$ return AvelWorldFrame.isInFrame() && AvelWorld.runtime().masksSkyAlpha();
     //$$ }
 //$$
     //$$ public static Vector4f tint(Vector4f colorModulator) {
@@ -270,7 +253,7 @@ public final class AvelSkyHooks {
     //$$ }
 //$$
     //$$ public static GpuTextureView beginWeatherMask() {
-        //$$ GpuTextureView target = AvelFrameHooks.isInFrame() && shouldDrawWeather() ? AvelWorld.runtime().weatherMaskTarget() : null;
+        //$$ GpuTextureView target = AvelWorldFrame.isInFrame() && shouldDrawWeather() ? AvelWorld.runtime().weatherMaskTarget() : null;
         //$$ isMaskingWeather = target != null;
         //$$ return target;
     //$$ }

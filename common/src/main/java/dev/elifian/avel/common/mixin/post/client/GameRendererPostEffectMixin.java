@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.mixin.post.client;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
-import dev.elifian.avel.common.world.hook.AvelPostHooks;
+import dev.elifian.avel.common.runtime.post.AvelPostHooks;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.PostChain;
 import org.spongepowered.asm.mixin.Mixin;

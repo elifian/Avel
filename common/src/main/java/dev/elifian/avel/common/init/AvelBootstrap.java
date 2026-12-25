@@ -1,6 +1,7 @@
 package dev.elifian.avel.common.init;
 
 import dev.elifian.avel.common.Avel;
+import dev.elifian.avel.common.AvelChaosLib;
 import dev.elifian.avel.common.api.example.menu.AvelExampleMenuStyle;
 import dev.elifian.avel.common.api.example.screen.AvelExampleHeatHaze;
 import dev.elifian.avel.common.api.example.screen.AvelExampleLowHealth;
@@ -15,9 +16,11 @@ import dev.elifian.avel.common.api.example.terrain.AvelExampleUnderwaterCaustics
 import dev.elifian.avel.common.api.example.terrain.AvelExampleWindSway;
 import dev.elifian.avel.common.api.example.weather.AvelExampleToxicFog;
 import dev.elifian.avel.common.compat.chaoslib.AvelChaosColoredLight;
-import dev.elifian.avel.common.compat.chaoslib.AvelChaosLib;
 import dev.elifian.avel.common.compat.distanthorizons.AvelDistantHorizons;
+import dev.elifian.avel.common.compat.sodium.AvelSodiumCompat;
+import dev.elifian.avel.common.compat.sodium.AvelSodiumTerrainBackend;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
 import dev.elifian.avel.common.runtime.pack.AvelExampleSwitch;
 //#if MC < 26.3
 import dev.elifian.avel.common.compat.chaoslib.AvelChaosShaderPackRenderer;
@@ -33,6 +36,7 @@ public final class AvelBootstrap {
         if (isClientInitialised) return;
         isClientInitialised = true;
         Avel.LOGGER.info("Avel client bootstrap");
+        if (AvelSodiumCompat.isSodiumPresent()) AvelWorld.installTerrainBackend(new AvelSodiumTerrainBackend());
         AvelDistantHorizons.register(AvelRuntimeManager.get());
         AvelRuntimeManager.get().initialise();
         if (AvelChaosLib.isPresent()) {

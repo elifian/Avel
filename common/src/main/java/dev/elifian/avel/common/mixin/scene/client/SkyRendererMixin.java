@@ -12,7 +12,7 @@ import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import dev.elifian.avel.common.runtime.draw.host.AvelHostPipelines;
-import dev.elifian.avel.common.world.AvelRuntime.SkyObject;
+import dev.elifian.avel.common.runtime.host.AvelRuntime.SkyObject;
 import dev.elifian.avel.common.world.hook.AvelSkyHooks;
 import dev.elifian.avel.common.world.sky.AvelCelestialTextures;
 import java.util.Optional;

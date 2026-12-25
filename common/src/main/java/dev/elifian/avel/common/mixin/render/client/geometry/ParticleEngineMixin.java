@@ -3,8 +3,8 @@ package dev.elifian.avel.common.mixin.render.client.geometry;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import dev.elifian.avel.common.world.render.AvelParticleQueues;
-import dev.elifian.avel.common.world.render.AvelParticles;
+import dev.elifian.avel.common.runtime.draw.AvelParticles;
+import dev.elifian.avel.common.runtime.shadow.AvelParticleQueues;
 import java.util.Map;
 import java.util.Queue;
 import net.minecraft.client.particle.Particle;

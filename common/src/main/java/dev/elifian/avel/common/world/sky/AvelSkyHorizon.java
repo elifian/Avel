@@ -3,9 +3,9 @@ package dev.elifian.avel.common.world.sky;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import dev.elifian.avel.common.world.AvelRuntime;
-import dev.elifian.avel.common.world.AvelWorld;
-import dev.elifian.avel.common.world.hook.AvelFrameHooks;
+import dev.elifian.avel.common.runtime.host.AvelRuntime;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
+import dev.elifian.avel.common.runtime.host.AvelWorldFrame;
 import dev.elifian.avel.common.world.hook.AvelSkyHooks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -45,7 +45,7 @@ public final class AvelSkyHorizon {
 
     public static void render(Matrix4f modelView, Matrix4f projection) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (!shouldDrawHorizon(AvelFrameHooks.frameInput().level)) return;
+        if (!shouldDrawHorizon(AvelWorldFrame.frameInput().level)) return;
         float renderDistanceBlocks = minecraft.options.getEffectiveRenderDistance() * BLOCKS_PER_CHUNK;
         float halfExtent = Math.min(renderDistanceBlocks, MAX_HALF_EXTENT);
         resetShaderColor();

@@ -1,6 +1,6 @@
 package dev.elifian.avel.neoforge.client;
 
-import dev.elifian.avel.common.profiler.AvelForeignRenderScopes;
+import dev.elifian.avel.common.runtime.AvelForeignRenderScopes;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;

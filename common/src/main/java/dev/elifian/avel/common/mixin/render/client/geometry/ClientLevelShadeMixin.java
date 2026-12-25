@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.mixin.render.client.geometry;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import dev.elifian.avel.common.world.AvelWorld;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
 import net.minecraft.client.multiplayer.ClientLevel;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

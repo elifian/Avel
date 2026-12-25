@@ -1,5 +1,6 @@
 package dev.elifian.avel.common.world;
 
+import dev.elifian.avel.common.runtime.host.AvelWorld;
 import org.joml.Matrix4f;
 //#if MC < 1.21.1
 //$$ import com.mojang.blaze3d.vertex.PoseStack;

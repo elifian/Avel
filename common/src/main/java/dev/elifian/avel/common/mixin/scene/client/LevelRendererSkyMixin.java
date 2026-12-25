@@ -5,7 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexBuffer;
-import dev.elifian.avel.common.world.AvelRuntime.SkyObject;
+import dev.elifian.avel.common.runtime.host.AvelRuntime.SkyObject;
 import dev.elifian.avel.common.world.hook.AvelSkyHooks;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.ShaderInstance;

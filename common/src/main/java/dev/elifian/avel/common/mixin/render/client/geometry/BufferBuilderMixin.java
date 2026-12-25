@@ -3,7 +3,7 @@ package dev.elifian.avel.common.mixin.render.client.geometry;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.elifian.avel.common.compat.sodium.AvelSodiumCompat;
-import dev.elifian.avel.common.world.terrain.AvelVanillaBlockVertex;
+import dev.elifian.avel.common.runtime.draw.AvelVanillaBlockVertex;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;

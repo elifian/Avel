@@ -1,9 +1,10 @@
 package dev.elifian.avel.common.world;
 
-import dev.elifian.avel.common.compat.sodium.AvelSodiumCompat;
+import dev.elifian.avel.common.Avel;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
 import net.minecraft.client.Minecraft;
 //#if MC >= 26.3
-//$$ import dev.elifian.avel.common.world.terrain.AvelVanillaBlockVertex;
+//$$ import dev.elifian.avel.common.runtime.draw.AvelVanillaBlockVertex;
 //#endif
 
 public final class AvelTerrainRemesher {
@@ -32,6 +33,7 @@ public final class AvelTerrainRemesher {
         if (hasSodiumFormatMismatch && !hadSodiumFormatMismatch) isStale = true;
         hadSodiumFormatMismatch = hasSodiumFormatMismatch;
         if (isStale) {
+            Avel.LOGGER.info("Rebuilding terrain meshes: {} -> {}, Sodium format mismatch {}", meshedInputs, inputs, hasSodiumFormatMismatch);
             meshedInputs = inputs;
 //#if MC >= 26.3
             //$$ Minecraft.getInstance().levelExtractor.allChanged();
@@ -42,6 +44,6 @@ public final class AvelTerrainRemesher {
     }
 
     private static boolean hasSodiumFormatMismatch() {
-        return AvelSodiumCompat.isSodiumPresent() && AvelSodiumCompat.usesExtendedVertexFormat() != AvelWorld.isInstalled();
+        return AvelWorld.terrainBackend().isPresent() && AvelWorld.terrainBackend().usesExtendedVertexFormat() != AvelWorld.isInstalled();
     }
 }

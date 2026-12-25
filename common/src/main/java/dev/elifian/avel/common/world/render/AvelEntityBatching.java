@@ -1,7 +1,7 @@
 //#file-if MC < 26.3
 package dev.elifian.avel.common.world.render;
 
-import dev.elifian.avel.common.world.AvelWorld;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;

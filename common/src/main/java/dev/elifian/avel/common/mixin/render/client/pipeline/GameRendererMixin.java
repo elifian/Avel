@@ -2,10 +2,11 @@ package dev.elifian.avel.common.mixin.render.client.pipeline;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.mojang.blaze3d.vertex.PoseStack;
-import dev.elifian.avel.common.features.colorblindness.AvelColorCorrection;
-import dev.elifian.avel.common.features.comfort.AvelComfortFilter;
-import dev.elifian.avel.common.profiler.overlay.AvelProfilerOverlay;
+import dev.elifian.avel.common.gui.profiler.AvelProfilerOverlay;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
+import dev.elifian.avel.common.runtime.feature.colorblindness.AvelColorCorrection;
+import dev.elifian.avel.common.runtime.feature.comfort.AvelComfortFilter;
+import dev.elifian.avel.common.runtime.host.AvelWorldFrame;
 import dev.elifian.avel.common.world.hook.AvelFrameHooks;
 import dev.elifian.avel.common.world.hook.AvelHandHooks;
 import net.minecraft.client.renderer.GameRenderer;
@@ -33,13 +34,16 @@ public abstract class GameRendererMixin {
     @Inject(method = "render", at = @At("HEAD"))
     private void avel$onRenderTick(CallbackInfo ci) {
         AvelProfilerOverlay.beginFrame();
-        AvelRuntimeManager.get().renderTick();
+        AvelRuntimeManager runtime = AvelRuntimeManager.get();
+        runtime.profiler().beginRender();
+        runtime.renderTick();
     }
 
     @Inject(method = "render", at = @At("TAIL"))
     private void avel$finishRenderFrame(CallbackInfo ci) {
         AvelColorCorrection.get().applyToFrame();
         AvelProfilerOverlay.endFrame();
+        AvelRuntimeManager.get().profiler().endRender();
     }
 
     @Inject(method = "renderLevel", at = @At("TAIL"))
@@ -73,7 +77,7 @@ public abstract class GameRendererMixin {
 
     @Inject(method = "renderItemInHand", at = @At(value = "INVOKE", target = RENDER_SCREEN_EFFECT))
     private void avel$enterFinalPhaseBeforeScreenEffects(CallbackInfo ci) {
-        AvelFrameHooks.enterFinalPhase();
+        AvelWorldFrame.enterFinalPhase();
     }
 //#endif
 }

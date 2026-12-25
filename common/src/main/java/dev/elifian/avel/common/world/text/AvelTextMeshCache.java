@@ -191,9 +191,7 @@ public final class AvelTextMeshCache {
 
     private static Component copyOf(Component component) {
         MutableComponent copy = MutableComponent.create(component.getContents()).setStyle(component.getStyle());
-        for (Component sibling : component.getSiblings()) {
-            copy.append(copyOf(sibling));
-        }
+        for (Component sibling : component.getSiblings()) copy.append(copyOf(sibling));
         return copy;
     }
 
@@ -239,8 +237,12 @@ public final class AvelTextMeshCache {
         @Override
         public boolean equals(Object other) {
             if (!(other instanceof Key key)) return false;
-            if (key.color != this.color || key.background != this.background || key.mode != this.mode || key.shadow != this.shadow || key.outline != this.outline || key.content != this.content) return false;
-            if (Float.floatToIntBits(key.x) != Float.floatToIntBits(this.x) || Float.floatToIntBits(key.y) != Float.floatToIntBits(this.y)) return false;
+            if (key.color != this.color || key.background != this.background || key.mode != this.mode || key.shadow != this.shadow || key.outline != this.outline || key.content != this.content) {
+                return false;
+            }
+            if (Float.floatToIntBits(key.x) != Float.floatToIntBits(this.x) || Float.floatToIntBits(key.y) != Float.floatToIntBits(this.y)) {
+                return false;
+            }
             return this.content ? this.text.equals(key.text) : this.text == key.text;
         }
 
@@ -295,7 +297,9 @@ public final class AvelTextMeshCache {
             if (renderType != this.type) {
                 flush();
                 this.type = renderType;
-                if (renderType.format() != DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP || renderType.mode() != VertexFormat.Mode.QUADS) this.isInvalid = true;
+                if (renderType.format() != DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP || renderType.mode() != VertexFormat.Mode.QUADS) {
+                    this.isInvalid = true;
+                }
             }
             return this;
         }

@@ -3,7 +3,7 @@ package dev.elifian.avel.common.mixin.render.client.geometry;
 
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import dev.elifian.avel.common.world.terrain.AvelVanillaBlockVertex;
+import dev.elifian.avel.common.runtime.draw.AvelVanillaBlockVertex;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockAndTintGetter;

@@ -2,8 +2,8 @@
 package dev.elifian.avel.common.mixin.render.client.geometry;
 
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
+import dev.elifian.avel.common.runtime.host.AvelWorld;
 import dev.elifian.avel.common.runtime.material.AvelMaterialRegistryImpl;
-import dev.elifian.avel.common.world.AvelWorld;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.level.material.Fluid;

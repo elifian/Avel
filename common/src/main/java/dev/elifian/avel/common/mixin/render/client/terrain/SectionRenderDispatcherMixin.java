@@ -2,7 +2,7 @@
 package dev.elifian.avel.common.mixin.render.client.terrain;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import dev.elifian.avel.common.world.terrain.AvelVanillaBlockVertex;
+import dev.elifian.avel.common.runtime.draw.AvelVanillaBlockVertex;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

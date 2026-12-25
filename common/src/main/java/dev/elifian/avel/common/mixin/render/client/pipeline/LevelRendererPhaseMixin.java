@@ -7,8 +7,8 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-import dev.elifian.avel.common.world.AvelWorldPhase;
-import dev.elifian.avel.common.world.hook.AvelFrameHooks;
+import dev.elifian.avel.common.AvelWorldPhase;
+import dev.elifian.avel.common.runtime.host.AvelWorldFrame;
 import dev.elifian.avel.common.world.hook.AvelHandHooks;
 import dev.elifian.avel.common.world.hook.AvelPhaseHooks;
 import dev.elifian.avel.common.world.hook.AvelSkyHooks;
@@ -70,7 +70,7 @@ abstract class LevelRendererPhaseMixin {
 
     @Inject(method = CLASSIC_TRANSPARENCY, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup"))
     private void avel$enterTranslucentTerrain(CallbackInfo ci) {
-        AvelPhaseHooks.enterPhase(AvelWorldPhase.TERRAIN_TRANSLUCENT);
+        AvelWorldFrame.enterPhase(AvelWorldPhase.TERRAIN_TRANSLUCENT);
     }
 
     @Inject(method = CLASSIC_TRANSPARENCY, at = @At(value = "INVOKE", target = PREPARED_FRAME + "executeTranslucentAfterTerrain(Lcom/mojang/renderpearl/api/commands/RenderPass;)V"))
@@ -80,19 +80,19 @@ abstract class LevelRendererPhaseMixin {
 
     @WrapWithCondition(method = CLASSIC_TRANSPARENCY, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/CloudRenderer;render(Lnet/minecraft/client/CloudStatus;Lcom/mojang/renderpearl/api/commands/RenderPass;)V"))
     private boolean avel$drawClouds(CloudRenderer renderer, CloudStatus cloudStatus, RenderPass renderPass) {
-        AvelPhaseHooks.enterPhase(AvelWorldPhase.CLOUDS);
+        AvelWorldFrame.enterPhase(AvelWorldPhase.CLOUDS);
         return AvelSkyHooks.shouldDrawClouds(renderPass);
     }
 
     @WrapOperation(method = CLASSIC_TRANSPARENCY, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/WeatherEffectRenderer;render(Lnet/minecraft/client/renderer/state/level/WeatherRenderState;Lcom/mojang/renderpearl/api/commands/RenderPass;)V"))
     private void avel$drawWeather(WeatherEffectRenderer renderer, WeatherRenderState weatherState, RenderPass renderPass, Operation<Void> original) {
-        AvelPhaseHooks.enterPhase(AvelWorldPhase.WEATHER);
+        AvelWorldFrame.enterPhase(AvelWorldPhase.WEATHER);
         if (AvelSkyHooks.shouldDrawWeather(renderPass)) original.call(renderer, weatherState, renderPass);
     }
 
     @Inject(method = CLASSIC_TRANSPARENCY, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/WorldBorderRenderer;render"))
     private void avel$enterWorldBorder(CallbackInfo ci) {
-        AvelPhaseHooks.enterPhase(AvelWorldPhase.WORLD_BORDER);
+        AvelWorldFrame.enterPhase(AvelWorldPhase.WORLD_BORDER);
     }
 
     @Inject(method = CLASSIC_TRANSPARENCY, at = @At("TAIL"))
@@ -111,6 +111,6 @@ abstract class LevelRendererPhaseMixin {
                 AvelSkyHooks.endWeatherMask();
             }
         }
-        AvelFrameHooks.enterFinalPhase();
+        AvelWorldFrame.enterFinalPhase();
     }
 }
