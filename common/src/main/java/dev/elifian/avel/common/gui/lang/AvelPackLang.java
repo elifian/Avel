@@ -7,6 +7,7 @@ import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.StringReader;
+import java.util.Map;
 import java.util.Properties;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.packs.resources.Resource;
@@ -63,21 +64,23 @@ public final class AvelPackLang {
     }
 
     private static AvelPackLang load(AvelPack pack, String language) {
-        Properties english = loadPackTable(ENGLISH);
-        Properties clientLanguage = language.equals(ENGLISH) ? english : loadPackTable(language);
+        Properties english = loadPackTable(pack, ENGLISH);
+        Properties clientLanguage = language.equals(ENGLISH) ? english : loadPackTable(pack, language);
         Properties overlay = pack == null ? new Properties() : loadOverlaysInResourcePackOrder(pack.name(), language);
         return new AvelPackLang(pack, language, clientLanguage, overlay, english);
     }
 
-    private static Properties loadPackTable(String languageCode) {
+    private static Properties loadPackTable(AvelPack pack, String languageCode) {
         Properties table = new Properties();
         String text = AvelRuntimeManager.get().readPackFile(PACK_LANG_DIRECTORY + languageCode + LANG_EXTENSION);
-        if (text == null) return table;
-        try {
-            table.load(new StringReader(text));
-        } catch (IOException | IllegalArgumentException exception) {
-            Avel.LOGGER.warn("Malformed shader pack lang file {}{}", languageCode, LANG_EXTENSION, exception);
+        if (text != null) {
+            try {
+                table.load(new StringReader(text));
+            } catch (IOException | IllegalArgumentException exception) {
+                Avel.LOGGER.warn("Malformed shader pack lang file {}{}", languageCode, LANG_EXTENSION, exception);
+            }
         }
+        if (pack != null) table.putAll(pack.texts().getOrDefault(languageCode, Map.of()));
         return table;
     }
 

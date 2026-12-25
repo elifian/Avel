@@ -7,7 +7,7 @@ import static dev.elifian.avel.common.api.menu.AvelMenuColor.TEXT;
 import dev.elifian.avel.common.api.menu.AvelMenuScreen;
 import dev.elifian.avel.common.gui.AvelKeys;
 import dev.elifian.avel.common.gui.AvelPauseButton;
-import dev.elifian.avel.common.gui.widget.AvelFlatButton;
+import dev.elifian.chaoslib.core.screen.ChaosFlatButton;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
@@ -37,11 +37,12 @@ public final class AvelButtonLayoutScreen extends AvelStyledScreen {
     private static final int DONE_BUTTON_SLOT = 0;
     private static final int RESET_BUTTON_SLOT = 1;
 
+    private final Screen menu;
     private final List<AbstractWidget> parentWidgets = new ArrayList<>();
     private final List<Snap> horizontalSnaps = new ArrayList<>();
     private final List<Snap> verticalSnaps = new ArrayList<>();
     private AvelPauseButton preview;
-    private AvelFlatButton resetButton;
+    private ChaosFlatButton resetButton;
     private boolean continuesHold = true;
     private boolean isMovingButton;
     private int buttonX;
@@ -51,8 +52,10 @@ public final class AvelButtonLayoutScreen extends AvelStyledScreen {
     private int guideX = NO_GUIDE;
     private int guideY = NO_GUIDE;
 
-    public AvelButtonLayoutScreen(Screen parent) {
+    /** @param menu the pause or title screen whose button is placed; {@code parent} is where Done returns to */
+    public AvelButtonLayoutScreen(Screen parent, Screen menu) {
         super(TITLE, parent);
+        this.menu = menu;
     }
 
     @Override
@@ -68,21 +71,21 @@ public final class AvelButtonLayoutScreen extends AvelStyledScreen {
     @Override
     protected void init() {
 //#if MC >= 26.3
-        //$$ this.parent.init(this.width, this.height);
+        //$$ this.menu.init(this.width, this.height);
 //#else
-        this.parent.init(this.minecraft, this.width, this.height);
+        this.menu.init(this.minecraft, this.width, this.height);
 //#endif
-        List<AbstractWidget> widgets = AvelPauseButton.layoutWidgets(this.parent.children());
-        ScreenPosition position = AvelPauseButton.position(this.parent, widgets);
+        List<AbstractWidget> widgets = AvelPauseButton.layoutWidgets(this.menu.children());
+        ScreenPosition position = AvelPauseButton.position(this.menu, widgets);
         this.buttonX = position == null ? (this.width - SIZE) / 2 : position.x();
         this.buttonY = position == null ? MARGIN : position.y();
-        this.preview = AvelPauseButton.preview(this.parent, this.buttonX, this.buttonY);
+        this.preview = AvelPauseButton.preview(this.menu, this.buttonX, this.buttonY);
         this.parentWidgets.clear();
         this.parentWidgets.addAll(widgets);
         this.collectSnaps();
-        this.addRenderableWidget(new AvelFlatButton(this.bottomButtonLeft(DONE_BUTTON_SLOT), this.buttonTop(), BUTTON_WIDTH, BUTTON_HEIGHT, CommonComponents.GUI_DONE, this::onClose));
-        this.resetButton = this.addRenderableWidget(new AvelFlatButton(this.bottomButtonLeft(RESET_BUTTON_SLOT), this.buttonTop(), BUTTON_WIDTH, BUTTON_HEIGHT, RESET, this::resetPosition));
-        this.resetButton.active = AvelPauseButton.hasCustomPosition(this.parent);
+        this.addRenderableWidget(new ChaosFlatButton(this.bottomButtonLeft(DONE_BUTTON_SLOT), this.buttonTop(), BUTTON_WIDTH, BUTTON_HEIGHT, CommonComponents.GUI_DONE, this::onClose));
+        this.resetButton = this.addRenderableWidget(new ChaosFlatButton(this.bottomButtonLeft(RESET_BUTTON_SLOT), this.buttonTop(), BUTTON_WIDTH, BUTTON_HEIGHT, RESET, this::resetPosition));
+        this.resetButton.active = AvelPauseButton.hasCustomPosition(this.menu);
         if (this.continuesHold && AvelPauseButton.isRightButtonHeld()) {
             this.startMoving(this.buttonX + SIZE / 2.0, this.buttonY + SIZE / 2.0);
         }
@@ -119,7 +122,7 @@ public final class AvelButtonLayoutScreen extends AvelStyledScreen {
     }
 
     @Override
-    void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         for (AbstractWidget widget : this.parentWidgets) {
             renderWidget(graphics, widget, NO_CURSOR, NO_CURSOR, partialTick);
         }
@@ -198,7 +201,7 @@ public final class AvelButtonLayoutScreen extends AvelStyledScreen {
         this.isMovingButton = false;
         this.guideX = NO_GUIDE;
         this.guideY = NO_GUIDE;
-        AvelPauseButton.savePosition(this.parent, this.parentWidgets, this.buttonX, this.buttonY);
+        AvelPauseButton.savePosition(this.menu, this.parentWidgets, this.buttonX, this.buttonY);
         this.rebuildWidgets();
         return true;
     }
@@ -248,7 +251,7 @@ public final class AvelButtonLayoutScreen extends AvelStyledScreen {
     }
 
     private void resetPosition() {
-        AvelPauseButton.resetPosition(this.parent);
+        AvelPauseButton.resetPosition(this.menu);
         this.rebuildWidgets();
     }
 

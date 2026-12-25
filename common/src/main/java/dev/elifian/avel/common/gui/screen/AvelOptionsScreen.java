@@ -13,16 +13,17 @@ import static dev.elifian.avel.common.api.menu.AvelMenuColor.TEXT;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.Window;
 import dev.elifian.avel.common.api.menu.AvelMenuScreen;
-import dev.elifian.avel.common.gui.AvelTextEffects;
 import dev.elifian.avel.common.gui.menu.AvelMenuPainter;
 import dev.elifian.avel.common.gui.option.AvelOptionSearch;
 import dev.elifian.avel.common.gui.option.AvelOptionsState;
 import dev.elifian.avel.common.gui.screen.AvelOptionRows.Row;
 import dev.elifian.avel.common.gui.screen.AvelOptionRows.SliderRow;
-import dev.elifian.avel.common.gui.widget.AvelFlatButton;
 import dev.elifian.avel.common.pack.AvelPack;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.chaoslib.common.api.tick.ChaosClock;
+import dev.elifian.chaoslib.core.screen.ChaosFlatButton;
+import dev.elifian.chaoslib.core.screen.ChaosRowKeys;
+import dev.elifian.chaoslib.core.screen.ChaosTextEffects;
 import java.util.List;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -64,7 +65,7 @@ public class AvelOptionsScreen extends AvelStyledScreen {
     private static final int CONTENT_TOP = SEARCH_BAR_HEIGHT + MARGIN;
     private static final int PAGE_LIST_MIN_WIDTH = 90;
     private static final int PAGE_LIST_MAX_WIDTH = 220;
-    private static final int PAGE_LIST_MAX_SHARE_OF_SCREEN_WIDTH = 4;
+    private static final int PAGE_LIST_MAX_SHARE_OF_SCREEN_WIDTH = 3;
     private static final int PAGE_HEADER_TOP = 2;
     private static final int PAGE_HEADER_HEIGHT = 27;
     private static final int PACK_NAME_TEXT_TOP = 4;
@@ -98,11 +99,12 @@ public class AvelOptionsScreen extends AvelStyledScreen {
     private ListArea rowArea;
     private double rowScroll;
     private double pageListScroll;
+    private int focusedIndex = ChaosRowKeys.NO_FOCUS;
     private SliderRow draggedSlider;
     private EditBox searchBox;
-    private AvelFlatButton undoButton;
-    private AvelFlatButton applyButton;
-    private AvelFlatButton resetButton;
+    private ChaosFlatButton undoButton;
+    private ChaosFlatButton applyButton;
+    private ChaosFlatButton resetButton;
     private boolean isLivePreview;
     private long previewApplyAtMillis;
     private int panelRight;
@@ -133,7 +135,7 @@ public class AvelOptionsScreen extends AvelStyledScreen {
     }
 
     @Override
-    void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         if (!this.hasPack()) {
             this.renderNoPackMessage(graphics);
             return;
@@ -155,7 +157,7 @@ public class AvelOptionsScreen extends AvelStyledScreen {
             this.searchBox.setValue("");
             return true;
         }
-        if (keyCode == InputConstants.KEY_ESCAPE && this.isLivePreview) {
+        if (keyCode == InputConstants.KEY_ESCAPE && this.isLivePreview && !this.entry.isOpen()) {
             this.toggleLivePreview();
             return true;
         }
@@ -230,9 +232,7 @@ public class AvelOptionsScreen extends AvelStyledScreen {
 //#else
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
 //#endif
-        if (super.mouseClicked(mouseX, mouseY, button)) {
-            return true;
-        }
+        if (super.mouseClicked(mouseX, mouseY, button)) return true;
         if (!this.hasPack()) return false;
         if (mouseY < SEARCH_BAR_HEIGHT && mouseX < this.panelRight) return this.clickSearchBar(mouseX, mouseY);
         if (this.isLivePreview && mouseX >= this.panelRight) {
@@ -317,6 +317,59 @@ public class AvelOptionsScreen extends AvelStyledScreen {
 
     void renderRevealHighlight(GuiGraphics graphics, String optionName, int x, int y, int width) {
         this.revealHighlight.render(graphics, optionName, x, y, width, ROW_HEIGHT);
+    }
+
+    @Override
+    protected boolean rowKeyPressed(int keyCode, boolean isShift, boolean isControl) {
+        if (!this.hasPack() || this.rowArea == null) return false;
+        boolean isNext = ChaosRowKeys.isNext(keyCode, isShift);
+        boolean isPrevious = ChaosRowKeys.isPrevious(keyCode, isShift);
+        if (this.getFocused() == this.searchBox) {
+            if (!isNext) return false;
+            this.setFocused(null);
+        }
+        if (isNext || isPrevious) {
+            this.moveFocus(isNext ? 1 : -1);
+            return true;
+        }
+        Row row = this.focusedRow();
+        if (row == null || this.getFocused() != null) return false;
+        int direction = ChaosRowKeys.stepDirection(keyCode);
+        if (direction != 0) return row.step(direction, ChaosRowKeys.stepCount(isControl));
+        return ChaosRowKeys.isActivate(keyCode) && row.activate();
+    }
+
+    @Override
+    protected void applyEntry(Object owner, String text) {
+        if (owner instanceof SliderRow row) row.applyTyped(text);
+    }
+
+    @Override
+    public void mouseMoved(double mouseX, double mouseY) {
+        Row row = this.hasPack() && this.rowArea != null && !this.entry.isOpen() ? this.rowUnder(mouseX, mouseY) : null;
+        if (row != null && row.isFocusable()) this.focusedIndex = this.rowList.rows().indexOf(row);
+        super.mouseMoved(mouseX, mouseY);
+    }
+
+    private Row rowUnder(double mouseX, double mouseY) {
+        if (mouseY < this.rowArea.top() || mouseY >= this.rowArea.bottom() || mouseX >= this.rowArea.right()) {
+            return null;
+        }
+        Row row = this.rowList.findRowAt(mouseY - this.rowArea.top() + this.rowScroll);
+        return row != null && mouseX >= this.rowArea.left() + row.leftInset() ? row : null;
+    }
+
+    private Row focusedRow() {
+        return this.focusedIndex == ChaosRowKeys.NO_FOCUS ? null : this.rowList.rows().get(this.focusedIndex);
+    }
+
+    private void moveFocus(int direction) {
+        List<Row> rows = this.rowList.rows();
+        this.focusedIndex = ChaosRowKeys.move(this.focusedIndex, rows.size(), direction, index -> rows.get(index).isFocusable());
+        Row row = this.focusedRow();
+        if (row != null) {
+            this.rowScroll = ChaosRowKeys.scrollToShow(this.rowScroll, row.contentTop, this.rowArea.height(), this.maxRowScroll());
+        }
     }
 
     void setOptionValue(String name, String value) {
@@ -415,7 +468,7 @@ public class AvelOptionsScreen extends AvelStyledScreen {
 //#else
     private KeyMapping movementKey(int keyCode, int scanCode) {
 //#endif
-        if (!this.isLivePreview || this.getFocused() == this.searchBox) return null;
+        if (!this.isLivePreview || this.entry.isOpen() || this.getFocused() == this.searchBox) return null;
         Options options = this.minecraft.options;
         KeyMapping[] movementKeys = {options.keyUp, options.keyDown, options.keyLeft, options.keyRight, options.keyJump, options.keyShift, options.keySprint};
         for (KeyMapping key : movementKeys) {
@@ -444,9 +497,9 @@ public class AvelOptionsScreen extends AvelStyledScreen {
         return Math.min(BUTTON_WIDTH, availableWidth / BOTTOM_BUTTON_COUNT);
     }
 
-    private AvelFlatButton addBottomButton(int slotFromRight, int buttonWidth, Component label, Runnable action) {
+    private ChaosFlatButton addBottomButton(int slotFromRight, int buttonWidth, Component label, Runnable action) {
         int left = this.panelRight - MARGIN - buttonWidth - slotFromRight * (buttonWidth + MARGIN);
-        return this.addRenderableWidget(new AvelFlatButton(left, this.buttonTop(), buttonWidth, BUTTON_HEIGHT, label, action));
+        return this.addRenderableWidget(new ChaosFlatButton(left, this.buttonTop(), buttonWidth, BUTTON_HEIGHT, label, action));
     }
 
     private void addUnrenderedSearchBox() {
@@ -485,6 +538,7 @@ public class AvelOptionsScreen extends AvelStyledScreen {
         if (words.equals(this.queryWords)) return;
         this.queryWords = words;
         this.rowScroll = 0.0;
+        this.focusedIndex = ChaosRowKeys.NO_FOCUS;
         this.rebuildRows();
     }
 
@@ -498,9 +552,12 @@ public class AvelOptionsScreen extends AvelStyledScreen {
 
     private void rebuildRows() {
         this.draggedSlider = null;
+        this.entry.close();
         if (this.isSearching()) this.rowList.showSearchResults(this.pageTree, this.queryWords);
         else this.rowList.showPage(this.pageTree, this.openPage);
         this.rowScroll = Mth.clamp(this.rowScroll, 0.0, this.maxRowScroll());
+        boolean isFocusKept = this.focusedIndex < this.rowList.rows().size() && this.focusedRow() != null && this.focusedRow().isFocusable();
+        if (!isFocusKept) this.focusedIndex = ChaosRowKeys.NO_FOCUS;
     }
 
     private void updatePendingChangeButtons() {
@@ -516,6 +573,7 @@ public class AvelOptionsScreen extends AvelStyledScreen {
         this.endSearch();
         this.openPage = page;
         this.rowScroll = 0.0;
+        this.focusedIndex = ChaosRowKeys.NO_FOCUS;
         this.rebuildRows();
         this.scrollPageListToShow(page);
     }
@@ -629,7 +687,7 @@ public class AvelOptionsScreen extends AvelStyledScreen {
 
     private void renderPageListHeader(GuiGraphics graphics, int headerTop) {
         int textWidth = this.pageListWidth - PAGE_TEXT_PADDING - PAGE_END_PADDING;
-        AvelTextEffects.drawBold(graphics, this.font, this.fitToWidth(this.packHeading, textWidth), PAGE_TEXT_PADDING, headerTop + PACK_NAME_TEXT_TOP, color(ACCENT_LIGHT));
+        ChaosTextEffects.drawBold(graphics, this.font, this.fitToWidth(this.packHeading, textWidth), PAGE_TEXT_PADDING, headerTop + PACK_NAME_TEXT_TOP, color(ACCENT_LIGHT));
         graphics.drawString(this.font, this.fitToWidth(this.title, textWidth), PAGE_TEXT_PADDING, headerTop + SCREEN_TITLE_TEXT_TOP, color(ACCENT_LIGHT));
     }
 
@@ -660,20 +718,23 @@ public class AvelOptionsScreen extends AvelStyledScreen {
         HoveredRow hoveredRow = this.renderVisibleRows(graphics, mouseX, mouseY);
         AvelMenuPainter.get().hoverOption(hoveredRow == null ? null : hoveredRow.row().optionName());
         if (this.rowList.hasNoSearchResults()) this.renderNoResultsMessage(graphics);
-        renderScrollbar(graphics, this.rowArea.right() + MARGIN, this.rowArea.top(), this.rowArea.bottom(), this.rowScroll, this.rowList.contentHeight());
+        renderScrollbar(graphics, PALETTE, this.rowArea.right() + MARGIN, this.rowArea.top(), this.rowArea.bottom(), this.rowScroll, this.rowList.contentHeight());
         if (hoveredRow != null) this.renderRowTooltip(graphics, hoveredRow, mouseX);
     }
 
     private HoveredRow renderVisibleRows(GuiGraphics graphics, int mouseX, int mouseY) {
         HoveredRow hoveredRow = null;
         graphics.enableScissor(this.rowArea.left(), this.rowArea.top(), this.rowArea.right(), this.rowArea.bottom());
-        for (Row row : this.rowList.rows()) {
+        List<Row> rows = this.rowList.rows();
+        for (int i = 0; i < rows.size(); i++) {
+            Row row = rows.get(i);
             int rowTop = this.rowArea.top() + row.contentTop - (int) this.rowScroll;
             if (!this.rowArea.isRowVisible(rowTop)) continue;
             int rowLeft = this.rowArea.left() + row.leftInset();
             boolean isHovered = this.isRowHovered(row, rowLeft, rowTop, mouseX, mouseY);
             if (isHovered) hoveredRow = new HoveredRow(row, rowTop);
-            row.render(graphics, rowLeft, rowTop, this.rowArea.right() - rowLeft, isHovered);
+            boolean isLit = i == this.focusedIndex || isHovered && !row.isFocusable();
+            row.render(graphics, rowLeft, rowTop, this.rowArea.right() - rowLeft, isLit);
         }
         graphics.disableScissor();
         return hoveredRow;
@@ -737,7 +798,12 @@ public class AvelOptionsScreen extends AvelStyledScreen {
         Row row = this.rowList.findRowAt(contentY);
         if (row == null) return false;
         boolean isRightOfInset = mouseX >= this.rowArea.left() + row.leftInset();
-        return isRightOfInset && row.click(mouseX, this.rowArea.right(), button);
+        if (!isRightOfInset) return false;
+        if (row.isFocusable()) {
+            this.focusedIndex = this.rowList.rows().indexOf(row);
+            this.setFocused(null);
+        }
+        return row.click(mouseX, this.rowArea.right(), button);
     }
 
     private boolean scrollListUnderMouse(double mouseX, double amount) {

@@ -1,6 +1,7 @@
 package dev.elifian.avel.common.gui;
 
 import dev.elifian.avel.common.config.AvelConfig;
+import dev.elifian.avel.common.gui.screen.AvelPipelineScreen;
 import dev.elifian.avel.common.gui.screen.AvelSettingsScreen;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import java.util.List;
@@ -14,6 +15,7 @@ public final class AvelKeyActions {
 
     public static void handlePresses(Minecraft minecraft) {
         if (consumePresses(AvelKeys.OPEN_PACKS)) minecraft.setScreen(new AvelSettingsScreen(minecraft.screen));
+        if (consumePresses(AvelKeys.PIPELINE)) minecraft.setScreen(new AvelPipelineScreen(minecraft.screen));
         if (consumePresses(AvelKeys.TOGGLE_PROFILER)) {
             AvelRuntimeManager manager = AvelRuntimeManager.get();
             manager.setSetting(AvelConfig.PROFILER_OVERLAY, !manager.setting(AvelConfig.PROFILER_OVERLAY));

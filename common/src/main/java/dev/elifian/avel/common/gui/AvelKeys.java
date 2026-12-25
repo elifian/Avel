@@ -8,7 +8,7 @@ import net.minecraft.client.KeyMapping;
 //$$ import dev.elifian.avel.common.Avel;
 //#endif
 //#if MC < 26.3
-import dev.elifian.avel.common.mixin.gui.client.KeyMappingAccessor;
+import dev.elifian.avel.common.mixin.access.KeyMappingAccessor;
 import java.util.Collections;
 import java.util.Map;
 //#endif
@@ -23,13 +23,14 @@ public final class AvelKeys {
     public static final KeyMapping OPEN_PACKS = createUnboundKey("avel.key.options");
     public static final KeyMapping TOGGLE_PROFILER = createUnboundKey("avel.key.profiler");
     public static final KeyMapping RECORD_PROFILE = createUnboundKey("avel.key.profiler_record");
+    public static final KeyMapping PIPELINE = createUnboundKey("avel.key.pipeline");
     public static final KeyMapping TOGGLE_SHADERS = createKey("avel.key.toggle", InputConstants.KEY_K);
     public static final KeyMapping RELOAD_PACK = createKey("avel.key.reload", InputConstants.KEY_R);
     public static final KeyMapping NEXT_PACK = createAltCombo("avel.key.next_pack", InputConstants.KEY_DOWN);
     public static final KeyMapping PREVIOUS_PACK = createAltCombo("avel.key.previous_pack", InputConstants.KEY_UP);
     public static final KeyMapping PREVIEW = createScreenKey("avel.key.preview", InputConstants.KEY_Q);
     public static final KeyMapping TOGGLE_MENU_BUTTON = createScreenKey("avel.key.menu_button", InputConstants.KEY_END);
-    public static final List<KeyMapping> ALL = List.of(OPEN_PACKS, TOGGLE_PROFILER, RECORD_PROFILE, TOGGLE_SHADERS, RELOAD_PACK, NEXT_PACK, PREVIOUS_PACK, PREVIEW, TOGGLE_MENU_BUTTON);
+    public static final List<KeyMapping> ALL = List.of(OPEN_PACKS, PIPELINE, TOGGLE_PROFILER, RECORD_PROFILE, TOGGLE_SHADERS, RELOAD_PACK, NEXT_PACK, PREVIOUS_PACK, PREVIEW, TOGGLE_MENU_BUTTON);
 
     private AvelKeys() {
     }

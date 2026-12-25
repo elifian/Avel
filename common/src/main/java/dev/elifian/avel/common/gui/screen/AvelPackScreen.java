@@ -8,19 +8,23 @@ import static dev.elifian.avel.common.api.menu.AvelMenuColor.TEXT;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.api.menu.AvelMenuScreen;
-import dev.elifian.avel.common.avsl.convert.AvslClassicConverter;
-import dev.elifian.avel.common.gui.widget.AvelFlatButton;
 import dev.elifian.avel.common.pack.AvelPack;
+import dev.elifian.avel.common.pack.convert.AvelPackConverter;
+import dev.elifian.avel.common.runtime.AvelGraphRuntime;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
+import dev.elifian.chaoslib.core.screen.ChaosFlatButton;
+import dev.elifian.chaoslib.core.screen.ChaosRowKeys;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -51,11 +55,14 @@ public class AvelPackScreen extends AvelStyledScreen {
     private int listWidth;
     private int packListBottom;
     private double scroll;
+    private int focusedIndex = ChaosRowKeys.NO_FOCUS;
     private boolean isConverting;
     private volatile ConversionProgress conversionProgress;
     private Component conversionError;
+    private List<String> conversionLeftOut = List.of();
+    private List<String> panelLines = List.of();
     private AvelTextPanel problemsPanel;
-    private AvelFlatButton copyButton;
+    private ChaosFlatButton copyButton;
     private int problemsTop;
     private int convertLinkLeft;
     private int convertLinkRight;
@@ -82,6 +89,7 @@ public class AvelPackScreen extends AvelStyledScreen {
         this.seenPack = manager.loadedPack();
         this.seenProblems = manager.lastProblems();
         this.listPackRows(manager);
+        this.focusedIndex = ChaosRowKeys.NO_FOCUS;
         this.listWidth = this.width - 2 * MARGIN - SCROLLBAR_SPACE;
         this.packListBottom = this.layOutProblems();
         this.scroll = Mth.clamp(this.scroll, 0.0, this.maxScroll());
@@ -90,8 +98,11 @@ public class AvelPackScreen extends AvelStyledScreen {
 
     private int layOutProblems() {
         if (this.problemsPanel == null) this.problemsPanel = new AvelTextPanel(this.font, ERROR);
-        this.problemsPanel.setText(this.seenProblems);
-        if (this.seenProblems.isEmpty()) {
+        List<String> lines = new ArrayList<>(this.conversionLeftOut);
+        lines.addAll(this.seenProblems);
+        this.panelLines = lines;
+        this.problemsPanel.setText(lines);
+        if (lines.isEmpty()) {
             this.problemsPanel.setBounds(0, 0, 0, 0);
             return this.listBottom();
         }
@@ -101,7 +112,7 @@ public class AvelPackScreen extends AvelStyledScreen {
         this.problemsTop = this.listBottom() - boxHeight - GROUP_GAP - ROW_HEIGHT;
         Component copy = Component.translatable("avel.packs.copy");
         int copyWidth = Math.max(BUTTON_WIDTH, this.font.width(copy) + BUTTON_TEXT_PADDING);
-        this.copyButton = this.addRenderableWidget(new AvelFlatButton(this.width - MARGIN - copyWidth, this.problemsTop, copyWidth, ROW_HEIGHT, copy, this::copyProblems));
+        this.copyButton = this.addRenderableWidget(new ChaosFlatButton(this.width - MARGIN - copyWidth, this.problemsTop, copyWidth, ROW_HEIGHT, copy, this::copyProblems));
         return this.problemsTop - MARGIN;
     }
 
@@ -121,27 +132,29 @@ public class AvelPackScreen extends AvelStyledScreen {
     }
 
     private void addBottomButtons() {
-        AvelFlatButton preview = this.addButton(withPreviewKey(Component.translatable("avel.screen.preview")), this::startPreview);
+        ChaosFlatButton preview = this.addButton(withPreviewKey(Component.translatable("avel.screen.preview")), this::startPreview);
         preview.active = this.canPreview();
-        AvelFlatButton openFolder = this.addButton(Component.translatable("avel.packs.open_folder"), this::openPackFolder);
-        AvelFlatButton options = this.addButton(Component.translatable("avel.packs.options"), () -> this.minecraft.setScreen(new AvelOptionsScreen(this)));
+        ChaosFlatButton openFolder = this.addButton(Component.translatable("avel.packs.open_folder"), this::openPackFolder);
+        ChaosFlatButton options = this.addButton(Component.translatable("avel.packs.options"), () -> this.minecraft.setScreen(new AvelOptionsScreen(this)));
         options.active = this.seenPack != null;
-        AvelFlatButton done = this.addButton(CommonComponents.GUI_DONE, this::onClose);
-        this.alignFromRight(List.of(preview, openFolder, options, done));
+        ChaosFlatButton pipeline = this.addButton(Component.translatable("avel.packs.pipeline"), () -> this.minecraft.setScreen(new AvelPipelineScreen(this)));
+        pipeline.active = this.seenPack != null;
+        ChaosFlatButton done = this.addButton(CommonComponents.GUI_DONE, this::onClose);
+        this.alignFromRight(List.of(preview, openFolder, options, pipeline, done));
     }
 
-    private AvelFlatButton addButton(Component message, Runnable action) {
+    private ChaosFlatButton addButton(Component message, Runnable action) {
         int width = Math.max(BUTTON_WIDTH, this.font.width(message) + BUTTON_TEXT_PADDING);
-        return this.addRenderableWidget(new AvelFlatButton(0, this.buttonTop(), width, BUTTON_HEIGHT, message, action));
+        return this.addRenderableWidget(new ChaosFlatButton(0, this.buttonTop(), width, BUTTON_HEIGHT, message, action));
     }
 
-    private void alignFromRight(List<AvelFlatButton> buttons) {
+    private void alignFromRight(List<ChaosFlatButton> buttons) {
         int available = this.width - (buttons.size() + 1) * MARGIN;
         int wanted = 0;
-        for (AvelFlatButton button : buttons) wanted += button.getWidth();
+        for (ChaosFlatButton button : buttons) wanted += button.getWidth();
         int right = this.width - MARGIN;
         for (int i = buttons.size() - 1; i >= 0; i--) {
-            AvelFlatButton button = buttons.get(i);
+            ChaosFlatButton button = buttons.get(i);
             if (wanted > available) button.setWidth(button.getWidth() * available / wanted);
             button.setX(right - button.getWidth());
             right = button.getX() - MARGIN;
@@ -161,7 +174,7 @@ public class AvelPackScreen extends AvelStyledScreen {
     }
 
     @Override
-    void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         ConversionProgress progress = this.conversionProgress;
         Component subtitle = this.conversionError != null ? this.conversionError : progress != null ? progress.label() : Component.translatable("avel.packs.subtitle");
         this.renderTitleHeader(graphics, MARGIN, MARGIN, this.listWidth, this.title, subtitle);
@@ -169,8 +182,8 @@ public class AvelPackScreen extends AvelStyledScreen {
             int barTop = MARGIN + ROW_HEIGHT - PROGRESS_BAR_HEIGHT;
             graphics.fill(MARGIN, barTop, MARGIN + (int) (this.listWidth * progress.fraction()), MARGIN + ROW_HEIGHT, color(ACCENT));
         }
-        this.renderPackRows(graphics, mouseX, mouseY);
-        renderScrollbar(graphics, MARGIN + this.listWidth + MARGIN, LIST_TOP, this.packListBottom, this.scroll, this.contentHeight());
+        this.renderPackRows(graphics);
+        renderScrollbar(graphics, PALETTE, MARGIN + this.listWidth + MARGIN, LIST_TOP, this.packListBottom, this.scroll, this.contentHeight());
         if (!AvelRuntimeManager.get().canRunPacks()) {
             this.renderListNote(graphics, Component.translatable("avel.packs.unsupported_backend"), color(ERROR));
         } else if (this.rows.size() == OFF_ROW_ONLY) {
@@ -187,25 +200,23 @@ public class AvelPackScreen extends AvelStyledScreen {
         }
     }
 
-    private void renderPackRows(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void renderPackRows(GuiGraphics graphics) {
         String selected = AvelRuntimeManager.get().selectedPackName();
         graphics.enableScissor(MARGIN, LIST_TOP, MARGIN + this.listWidth, this.packListBottom);
         for (int i = 0; i < this.rows.size(); i++) {
             int y = LIST_TOP + i * ROW_HEIGHT - (int) this.scroll;
             boolean isVisible = y + ROW_HEIGHT > LIST_TOP && y < this.packListBottom;
-            if (isVisible) this.renderPackRow(graphics, this.rows.get(i), y, selected, mouseX, mouseY);
+            if (isVisible) this.renderPackRow(graphics, this.rows.get(i), y, selected, i == this.focusedIndex);
         }
         graphics.disableScissor();
     }
 
-    private void renderPackRow(GuiGraphics graphics, PackRow row, int y, String selected, int mouseX, int mouseY) {
+    private void renderPackRow(GuiGraphics graphics, PackRow row, int y, String selected, boolean isFocused) {
         int rowX = MARGIN + ROW_INSET;
         int rowWidth = this.listWidth - ROW_INSET;
         boolean isSelected = Objects.equals(row.packName(), selected);
-        boolean isWithinRowY = mouseY >= Math.max(y, LIST_TOP) && mouseY < Math.min(y + ROW_HEIGHT, this.packListBottom);
-        boolean isHovered = mouseX >= rowX && mouseX < rowX + rowWidth && isWithinRowY;
-        renderRowBackground(graphics, rowX, y, rowWidth, ROW_HEIGHT, isHovered);
-        if (isSelected) renderRowMarker(graphics, rowX, y, ROW_HEIGHT);
+        renderRowBackground(graphics, PALETTE, rowX, y, rowWidth, ROW_HEIGHT, isFocused);
+        if (isSelected) renderRowMarker(graphics, PALETTE, rowX, y, ROW_HEIGHT);
         Component status = isSelected ? this.loadStatus(row) : null;
         int statusWidth = status == null ? 0 : this.renderValue(graphics, rowX + rowWidth, y, status, rowWidth / 2, color(MUTED));
         int linkWidth = this.isConvertible(row) ? this.renderConvertLink(graphics, rowX + rowWidth - statusWidth, y, rowWidth / 2) : 0;
@@ -234,8 +245,8 @@ public class AvelPackScreen extends AvelStyledScreen {
     }
 
     private void renderProblems(GuiGraphics graphics, int mouseX, int mouseY) {
-        if (this.seenProblems.isEmpty()) return;
-        Component label = Component.translatable("avel.packs.problems", this.seenProblems.size());
+        if (this.panelLines.isEmpty()) return;
+        Component label = Component.translatable("avel.packs.problems", this.panelLines.size());
         this.renderLabel(graphics, MARGIN, this.problemsTop, this.width - 2 * MARGIN, label, color(ERROR), this.copyButton.getWidth());
         this.problemsPanel.render(graphics, mouseX, mouseY);
     }
@@ -249,17 +260,17 @@ public class AvelPackScreen extends AvelStyledScreen {
 //#else
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
 //#endif
-        if (super.mouseClicked(mouseX, mouseY, button)) {
-            return true;
-        }
+        if (super.mouseClicked(mouseX, mouseY, button)) return true;
         boolean isLeftClick = button == InputConstants.MOUSE_BUTTON_LEFT;
         if (isLeftClick && this.problemsPanel.mouseClicked(mouseX, mouseY, this.isShiftDown())) return true;
         if (isLeftClick && isOverScrollbar(mouseX, mouseY, MARGIN + this.listWidth + MARGIN, LIST_TOP, this.packListBottom)) {
             return this.startScrollbarDrag(mouseY, y -> this.scroll = scrollAt(y, LIST_TOP, this.packListBottom, this.contentHeight()));
         }
         if (button != InputConstants.MOUSE_BUTTON_LEFT || !this.isOverPackList(mouseX, mouseY)) return false;
-        int index = (int) ((mouseY - LIST_TOP + this.scroll) / ROW_HEIGHT);
-        if (index < 0 || index >= this.rows.size()) return false;
+        int index = this.rowIndexAt(mouseY);
+        if (index < 0) return false;
+        this.focusedIndex = index;
+        this.setFocused(null);
         this.playClickSound();
         PackRow row = this.rows.get(index);
         boolean isOverConvertLink = mouseX >= this.convertLinkLeft && mouseX < this.convertLinkRight;
@@ -268,6 +279,37 @@ public class AvelPackScreen extends AvelStyledScreen {
             return true;
         }
         this.select(row);
+        return true;
+    }
+
+    private int rowIndexAt(double mouseY) {
+        int index = (int) ((mouseY - LIST_TOP + this.scroll) / ROW_HEIGHT);
+        return index >= 0 && index < this.rows.size() ? index : -1;
+    }
+
+    @Override
+    public void mouseMoved(double mouseX, double mouseY) {
+        int index = this.isOverPackList(mouseX, mouseY) ? this.rowIndexAt(mouseY) : -1;
+        if (index >= 0) this.focusedIndex = index;
+        super.mouseMoved(mouseX, mouseY);
+    }
+
+    @Override
+    protected boolean rowKeyPressed(int keyCode, boolean isShift, boolean isControl) {
+        if (this.problemsPanel.isFocused()) return false;
+        boolean isNext = ChaosRowKeys.isNext(keyCode, isShift);
+        if (isNext || ChaosRowKeys.isPrevious(keyCode, isShift)) {
+            this.focusedIndex = ChaosRowKeys.move(this.focusedIndex, this.rows.size(), isNext ? 1 : -1, index -> true);
+            if (this.focusedIndex != ChaosRowKeys.NO_FOCUS) {
+                this.scroll = ChaosRowKeys.scrollToShow(this.scroll, this.focusedIndex * ROW_HEIGHT, this.packListBottom - LIST_TOP, this.maxScroll());
+            }
+            return true;
+        }
+        if (this.focusedIndex == ChaosRowKeys.NO_FOCUS || this.getFocused() != null || !ChaosRowKeys.isActivate(keyCode)) {
+            return false;
+        }
+        this.playClickSound();
+        this.select(this.rows.get(this.focusedIndex));
         return true;
     }
 
@@ -307,6 +349,7 @@ public class AvelPackScreen extends AvelStyledScreen {
     @Override
 //#if MC >= 26.3
     //$$ public boolean keyPressed(KeyEvent event) {
+        //$$ int keyCode = event.key();
 //#else
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
 //#endif
@@ -364,23 +407,41 @@ public class AvelPackScreen extends AvelStyledScreen {
 //#endif
     }
 
+    /** An older conversion is replaced outright, since this Avel no longer loads it; a current one may hold the player's edits. */
     private void convertToAvsl(PackRow row) {
         Path pack = AvelRuntimeManager.get().shaderpacksDirectory().resolve(row.packName());
-        this.isConverting = true;
-        this.conversionError = null;
-        this.rebuildWidgets();
-        CompletableFuture.supplyAsync(() -> this.convert(pack)).whenComplete((converted, failure) -> this.minecraft.execute(() -> this.finishConversion(pack, converted, failure)));
+        Path output = AvelPackConverter.outputFolder(pack);
+        if (!Files.exists(output) || AvelPackConverter.isOutdated(output)) {
+            this.convertToAvsl(pack, output);
+            return;
+        }
+        Component title = Component.translatable("avel.packs.replace_conversion", output.getFileName().toString());
+        this.minecraft.setScreen(new ConfirmScreen(isReplacing -> this.confirmReplace(isReplacing, pack, output), title, Component.translatable("avel.packs.replace_conversion.detail"), Component.translatable("avel.packs.replace_conversion.replace"), CommonComponents.GUI_CANCEL));
     }
 
-    private Path convert(Path pack) {
+    private void confirmReplace(boolean isReplacing, Path pack, Path output) {
+        this.minecraft.setScreen(this);
+        if (isReplacing) this.convertToAvsl(pack, output);
+    }
+
+    private void convertToAvsl(Path pack, Path output) {
+        this.isConverting = true;
+        this.conversionError = null;
+        this.conversionLeftOut = List.of();
+        this.rebuildWidgets();
+        Map<String, Integer> biomes = AvelGraphRuntime.biomeConstants();
+        CompletableFuture.supplyAsync(() -> this.convert(pack, output, biomes)).whenComplete((saved, failure) -> this.minecraft.execute(() -> this.finishConversion(pack, saved, failure)));
+    }
+
+    private AvelPackConverter.Saved convert(Path pack, Path output, Map<String, Integer> biomes) {
         try {
-            return AvslClassicConverter.convert(pack, (step, done, total) -> this.conversionProgress = new ConversionProgress(step, done, total));
+            return AvelPackConverter.convert(pack, output, biomes, (step, done, total) -> this.conversionProgress = new ConversionProgress(step, done, total));
         } catch (Exception exception) {
             throw new IllegalStateException(exception.getMessage(), exception);
         }
     }
 
-    private void finishConversion(Path pack, Path converted, Throwable failure) {
+    private void finishConversion(Path pack, AvelPackConverter.Saved saved, Throwable failure) {
         this.isConverting = false;
         this.conversionProgress = null;
         if (failure != null) {
@@ -388,12 +449,23 @@ public class AvelPackScreen extends AvelStyledScreen {
             Throwable cause = failure.getCause() != null ? failure.getCause() : failure;
             this.conversionError = Component.translatable("avel.packs.convert_failed", String.valueOf(cause.getMessage())).withStyle(style -> style.withColor(color(ERROR)));
         } else {
-            AvelRuntimeManager.get().selectPack(converted.getFileName().toString());
+            this.conversionLeftOut = leftOutLines(saved.report());
+            AvelRuntimeManager.get().selectPack(saved.folder().getFileName().toString());
         }
         this.rebuildWidgets();
     }
 
-    private record ConversionProgress(AvslClassicConverter.Step step, int done, int total) {
+    /** A partial conversion names the programs it left out, then the reasons, above the load problems of the converted pack. */
+    private static List<String> leftOutLines(AvelPackConverter.Report report) {
+        if (report.leftOut().isEmpty()) return List.of();
+        List<String> lines = new ArrayList<>();
+        if (!report.missing().isEmpty()) lines.add(Component.translatable("avel.packs.converted_missing", String.join(", ", report.missing())).getString());
+        lines.add(Component.translatable("avel.packs.converted_partly", report.converted(), report.programs(), String.join(", ", report.leftOut())).getString());
+        lines.addAll(report.problems());
+        return lines;
+    }
+
+    private record ConversionProgress(AvelPackConverter.Step step, int done, int total) {
         double fraction() {
             double stepFraction = (double) this.done / this.total;
             return switch (this.step) {

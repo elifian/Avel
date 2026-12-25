@@ -1,6 +1,7 @@
 package dev.elifian.avel.common.mixin.gui.client;
 
 import dev.elifian.avel.common.gui.screen.AvelOptionsScreen;
+import dev.elifian.avel.common.mixin.access.KeyMappingHeldAccessor;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.ToggleKeyMapping;
 import org.spongepowered.asm.mixin.Mixin;

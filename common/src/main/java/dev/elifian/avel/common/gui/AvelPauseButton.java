@@ -250,7 +250,7 @@ public final class AvelPauseButton extends Button {
         if (this.holdVisibility > 0.0f) this.renderHoldRing(graphics);
         if (!isHolding || this.holdProgress < 1.0f) return;
         this.holdStartMillis = NOT_HOLDING;
-        Minecraft.getInstance().setScreen(new AvelButtonLayoutScreen(this.screen));
+        Minecraft.getInstance().setScreen(new AvelButtonLayoutScreen(this.screen, this.screen));
     }
 
     private void renderHoldRing(GuiGraphics graphics) {

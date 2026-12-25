@@ -14,6 +14,7 @@ import dev.elifian.avel.common.pack.option.AvelOptionSet;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.runtime.control.AvelMenuStylesImpl.AppliedMenuStyle;
 import dev.elifian.chaoslib.common.api.tick.ChaosClock;
+import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuTexture;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -102,6 +103,16 @@ public final class AvelMenuPainter {
         }
     }
 
+    /** Draws texture as it is into a GUI rectangle, in order with what the screen drew before. */
+    public void paintTexture(GuiGraphics graphics, ChaosGpuTexture texture, int left, int top, int width, int height) {
+        Minecraft minecraft = Minecraft.getInstance();
+        double guiScale = minecraft.getWindow().getGuiScale();
+        int targetHeight = minecraft.getMainRenderTarget().height;
+        int x = (int) Math.round(left * guiScale);
+        int y = targetHeight - (int) Math.round((top + height) * guiScale);
+        this.drawInOrder(graphics, () -> this.gpuLayers.drawPreview(texture, x, y, (int) Math.round(width * guiScale), (int) Math.round(height * guiScale)));
+    }
+
     private void drawLayer(GuiGraphics graphics, PlacedLayer placed, AvelMenuFrame frame, int mouseX, int mouseY) {
         if (placed.layer().kind() == AvelMenuLayer.Kind.CUSTOM) {
             this.paintCustom(graphics, placed, frame, mouseX, mouseY);
@@ -187,14 +198,18 @@ public final class AvelMenuPainter {
     private record PlacedLayer(AvelMenuLayer layer, float opacity) {
     }
 
+    private void paintLayer(GuiGraphics graphics, PlacedLayer placed, AvelMenuFrame frame, int mouseX, int mouseY) {
+        this.drawInOrder(graphics, () -> this.drawLayer(graphics, placed, frame, mouseX, mouseY));
+    }
+
 //#if MC >= 26.3
-    //$$ private void paintLayer(GuiGraphics graphics, PlacedLayer placed, AvelMenuFrame frame, int mouseX, int mouseY) {
-        //$$ ChaosGuiPasses.insert(graphics, () -> this.drawLayer(graphics, placed, frame, mouseX, mouseY));
+    //$$ private void drawInOrder(GuiGraphics graphics, Runnable draw) {
+        //$$ ChaosGuiPasses.insert(graphics, draw);
     //$$ }
 //#else
-    private void paintLayer(GuiGraphics graphics, PlacedLayer placed, AvelMenuFrame frame, int mouseX, int mouseY) {
+    private void drawInOrder(GuiGraphics graphics, Runnable draw) {
         graphics.flush();
-        this.drawLayer(graphics, placed, frame, mouseX, mouseY);
+        draw.run();
     }
 //#endif
 }

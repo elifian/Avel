@@ -23,9 +23,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-//#if MC < 26.3
-import com.mojang.blaze3d.vertex.PoseStack;
-//#endif
 
 public final class AvelLoadingBar {
     private static final int SCREEN_MARGIN = 6;

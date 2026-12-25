@@ -1,10 +1,10 @@
 package dev.elifian.avel.common.gui.option;
 
-import dev.elifian.avel.common.gui.AvelTextEffects;
 import dev.elifian.avel.common.gui.lang.AvelPackLang;
 import dev.elifian.avel.common.pack.AvelPack;
 import dev.elifian.avel.common.pack.option.AvelOptionSet;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
+import dev.elifian.chaoslib.core.screen.ChaosTextEffects;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -181,7 +181,7 @@ public final class AvelOptionsState {
         int rgb = profileColor(quality);
         boolean isBold = quality >= BOLD_QUALITY;
         MutableComponent styled = label.copy().withStyle(style -> style.withColor(rgb).withBold(isBold));
-        return rank == profiles.size() - 1 ? AvelTextEffects.shaking(styled) : styled;
+        return rank == profiles.size() - 1 ? ChaosTextEffects.shaking(styled) : styled;
     }
 
     private static int profileColor(float quality) {
@@ -214,7 +214,7 @@ public final class AvelOptionsState {
         return this.comment(PROFILE_COMMENT_BASE_KEY);
     }
 
-    static String optionKey(String name) {
+    public static String optionKey(String name) {
         return OPTION_KEY_PREFIX + name;
     }
 

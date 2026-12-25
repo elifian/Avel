@@ -3,7 +3,7 @@ package dev.elifian.avel.common.mixin.gui.client;
 
 import com.llamalad7.mixinextras.sugar.Local;
 import dev.elifian.avel.common.gui.AvelLoadingBar;
-import dev.elifian.avel.common.profiler.overlay.AvelProfilerOverlay;
+import dev.elifian.avel.common.gui.profiler.AvelProfilerOverlay;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
 import org.spongepowered.asm.mixin.Mixin;

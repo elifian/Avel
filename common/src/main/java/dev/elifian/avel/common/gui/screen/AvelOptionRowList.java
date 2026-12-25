@@ -1,8 +1,8 @@
 package dev.elifian.avel.common.gui.screen;
 
-import static dev.elifian.avel.common.gui.screen.AvelStyledScreen.GROUP_GAP;
-import static dev.elifian.avel.common.gui.screen.AvelStyledScreen.ROW_HEIGHT;
-import static dev.elifian.avel.common.gui.screen.AvelStyledScreen.SECTION_GAP;
+import static dev.elifian.chaoslib.core.screen.ChaosStyledScreen.GROUP_GAP;
+import static dev.elifian.chaoslib.core.screen.ChaosStyledScreen.ROW_HEIGHT;
+import static dev.elifian.chaoslib.core.screen.ChaosStyledScreen.SECTION_GAP;
 
 import dev.elifian.avel.common.gui.option.AvelOptionsState;
 import dev.elifian.avel.common.gui.screen.AvelOptionRows.LinkRow;

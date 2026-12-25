@@ -1,15 +1,16 @@
 package dev.elifian.avel.common.gui.option;
 
-import dev.elifian.avel.common.gui.AvelTextEffects;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
+import dev.elifian.chaoslib.core.screen.ChaosSettingsOption;
+import dev.elifian.chaoslib.core.screen.ChaosTextEffects;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import oshi.SystemInfo;
 
-public record AvelImpact(Level level, Load load) {
+public record AvelImpact(Level level, Load load) implements ChaosSettingsOption.Impact {
     public static final AvelImpact NONE = new AvelImpact(Level.NONE, null);
 
     public static AvelImpact low(Load load) {
@@ -53,7 +54,7 @@ public record AvelImpact(Level level, Load load) {
 
         Component label() {
             MutableComponent label = Component.translatable("avel.video.impact." + name().toLowerCase(Locale.ROOT)).withStyle(style -> style.withColor(this.color).withBold(this == MEDIUM || this == HIGH));
-            return this == HIGH ? AvelTextEffects.shaking(label) : label;
+            return this == HIGH ? ChaosTextEffects.shaking(label) : label;
         }
     }
 
@@ -71,7 +72,7 @@ public record AvelImpact(Level level, Load load) {
         }
 
         private static Component chip(Load load, int color) {
-            return AvelTextEffects.chip(Component.translatable("avel.video.impact." + load.name().toLowerCase(Locale.ROOT)).withStyle(style -> style.withColor(color)));
+            return ChaosTextEffects.chip(Component.translatable("avel.video.impact." + load.name().toLowerCase(Locale.ROOT)).withStyle(style -> style.withColor(color)));
         }
     }
 

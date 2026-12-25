@@ -1,11 +1,13 @@
 package dev.elifian.avel.common.gui.screen;
 
 import static dev.elifian.avel.common.api.menu.AvelMenuColor.ACCENT;
-import static dev.elifian.avel.common.gui.screen.AvelStyledScreen.SCROLLBAR_WIDTH;
-import static dev.elifian.avel.common.gui.screen.AvelStyledScreen.SCROLL_STEP;
+import static dev.elifian.avel.common.gui.screen.AvelStyledScreen.PALETTE;
 import static dev.elifian.avel.common.gui.screen.AvelStyledScreen.color;
+import static dev.elifian.chaoslib.core.screen.ChaosStyledScreen.SCROLLBAR_WIDTH;
+import static dev.elifian.chaoslib.core.screen.ChaosStyledScreen.SCROLL_STEP;
 
 import dev.elifian.avel.common.api.menu.AvelMenuColor;
+import dev.elifian.chaoslib.core.screen.ChaosStyledScreen;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.Font;
@@ -125,7 +127,7 @@ final class AvelTextPanel {
     boolean mouseClicked(double mouseX, double mouseY, boolean extendsSelection) {
         this.isFocused = this.isOver(mouseX, mouseY);
         if (!this.isFocused) return false;
-        if (AvelStyledScreen.isOverScrollbar(mouseX, mouseY, this.verticalBarX(), this.textTop(), this.textBottom())) {
+        if (ChaosStyledScreen.isOverScrollbar(mouseX, mouseY, this.verticalBarX(), this.textTop(), this.textBottom())) {
             this.drag = Drag.VERTICAL;
         } else if (mouseY >= this.horizontalBarY() - SCROLLBAR_GAP && mouseX < this.textRight()) {
             this.drag = Drag.HORIZONTAL;
@@ -151,7 +153,7 @@ final class AvelTextPanel {
 
     void render(GuiGraphics graphics, int mouseX, int mouseY) {
         this.followDrag(mouseX, mouseY);
-        AvelStyledScreen.renderControl(graphics, this.left, this.top, this.right, this.bottom, this.isFocused, false);
+        ChaosStyledScreen.renderControl(graphics, this.left, this.top, this.right, this.bottom, this.isFocused, false);
         int textLeft = this.textLeft();
         int textTop = this.textTop();
         graphics.enableScissor(textLeft, textTop, this.textRight(), this.textBottom());
@@ -164,8 +166,8 @@ final class AvelTextPanel {
             graphics.drawString(this.font, this.lines.get(line), x, y + 1, color(this.textColor));
         }
         graphics.disableScissor();
-        AvelStyledScreen.renderScrollbar(graphics, this.verticalBarX(), textTop, this.textBottom(), this.scrollY, this.contentHeight());
-        AvelStyledScreen.renderHorizontalScrollbar(graphics, this.horizontalBarY(), textLeft, this.textRight(), this.scrollX, this.contentWidth);
+        ChaosStyledScreen.renderScrollbar(graphics, PALETTE, this.verticalBarX(), textTop, this.textBottom(), this.scrollY, this.contentHeight());
+        ChaosStyledScreen.renderHorizontalScrollbar(graphics, PALETTE, this.horizontalBarY(), textLeft, this.textRight(), this.scrollX, this.contentWidth);
     }
 
     private void renderSelection(GuiGraphics graphics, int line, int x, int y) {
@@ -183,8 +185,8 @@ final class AvelTextPanel {
 
     private void followDrag(double mouseX, double mouseY) {
         switch (this.drag) {
-            case VERTICAL -> this.scrollY = AvelStyledScreen.scrollAt(mouseY, this.textTop(), this.textBottom(), this.contentHeight());
-            case HORIZONTAL -> this.scrollX = AvelStyledScreen.scrollAt(mouseX, this.textLeft(), this.textRight(), this.contentWidth);
+            case VERTICAL -> this.scrollY = ChaosStyledScreen.scrollAt(mouseY, this.textTop(), this.textBottom(), this.contentHeight());
+            case HORIZONTAL -> this.scrollX = ChaosStyledScreen.scrollAt(mouseX, this.textLeft(), this.textRight(), this.contentWidth);
             case SELECTION -> {
                 this.scrollX += edgeScroll(mouseX, this.textLeft(), this.textRight());
                 this.scrollY += edgeScroll(mouseY, this.textTop(), this.textBottom());

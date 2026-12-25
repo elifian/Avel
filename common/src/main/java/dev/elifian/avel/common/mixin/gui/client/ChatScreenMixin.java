@@ -1,6 +1,6 @@
 package dev.elifian.avel.common.mixin.gui.client;
 
-import dev.elifian.avel.common.profiler.overlay.AvelProfilerOverlay;
+import dev.elifian.avel.common.gui.profiler.AvelProfilerOverlay;
 import net.minecraft.client.gui.screens.ChatScreen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -21,9 +21,7 @@ abstract class ChatScreenMixin {
 //#else
     private void avel$clickProfilerOverlay(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
 //#endif
-        if (AvelProfilerOverlay.click(mouseX, mouseY, button)) {
-            cir.setReturnValue(true);
-        }
+        if (AvelProfilerOverlay.click(mouseX, mouseY, button)) cir.setReturnValue(true);
     }
 
 //#if MC >= 1.21.1

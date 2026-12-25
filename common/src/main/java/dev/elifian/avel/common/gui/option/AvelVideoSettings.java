@@ -2,23 +2,23 @@ package dev.elifian.avel.common.gui.option;
 
 import dev.elifian.avel.common.compat.distanthorizons.AvelDistantHorizons;
 import dev.elifian.avel.common.config.AvelConfig;
-import dev.elifian.avel.common.features.colorblindness.AvelColorCalibrationScreen;
+import dev.elifian.avel.common.config.AvelGpuTier;
+import dev.elifian.avel.common.gui.screen.AvelButtonLayoutScreen;
+import dev.elifian.avel.common.gui.screen.AvelColorCalibrationScreen;
 import dev.elifian.avel.common.gui.screen.AvelModOverridesScreen;
 import dev.elifian.avel.common.gui.screen.AvelOptionsScreen;
 import dev.elifian.avel.common.gui.screen.AvelPackScreen;
 import dev.elifian.avel.common.pack.AvelPack;
 import dev.elifian.avel.common.profiler.AvelProfiler;
-import dev.elifian.avel.common.runtime.AvelGpuTier;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-//#if MC >= 26.3
-//$$ import net.minecraft.client.gui.components.toasts.SystemToast;
-//#endif
 
 public final class AvelVideoSettings {
     public static final int ADAPTIVE_RENDER_SCALE_STEP = 0;
@@ -110,6 +110,12 @@ public final class AvelVideoSettings {
         Minecraft.getInstance().setScreen(new AvelModOverridesScreen(parent));
     }
 
+    /** Previews the pause screen in a world and the title screen outside one, as the button sits on whichever the player opens. */
+    public static void openButtonLayout(Screen parent) {
+        Minecraft minecraft = Minecraft.getInstance();
+        minecraft.setScreen(new AvelButtonLayoutScreen(parent, minecraft.level == null ? new TitleScreen() : new PauseScreen(true)));
+    }
+
     public static void openColorCalibration(Screen parent) {
         Minecraft.getInstance().setScreen(new AvelColorCalibrationScreen(parent));
     }
@@ -125,9 +131,7 @@ public final class AvelVideoSettings {
             manager.applyShadersEnabled(!areShadersEnabled());
             return;
         }
-//#if MC >= 26.3
-        //$$ SystemToast.addOrUpdate(Minecraft.getInstance().gui.toastManager(), SystemToast.SystemToastId.PACK_LOAD_FAILURE, Component.translatable("avel.packs.unsupported_backend.title"), Component.translatable("avel.packs.unsupported_backend.short"));
-//#endif
+        manager.showUnsupportedBackend();
     }
 
     public int loadRenderScaleStep() {
@@ -231,6 +235,14 @@ public final class AvelVideoSettings {
 
     public void applyRenderScaleWithoutShaders(boolean value) {
         AvelRuntimeManager.get().setSetting(AvelConfig.RENDER_SCALE_WITHOUT_SHADERS, value);
+    }
+
+    public boolean loadFramePacingWithoutShaders() {
+        return AvelRuntimeManager.get().setting(AvelConfig.FRAME_PACING_WITHOUT_SHADERS);
+    }
+
+    public void applyFramePacingWithoutShaders(boolean value) {
+        AvelRuntimeManager.get().setSetting(AvelConfig.FRAME_PACING_WITHOUT_SHADERS, value);
     }
 
     public boolean loadFarOpaqueLeaves() {

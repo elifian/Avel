@@ -2,29 +2,29 @@ package dev.elifian.avel.common.gui.screen;
 
 import static dev.elifian.avel.common.api.menu.AvelMenuColor.MUTED;
 import static dev.elifian.avel.common.api.menu.AvelMenuColor.TEXT;
-import static dev.elifian.avel.common.gui.screen.AvelStyledScreen.NO_SLIDER_TRIM;
-import static dev.elifian.avel.common.gui.screen.AvelStyledScreen.ROW_HEIGHT;
-import static dev.elifian.avel.common.gui.screen.AvelStyledScreen.ROW_INSET;
-import static dev.elifian.avel.common.gui.screen.AvelStyledScreen.TICK_BOX_CONTROL_WIDTH;
+import static dev.elifian.avel.common.gui.screen.AvelStyledScreen.PALETTE;
 import static dev.elifian.avel.common.gui.screen.AvelStyledScreen.color;
-import static dev.elifian.avel.common.gui.screen.AvelStyledScreen.isOverSlider;
-import static dev.elifian.avel.common.gui.screen.AvelStyledScreen.renderRowBackground;
-import static dev.elifian.avel.common.gui.screen.AvelStyledScreen.renderRowMarker;
-import static dev.elifian.avel.common.gui.screen.AvelStyledScreen.renderTickBox;
-import static dev.elifian.avel.common.gui.screen.AvelStyledScreen.sliderPosition;
+import static dev.elifian.chaoslib.core.screen.ChaosStyledScreen.NO_SLIDER_TRIM;
+import static dev.elifian.chaoslib.core.screen.ChaosStyledScreen.ROW_HEIGHT;
+import static dev.elifian.chaoslib.core.screen.ChaosStyledScreen.ROW_INSET;
+import static dev.elifian.chaoslib.core.screen.ChaosStyledScreen.TICK_BOX_CONTROL_WIDTH;
+import static dev.elifian.chaoslib.core.screen.ChaosStyledScreen.isOverSlider;
+import static dev.elifian.chaoslib.core.screen.ChaosStyledScreen.renderRowBackground;
+import static dev.elifian.chaoslib.core.screen.ChaosStyledScreen.renderRowMarker;
+import static dev.elifian.chaoslib.core.screen.ChaosStyledScreen.renderTickBox;
+import static dev.elifian.chaoslib.core.screen.ChaosStyledScreen.sliderPosition;
 
+import com.google.common.primitives.Doubles;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.elifian.avel.common.gui.option.AvelOptionsState;
 import dev.elifian.avel.common.pack.option.AvelOptionSet;
+import dev.elifian.chaoslib.core.screen.ChaosRowKeys;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-//#if MC >= 26.3
-//$$ import net.minecraft.client.Minecraft;
-//#endif
+import net.minecraft.util.Mth;
 
 final class AvelOptionRows {
     private static final String RESULT_COUNT_KEY = "avel.options.search.results";
@@ -50,7 +50,7 @@ final class AvelOptionRows {
     }
 
     private static int cycleDirection(int button) {
-        boolean isBackward = button == InputConstants.MOUSE_BUTTON_RIGHT || Screen.hasShiftDown();
+        boolean isBackward = button == InputConstants.MOUSE_BUTTON_RIGHT || ChaosRowKeys.isShift();
         return isBackward ? PREVIOUS : NEXT;
     }
 
@@ -87,6 +87,20 @@ final class AvelOptionRows {
         }
 
         abstract void render(GuiGraphics graphics, int x, int y, int width, boolean isHovered);
+
+        boolean isFocusable() {
+            return false;
+        }
+
+        /** Enter, keypad Enter and Space. */
+        boolean activate() {
+            return false;
+        }
+
+        /** Left and Right: {@code direction} is -1 or 1, {@code count} the number of steps. */
+        boolean step(int direction, int count) {
+            return false;
+        }
 
         boolean click(double mouseX, int right, int button) {
             return false;
@@ -182,9 +196,9 @@ final class AvelOptionRows {
 
         @Override
         final void render(GuiGraphics graphics, int x, int y, int width, boolean isHovered) {
-            renderRowBackground(graphics, x, y, width, ROW_HEIGHT, isHovered);
+            renderRowBackground(graphics, PALETTE, x, y, width, ROW_HEIGHT, isHovered);
             this.screen.renderRevealHighlight(graphics, this.optionName(), x, y, width);
-            if (this.isNonDefault()) renderRowMarker(graphics, x, y, ROW_HEIGHT);
+            if (this.isNonDefault()) renderRowMarker(graphics, PALETTE, x, y, ROW_HEIGHT);
             int maxValueWidth = width / 2;
             int controlWidth = this.renderControl(graphics, x + width, y, maxValueWidth, isHovered);
             Component shownLabel = this.isModified() ? this.editedLabel : this.label;
@@ -275,7 +289,7 @@ final class AvelOptionRows {
 
         @Override
         int renderControl(GuiGraphics graphics, int right, int y, int maxValueWidth, boolean isHovered) {
-            renderTickBox(graphics, right, y, this.isOn(), true);
+            renderTickBox(graphics, PALETTE, right, y, this.isOn(), true);
             return TICK_BOX_CONTROL_WIDTH;
         }
 
@@ -286,6 +300,21 @@ final class AvelOptionRows {
             String toggledValue = this.isOn() ? AvelOptionsState.TOGGLE_OFF_VALUE : AvelOptionsState.TOGGLE_ON_VALUE;
             this.screen.setOptionValue(this.option.name(), toggledValue);
             return true;
+        }
+
+        @Override
+        boolean isFocusable() {
+            return true;
+        }
+
+        @Override
+        boolean activate() {
+            return this.click(0.0, 0, InputConstants.MOUSE_BUTTON_LEFT);
+        }
+
+        @Override
+        boolean step(int direction, int count) {
+            return this.activate();
         }
 
         private boolean isOn() {
@@ -310,6 +339,25 @@ final class AvelOptionRows {
             this.stepWrappingAround(cycleDirection(button));
             return true;
         }
+
+        @Override
+        boolean isFocusable() {
+            return true;
+        }
+
+        @Override
+        boolean activate() {
+            this.screen.playClickSound();
+            this.stepWrappingAround(NEXT);
+            return true;
+        }
+
+        @Override
+        boolean step(int direction, int count) {
+            this.screen.playClickSound();
+            this.stepWrappingAround(direction * count);
+            return true;
+        }
     }
 
     static final class SliderRow extends OptionRow {
@@ -319,6 +367,9 @@ final class AvelOptionRows {
 
         @Override
         int renderControl(GuiGraphics graphics, int right, int y, int maxValueWidth, boolean isHovered) {
+            if (this.screen.entry.isOwnedBy(this)) {
+                return this.screen.renderSliderEntry(graphics, right, NO_SLIDER_TRIM, y, this.currentPosition());
+            }
             return this.screen.renderSlider(graphics, right, NO_SLIDER_TRIM, y, this.currentValueName(), maxValueWidth, this.currentPosition(), true, isHovered);
         }
 
@@ -330,15 +381,56 @@ final class AvelOptionRows {
             return true;
         }
 
+        @Override
+        boolean isFocusable() {
+            return true;
+        }
+
+        @Override
+        boolean activate() {
+            this.screen.openEntry(this, this.currentValue());
+            return true;
+        }
+
+        @Override
+        boolean step(int direction, int count) {
+            int index = Mth.clamp(this.currentIndex() + direction * count, 0, this.lastCandidateIndex());
+            this.setCandidate(index);
+            return true;
+        }
+
+        void applyTyped(String text) {
+            Double typed = Doubles.tryParse(text.trim().replace(',', '.'));
+            if (typed == null) return;
+            int nearest = -1;
+            double nearestDistance = Double.MAX_VALUE;
+            for (int i = 0; i < this.candidates.size(); i++) {
+                Double candidate = Doubles.tryParse(this.candidates.get(i));
+                if (candidate == null) continue;
+                double distance = Math.abs(candidate - typed);
+                if (distance <= nearestDistance) {
+                    nearest = i;
+                    nearestDistance = distance;
+                }
+            }
+            if (nearest >= 0) this.setCandidate(nearest);
+        }
+
         void dragTo(double mouseX, int right) {
-            int index = (int) Math.round(sliderPosition(mouseX, right, NO_SLIDER_TRIM) * this.lastCandidateIndex());
+            this.setCandidate((int) Math.round(sliderPosition(mouseX, right, NO_SLIDER_TRIM) * this.lastCandidateIndex()));
+        }
+
+        private void setCandidate(int index) {
             String value = this.candidates.get(index);
             if (!value.equals(this.currentValue())) this.screen.setOptionValue(this.option.name(), value);
         }
 
+        private int currentIndex() {
+            return Math.max(0, this.candidates.indexOf(this.currentValue()));
+        }
+
         private double currentPosition() {
-            int index = Math.max(0, this.candidates.indexOf(this.currentValue()));
-            return (double) index / this.lastCandidateIndex();
+            return (double) this.currentIndex() / this.lastCandidateIndex();
         }
 
         private int lastCandidateIndex() {
@@ -389,6 +481,23 @@ final class AvelOptionRows {
             return true;
         }
 
+        @Override
+        boolean isFocusable() {
+            return true;
+        }
+
+        @Override
+        boolean activate() {
+            return this.click(0.0, 0, InputConstants.MOUSE_BUTTON_LEFT);
+        }
+
+        @Override
+        boolean step(int direction, int count) {
+            this.screen.playClickSound();
+            this.screen.selectProfile(this.neighbourProfile(direction));
+            return true;
+        }
+
         private String neighbourProfile(int direction) {
             int index = this.profileNames.indexOf(this.state.profile());
             if (index < 0) return this.profileEnteredFromCustom(direction);
@@ -427,6 +536,16 @@ final class AvelOptionRows {
             this.screen.playClickSound();
             this.screen.openLinkedPage(this.screenKey);
             return true;
+        }
+
+        @Override
+        boolean isFocusable() {
+            return true;
+        }
+
+        @Override
+        boolean activate() {
+            return this.click(0.0, 0, InputConstants.MOUSE_BUTTON_LEFT);
         }
     }
 }

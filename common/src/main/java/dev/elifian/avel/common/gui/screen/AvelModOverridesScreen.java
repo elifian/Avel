@@ -11,11 +11,11 @@ import dev.elifian.avel.common.api.example.AvelExample;
 import dev.elifian.avel.common.api.menu.AvelMenuScreen;
 import dev.elifian.avel.common.config.AvelConfig;
 import dev.elifian.avel.common.gui.AvelModNames;
-import dev.elifian.avel.common.gui.widget.AvelFlatButton;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.runtime.control.override.AvelOverridePolicy;
 import dev.elifian.avel.common.runtime.control.override.AvelOverrideTarget;
 import dev.elifian.avel.common.runtime.pack.AvelExampleSwitch;
+import dev.elifian.chaoslib.core.screen.ChaosFlatButton;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -76,7 +76,7 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
     protected void init() {
         this.rowsBottom = this.listBottom();
         this.rowsWidth = this.width - 2 * MARGIN - SCROLLBAR_SPACE;
-        this.addRenderableWidget(new AvelFlatButton(this.width - MARGIN - BUTTON_WIDTH, this.buttonTop(), BUTTON_WIDTH, BUTTON_HEIGHT, CommonComponents.GUI_DONE, this::onClose));
+        this.addRenderableWidget(new ChaosFlatButton(this.width - MARGIN - BUTTON_WIDTH, this.buttonTop(), BUTTON_WIDTH, BUTTON_HEIGHT, CommonComponents.GUI_DONE, this::onClose));
         this.rebuildRows();
     }
 
@@ -197,12 +197,12 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
     }
 
     @Override
-    void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         int right = this.rowsRight();
         graphics.enableScissor(MARGIN, LIST_TOP, right, this.rowsBottom);
         for (Row row : this.rows) this.renderRowIfVisible(graphics, row, mouseX, mouseY);
         graphics.disableScissor();
-        renderScrollbar(graphics, right + MARGIN, LIST_TOP, this.rowsBottom, this.scroll, this.contentHeight);
+        renderScrollbar(graphics, PALETTE, right + MARGIN, LIST_TOP, this.rowsBottom, this.scroll, this.contentHeight);
     }
 
     private void renderRowIfVisible(GuiGraphics graphics, Row row, int mouseX, int mouseY) {
@@ -225,9 +225,7 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
 //#else
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
 //#endif
-        if (super.mouseClicked(mouseX, mouseY, button)) {
-            return true;
-        }
+        if (super.mouseClicked(mouseX, mouseY, button)) return true;
         boolean isLeftClick = button == InputConstants.MOUSE_BUTTON_LEFT;
         if (isLeftClick && isOverScrollbar(mouseX, mouseY, this.rowsRight() + MARGIN, LIST_TOP, this.rowsBottom)) return this.startScrollbarDrag(mouseY,
                 y -> this.scroll = scrollAt(y, LIST_TOP, this.rowsBottom, this.contentHeight));
@@ -344,8 +342,7 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
 
         CollapsibleSectionRow(String key, Component title) {
             this.key = key;
-            boolean isCollapsed = AvelModOverridesScreen.this.collapsedSections.contains(key);
-            this.title = Component.empty().append(isCollapsed ? COLLAPSED_MARKER : EXPANDED_MARKER).append(title);
+            this.title = title;
         }
 
         @Override
@@ -368,7 +365,7 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
 
         @Override
         void render(GuiGraphics graphics, int x, int y, int width, boolean isHovered) {
-            AvelModOverridesScreen.this.renderSectionHeader(graphics, x, y, width, this.title, isHovered);
+            AvelModOverridesScreen.this.renderSectionHeader(graphics, x, y, width, this.title, isHovered, !AvelModOverridesScreen.this.collapsedSections.contains(this.key));
         }
     }
 
@@ -390,8 +387,8 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
         @Override
         void render(GuiGraphics graphics, int x, int y, int width, boolean isHovered) {
             AvelModOverridesScreen screen = AvelModOverridesScreen.this;
-            renderRowBackground(graphics, x, y, width, ROW_HEIGHT, isHovered);
-            renderTickBox(graphics, x + width, y, screen.areModOverridesEnabled, true);
+            renderRowBackground(graphics, PALETTE, x, y, width, ROW_HEIGHT, isHovered);
+            renderTickBox(graphics, PALETTE, x + width, y, screen.areModOverridesEnabled, true);
             screen.renderLabel(graphics, x, y, width, this.label, color(TEXT), TICK_BOX_CONTROL_WIDTH);
         }
     }
@@ -429,8 +426,8 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
         void render(GuiGraphics graphics, int x, int y, int width, boolean isHovered) {
             AvelModOverridesScreen screen = AvelModOverridesScreen.this;
             boolean isEnabled = AvelRuntimeManager.get().examples().isEnabled(this.example);
-            renderRowBackground(graphics, x, y, width, this.height(), isHovered);
-            renderTickBox(graphics, x + width, y, isEnabled, true);
+            renderRowBackground(graphics, PALETTE, x, y, width, this.height(), isHovered);
+            renderTickBox(graphics, PALETTE, x + width, y, isEnabled, true);
             screen.renderLabel(graphics, x, y, width, this.label, color(TEXT), TICK_BOX_CONTROL_WIDTH);
             screen.renderDetailLine(graphics, x, y + ROW_HEIGHT - DESCRIPTION_RAISE, width, this.description);
         }
@@ -494,10 +491,10 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
         @Override
         void render(GuiGraphics graphics, int x, int y, int width, boolean isHovered) {
             AvelModOverridesScreen screen = AvelModOverridesScreen.this;
-            renderRowBackground(graphics, x, y, width, ROW_HEIGHT, isHovered);
-            if (!this.isAllowed) renderRowMarker(graphics, x, y, ROW_HEIGHT);
+            renderRowBackground(graphics, PALETTE, x, y, width, ROW_HEIGHT, isHovered);
+            if (!this.isAllowed) renderRowMarker(graphics, PALETTE, x, y, ROW_HEIGHT);
             int right = x + width;
-            int tickBoxLeft = renderTickBox(graphics, right, y, this.isAllowed, screen.areModOverridesEnabled);
+            int tickBoxLeft = renderTickBox(graphics, PALETTE, right, y, this.isAllowed, screen.areModOverridesEnabled);
             int valueColor = this.isAllowed ? color(MUTED) : color(ERROR);
             int stateWidth = screen.renderValue(graphics, tickBoxLeft, y, this.state, width / 2, valueColor);
             int controlWidth = right - tickBoxLeft + stateWidth;
@@ -537,10 +534,10 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
             AvelModOverridesScreen screen = AvelModOverridesScreen.this;
             boolean isEditable = this.isClickable();
             boolean isAllowed = !screen.blockedTargetsOf(this.owner).contains(this.target);
-            renderRowBackground(graphics, x, y, width, ROW_HEIGHT, isHovered);
-            if (!isAllowed) renderRowMarker(graphics, x, y, ROW_HEIGHT);
+            renderRowBackground(graphics, PALETTE, x, y, width, ROW_HEIGHT, isHovered);
+            if (!isAllowed) renderRowMarker(graphics, PALETTE, x, y, ROW_HEIGHT);
             int right = x + width;
-            int tickBoxLeft = renderTickBox(graphics, right, y, isAllowed, isEditable);
+            int tickBoxLeft = renderTickBox(graphics, PALETTE, right, y, isAllowed, isEditable);
             Component state = isAllowed ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF;
             int stateWidth = screen.renderValue(graphics, tickBoxLeft, y, state, width / 2, isAllowed ? color(MUTED) : color(ERROR));
             int controlWidth = right - tickBoxLeft + stateWidth;
@@ -595,7 +592,7 @@ public final class AvelModOverridesScreen extends AvelStyledScreen {
         @Override
         void render(GuiGraphics graphics, int x, int y, int width, boolean isHovered) {
             AvelModOverridesScreen screen = AvelModOverridesScreen.this;
-            renderRowBackground(graphics, x, y, width, this.height(), false);
+            renderRowBackground(graphics, PALETTE, x, y, width, this.height(), false);
             screen.renderDetailLine(graphics, x, y, width, this.details);
             int mainLineY = y + DETAIL_LINE_HEIGHT;
             int valueWidth = screen.renderValue(graphics, x + width, mainLineY, this.value, width / 2, this.color);
