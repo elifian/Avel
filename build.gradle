@@ -131,21 +131,25 @@ configure(nexa.loaderNodes) {
         }
     }
 
-    def builtinShaderPacks = ['Avel', 'AvelSL'].collect { stem ->
-        tasks.register("builtinShaderPack${stem}", Zip) {
-            from rootProject.file("examples/${stem}")
-            archiveFileName = "${stem}.zip"
-            destinationDirectory = layout.buildDirectory.dir('builtinShaderPack')
-            preserveFileTimestamps = false
-            reproducibleFileOrder = true
-        }
+    def builtinShaderPack = tasks.register('builtinShaderPack', Zip) {
+        from rootProject.file('examples/Avel')
+        archiveFileName = 'Avel.zip'
+        destinationDirectory = layout.buildDirectory.dir('builtinShaderPack')
+        preserveFileTimestamps = false
+        reproducibleFileOrder = true
     }
+    // Avel's program cache drops transforms made by another build, and the version stays the same across dev builds.
+    def buildId = "${project.version}-${System.currentTimeMillis()}"
     tasks.named('processResources', ProcessResources) {
-        from(builtinShaderPacks) {
+        inputs.property 'buildId', buildId
+        from(builtinShaderPack) {
             into 'assets/avel/builtin'
         }
         filesMatching('assets/avel/builtin/pack.properties') {
             expand version: project.version
+        }
+        filesMatching('assets/avel/build.txt') {
+            expand buildId: buildId
         }
     }
     // The client runs with only the nested ChaosLib Core, as players without ChaosLib have it; -PwithChaosLib adds

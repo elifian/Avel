@@ -1,0 +1,56 @@
+import "common.avsl";
+import "/options.avsl";
+
+float shaftBeams(vec2 point, vec2 source, float seed) {
+    vec2 offset = point - source;
+    float angle = atan(offset.x, -offset.y);
+    float beams = smoothstep(0.45, 0.75, menuFbm(vec2(angle * 9.0 + seed, menuTickTime() * 0.15)));
+    float steps = 2.0 + float(GODRAY_QUALITY) * 2.0;
+    return floor(beams * exp(-length(offset) * 1.4) * steps) / steps;
+}
+
+layer shafts blend(add) pages(LIGHTSHAFTS) {
+    vec2 point = menuPixelCoord();
+    float aspect = menuAspect();
+    vec3 light = vec3(1.0, 0.55, 0.25) * shaftBeams(point, vec2(aspect * 0.2, 1.1), 0.0) * GODRAY_SUNSET
+            + vec3(1.0, 0.92, 0.7) * shaftBeams(point, vec2(aspect * 0.5, 1.1), 17.0) * GODRAY_NOON
+            + vec3(0.45, 0.55, 1.0) * shaftBeams(point, vec2(aspect * 0.8, 1.1), 41.0) * GODRAY_NIGHT;
+    light *= GODRAY_STRENGTH * float(GODRAYS) * 0.5;
+    float dust = step(0.997, menuHash(vec2(menuTexel()) + vec2(0.0, floor(menuTicks() / 4.0)))) * step(0.01, length(light));
+    screen.color = vec4(light + dust * 0.6, 1.0);
+}
+
+layer fog pages(FOG) {
+    const vec3 FOG_COLOR = vec3(0.62, 0.68, 0.76);
+    ivec2 texel = menuTexel();
+    float drift = floor(menuTicks() / 4.0);
+    vec2 bank = vec2((float(texel.x) + drift) * 0.035, float(texel.y) * 0.11);
+    float density = menuNoise(bank) * 0.65 + menuNoise(bank * 2.0 + 13.0) * 0.35;
+    density = density * (1.1 - screen.uv.y * 1.2 / FOG_ALTITUDE) - 0.15;
+    float threshold = menuBayer(texel);
+    float bands = step(threshold, fract(density * 3.0)) + floor(density * 3.0);
+    screen.color = vec4(FOG_COLOR, clamp(bands, 0.0, 3.0) / 3.0 * min(0.45 * FOG_DENSITY, 0.9));
+}
+
+const float CLOUD_CELL_HEIGHT = 3.0;
+
+bool menuCloudAt(vec2 cell) {
+    float base = 22.0 + floor((float(CLOUD_HEIGHT) - 192.0) / 16.0);
+    float threshold = 0.58 - (CLOUD_COVERAGE - 1.0) * 0.15;
+    return cell.y > base && cell.y < base + 18.0 && menuNoise(cell * vec2(0.18, 0.45)) > threshold;
+}
+
+layer clouds pages(CLOUD_SETTINGS) {
+    const float CELL_WIDTH = 8.0;
+    ivec2 texel = menuTexel();
+    float scroll = floor(menuTicks() * CLOUD_SPEED / 6.0);
+    vec2 cell = floor(vec2((float(texel.x) + scroll) / CELL_WIDTH, float(texel.y) / CLOUD_CELL_HEIGHT));
+    if (!CLOUDS || !menuCloudAt(cell)) {
+        screen.color = vec4(0.0);
+        return;
+    }
+    bool bottomRow = mod(float(texel.y), CLOUD_CELL_HEIGHT) < 1.0 && !menuCloudAt(cell - vec2(0.0, 1.0));
+    bool topRow = mod(float(texel.y), CLOUD_CELL_HEIGHT) >= CLOUD_CELL_HEIGHT - 1.0 && !menuCloudAt(cell + vec2(0.0, 1.0));
+    vec3 tone = bottomRow ? vec3(0.7, 0.72, 0.8) : topRow ? vec3(1.0) : vec3(0.9, 0.9, 0.93);
+    screen.color = vec4(tone * CLOUD_BRIGHTNESS, 0.8);
+}

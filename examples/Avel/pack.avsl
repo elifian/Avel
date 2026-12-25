@@ -1,0 +1,513 @@
+import "options.avsl";
+import "lib/water.avsl";
+import "lib/clouds.avsl";
+import "lib/lava.avsl";
+import "resources.avsl";
+import "lib/common.avsl";
+import "lib/lighting.avsl";
+import "lib/sky.avsl";
+
+world {
+    clouds = off;
+    separateAo = true;
+    separateEntityDraws = true;
+    sunPathRotation = SUN_PATH_ROTATION;
+}
+
+shadow {
+    resolution = SHADOW_RESOLUTION;
+    distance = SHADOW_DISTANCE;
+    entityDistanceMul = 0.25;
+    distortion = SHADOW_DISTORTION;
+    hardwareFiltering = true;
+    translucent = true;
+}
+
+const float FAINT_SHADOW_COVERAGE = 0.25;
+
+pass shadow when(SHADOWS) view(shadow) draws(default) {
+    vertex {
+        out vec2 uv = (textureMatrix * vec4(vertex.uv0, 0.0, 1.0)).xy;
+        out vec4 tint = vertex.color;
+        int id = vertex.entity.x;
+        out flat int faint = !GRASS_SHADOWS && id == BLOCK_PLANT ? 1 : 0;
+        if (renderStage == MC_RENDER_STAGE_TERRAIN_TRANSLUCENT && id != BLOCK_WATER) {
+            position = vec4(-10.0, -10.0, -10.0, 1.0);
+            return;
+        }
+        vec3 shadowView = (modelViewMatrix * vertex.position).xyz;
+        bool isTop = uv.y < vertex.midTex.y;
+        if (id == BLOCK_PLANT && isTop) {
+            shadowView += mat3(modelViewMatrix) * vertex.normal * 0.35;
+        }
+        if (LAVA_EDGES) {
+            vec3 shadowWorld = (shadowModelViewInverse * vec4(shadowView, 1.0)).xyz + cameraPosition;
+            markBlockVertex(shadowWorld, vertex.midBlock.xyz, id, vertex.uv0, vertex.midTex);
+        }
+        if (WAVING_PLANTS) {
+            vec3 world = (shadowModelViewInverse * vec4(shadowView, 1.0)).xyz + cameraPosition;
+            shadowView += mat3(shadowModelView) * waveOffset(world, materialOf(id), isTop, vertex.uv2.y);
+        }
+        position = projectionMatrix * vec4(shadowView, 1.0);
+        position.xyz = avel.distortShadow(position.xyz, SHADOW_DISTORTION);
+    }
+    fragment {
+        if (texture(gtexture, uv).a * tint.a < 0.1) {
+            discard;
+        }
+        if (faint == 1) {
+            ivec2 cell = ivec2(fragment.coord.xy) & 3;
+            int bayer = ((cell.x ^ cell.y) & 1) * 8 + (cell.y & 1) * 4 + ((cell.x ^ cell.y) & 2) + (cell.y & 2) / 2;
+            if ((float(bayer) + 0.5) / 16.0 >= FAINT_SHADOW_COVERAGE) {
+                discard;
+            }
+        }
+    }
+}
+
+pass clouds when(CLOUDS) groups(cloudMap) {
+    compute(8, 8) {
+        ivec2 texel = ivec2(compute.id.xy);
+        ivec2 firstCell = ivec2(floor(driftedByClouds(cameraPosition).xz / CLOUD_CELL)) - CLOUD_MAP_SIZE / 2;
+        ivec2 cell = firstCell + (((texel - firstCell) % CLOUD_MAP_SIZE) + CLOUD_MAP_SIZE) % CLOUD_MAP_SIZE;
+        imageStore(cloudMap, texel, vec4(cloudShape(vec2(cell), auroraAmount()) ? 1.0 : 0.0));
+    }
+}
+
+pass sky draws(sky) {
+    vertex {
+        position = projectionMatrix * modelViewMatrix * vertex.position;
+        out vec4 tint = vertex.color;
+        out vec3 viewPosition = (modelViewMatrix * vertex.position).xyz;
+    }
+    fragment {
+        if (renderStage == MC_RENDER_STAGE_STARS) {
+            if (!avel.drawsElement(AVEL_ELEMENT_STARS)) {
+                sceneTex = tint;
+                return;
+            }
+            if (!STARS) {
+                discard;
+            }
+            float twinkle = 0.7 + 0.3 * sin(frameTimeCounter * 3.0 + dot(fragment.coord.xy, vec2(0.37, 0.71)));
+            sceneTex = vec4(avel.toLinear(tint.rgb) * 1.5 * STAR_BRIGHTNESS * twinkle * (1.0 - avel.daylight()) * (1.0
+                    - rainStrength), tint.a);
+            return;
+        }
+        if (renderStage == MC_RENDER_STAGE_SUNSET) {
+            discard;
+        }
+        vec3 viewDir = normalize(viewPosition);
+        vec3 worldDir = mat3(gbufferModelViewInverse) * viewDir;
+        sceneTex = vec4(skyRadiance(viewDir) + aurora(worldDir, avel.hash12(fragment.coord.xy + frameTimeCounter)), 1.0);
+    }
+}
+
+pass celestial draws(celestial) {
+    vertex {
+        position = projectionMatrix * modelViewMatrix * vertex.position;
+        out vec2 uv = (textureMatrix * vec4(vertex.uv0, 0.0, 1.0)).xy;
+        out vec4 tint = vertex.color;
+    }
+    fragment {
+        vec4 albedo = texture(gtexture, uv) * tint;
+        vec3 linear = avel.toLinear(albedo.rgb);
+        float clear = 1.0 - rainStrength * 0.9;
+        if (renderStage == MC_RENDER_STAGE_SUN) {
+            linear *= sunColor() * 1.6 * clear;
+        } else if (renderStage == MC_RENDER_STAGE_MOON) {
+            linear *= vec3(0.85, 0.92, 1.1) * 1.4 * clear;
+        }
+        sceneTex = vec4(linear, albedo.a);
+    }
+}
+
+// GeckoLib replaces an animated texture by its current frame alone, resource packs change the tile size: texels past the texture read black.
+vec3 lodLavaAlbedo(vec3 world) {
+    ivec2 strip = textureSize(lavaStill, 0);
+    int frames = max(strip.y / strip.x, 1);
+    int cycle = max(frames * 2 - 2, 1);
+    int tick = int(frameTimeCounter * 10.0) % cycle;
+    int frame = tick < frames ? tick : cycle - tick;
+    float footprint = length(fwidth(world.xz)) * float(strip.x);
+    int size = footprint < 2.0 ? 1 : footprint < 4.0 ? 2 : 4;
+    ivec2 origin = ivec2(fract(world.xz) * float(strip.x)) / size * size;
+    vec3 sum = vec3(0.0);
+    for (int y = 0; y < size; y++) {
+        for (int x = 0; x < size; x++) {
+            sum += texelFetch(lavaStill, ivec2(origin.x + x, frame * strip.x + origin.y + y), 0).rgb;
+        }
+    }
+    vec3 boxed = sum / float(size * size);
+    vec3 frameMean = vec3(0.833, 0.353, 0.071) * mix(1.09, 0.94, min(float(frame) / 10.0, 1.0));
+    return mix(boxed, frameMean, smoothstep(4.0, 16.0, footprint));
+}
+
+// Chunk terrain stores albedo and is lit by the lighting pass, except lava, which shades itself.
+pass terrain draws(terrain_solid, terrain_cutout_mipped, terrain_cutout) blend(surfaceTex: off) {
+    vertex {
+        out vec2 uv = (textureMatrix * vec4(vertex.uv0, 0.0, 1.0)).xy;
+        out vec2 lightUv = vertex.uv2;
+        out vec4 tint = vec4(vertex.color.rgb, 1.0);
+        out float ao = vertex.color.a;
+        out flat int material = materialOf(vertex.entity.x);
+        out float lodLava = float(material == MATERIAL_LAVA && vertex.midTex == vec2(0.0));
+        out vec3 viewPosition = (modelViewMatrix * vertex.position).xyz;
+        if (LAVA_EDGES) {
+            markBlockVertex(avel.toWorld(viewPosition), vertex.midBlock.xyz, vertex.entity.x, vertex.uv0, vertex.midTex);
+        }
+        if (WAVING_PLANTS) {
+            viewPosition += mat3(gbufferModelView) * waveOffset(avel.toWorld(viewPosition), material,
+                    uv.y < vertex.midTex.y, lightUv.y);
+        }
+        position = projectionMatrix * vec4(viewPosition, 1.0);
+        out vec3 viewNormal = normalize(mat3(normalMatrix) * vertex.normal);
+    }
+    fragment {
+        vec4 albedo = texture(gtexture, uv) * tint;
+        if (fragment.alphaTested && albedo.a < 0.1) {
+            discard;
+        }
+        vec3 linear = avel.toLinear(albedo.rgb);
+        vec3 worldNormal = mat3(gbufferModelViewInverse) * viewNormal;
+        vec4 color;
+        vec4 normalData = avel.encodeNormal(worldNormal);
+        vec4 surfaceData = avel.encodeSurface(lightUv, material);
+        if (material == MATERIAL_LAVA) {
+            vec3 world = avel.toWorld(viewPosition);
+            if (lodLava > 0.5) {
+                linear = avel.toLinear(lodLavaAlbedo(world));
+            }
+            color = vec4(lavaColor(linear, world, worldNormal), 1.0);
+        } else {
+            color = albedo;
+            normalData = encodeUnlitNormal(worldNormal, ao);
+            surfaceData.a = material == MATERIAL_SOLID && tint.b < 0.98 ? albedo.g * albedo.g : 0.0;
+        }
+        if (material == MATERIAL_END_STONE) {
+            float red = albedo.r * albedo.r;
+            surfaceData.a = red * red * 0.65;
+        }
+        sceneTex = color;
+        normalTex = normalData;
+        surfaceTex = surfaceData;
+        glowTex = vec4(0.0);
+    }
+}
+
+// Block entities shade where they draw; without glowTex, mod hooks brighten their colour instead of storing a glow.
+pass blockEntities draws(block_entities) blend(surfaceTex: off) {
+    vertex {
+        position = projectionMatrix * modelViewMatrix * vertex.position;
+        out vec2 uv = (textureMatrix * vec4(vertex.uv0, 0.0, 1.0)).xy;
+        out vec2 lightUv = vertex.uv2;
+        out vec4 tint = vec4(vertex.color.rgb, 1.0);
+        out float ao = vertex.color.a;
+        out flat int material = materialOf(vertex.entity.x);
+        out vec3 viewPosition = (modelViewMatrix * vertex.position).xyz;
+        out vec3 viewNormal = normalize(mat3(normalMatrix) * vertex.normal);
+    }
+    fragment {
+        vec4 albedo = texture(gtexture, uv) * tint;
+        if (fragment.alphaTested && albedo.a < 0.1) {
+            discard;
+        }
+        float smoothness = material == MATERIAL_SOLID && tint.b < 0.98 ? albedo.g * albedo.g : 0.0;
+        vec4 color = vec4(shade(albedo.rgb, lightUv, viewPosition, viewNormal, material, ao, smoothness), albedo.a);
+        if (EMISSION && material == MATERIAL_EMISSIVE) {
+            color.rgb += emission(avel.toLinear(albedo.rgb));
+        }
+        sceneTex = color;
+        normalTex = avel.encodeNormal(mat3(gbufferModelViewInverse) * viewNormal);
+        surfaceTex = avel.encodeSurface(lightUv, material);
+    }
+}
+
+// Break cracks multiply what the block wrote, as vanilla's crumbling blend does: a texel of 0.5 leaves it as it was.
+pass cracks draws(destroy_overlay) blend(DST_COLOR SRC_COLOR ZERO ONE) {
+    vertex {
+        position = projectionMatrix * modelViewMatrix * vertex.position;
+        out vec2 uv = (textureMatrix * vec4(vertex.uv0, 0.0, 1.0)).xy;
+        out vec4 tint = vertex.color;
+    }
+    fragment {
+        vec4 crack = texture(gtexture, uv) * tint;
+        if (crack.a < 0.1) {
+            discard;
+        }
+        sceneTex = crack;
+    }
+}
+
+const float LINE_WIDTH = 2.0;
+const mat4 LINE_VIEW_SCALE = mat4(mat3(1.0 - 1.0 / 256.0));
+
+pass line draws(lines) {
+    vertex {
+        vec4 start = projectionMatrix * LINE_VIEW_SCALE * modelViewMatrix * vertex.position;
+        vec4 end = projectionMatrix * LINE_VIEW_SCALE * modelViewMatrix * vec4(vertex.position.xyz + vertex.normal, 1.0);
+        vec3 startNdc = start.xyz / start.w;
+        vec3 endNdc = end.xyz / end.w;
+        vec2 viewSize = vec2(viewWidth, viewHeight);
+        vec2 direction = normalize((endNdc.xy - startNdc.xy) * viewSize);
+        vec2 offset = vec2(-direction.y, direction.x) * LINE_WIDTH / viewSize;
+        if (offset.x < 0.0) {
+            offset = -offset;
+        }
+        if (vertex.id % 2 != 0) {
+            offset = -offset;
+        }
+        position = vec4((startNdc + vec3(offset, 0.0)) * start.w, start.w);
+        out vec4 tint = vertex.color;
+    }
+    fragment {
+        sceneTex = vec4(avel.toLinear(tint.rgb), tint.a);
+    }
+}
+
+pass basic draws(basic) {
+    vertex {
+        position = projectionMatrix * modelViewMatrix * vertex.position;
+        out vec4 tint = vertex.color;
+    }
+    fragment {
+        sceneTex = vec4(avel.toLinear(tint.rgb), tint.a);
+    }
+}
+
+pass entities draws(entities) {
+    vertex {
+        position = projectionMatrix * modelViewMatrix * vertex.position;
+        out vec2 uv = (textureMatrix * vec4(vertex.uv0, 0.0, 1.0)).xy;
+        out vec2 lightUv = vertex.uv2;
+        out vec4 tint = vertex.color;
+        out vec3 viewPosition = (modelViewMatrix * vertex.position).xyz;
+        out vec3 viewNormal = normalize(mat3(normalMatrix) * vertex.normal);
+    }
+    fragment {
+        vec4 albedo = texture(gtexture, uv) * tint;
+        if (fragment.alphaTested && albedo.a < 0.1) {
+            discard;
+        }
+        albedo.rgb = mix(albedo.rgb, entityColor.rgb, entityColor.a);
+        // Vanilla draws spectator and invisible entities with vertex alpha 0.15, which nearly vanishes over shaded scenes.
+        if (tint.a < 0.5) {
+            albedo.a = min(albedo.a * 2.5, 1.0);
+        }
+        sceneTex = vec4(shade(albedo.rgb, lightUv, viewPosition, viewNormal, MATERIAL_SOLID, 1.0, 0.0), albedo.a);
+        normalTex = avel.encodeNormal(mat3(gbufferModelViewInverse) * viewNormal);
+        surfaceTex = avel.encodeSurface(lightUv, MATERIAL_DETAIL);
+    }
+}
+
+pass textured draws(default) {
+    vertex {
+        position = projectionMatrix * modelViewMatrix * vertex.position;
+        out vec2 uv = (textureMatrix * vec4(vertex.uv0, 0.0, 1.0)).xy;
+        out vec2 lightUv = vertex.uv2;
+        out vec4 tint = vertex.color;
+        out vec3 viewPosition = (modelViewMatrix * vertex.position).xyz;
+        out vec3 viewNormal = normalize(mat3(normalMatrix) * vertex.normal);
+    }
+    fragment {
+        vec4 albedo = texture(gtexture, uv) * tint;
+        if (albedo.a < 0.1) {
+            discard;
+        }
+        sceneTex = vec4(shade(albedo.rgb, lightUv, viewPosition, viewNormal, MATERIAL_PLANT, 1.0, 0.0), albedo.a);
+        normalTex = avel.encodeNormal(mat3(gbufferModelViewInverse) * viewNormal);
+        surfaceTex = avel.encodeSurface(lightUv, MATERIAL_DETAIL);
+    }
+}
+
+// Mod glow is added after the light so the surface keeps its hue; the value matches the brightening hooks give
+// surfaces of packs without an emission field.
+const float MOD_GLOW_BRIGHTNESS = 2.0;
+
+pass lighting {
+    fragment {
+        vec4 color = texture(sceneTex, screen.uv);
+        vec4 normalData = texture(normalTex, screen.uv);
+        if (isUnlit(normalData)) {
+            vec4 surfaceData = texture(surfaceTex, screen.uv);
+            int material = avel.decodeMaterial(surfaceData);
+            float smoothness = material == MATERIAL_END_STONE ? 0.0 : surfaceData.a;
+            vec3 viewPosition = avel.toView(screen.uv, texture(depthtex0, screen.uv).r);
+            vec3 viewNormal = mat3(gbufferModelView) * avel.decodeNormal(normalData);
+            vec3 albedo = color.rgb;
+            color.rgb = shade(albedo, avel.decodeLightmap(surfaceData), viewPosition, viewNormal, material,
+                    unlitAo(normalData), smoothness);
+            if (EMISSION && material == MATERIAL_EMISSIVE) {
+                color.rgb += emission(avel.toLinear(albedo));
+            }
+            color.rgb += avel.toLinear(albedo) * texture(glowTex, screen.uv).r * MOD_GLOW_BRIGHTNESS;
+        }
+        sceneTex = color;
+    }
+}
+
+pass lightning draws(lightning) blend(SRC_ALPHA ONE ONE ONE) {
+    vertex {
+        position = projectionMatrix * modelViewMatrix * vertex.position;
+        out vec4 tint = vertex.color;
+    }
+    fragment {
+        float glow = avelFlashProtection ? 3.0 : 12.0;
+        sceneTex = vec4(avel.toLinear(tint.rgb) * glow, tint.a);
+    }
+}
+
+pass water draws(terrain_translucent, tripwire) blend(waterTex: off) {
+    vertex {
+        out flat int isWater = vertex.entity.x == BLOCK_WATER ? 1 : 0;
+        out float lodWater = float(vertex.midTex == vec2(0.0));
+        vec4 modelPosition = vertex.position;
+        // DH water tops sit at y + 1, vanilla source water at y + 8/9; without this the step shows as a dark seam.
+        if (isWater == 1 && lodWater > 0.5 && vertex.normal.y > 0.5) {
+            modelPosition.y -= 1.0 / 9.0;
+        }
+        position = projectionMatrix * modelViewMatrix * modelPosition;
+        out vec2 uv = (textureMatrix * vec4(vertex.uv0, 0.0, 1.0)).xy;
+        out vec2 lightUv = vertex.uv2;
+        out vec4 tint = vec4(vertex.color.rgb, 1.0);
+        out float vertexAlpha = vertex.color.a;
+        out vec3 viewPosition = (modelViewMatrix * modelPosition).xyz;
+        out vec3 viewNormal = normalize(mat3(normalMatrix) * vertex.normal);
+    }
+    fragment {
+        vec4 albedo = texture(gtexture, uv) * tint;
+        if (isWater == 1) {
+            bool isLodWater = lodWater > 0.5;
+            float thickness = waterThickness(fragment.coord.xy / vec2(viewWidth, viewHeight), length(viewPosition));
+            vec4 texel = texture(gtexture, uv);
+            vec3 waterTint = tint.rgb;
+            if (isLodWater) {
+                const float LOD_WATER_TEXEL = 0.694;
+                texel = vec4(vec3(LOD_WATER_TEXEL), vertexAlpha);
+                waterTint /= LOD_WATER_TEXEL;
+            }
+            vec4 water = shadeWater(waterTint, texel, lightUv, viewPosition, viewNormal, thickness);
+            vec3 worldNormal = normalize(mat3(gbufferModelViewInverse) * viewNormal);
+            vec3 waveNormal = waterNormal(avel.pixelSnap(avel.toWorld(viewPosition), worldNormal), worldNormal);
+            sceneTex = water;
+            normalTex = avel.encodeNormal(waveNormal);
+            surfaceTex = avel.encodeSurface(lightUv, MATERIAL_WATER);
+            waterTex = vec4(waterReflectionHue(waterTint, viewPosition), water.a);
+            return;
+        }
+        if (albedo.a < 0.01) {
+            discard;
+        }
+        sceneTex = vec4(shade(albedo.rgb, lightUv, viewPosition, viewNormal, MATERIAL_SOLID, 1.0, 0.0), albedo.a);
+        normalTex = vec4(0.0);
+        surfaceTex = vec4(0.0);
+        waterTex = vec4(0.0);
+    }
+}
+
+pass weather draws(weather) blend(ONE ONE_MINUS_SRC_ALPHA ONE ONE_MINUS_SRC_ALPHA) {
+    vertex {
+        position = projectionMatrix * modelViewMatrix * vertex.position;
+        out vec2 uv = (textureMatrix * vec4(vertex.uv0, 0.0, 1.0)).xy;
+        out vec2 lightUv = vertex.uv2;
+        out vec4 tint = vertex.color;
+        out vec3 viewPosition = (modelViewMatrix * vertex.position).xyz;
+        out vec3 viewNormal = normalize(mat3(normalMatrix) * vertex.normal);
+    }
+    fragment {
+        vec4 albedo = texture(gtexture, uv) * tint;
+        if (albedo.a < 0.1) {
+            discard;
+        }
+        vec3 lit = shade(albedo.rgb, lightUv, viewPosition, viewNormal, MATERIAL_PLANT, 1.0, 0.0);
+        lit = mix(lit, vec3(avel.luminance(lit)), 0.6);
+        weatherTex = vec4(lit * albedo.a, albedo.a);
+    }
+}
+
+// Translucent items and entities draw after the deferred lighting and blend themselves instead of keeping whatever
+// blending the host left; they leave normalTex and surfaceTex to the surface behind them.
+pass translucents draws(translucent_entities, hand_translucent) blend(alpha) {
+    vertex {
+        position = projectionMatrix * modelViewMatrix * vertex.position;
+        out vec2 uv = (textureMatrix * vec4(vertex.uv0, 0.0, 1.0)).xy;
+        out vec2 lightUv = vertex.uv2;
+        out vec4 tint = vertex.color;
+        out vec3 viewPosition = (modelViewMatrix * vertex.position).xyz;
+        out vec3 viewNormal = normalize(mat3(normalMatrix) * vertex.normal);
+    }
+    fragment {
+        vec4 albedo = texture(gtexture, uv) * tint;
+        if (albedo.a < 0.01) {
+            discard;
+        }
+        albedo.rgb = mix(albedo.rgb, entityColor.rgb, entityColor.a);
+        // Vanilla draws spectator and invisible entities with vertex alpha 0.15, which nearly vanishes over shaded scenes.
+        if (tint.a < 0.5) {
+            albedo.a = min(albedo.a * 2.5, 1.0);
+        }
+        sceneTex = vec4(shade(albedo.rgb, lightUv, viewPosition, viewNormal, MATERIAL_SOLID, 1.0, 0.0), albedo.a);
+    }
+}
+
+import "passes/reflections.avsl";
+import "passes/lava.avsl";
+import "passes/fog.avsl";
+import "passes/rays.avsl";
+
+vec3 brightPart(vec3 rgb) {
+    return rgb * smoothstep(1.2, 3.5, avel.luminance(rgb));
+}
+
+// Mean of four bilinear taps spread around uv by the given part of a texel of the target being written. A quarter
+// boxes four source texels per axis; three eighths is a tent over a source twice the size, which keeps a light's
+// centre where it was. Driver mipmaps drift by half a texel per level and moved the glow off its source.
+vec3 downsample(sampler2D source, vec2 uv, float spread) {
+    vec2 offset = spread * vec2(dFdx(uv.x), dFdy(uv.y));
+    vec3 sum = texture(source, uv - offset).rgb + texture(source, uv + offset).rgb;
+    sum += texture(source, uv + vec2(offset.x, -offset.y)).rgb + texture(source, uv + vec2(-offset.x, offset.y)).rgb;
+    return sum * 0.25;
+}
+
+pass bloomDown1 when(BLOOM) {
+    fragment {
+        bloomTex1 = vec4(downsample(sceneTex, screen.uv, 0.25), 1.0);
+    }
+}
+
+pass bloomDown2 when(BLOOM) {
+    fragment {
+        bloomTex2 = vec4(downsample(bloomTex1, screen.uv, 0.375), 1.0);
+    }
+}
+
+pass bloomDown3 when(BLOOM) {
+    fragment {
+        bloomTex3 = vec4(downsample(bloomTex2, screen.uv, 0.375), 1.0);
+    }
+}
+
+pass bloomDown4 when(BLOOM) {
+    fragment {
+        bloomTex4 = vec4(downsample(bloomTex3, screen.uv, 0.375), 1.0);
+    }
+}
+
+pass bloomDown5 when(BLOOM) {
+    fragment {
+        bloomTex5 = vec4(downsample(bloomTex4, screen.uv, 0.375), 1.0);
+    }
+}
+
+pass bloom when(BLOOM) {
+    fragment {
+        vec4 color = texture(sceneTex, screen.uv);
+        vec3 glow = brightPart(texture(bloomTex1, screen.uv).rgb) + brightPart(texture(bloomTex2, screen.uv).rgb);
+        glow += brightPart(texture(bloomTex3, screen.uv).rgb) + brightPart(texture(bloomTex4, screen.uv).rgb) + brightPart(texture(bloomTex5, screen.uv).rgb);
+        color.rgb += glow * (BLOOM_STRENGTH / 5.0);
+        sceneTex = color;
+    }
+}
+
+import "passes/final.avsl";
+import "menu.avsl";

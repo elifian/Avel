@@ -1,0 +1,5 @@
+// The pack starts at pack.avsl; format: docs/wiki/en/AvelSL.md
+{
+    format: 2,
+    source: "pack.avsl",
+}

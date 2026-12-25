@@ -1,0 +1,37 @@
+// Shared targets, images, textures and pack uniforms, imported by every module that uses them.
+
+uniform float biomeDry = smooth(11, if(in(biome_category, CAT_DESERT, CAT_MESA, CAT_SAVANNA), 1.0, 0.0), 8, 8);
+uniform float biomeHumid = smooth(12, if(in(biome_category, CAT_SWAMP, CAT_JUNGLE), 1.0, 0.0), 8, 8);
+uniform float biomeCold = smooth(13, if(biome_precipitation == PPT_SNOW, 1.0, 0.0), 8, 8);
+uniform float waterExit = smooth(14, if(isEyeInWater == 1, 1.0, 0.0), 0.05, 1.6);
+uniform float lavaExit = smooth(15, if(isEyeInWater == 2, 1.0, 0.0), 0.05, 2.5);
+uniform float inNetherWastes = smooth(16, if(in(biome, BIOME_NETHER_WASTES), 1.0, 0.0), 6, 6);
+uniform float inCrimsonForest = smooth(17, if(in(biome, BIOME_CRIMSON_FOREST), 1.0, 0.0), 6, 6);
+uniform float inWarpedForest = smooth(18, if(in(biome, BIOME_WARPED_FOREST), 1.0, 0.0), 6, 6);
+uniform float inBasaltDeltas = smooth(19, if(in(biome, BIOME_BASALT_DELTAS), 1.0, 0.0), 6, 6);
+uniform float inSoulValley = smooth(20, if(in(biome, BIOME_SOUL_SAND_VALLEY), 1.0, 0.0), 6, 6);
+uniform float screenRain = smooth(21, if(biome_precipitation == PPT_RAIN, 1.0, 0.0), 2, 2);
+uniform float screenSnow = smooth(22, if(biome_precipitation == PPT_SNOW, 1.0, 0.0), 2, 2);
+uniform float frostBuildup = smooth(23, if(biome_precipitation == PPT_SNOW, rainStrength, 0.0), 30, 10);
+// Grows over seconds so newly loaded chunks rise out of the border fog, and shrinks at once so a missing chunk never shows.
+uniform float worldReach = smooth(24, avelWorldReach, 10, 0);
+
+target sceneTex : RGBA16F surface(color) clear(fog);
+target normalTex : RGBA16 surface(normal);
+target surfaceTex : RGBA8 surface(lightmap: rg, material: b);
+// Glow mod hooks give terrain; the lighting pass adds it after multiplying the albedo by the light.
+target glowTex : R8 surface(emission);
+target waterTex : RGBA16F;
+target historyTex : RGBA16F;
+target weatherTex : RGBA16F;
+target bloomTex1 : RGBA16F scale(0.25, 0.25);
+target bloomTex2 : RGBA16F scale(0.125, 0.125);
+target bloomTex3 : RGBA16F scale(0.0625, 0.0625);
+target bloomTex4 : RGBA16F scale(0.03125, 0.03125);
+target bloomTex5 : RGBA16F scale(0.015625, 0.015625);
+
+image cloudMap : R8 size(512, 512) keep;
+
+texture ditherNoise = "textures/dither.png";
+texture lavaStill = "minecraft:textures/block/lava_still.png";
+texture stormNoiseTex = "textures/storm_noise.bin" format(R8) size(64, 64, 64) pixel(RED, UNSIGNED_BYTE);

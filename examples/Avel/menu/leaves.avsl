@@ -1,0 +1,60 @@
+import "common.avsl";
+import "/options.avsl";
+
+const vec3 LEAVES_GRASS = vec3(0.486, 0.741, 0.42);
+
+float leavesRainAmount() {
+    return floor(hover.WAVING_RAIN * 4.0) / 4.0;
+}
+
+float leavesRainSway() {
+    const float RAIN_SWAY = 2.5;
+    return 1.0 + leavesRainAmount() * (RAIN_SWAY - 1.0) * float(WAVING_RAIN);
+}
+
+bool leavesRaindrop(ivec2 texel) {
+    ivec2 slanted = ivec2(texel.x + texel.y / 3, texel.y + int(menuTicks() * 3.0));
+    ivec2 cell = slanted / ivec2(5, 12);
+    ivec2 inside = slanted - cell * ivec2(5, 12);
+    return inside.x == 0 && inside.y < 3 && menuHash(vec2(cell)) < leavesRainAmount() * 0.6;
+}
+
+vec4 leavesGrass(ivec2 texel) {
+    float y = float(texel.y);
+    float sway = float(WAVING_PLANTS) * WAVING_STRENGTH * leavesRainSway();
+    float shift = floor(sin(menuTickTime() * 1.6 * WAVING_SPEED + float(texel.x) * 0.12) * y / 6.0 * sway + 0.5);
+    float column = float(texel.x) - shift;
+    float height = 3.0 + floor(menuHash(vec2(column, 1.0)) * 6.0);
+    if (y >= height || menuHash(vec2(column, 2.0)) < 0.3) {
+        return vec4(0.0);
+    }
+    return vec4(LEAVES_GRASS * mix(0.55, 1.0, y / height), 1.0);
+}
+
+layer leaves pages(WAVING) {
+    const int LEAVES = 20;
+    const vec3 FOLIAGE = vec3(0.282, 0.71, 0.094);
+    ivec2 texel = menuTexel();
+    float width = MENU_TEXELS * menuAspect();
+    vec4 leaf = vec4(0.0);
+    for (int i = 0; i < LEAVES; i++) {
+        float seed = float(i);
+        float speed = (0.25 + menuHash(vec2(seed, 1.0)) * 0.3) * WAVING_SPEED;
+        float fall = mod(menuTicks() * speed + menuHash(vec2(seed, 2.0)) * MENU_TEXELS, MENU_TEXELS + 6.0);
+        float reach = 4.0 * float(WAVING_LEAVES) * WAVING_STRENGTH * leavesRainSway();
+        float sway = floor(sin(menuTicks() * 0.05 * WAVING_SPEED + seed) * reach + 0.5);
+        ivec2 offset = texel - ivec2(floor(menuHash(vec2(seed, 3.0)) * width + sway), floor(MENU_TEXELS + 3.0 - fall));
+        if (WAVING_LEAVES && offset.x >= 0 && offset.x < 2 && offset.y >= 0 && offset.y < 2) {
+            float tone = (offset.x + offset.y) == 1 ? 0.8 : 1.0;
+            leaf = vec4(FOLIAGE * tone * (0.75 + menuHash(vec2(seed, 4.0)) * 0.4), 1.0);
+        }
+    }
+    vec4 blades = leavesGrass(texel);
+    if (blades.a > 0.0) {
+        screen.color = blades;
+    } else if (leaf.a > 0.0) {
+        screen.color = leaf;
+    } else {
+        screen.color = leavesRaindrop(texel) ? vec4(0.55, 0.65, 0.85, 0.6) : vec4(vec3(0.05, 0.06, 0.09), leavesRainAmount() * 0.35);
+    }
+}

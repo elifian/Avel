@@ -1,0 +1,31 @@
+import "common.avsl";
+import "/options.avsl";
+
+layer performance pages(PERFORMANCE) {
+    const ivec2 CHART_SIZE = ivec2(120, 40);
+    const float CHART_MARGIN = 6.0;
+    ivec2 texel = menuTexel();
+    float width = MENU_TEXELS * menuAspect();
+    ivec2 origin = ivec2(floor(width - CHART_MARGIN) - float(CHART_SIZE.x), CHART_MARGIN);
+    ivec2 local = texel - origin;
+    if (any(lessThan(local, ivec2(0))) || any(greaterThanEqual(local, CHART_SIZE))) {
+        screen.color = vec4(0.0);
+        return;
+    }
+    float frame = float(local.x) + floor(menuTicks() / 2.0);
+    float shadows = float(SHADOWS) * float(SHADOW_RESOLUTION) / 4096.0 * SHADOW_DISTANCE / 128.0;
+    float cost = 0.45 + shadows * 0.45 + float(GODRAY_QUALITY) * 0.08 + float(CLOUD_DISTANCE) / 2000.0 * 0.15
+            + float(REFLECTIONS) * 0.15;
+    float height = min(floor((14.0 + menuNoise(vec2(frame * 0.3, 0.0)) * 4.0) * cost), float(CHART_SIZE.y));
+    float y = float(local.y);
+    vec4 chart = vec4(vec3(0.0), 0.55);
+    if (local.y == 16 || local.y == 32) {
+        chart = vec4(vec3(1.0), 0.35);
+    }
+    if (y < height) {
+        float load = height / float(CHART_SIZE.y);
+        vec3 bar = load < 0.45 ? vec3(0.33, 1.0, 0.33) : load < 0.7 ? vec3(1.0, 1.0, 0.33) : vec3(1.0, 0.33, 0.33);
+        chart = vec4(bar, 0.85);
+    }
+    screen.color = chart;
+}

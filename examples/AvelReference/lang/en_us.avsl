@@ -1,0 +1,7 @@
+import "/options.avsl";
+
+text en_us {
+    option.VIGNETTE = "Vignette";
+    option.VIGNETTE.comment = "Darkens the screen corners.";
+    option.SATURATION = "Saturation";
+}

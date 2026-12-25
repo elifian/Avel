@@ -1,0 +1,55 @@
+import "/options.avsl";
+
+// Block groups, read as vertex.entity.x.
+blocks BLOCK_WATER("minecraft:water", "minecraft:flowing_water");
+blocks BLOCK_PLANT("minecraft:short_grass", "minecraft:grass", "minecraft:tall_grass", "minecraft:fern", "minecraft:large_fern", "minecraft:dead_bush", "minecraft:dandelion", "minecraft:poppy", "minecraft:blue_orchid", "minecraft:allium", "minecraft:azure_bluet", "minecraft:red_tulip", "minecraft:orange_tulip", "minecraft:white_tulip", "minecraft:pink_tulip", "minecraft:oxeye_daisy", "minecraft:cornflower", "minecraft:lily_of_the_valley", "minecraft:torchflower", "minecraft:sunflower", "minecraft:lilac", "minecraft:rose_bush", "minecraft:peony", "minecraft:sweet_berry_bush", "minecraft:wheat", "minecraft:carrots", "minecraft:potatoes", "minecraft:beetroots");
+blocks BLOCK_LEAVES("minecraft:oak_leaves", "minecraft:spruce_leaves", "minecraft:birch_leaves", "minecraft:jungle_leaves", "minecraft:acacia_leaves", "minecraft:dark_oak_leaves", "minecraft:mangrove_leaves", "minecraft:cherry_leaves", "minecraft:azalea_leaves", "minecraft:flowering_azalea_leaves", "minecraft:vine");
+blocks BLOCK_LAVA("minecraft:lava", "minecraft:flowing_lava");
+blocks BLOCK_EMISSIVE("minecraft:glowstone", "minecraft:sea_lantern", "minecraft:shroomlight", "minecraft:magma_block", "minecraft:jack_o_lantern", "minecraft:lantern", "minecraft:soul_lantern", "minecraft:torch", "minecraft:wall_torch", "minecraft:soul_torch", "minecraft:soul_wall_torch", "minecraft:end_rod", "minecraft:fire", "minecraft:soul_fire", "minecraft:campfire", "minecraft:soul_campfire", "minecraft:ochre_froglight", "minecraft:verdant_froglight", "minecraft:pearlescent_froglight", "minecraft:beacon");
+blocks BLOCK_END_STONE("minecraft:end_stone", "minecraft:end_stone_bricks", "minecraft:end_stone_brick_slab", "minecraft:end_stone_brick_stairs", "minecraft:end_stone_brick_wall");
+
+const int MATERIAL_SOLID = 0;
+const int MATERIAL_PLANT = 1;
+const int MATERIAL_LEAVES = 2;
+const int MATERIAL_LAVA = 3;
+const int MATERIAL_EMISSIVE = 4;
+const int MATERIAL_WATER = 5;
+const int MATERIAL_DETAIL = 6;
+const int MATERIAL_END_STONE = 7;
+
+const float WATER_SKY_REFLECTION = 1.0;
+const float WATER_REFLECTION_TINT = 0.6;
+
+vec4 encodeUnlitNormal(vec3 worldNormal, float ao) {
+    return vec4(worldNormal * 0.5 + 0.5, 0.25 + ao * 0.5);
+}
+
+bool isUnlit(vec4 normalData) {
+    return abs(normalData.a - 0.5) < 0.375;
+}
+
+float unlitAo(vec4 normalData) {
+    return (normalData.a - 0.25) * 2.0;
+}
+
+int materialOf(int id) {
+    if (id == BLOCK_PLANT) return MATERIAL_PLANT;
+    if (id == BLOCK_LEAVES) return MATERIAL_LEAVES;
+    if (id == BLOCK_LAVA) return MATERIAL_LAVA;
+    if (id == BLOCK_EMISSIVE) return MATERIAL_EMISSIVE;
+    if (id == BLOCK_END_STONE) return MATERIAL_END_STONE;
+    return MATERIAL_SOLID;
+}
+
+vec3 waveOffset(vec3 world, int material, bool isTop, float skyLight) {
+    float amount = material == MATERIAL_PLANT && isTop ? 1.0 : 0.0;
+    if (WAVING_LEAVES && material == MATERIAL_LEAVES) {
+        amount = 0.45;
+    }
+    amount *= smoothstep(0.5, 0.9, skyLight);
+    if (amount == 0.0) {
+        return vec3(0.0);
+    }
+    float rain = WAVING_RAIN ? rainStrength * 0.07 : 0.0;
+    return avel.waveOffset(world, frameTimeCounter * WAVING_SPEED) * (0.05 + rain) * amount * WAVING_STRENGTH;
+}

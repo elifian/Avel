@@ -66,6 +66,16 @@ dependencies {
     testImplementation "org.junit.jupiter:junit-jupiter-params"
 }
 
+// Tests read the example packs from the classpath, under the same names as the rest of the AvelSL test resources.
+tasks.named('processTestResources', ProcessResources) {
+    from(rootProject.file('examples/Avel')) {
+        into 'avelsl/pack'
+    }
+    from(rootProject.file('examples/AvelReference')) {
+        into 'avelsl/reference'
+    }
+}
+
 tasks.named('test', Test).configure {
     useJUnitPlatform()
     if (!legacy) {

@@ -1,9 +1,0 @@
-// AvelReference written in AvelSL. Format: docs/avelsl.md
-{
-    format: 2,
-    source: "pack.avsl",
-
-    screens: {
-        main: ["VIGNETTE", "SATURATION"],
-    },
-}

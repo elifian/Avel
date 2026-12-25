@@ -1,0 +1,7 @@
+import "/options.avsl";
+
+text ru_ru {
+    option.VIGNETTE = "Виньетка";
+    option.VIGNETTE.comment = "Затемняет углы экрана.";
+    option.SATURATION = "Насыщенность";
+}
