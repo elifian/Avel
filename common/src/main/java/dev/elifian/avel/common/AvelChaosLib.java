@@ -1,4 +1,4 @@
-package dev.elifian.avel.common.compat.chaoslib;
+package dev.elifian.avel.common;
 
 public final class AvelChaosLib {
     private static final String ENGINE_CLASS = "dev.elifian.chaoslib.common.engine.ChaosEngine";

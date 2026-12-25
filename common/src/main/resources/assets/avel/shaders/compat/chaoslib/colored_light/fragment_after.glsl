@@ -11,7 +11,7 @@
             vec3 chaoslib_color = avel_gcolor.rgb;
 #endif
             if (chaoslib_levels.a > 0.0) {
-                chaoslib_color = chaos_coloredSurface(chaoslib_color, chaoslib_levels, CHAOSLIB_SURFACE_TINT);
+                chaoslib_color = chaos_coloredSurface(chaoslib_color, chaoslib_levels, chaoslib_surfaceTint);
             }
             vec3 chaoslib_lightScale = 1.0 + chaoslib_heldLightTint;
             float chaoslib_scaleLuminance = dot(chaoslib_lightScale, chaos_luminanceWeights);

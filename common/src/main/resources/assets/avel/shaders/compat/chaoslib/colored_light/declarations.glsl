@@ -13,11 +13,22 @@ float chaoslib_lightmapCoordinate(float lightLevel) {
     return (lightLevel + CHAOSLIB_LIGHTMAP_TEXEL_CENTER) / CHAOSLIB_LIGHTMAP_LEVELS;
 }
 
-vec3 chaoslib_lightmapAt(vec2 coordinate) {
+vec2 chaoslib_lightBrightness(vec2 coordinate) {
     vec3 level = clamp(vec3(chaoslib_lightmapLevel(coordinate.x), chaoslib_lightmapLevel(coordinate.y), 0.0)
             / (CHAOSLIB_LIGHTMAP_LEVELS - 1.0), 0.0, 1.0);
     vec3 brightness = chaos_lightLevelBrightness(level);
-    return vec3(brightness.x + brightness.y * chaoslib_SkyBrightness);
+    return vec2(brightness.x, brightness.y * chaoslib_SkyBrightness);
+}
+
+vec3 chaoslib_lightmapAt(vec2 coordinate) {
+    vec2 brightness = chaoslib_lightBrightness(coordinate);
+    return vec3(brightness.x + brightness.y);
+}
+
+// The pack lights the recoloured albedo with its own sun and sky, so the lamp hue only gets the block light's share.
+float chaoslib_blockLightShare(vec2 coordinate) {
+    vec2 brightness = chaoslib_lightBrightness(coordinate);
+    return brightness.x / max(brightness.x + brightness.y, CHAOSLIB_MIN_TOTAL_LIGHT);
 }
 
 float chaoslib_heldLightExcess(float heldLightLevel, float eyeDistance, float blockLevel) {

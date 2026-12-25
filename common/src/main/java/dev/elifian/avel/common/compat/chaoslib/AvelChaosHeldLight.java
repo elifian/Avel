@@ -1,7 +1,7 @@
 package dev.elifian.avel.common.compat.chaoslib;
 
+import dev.elifian.avel.common.runtime.host.AvelWorld;
 import dev.elifian.avel.common.runtime.material.id.AvelHeldBlocks;
-import dev.elifian.avel.common.world.AvelWorld;
 import dev.elifian.chaoslib.common.api.block.ChaosRetainedBlock;
 import dev.elifian.chaoslib.common.api.light.ChaosLightEmitter;
 import dev.elifian.chaoslib.common.api.light.ChaosLightRegistry;

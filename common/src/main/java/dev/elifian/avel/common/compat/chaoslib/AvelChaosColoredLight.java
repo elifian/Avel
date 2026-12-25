@@ -65,6 +65,7 @@ public final class AvelChaosColoredLight implements AvelInjectionProvider {
                 .uniformVec4("HeldLightOffHand", heldLight::offHand)
                 .varying("chaoslib_position", AvelVaryingType.VEC3)
                 .varying("chaoslib_heldLightTint", AvelVaryingType.VEC3)
+                .varying("chaoslib_surfaceTint", AvelVaryingType.FLOAT)
                 .declarations(CHAOSLIB_COLORED_LIGHT)
                 .declarations(shaderFile("declarations.glsl"))
                 .hook(AvelShaderHook.VERTEX_BEFORE, shaderFile("vertex_before.glsl"))

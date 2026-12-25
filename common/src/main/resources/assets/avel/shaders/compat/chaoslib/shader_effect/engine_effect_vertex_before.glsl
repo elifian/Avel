@@ -1,0 +1,16 @@
+    vec4 chaoslib_params = chaos_engineEffectParams();
+    int chaoslib_bone = chaos_engineBoneIndex();
+    RenderTicks = chaos_EnginePreviousRenderTicks;
+    ChaosEffectVertex chaoslib_previous = ChaosEffectVertex(chaos_enginePreviousLocalPosition(Position), chaos_engineLocalNormal(Normal), avel_uv0, avel_color, chaoslib_bone);
+    chaosEffectOrigin = chaos_enginePlacePrevious(vec3(0.0));
+    chaosEffectVertex(chaoslib_previous, chaoslib_params, chaos_EnginePreviousTime);
+    avel_previousPosition = chaos_enginePlacePrevious(chaoslib_previous.position);
+    RenderTicks = chaos_EngineRenderTicks;
+    ChaosEffectVertex chaoslib_vertex = ChaosEffectVertex(chaos_engineLocalPosition(Position), chaos_engineLocalNormal(Normal), avel_uv0, avel_color, chaoslib_bone);
+    chaosEffectOrigin = chaos_enginePlace(vec3(0.0));
+    chaosEffectVertex(chaoslib_vertex, chaoslib_params, chaos_EngineTime);
+    avel_position = chaos_enginePlace(chaoslib_vertex.position);
+    avel_velocity = avel_position - avel_previousPosition;
+    avel_normal = chaos_enginePlaceNormal(chaoslib_vertex.normal);
+    avel_uv0 = chaoslib_vertex.uv;
+    avel_color = chaoslib_vertex.color;

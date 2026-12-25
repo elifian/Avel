@@ -2,7 +2,7 @@ package dev.elifian.avel.common.mixin.compat.chaoslib;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import dev.elifian.avel.common.profiler.AvelForeignRenderScopes;
+import dev.elifian.avel.common.runtime.AvelForeignRenderScopes;
 import dev.elifian.chaoslib.common.engine.ChaosEngine;
 import dev.elifian.chaoslib.common.platform.render.ChaosWorldRenderContext;
 import org.spongepowered.asm.mixin.Mixin;
