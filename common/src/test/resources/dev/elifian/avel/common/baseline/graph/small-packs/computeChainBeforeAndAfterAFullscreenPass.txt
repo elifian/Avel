@@ -1,0 +1,63 @@
+shadow 1024 false,false
+shadow-color 0 true false 1.0,1.0,1.0,1.0
+shadow-color 1 true false 1.0,1.0,1.0,1.0
+shadow-color 2 true false 1.0,1.0,1.0,1.0
+shadow-color 3 true false 1.0,1.0,1.0,1.0
+shadow-color 4 true false 1.0,1.0,1.0,1.0
+shadow-color 5 true false 1.0,1.0,1.0,1.0
+shadow-color 6 true false 1.0,1.0,1.0,1.0
+shadow-color 7 true false 1.0,1.0,1.0,1.0
+color 0 true false 0.0,0.0,0.0,0.0
+color 1 true false 1.0,1.0,1.0,1.0
+color 2 true false 0.0,0.0,0.0,0.0
+color 3 true false 0.0,0.0,0.0,0.0
+color 4 true false 0.0,0.0,0.0,0.0
+color 5 true false 0.0,0.0,0.0,0.0
+color 6 true false 0.0,0.0,0.0,0.0
+color 7 true false 0.0,0.0,0.0,0.0
+color 8 true false 0.0,0.0,0.0,0.0
+color 9 true false 0.0,0.0,0.0,0.0
+color 10 true false 0.0,0.0,0.0,0.0
+color 11 true false 0.0,0.0,0.0,0.0
+color 12 true false 0.0,0.0,0.0,0.0
+color 13 true false 0.0,0.0,0.0,0.0
+color 14 true false 0.0,0.0,0.0,0.0
+color 15 true false 0.0,0.0,0.0,0.0
+color 16 true false 0.0,0.0,0.0,0.0
+color 17 true false 0.0,0.0,0.0,0.0
+color 18 true false 0.0,0.0,0.0,0.0
+color 19 true false 0.0,0.0,0.0,0.0
+color 20 true false 0.0,0.0,0.0,0.0
+color 21 true false 0.0,0.0,0.0,0.0
+color 22 true false 0.0,0.0,0.0,0.0
+color 23 true false 0.0,0.0,0.0,0.0
+color 24 true false 0.0,0.0,0.0,0.0
+color 25 true false 0.0,0.0,0.0,0.0
+color 26 true false 0.0,0.0,0.0,0.0
+color 27 true false 0.0,0.0,0.0,0.0
+color 28 true false 0.0,0.0,0.0,0.0
+color 29 true false 0.0,0.0,0.0,0.0
+color 30 true false 0.0,0.0,0.0,0.0
+color 31 true false 0.0,0.0,0.0,0.0
+pixels 0 1144 644 1144 644
+pixels 0 1707 961 1707 961
+pixels 0 1920 1080 1920 1080
+pixels 0 960 540 960 540
+pixels 1 1144 644 1144 644
+pixels 1 1707 961 1707 961
+pixels 1 1920 1080 1920 1080
+pixels 1 960 540 960 540
+draw composite 0,1
+draw composite1 0
+reads composite 0 colortex0|SAMPLED|0
+reads composite.csh 0 -
+reads composite1 0 colortex1|SAMPLED|0
+reads composite1 3 colortex1|SAMPLED|0
+reads composite1.csh 0 -
+reads composite1.csh 3 -
+reads composite1_a.csh 0 -
+reads composite1_a.csh 3 -
+reads final 0 colortex0|SAMPLED|0
+reads final 3 colortex0|SAMPLED|0
+reads final.csh 0 -
+reads final.csh 3 -

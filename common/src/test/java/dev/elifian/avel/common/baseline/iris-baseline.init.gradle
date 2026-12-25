@@ -1,0 +1,14 @@
+// Forwards -Davel.irisBaseline* to the test JVM and gives it the heap the largest packs need.
+allprojects {
+    tasks.withType(Test).configureEach {
+        maxHeapSize = '8g'
+        outputs.upToDateWhen { false }
+        testLogging {
+            showStandardStreams = true
+            exceptionFormat = 'full'
+        }
+        System.properties.each { key, value ->
+            if (key.toString().startsWith('avel.irisBaseline')) systemProperty key.toString(), value.toString()
+        }
+    }
+}
