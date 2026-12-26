@@ -1,0 +1,129 @@
+{
+  "name": {
+    "en": "Avel",
+    "ru": "Avel"
+  },
+  "modId": "avel",
+  "icon": "icon.png",
+  "repo": {
+    "owner": "elifian",
+    "name": "Avel",
+    "branch": "main"
+  },
+  "source": "en_us",
+  "compareDefault": "ru_ru",
+  "workFolder": "avel_translation",
+  "lang": {
+    "files": [
+      {
+        "path": "common/src/main/resources/assets/avel/lang/{locale}.json",
+        "packPath": "assets/avel/lang/{locale}.json"
+      }
+    ],
+    "sameAsEnglish": [
+      "key.categories.avel",
+      "key.category.avel.avel",
+      "avel.button.settings.action",
+      "avel.screen.key_hint",
+      "avel.video.page.distant_horizons",
+      "avel.video.render_scale.preset",
+      "avel.video.fps",
+      "avel.status.api.vulkan",
+      "avel.status.api.opengl",
+      "avel.status.video_memory",
+      "avel.video.percent",
+      "avel.calibration.diagnosis.combined",
+      "avel.calibration.pair",
+      "avel.video.impact.gpu",
+      "avel.video.impact.cpu",
+      "avel.video.impact.gpu_cpu",
+      "avel.overrides.entry",
+      "avel.overrides.mod_targets",
+      "avel.overrides.value.post_effect",
+      "avel.calibration.doctor.level.0",
+      "avel.calibration.doctor.level.1",
+      "avel.calibration.doctor.level.2",
+      "avel.calibration.doctor.level.3",
+      "avel.pipeline.flow",
+      "avel.pipeline.edit.parameter",
+      "avel.pipeline.edit.rebind"
+    ],
+    "groups": {
+      "video": {
+        "en": "Video settings",
+        "ru": "Настройки графики"
+      },
+      "packs": {
+        "en": "Shader packs",
+        "ru": "Шейдерпаки"
+      },
+      "options": {
+        "en": "Shader options",
+        "ru": "Настройки шейдера"
+      },
+      "status": {
+        "en": "Status",
+        "ru": "Состояние"
+      },
+      "loading": {
+        "en": "Loading",
+        "ru": "Загрузка"
+      },
+      "profiler": {
+        "en": "Profiler",
+        "ru": "Профайлер"
+      },
+      "pipeline": {
+        "en": "Pipeline editor",
+        "ru": "Редактор конвейера"
+      },
+      "overrides": {
+        "en": "Mod overrides",
+        "ru": "Переопределения модов"
+      },
+      "calibration": {
+        "en": "Colour vision calibration",
+        "ru": "Калибровка под дальтонизм"
+      },
+      "button": {
+        "en": "Menu buttons",
+        "ru": "Кнопки меню"
+      },
+      "button_layout": {
+        "en": "Button position",
+        "ru": "Положение кнопки"
+      },
+      "screen": {
+        "en": "Screens",
+        "ru": "Экраны"
+      },
+      "settings": {
+        "en": "Settings",
+        "ru": "Настройки"
+      },
+      "key": {
+        "en": "Key bindings",
+        "ru": "Клавиши"
+      },
+      "sodium": {
+        "en": "Sodium",
+        "ru": "Sodium"
+      },
+      "example": {
+        "en": "API examples",
+        "ru": "Примеры API"
+      }
+    }
+  },
+  "pack": {
+    "minFormat": 15,
+    "maxFormat": 97,
+    "description": "Avel translation: {locale}",
+    "fileName": "Avel {locale}.zip"
+  },
+  "package": {
+    "archive": "avel-translation-kit",
+    "output": "../../build/translate-kit",
+    "icon": "../../common/src/main/resources/assets/avel/icon/128.png"
+  }
+}

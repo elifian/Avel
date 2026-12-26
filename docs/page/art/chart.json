@@ -1,0 +1,80 @@
+{
+  "performance": {
+    "en": {
+      "caption": "Complementary Reimagined, RTX 4060, 1920x1080",
+      "note": "Approximate figures: average FPS, 100% scale.",
+      "bars": [
+        {
+          "label": "Iris, lake",
+          "fps": 111,
+          "own": false
+        },
+        {
+          "label": "Avel, lake",
+          "fps": 134,
+          "own": true
+        },
+        {
+          "label": "Iris, hills",
+          "fps": 128,
+          "own": false
+        },
+        {
+          "label": "Avel, hills",
+          "fps": 170,
+          "own": true
+        }
+      ]
+    },
+    "ru": {
+      "caption": "Complementary Reimagined, RTX 4060, 1920x1080",
+      "note": "Примерные подсчёты: средний FPS, масштаб 100%.",
+      "bars": [
+        {
+          "label": "Iris, озеро",
+          "fps": 111,
+          "own": false
+        },
+        {
+          "label": "Avel, озеро",
+          "fps": 134,
+          "own": true
+        },
+        {
+          "label": "Iris, холмы",
+          "fps": 128,
+          "own": false
+        },
+        {
+          "label": "Avel, холмы",
+          "fps": 170,
+          "own": true
+        }
+      ]
+    }
+  },
+  "translations": {
+    "title": {
+      "en": "Interface translation",
+      "ru": "Перевод интерфейса"
+    },
+    "locales": {
+      "en_us": "English",
+      "ru_ru": "Русский",
+      "uk_ua": "Українська",
+      "cs_cz": "Čeština",
+      "de_de": "Deutsch",
+      "es_es": "Español",
+      "pl_pl": "Polski",
+      "tr_tr": "Türkçe",
+      "it_it": "Italiano",
+      "pt_br": "Português (BR)",
+      "fr_fr": "Français",
+      "nl_nl": "Nederlands",
+      "ja_jp": "日本語",
+      "ko_kr": "한국어",
+      "zh_cn": "简体中文",
+      "zh_tw": "繁體中文"
+    }
+  }
+}

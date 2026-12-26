@@ -1,0 +1,11 @@
+name: Idea
+description: Suggest something for Avel.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Idea
+      description: What should Avel do, and in what situation would you use it?
+    validations:
+      required: true

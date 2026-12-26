@@ -1,0 +1,40 @@
+{
+  "palette": {
+    "outline": "#020100",
+    "face_top": "#fff6e8",
+    "face_bottom": "#f2c27a",
+    "side_top": "#c5650f",
+    "side_bottom": "#7a3a08",
+    "tagline": "#f5dcb8"
+  },
+  "title": {
+    "en": {"name": "Avel", "tagline": "The shader pack runtime for Minecraft."},
+    "ru": {"name": "Avel", "tagline": "Шейдерпаки для Minecraft."}
+  },
+  "sections": {
+    "en": {
+      "performance": "Performance",
+      "shader_packs": "Shader packs",
+      "distant_horizons": "Distant Horizons",
+      "accessibility": "Accessibility",
+      "mod_authors": "For mod authors",
+      "versions": "Versions",
+      "translations": "Translations",
+      "documentation": "Documentation",
+      "license": "License",
+      "credits": "Credits"
+    },
+    "ru": {
+      "performance": "Производительность",
+      "shader_packs": "Шейдерпаки",
+      "distant_horizons": "Distant Horizons",
+      "accessibility": "Доступность",
+      "mod_authors": "Авторам модов",
+      "versions": "Версии",
+      "translations": "Переводы",
+      "documentation": "Документация",
+      "license": "Лицензия",
+      "credits": "Благодарности"
+    }
+  }
+}
