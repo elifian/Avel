@@ -3,7 +3,7 @@
   "id": "avel",
   "version": "${version}",
   "name": "Avel",
-  "description": "Shader pack runtime on the ChaosLib GPU executor: GPU-driven and mod-controllable.",
+  "description": "Draws the world with OptiFine and Iris shader packs or with its own built-in pack. It gets more FPS out of the same packs than Iris, and mods can add passes and materials through an open API.",
   "authors": [
     "Elifian"
   ],
