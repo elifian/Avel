@@ -15,7 +15,7 @@ public final class AvelWorldStateEvents {
 
     public void update(ClientLevel level, AvelEvents events) {
         if (level == null || events.isEmpty()) {
-            this.trackedLevel = null;
+            forgetLevel();
             return;
         }
         if (level != this.trackedLevel) startTracking(level);
@@ -29,6 +29,10 @@ public final class AvelWorldStateEvents {
         reportDayPhase(AvelDayPhase.of(level.getDayTime()), events);
         //#endif
         reportWeather(weatherOf(level), events);
+    }
+
+    public void forgetLevel() {
+        this.trackedLevel = null;
     }
 
     private void startTracking(ClientLevel level) {

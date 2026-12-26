@@ -35,6 +35,10 @@ public final class AvelWeatherColumns {
         areaCenterZ = (int) Math.floor(cameraZ);
     }
 
+    public static void forgetLevel() {
+        level = null;
+    }
+
     public static void onBlockChanged(BlockPos position) {
         forgetIfInsideArea(position.getX(), position.getZ(), position.getX(), position.getZ());
     }
