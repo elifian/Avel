@@ -16,7 +16,7 @@ public final class AvelShaderWarmup {
 
     /**
      * Two programs per core: each compiles as a vertex and a fragment job, so the driver's compiler threads (one per core
-     * but one) or ChaosLib's compile helpers always have queued work. Pipelines link at the rate this window allows
+     * but one) always have queued work. Pipelines link at the rate this window allows
      * divided by one program's compile time, so a narrower window leaves the compilers idle while the warmup waits.
      */
     private static final int MAX_IN_FLIGHT = 2 * Runtime.getRuntime().availableProcessors();

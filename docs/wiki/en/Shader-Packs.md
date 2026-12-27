@@ -24,7 +24,7 @@ The choice is stored in `config/avel/client.json5` as `pack` and `enabled`. When
 
 ## Loading and reloading
 
-With **Smooth Shader Loading** on, a pack loads in short steps between frames, and the old picture stays until the new pack is ready. Off, the whole pack loads at once with a short freeze. On OpenGL the shaders are compiled in up to four separate processes named `java`, about 350 MB of memory each, which close by themselves after loading. If memory is tight, set `shaderCompileHelpers` to `false` in `config/chaoslib/chaoslib-core.json5`: loading takes longer and the game stutters meanwhile. A pack that was loaded before comes from the disk cache and needs no compilation. By default Avel also compiles the selected pack on the world loading screen (`warmupOnWorldLoad`).
+With **Smooth Shader Loading** on, a pack loads in short steps between frames, and the old picture stays until the new pack is ready. Off, the whole pack loads at once with a short freeze. The first load of a pack may still make the game stutter while the driver compiles the shaders. A pack that was loaded before comes from the disk cache and needs no compilation. By default Avel also compiles the selected pack on the world loading screen (`warmupOnWorldLoad`).
 
 **Reload Shader Pack** (`R`) reads the selected pack from disk again. With `watchPack` on (the default) Avel reloads by itself when the pack's files or its option file change.
 

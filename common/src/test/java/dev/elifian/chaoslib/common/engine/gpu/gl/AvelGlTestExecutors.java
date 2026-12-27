@@ -22,7 +22,7 @@ public final class AvelGlTestExecutors {
     public static ChaosGlExecutor create(Path programCache) {
         ChaosGlInterop.forgetHostProgram = () -> {
         };
-        return new ChaosGlExecutor(() -> programCache, () -> false);
+        return new ChaosGlExecutor(() -> programCache);
     }
 
     /** Runs test on an executor over a hidden GL 4.6 core window; skips the test where no display or context exists. */
