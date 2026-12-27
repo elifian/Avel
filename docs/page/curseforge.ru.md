@@ -14,7 +14,7 @@
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/elifian/Avel/main/docs/page/images/mod_authors_ru.png" alt="Авторам модов"/></p>
 <h3 style="text-align: center;">Моды добавляют свои проходы, программы, uniform и материалы, не правя GLSL пака, и могут менять небо, туман, погоду и время для любого пака. Каждое такое изменение видно на экране «Переопределения модов», и его можно заблокировать.</br>Встроенный профайлер показывает, сколько стоит каждый проход на GPU и CPU, и записывает кадры в файл.</h3>
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/elifian/Avel/main/docs/page/images/versions_ru.png" alt="Версии"/></p>
-<h3 style="text-align: center;"><b>1.21.1</b>: NeoForge и Fabric, основная версия</br><b>1.20.1</b>: Forge и Fabric, без Flywheel</br><b>26.3</b>: NeoForge, бета. Шейдерпаки работают на рендерере Vulkan; Flywheel, Veil, Sable, Figura и Lodestone пока не поддерживаются</h3>
+<h3 style="text-align: center;"><b>1.21.1</b>: NeoForge и Fabric, основная версия</br><b>1.20.1</b>: Forge и Fabric, без Flywheel</br><b>26.3</b>: NeoForge и Fabric, бета. Шейдерпаки работают на рендерере Vulkan; Flywheel, Veil, Sable, Figura и Lodestone пока не поддерживаются</h3>
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/elifian/Avel/main/docs/page/images/translations_ru.png" alt="Переводы"/></p>
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/elifian/Avel/main/docs/page/images/translations_chart_ru.png" alt="Перевод интерфейса по языкам"/></p>
 <h3 style="text-align: center;">Интерфейс есть на английском и русском. Как добавить свой язык, написано на странице «Перевод» в вики.</h3>

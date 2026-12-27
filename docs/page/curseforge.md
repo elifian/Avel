@@ -14,7 +14,7 @@
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/elifian/Avel/main/docs/page/images/mod_authors.png" alt="For mod authors"/></p>
 <h3 style="text-align: center;">Mods add their own passes, programs, uniforms and materials without editing the pack's GLSL, and can change the sky, fog, weather and time for every pack. You see each such change on the Mod Overrides screen and can block it.</br>The built-in profiler shows what every pass costs on the GPU and the CPU and records frames to a file.</h3>
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/elifian/Avel/main/docs/page/images/versions.png" alt="Versions"/></p>
-<h3 style="text-align: center;"><b>1.21.1</b>: NeoForge and Fabric, the main version</br><b>1.20.1</b>: Forge and Fabric, without Flywheel</br><b>26.3</b>: NeoForge, beta. Shader packs run on the Vulkan renderer; Flywheel, Veil, Sable, Figura and Lodestone are not supported yet</h3>
+<h3 style="text-align: center;"><b>1.21.1</b>: NeoForge and Fabric, the main version</br><b>1.20.1</b>: Forge and Fabric, without Flywheel</br><b>26.3</b>: NeoForge and Fabric, beta. Shader packs run on the Vulkan renderer; Flywheel, Veil, Sable, Figura and Lodestone are not supported yet</h3>
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/elifian/Avel/main/docs/page/images/translations.png" alt="Translations"/></p>
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/elifian/Avel/main/docs/page/images/translations_chart.png" alt="Interface translation by language"/></p>
 <h3 style="text-align: center;">The interface is in English and Russian. How to add your language is on the Translating page of the wiki.</h3>

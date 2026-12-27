@@ -21,7 +21,7 @@
 
 ## Подключение
 
-Avel работает только на клиенте: 1.20.1 (Fabric и Forge), 1.21.1 (Fabric и NeoForge) и 26.3 (NeoForge, бета, только Vulkan); построен на ChaosLib. На 1.20.1 Flywheel не поддерживается; на 26.3 не поддерживаются ещё и Veil, Sable, Figura и Lodestone.
+Avel работает только на клиенте: 1.20.1 (Fabric и Forge), 1.21.1 (Fabric и NeoForge) и 26.3 (Fabric и NeoForge, бета, только Vulkan); построен на ChaosLib. На 1.20.1 Flywheel не поддерживается; на 26.3 не поддерживаются ещё и Veil, Sable, Figura и Lodestone.
 
 Если Avel для мода необязателен, а так обычно и бывает, весь код API нужно держать в отдельном классе и обращаться к нему, только когда Avel загружен. Иначе игра упадёт с `NoClassDefFoundError`:
 

@@ -22,7 +22,9 @@ import dev.elifian.avel.common.compat.sodium.AvelSodiumTerrainBackend;
 import dev.elifian.avel.common.runtime.AvelRuntimeManager;
 import dev.elifian.avel.common.runtime.host.AvelWorld;
 import dev.elifian.avel.common.runtime.pack.AvelExampleSwitch;
-//#if MC < 26.3
+//#if MC >= 26.3
+//$$ import dev.elifian.avel.common.compat.chaoslib.AvelChaosUnshadedMeshes;
+//#else
 import dev.elifian.avel.common.compat.chaoslib.AvelChaosShaderPackRenderer;
 //#endif
 
@@ -41,7 +43,9 @@ public final class AvelBootstrap {
         AvelRuntimeManager.get().initialise();
         if (AvelChaosLib.isPresent()) {
             AvelChaosColoredLight.register(AvelRuntimeManager.get());
-//#if MC < 26.3
+//#if MC >= 26.3
+            //$$ AvelChaosUnshadedMeshes.register();
+//#else
             AvelChaosShaderPackRenderer.register(AvelRuntimeManager.get().gbuffer());
 //#endif
         }

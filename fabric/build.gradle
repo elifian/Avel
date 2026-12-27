@@ -1,10 +1,12 @@
-apply plugin: 'fabric-loom'
-
 def mc = project.minecraft_version
 def legacy = mc == '1.20.1'
+// Minecraft before 26.1 ships obfuscated and needs Loom's remapping plugin; 26.1 and later run as compiled.
+def obfuscated = mc.startsWith('1.')
+
+apply plugin: obfuscated ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
 
 loom {
-    accessWidenerPath = project.rootProject.file('common/src/main/resources/avel.accesswidener')
+    accessWidenerPath = project.rootProject.file("common/src/main/${obfuscated ? 'resources' : 'resources-variants/26.3/common'}/avel.accesswidener")
     mixin {
         useLegacyMixinAp = false
     }
@@ -33,16 +35,23 @@ if (legacy) {
 
 dependencies {
     minecraft "com.mojang:minecraft:${mc}"
-    mappings loom.layered {
-        officialMojangMappings()
-        parchment "org.parchmentmc.data:parchment-${project.parchment_minecraft_version}:" +
-                "${project.parchment_mappings_version}@zip"
+    if (obfuscated) {
+        mappings loom.layered {
+            officialMojangMappings()
+            parchment "org.parchmentmc.data:parchment-${project.parchment_minecraft_version}:${project.parchment_mappings_version}@zip"
+        }
+        modImplementation "net.fabricmc:fabric-loader:${project.fabric_loader_version}"
+        modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+        modCompileOnly(chaosLibArtifact) { transitive = false }
+        modCompileOnly(chaosLibCore) { transitive = false }
+        modLocalRuntime distantHorizonsMod
+    } else {
+        implementation "net.fabricmc:fabric-loader:${project.fabric_loader_version}"
+        implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+        compileOnly(chaosLibArtifact) { transitive = false }
+        compileOnly(chaosLibCore) { transitive = false }
+        localRuntime distantHorizonsMod
     }
-
-    modImplementation "net.fabricmc:fabric-loader:${project.fabric_loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-    modCompileOnly(chaosLibArtifact) { transitive = false }
-    modCompileOnly(chaosLibCore) { transitive = false }
     include(chaosLibCore) { transitive = false }
     compileOnly "org.ow2.asm:asm:9.7"
 
@@ -60,7 +69,6 @@ dependencies {
 
     compatMods(chaosLibRunMod) { transitive = false }
     compatMods "maven.modrinth:sodium:${project.sodium_fabric_version}"
-    modLocalRuntime distantHorizonsMod
 }
 
 tasks.register('installCompatMods', Sync) {
@@ -75,13 +83,19 @@ tasks.matching { it.name == 'runClient' }.configureEach {
     dependsOn 'installCompatMods'
 }
 
-// Loom remaps into the existing archive, so entries removed from the dev jar would otherwise stay in it.
-['remapJar', 'remapSourcesJar'].each { name ->
-    tasks.named(name) { task ->
-        destinationDirectory = shippedLibs
-        doFirst {
-            delete task.archiveFile
+if (obfuscated) {
+    // Loom remaps into the existing archive, so entries removed from the dev jar would otherwise stay in it.
+    ['remapJar', 'remapSourcesJar'].each { name ->
+        tasks.named(name) { task ->
+            destinationDirectory = shippedLibs
+            doFirst {
+                delete task.archiveFile
+            }
         }
+    }
+} else {
+    tasks.named('jar', Jar) {
+        destinationDirectory = shippedLibs
     }
 }
 

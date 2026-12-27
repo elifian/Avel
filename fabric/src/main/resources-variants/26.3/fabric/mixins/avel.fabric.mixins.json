@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "dev.elifian.avel.fabric.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "minVersion": "0.8",
+  "client": [
+    "compat.indigo.AltModelBlockRendererImplMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

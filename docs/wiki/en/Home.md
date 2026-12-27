@@ -1,6 +1,6 @@
 # Avel
 
-Avel is a shader mod for Minecraft. It loads OptiFine and Iris shader packs, native packs written in AvelSL and a pack of its own. It also draws the world at a lower internal resolution and upscales it, limits the frame rate, corrects colours for colour blindness, and lets other mods change the picture through an API. Avel is client-side and runs on Minecraft 1.21.1 with NeoForge or Fabric, on 1.20.1 with Forge or Fabric, and as a beta on 26.3 with NeoForge. License: CC BY-NC-SA 4.0 with additional terms.
+Avel is a shader mod for Minecraft. It loads OptiFine and Iris shader packs, native packs written in AvelSL and a pack of its own. It also draws the world at a lower internal resolution and upscales it, limits the frame rate, corrects colours for colour blindness, and lets other mods change the picture through an API. Avel is client-side and runs on Minecraft 1.21.1 with NeoForge or Fabric, on 1.20.1 with Forge or Fabric, and as a beta on 26.3 with NeoForge or Fabric. License: CC BY-NC-SA 4.0 with additional terms.
 
 ## Players
 

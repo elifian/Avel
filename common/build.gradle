@@ -1,5 +1,5 @@
 def legacy = project.minecraft_version == '1.20.1'
-apply plugin: legacy ? 'fabric-loom' : 'net.neoforged.moddev'
+apply plugin: legacy ? 'net.fabricmc.fabric-loom-remap' : 'net.neoforged.moddev'
 
 if (legacy) {
     loom {
@@ -64,6 +64,7 @@ dependencies {
     testImplementation platform("org.junit:junit-bom:5.10.2")
     testImplementation "org.junit.jupiter:junit-jupiter"
     testImplementation "org.junit.jupiter:junit-jupiter-params"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 }
 
 // Tests read the example packs from the classpath, under the same names as the rest of the AvelSL test resources.

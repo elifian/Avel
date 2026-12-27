@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "id": "avel",
+  "version": "${version}",
+  "name": "Avel",
+  "description": "Draws the world with OptiFine and Iris shader packs or with its own built-in pack. It gets more FPS out of the same packs than Iris, and mods can add passes and materials through an open API.",
+  "authors": [
+    "Elifian"
+  ],
+  "license": "CC-BY-NC-SA-4.0",
+  "icon": {
+    "16": "assets/avel/icon/16.png",
+    "32": "assets/avel/icon/32.png",
+    "64": "assets/avel/icon/64.png",
+    "128": "assets/avel/icon/128.png"
+  },
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.elifian.avel.fabric.AvelFabricClient"
+    ],
+    "sodium:config_api_user": [
+      "dev.elifian.avel.common.gui.sodium.AvelSodiumConfigEntryPoint"
+    ]
+  },
+  "accessWidener": "avel.accesswidener",
+  "mixins": [
+    "mixins/avel.mixins.json",
+    "mixins/avel.sodium.mixins.json",
+    "mixins/avel.fabric.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.0",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*",
+    "chaoslib_core": ">=${chaoslib_version}"
+  },
+  "breaks": {
+    "iris": "*",
+    "chaoslib": "<${chaoslib_version}",
+    "distanthorizons": "<3.5"
+  }
+}

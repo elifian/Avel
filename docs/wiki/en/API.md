@@ -21,7 +21,7 @@ The whole API lives in `dev.elifian.avel.common.api` and is documented in Javado
 
 ## Setup
 
-Avel is a client-only mod for 1.20.1 (Fabric and Forge), 1.21.1 (Fabric and NeoForge) and 26.3 (NeoForge, beta, Vulkan only), built on ChaosLib. On 1.20.1 Flywheel is not supported; on 26.3 Flywheel, Veil, Sable, Figura and Lodestone are not supported either.
+Avel is a client-only mod for 1.20.1 (Fabric and Forge), 1.21.1 (Fabric and NeoForge) and 26.3 (Fabric and NeoForge, beta, Vulkan only), built on ChaosLib. On 1.20.1 Flywheel is not supported; on 26.3 Flywheel, Veil, Sable, Figura and Lodestone are not supported either.
 
 If Avel is optional for the mod, as it usually is, keep all API code in a separate class and touch that class only after checking that Avel is loaded. Otherwise the game crashes with `NoClassDefFoundError`:
 

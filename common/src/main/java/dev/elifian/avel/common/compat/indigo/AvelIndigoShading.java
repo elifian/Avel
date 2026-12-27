@@ -1,3 +1,4 @@
+//#file-if MC < 26.3
 package dev.elifian.avel.common.compat.indigo;
 
 import dev.elifian.avel.common.runtime.host.AvelWorld;

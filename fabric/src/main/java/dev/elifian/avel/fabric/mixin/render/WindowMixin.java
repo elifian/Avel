@@ -1,3 +1,4 @@
+//#file-if MC < 26.3
 package dev.elifian.avel.fabric.mixin.render;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;

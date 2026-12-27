@@ -12,7 +12,6 @@
     "compat.distanthorizons.access.LodQuadTreeAccessor",
     "compat.distanthorizons.LodRendererMixin",
     "compat.flywheel.FlwLibLinkImplMixin",
-    "compat.indigo.AbstractBlockRenderContextMixin",
     "compat.sodium.access.CenteredFlatWidgetAccessor",
     "compat.sodium.gui.ConfigManagerMixin",
     "compat.sodium.gui.ControlElementMixin",

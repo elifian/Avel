@@ -24,7 +24,7 @@ Client only. A server does not need it, and Avel works on any server.
 
 **Which versions are supported?**
 
-Minecraft 1.21.1 on NeoForge and Fabric, stable; 1.20.1 on Forge and Fabric, without Flywheel support; 26.3 on NeoForge, a beta with the limits listed on [Compatibility](Compatibility.md). 1.20.1 needs Java 17, 1.21.1 needs Java 21. On 26.3 shader packs need the Vulkan renderer.
+Minecraft 1.21.1 on NeoForge and Fabric, stable; 1.20.1 on Forge and Fabric, without Flywheel support; 26.3 on NeoForge and Fabric, a beta with the limits listed on [Compatibility](Compatibility.md). 1.20.1 needs Java 17, 1.21.1 needs Java 21, 26.3 needs Java 25. On 26.3 shader packs need the Vulkan renderer.
 
 **The game is slow with a shader pack. What helps first?**
 

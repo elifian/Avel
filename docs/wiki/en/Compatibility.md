@@ -24,7 +24,7 @@ The mods Avel works with, what it does for each and on which versions. None is r
 
 Avel replaces Iris and OptiFine, so neither is needed next to it. The mod metadata marks Iris, and Oculus on Forge, as incompatible, and the loader will not start the game with both.
 
-26.3 is a beta. It has no support for Flywheel, Veil, Sable, Figura and Lodestone, native AvelSL packs get no GLSL hooks from mods, and shader packs need the Vulkan renderer.
+26.3 is a beta. It has no support for Flywheel, Veil, Sable, Figura and Lodestone, native AvelSL packs get no GLSL hooks from mods, and shader packs need the Vulkan renderer. With the full ChaosLib installed, the blocks and mobs it draws on its engine go through their usual renderers while a pack is on, so they look right but cost as much as without ChaosLib.
 
 ## Packs
 

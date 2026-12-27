@@ -8,7 +8,7 @@ Avel is client-only; a server does not need it. Put the jar for your loader and 
 | --- | --- | --- |
 | 1.21.1 | NeoForge, Fabric | main version |
 | 1.20.1 | Forge, Fabric | without Flywheel support |
-| 26.3 | NeoForge | beta, shader packs need the Vulkan renderer |
+| 26.3 | NeoForge, Fabric | beta, shader packs need the Vulkan renderer |
 
 Avel bundles the parts of ChaosLib it needs, so NeoForge and Forge need nothing else; Fabric needs Fabric API. You can also install the full ChaosLib next to it, as long as it is not older than the version Avel was built with. Avel replaces Iris (Oculus on Forge), and the loader refuses to start with both.
 
