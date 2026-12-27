@@ -148,9 +148,8 @@ public final class AvelRuntimeManager implements AvelApi {
         return INSTANCE;
     }
 
+    /** Runs in the mod constructor. On 26.3 {@link Minecraft#getInstance()} is still null there, so anything that needs the game directory waits for {@link #config()}. */
     public void initialise() {
-        Path retiredProgramCache = Minecraft.getInstance().gameDirectory.toPath().resolve("cache").resolve("avel");
-        Util.ioPool().execute(() -> deleteRetiredProgramCache(retiredProgramCache));
         this.lifecycle.reload();
     }
 
@@ -321,6 +320,8 @@ public final class AvelRuntimeManager implements AvelApi {
             this.config = AvelConfig.load(configDirectory());
             applyConfig(this.config);
             this.config.watch(Minecraft.getInstance(), this::configEdited);
+            Path retiredProgramCache = Minecraft.getInstance().gameDirectory.toPath().resolve("cache").resolve("avel");
+            Util.ioPool().execute(() -> deleteRetiredProgramCache(retiredProgramCache));
         }
         return this.config;
     }
