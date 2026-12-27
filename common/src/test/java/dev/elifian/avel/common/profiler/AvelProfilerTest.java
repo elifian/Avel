@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import dev.elifian.avel.common.AvelWorldPhase;
 import dev.elifian.avel.common.profiler.record.AvelProfileFormat;
 import dev.elifian.avel.common.profiler.record.AvelProfileReport;
+import dev.elifian.avel.common.profiler.record.AvelRecordingStatus.State;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpuExecutor;
 import java.io.IOException;
@@ -80,6 +81,26 @@ class AvelProfilerTest {
             int secondPass = trace.indexOf("deferred1");
             assertTrue(firstPass >= 0 && mark > firstPass && secondPass > mark, trace);
             assertTrue(trace.contains("Avel (none)"));
+            assertEquals(State.SAVED, profiler.recordingStatus().state());
+        } finally {
+            ChaosGpu.install(previous);
+        }
+    }
+
+    @Test
+    void unwritableProfileIsReportedAsFailed() throws IOException, InterruptedException {
+        SharedConstants.tryDetectVersion();
+        ChaosGpuExecutor previous = ChaosGpu.executor();
+        ChaosGpu.install(timerlessExecutor());
+        try {
+            Path occupied = Files.createFile(this.directory.resolve("profiles"));
+            AvelProfiler profiler = new AvelProfiler(() -> false, () -> 0L, () -> null, () -> occupied);
+            profiler.toggleRecordingToFile();
+            renderFramesWithPass(profiler, "composite1");
+            assertEquals(State.RECORDING, profiler.recordingStatus().state());
+            profiler.toggleRecordingToFile();
+            awaitProfileWriters();
+            assertEquals(State.FAILED, profiler.recordingStatus().state());
         } finally {
             ChaosGpu.install(previous);
         }

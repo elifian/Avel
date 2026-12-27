@@ -5,10 +5,9 @@ import dev.elifian.avel.common.AvelWorldPhase;
 import dev.elifian.avel.common.profiler.record.AvelProfileFormat;
 import dev.elifian.avel.common.profiler.record.AvelProfileReport;
 import dev.elifian.avel.common.profiler.record.AvelRecording;
-import dev.elifian.avel.common.profiler.record.AvelTraceExport;
+import dev.elifian.avel.common.profiler.record.AvelRecordingStatus;
 import dev.elifian.chaoslib.common.api.tick.ChaosClock;
 import dev.elifian.chaoslib.common.engine.gpu.ChaosGpu;
-import java.io.IOException;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -33,6 +32,7 @@ public final class AvelProfiler {
     private AvelProfileSession session;
     private String sessionPack;
     private AvelRecording recording;
+    private AvelRecordingStatus recordingStatus;
     private AvelProfileReport overlayReport;
     private long lastFrameEndNanos;
 
@@ -47,6 +47,11 @@ public final class AvelProfiler {
         return this.recording != null;
     }
 
+    /** Status of the running recording or, after it stopped, of the last one; null before the first. */
+    public AvelRecordingStatus recordingStatus() {
+        return this.recordingStatus;
+    }
+
     public Path toggleRecordingToFile() {
         if (this.recording != null) {
             Path file = this.recording.file();
@@ -55,6 +60,7 @@ public final class AvelProfiler {
         }
         Path file = this.profilesDirectory.get().resolve(LocalDateTime.now().format(FILE_TIME) + AvelProfileFormat.EXTENSION);
         this.recording = new AvelRecording(file, metadata());
+        this.recordingStatus = this.recording.status();
         if (this.session != null) this.session.setRecording(this.recording);
         Avel.LOGGER.info("Avel profiler recording frame lags to {}", file);
         return file;
@@ -156,16 +162,7 @@ public final class AvelProfiler {
         AvelRecording stopped = this.recording;
         this.recording = null;
         if (this.session != null) this.session.setRecording(null);
-        stopped.close(this.session == null ? null : this.session.scopes(), () -> exportTrace(stopped));
-    }
-
-    private static void exportTrace(AvelRecording stopped) {
-        try {
-            Path trace = AvelTraceExport.export(stopped.file());
-            Avel.LOGGER.info("Avel profile saved: {} ({} lags), Perfetto trace {} (open in ui.perfetto.dev)", stopped.file(), stopped.lagCount(), trace);
-        } catch (IOException exception) {
-            Avel.LOGGER.error("Cannot export Avel profile {}", stopped.file(), exception);
-        }
+        stopped.close(this.session == null ? null : this.session.scopes());
     }
 
     /** A session started for another pack marks it in the running recording, so later frames name it. */

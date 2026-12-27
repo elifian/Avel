@@ -4,7 +4,9 @@ import dev.elifian.avel.common.Avel;
 import dev.elifian.avel.common.profiler.AvelLagDetector;
 import dev.elifian.avel.common.profiler.AvelProfileFrame;
 import dev.elifian.avel.common.profiler.AvelProfileScopes;
+import dev.elifian.avel.common.profiler.record.AvelRecordingStatus.State;
 import dev.elifian.chaoslib.common.api.tick.ChaosClock;
+import java.io.IOException;
 import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.ManagementFactory;
 import java.nio.ByteBuffer;
@@ -25,6 +27,7 @@ public final class AvelRecording {
 
     private final Path file;
     private final long originNanos;
+    private final AvelRecordingStatus status;
     private final AvelProfileWriter writer;
     private final AvelStackSampler sampler = new AvelStackSampler(Thread.currentThread());
     private final AvelLagDetector detector = new AvelLagDetector();
@@ -40,12 +43,12 @@ public final class AvelRecording {
     private long samplesFlushedNanos;
     private int writtenStackFrames;
     private int writtenStacks;
-    private int lagCount;
     private String pack;
 
     public AvelRecording(Path file, Map<String, String> metadata) {
         this.file = file;
         this.originNanos = ChaosClock.nanos();
+        this.status = new AvelRecordingStatus(this.originNanos);
         this.lastFlushNanos = this.originNanos;
         this.samplesFlushedNanos = this.originNanos;
         for (int i = 0; i < RING_FRAMES; i++) this.ring[i] = new AvelRecordedFrame();
@@ -62,8 +65,8 @@ public final class AvelRecording {
         return this.file;
     }
 
-    public int lagCount() {
-        return this.lagCount;
+    public AvelRecordingStatus status() {
+        return this.status;
     }
 
     public long addFrame(AvelProfileFrame frame, int scopeCount, long frameEndNanos, long pacedFrameNanos, AvelProfileScopes scopes) {
@@ -115,17 +118,32 @@ public final class AvelRecording {
         this.previousFrameEndNanos = NONE;
     }
 
-    public void close(AvelProfileScopes scopes, Runnable afterWrite) {
+    /** Writes the rest and exports the Perfetto trace on the writer thread. */
+    public void close(AvelProfileScopes scopes) {
+        this.status.enter(State.SAVING);
         this.sampler.stop();
         if (scopes != null) discontinue(scopes);
         else flushTimeline();
         this.chunk.writeByte(AvelProfileFormat.END);
         submitChunk();
-        this.writer.close(afterWrite);
+        this.writer.close(this::exportTrace, () -> this.status.enter(State.FAILED));
+    }
+
+    private void exportTrace() {
+        State outcome = State.FAILED;
+        try {
+            Path trace = AvelTraceExport.export(this.file);
+            Avel.LOGGER.info("Avel profile saved: {} ({} lags), Perfetto trace {} (open in ui.perfetto.dev)", this.file, this.status.lagCount(), trace);
+            outcome = State.SAVED;
+        } catch (IOException exception) {
+            Avel.LOGGER.error("Cannot export Avel profile {}", this.file, exception);
+        } finally {
+            this.status.enter(outcome);
+        }
     }
 
     private void onLag(AvelRecordedFrame lag) {
-        this.lagCount++;
+        this.status.countLag();
         Avel.LOGGER.info(String.format(Locale.ROOT, "Avel lag: frame %.1f ms, typical %.1f ms (recording to %s)", lag.durationNanos() / NANOS_PER_MILLI, lag.baselineNanos / NANOS_PER_MILLI, this.file.getFileName()));
     }
 

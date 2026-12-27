@@ -30,7 +30,7 @@ final class AvelProfileWriter {
         this.io.execute(() -> write(chunk));
     }
 
-    void close(Runnable afterWrite) {
+    void close(Runnable onWritten, Runnable onFailed) {
         this.io.execute(() -> {
             if (this.output != null) {
                 try {
@@ -39,7 +39,8 @@ final class AvelProfileWriter {
                     fail(exception);
                 }
             }
-            if (!this.hasFailed) afterWrite.run();
+            if (this.hasFailed) onFailed.run();
+            else onWritten.run();
         });
         this.io.shutdown();
     }

@@ -15,19 +15,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class GameRendererGuiMixin {
     private static final String GUI_FLUSH = "Lnet/minecraft/client/gui/GuiGraphics;flush()V";
 
-    @Inject(method = "render", at = @At(value = "INVOKE", target = GUI_RENDER, shift = At.Shift.AFTER))
-    private void avel$drawProfilerOverlayOverHud(CallbackInfo ci, @Local GuiGraphics graphics) {
-        AvelProfilerOverlay.draw(graphics);
-    }
-
     @Inject(method = "render", at = @At(value = "INVOKE", target = GUI_FLUSH))
-    private void avel$drawLoadingBarOverEverything(CallbackInfo ci, @Local GuiGraphics graphics) {
+    private void avel$drawOverlaysOverEverything(CallbackInfo ci, @Local GuiGraphics graphics) {
+        AvelProfilerOverlay.draw(graphics);
         AvelLoadingBar.draw(graphics);
     }
-
-//#if MC >= 1.21.1
-    private static final String GUI_RENDER = "Lnet/minecraft/client/gui/Gui;render(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V";
-//#else
-    //$$ private static final String GUI_RENDER = "Lnet/minecraft/client/gui/Gui;render(Lnet/minecraft/client/gui/GuiGraphics;F)V";
-//#endif
 }
